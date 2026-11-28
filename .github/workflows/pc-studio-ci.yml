@@ -73,11 +73,11 @@ jobs:
         with:
           python-version: '3.11'
       - name: CI01 classifier regression
-        run: python AI_Traffic_Light/scripts/test_ci_shadow_classifier.py
+        run: python -B AI_Traffic_Light/scripts/test_ci_shadow_classifier.py
       - name: CI01 shadow classification and historical replay
         env:
           MESH_STANDARD_RESULT: ${{ needs.checks.result }}
-        run: python AI_Traffic_Light/scripts/ci_shadow_classifier.py --standard-result "$env:MESH_STANDARD_RESULT" --output "$env:RUNNER_TEMP/mesh-ci01-shadow.json"
+        run: python -B AI_Traffic_Light/scripts/ci_shadow_classifier.py --standard-result "$env:MESH_STANDARD_RESULT" --output "$env:RUNNER_TEMP/mesh-ci01-shadow.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

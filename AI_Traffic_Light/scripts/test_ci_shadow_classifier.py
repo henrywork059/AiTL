@@ -72,11 +72,14 @@ def main():
         head = commit(repo, "candidate")
         assert classify(diff(repo, base, head), available)["mode"] == "release_metadata"
         payload = {"before": base, "after": head}
-        assert event_report(repo, "push", payload, head, available)["mode"] == "release_metadata"
+        verified = event_report(repo, "push", payload, head, available)
+        assert verified["mode"] == "release_metadata" and verified["identity"]["verified"]
         assert event_report(repo, "push", {"before": "0"*40, "after": head}, head, available)["mode"] == "full"
         assert event_report(repo, "push", payload, base, available)["mode"] == "full"
         write(repo, "untracked", "unexpected")
-        assert event_report(repo, "push", payload, head, available)["mode"] == "full"
+        dirty = event_report(repo, "push", payload, head, available)
+        assert dirty["mode"] == "full" and not dirty["identity"]["verified"]
+        assert "unverified event/diff: dirty/untracked checkout" in dirty["reasons"]
         (repo / "untracked").unlink()
         git(repo, "checkout", "base")
         git(repo, "merge", "--no-ff", "candidate", "-m", "PR merge")

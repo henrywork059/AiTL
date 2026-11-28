@@ -184,11 +184,14 @@ def event_report(repo: Path, event: str, payload: dict, expected: str, available
                 raise ValueError("PR diff mismatch")
         else:
             raise ValueError("unsupported event")
-        return {"identity": {"base": base, "head": head, "checkout": checkout},
+        return {"identity": {"base": base, "head": head, "checkout": checkout, "verified": True},
                 **classify(changes, available)}
     except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.CalledProcessError) as err:
-        return {"identity": {"checkout_expected": expected},
-                **classify([], available, "unverified event/diff: " + type(err).__name__)}
+        # Only controlled diagnostic strings; never print event payload or Git stderr.
+        known = ['checkout identity','shallow history','dirty/untracked checkout','push identity','PR merge identity','PR diff mismatch','unsupported event','invalid full commit SHA','invalid raw diff','invalid raw mode']
+        reason = str(err) if isinstance(err, ValueError) and str(err) in known else type(err).__name__
+        return {"identity": {"checkout_expected": expected, "verified": False},
+                **classify([], available, "unverified event/diff: " + reason)}
 
 
 def replay(repo: Path, available: list[str]) -> list[dict]:
@@ -217,6 +220,7 @@ def main() -> int:
     except (OSError, ValueError, TypeError) as err:
         report = classify([], available, "unreadable event: " + type(err).__name__)
     historical = replay(ROOT, available)
+    report["live_event_verified"] = report.get("identity", {}).get("verified", False)
     report["observed_standard_job"] = args.standard_result
     report["standard_offline_discovered_count"] = len(available)
     report["proposed_subset_of_discovery"] = set(report["proposed_tests"]) <= set(available)
@@ -234,7 +238,8 @@ def main() -> int:
                     "\n\nProposed mode: " + report["mode"] + "\n\nHistorical replay: " +
                     str(count) + "/" + str(len(historical)) +
                     "\n\nNo CI job selected or skipped by this report.\n")
-    return 0 if (args.standard_result == "success" and not report["missing_mandatory"]
+    return 0 if (args.standard_result == "success" and report["live_event_verified"]
+                 and not report["missing_mandatory"]
                  and report["proposed_subset_of_discovery"]
                  and (report["mode"] == "documentation" or report["mandatory_in_proposed"])
                  and count == len(historical)) else 1
