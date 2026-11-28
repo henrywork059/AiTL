@@ -12,6 +12,17 @@ Candidate `0_6_1`; previous version `0_6_0`; passed baseline `0_6_0`. Owner PASS
 
 See [PATCH_0_6_1](PATCH_0_6_1.md).
 
+
+## Update 32 independent software scope — 0_6_1
+
+- [x] Exact implementation CI 46156955212 / 46156955313 passed.
+- [x] Artifact 15268146900 SHA-256/CRC and actual desktop/narrow screenshots independently verified.
+- [x] Independent isolated workspace controls, applied settings, four views, playback, region toolbar, signal observations and failure/recovery qualified.
+- [ ] Full replacement-dependent Update 32 acceptance and S04 migration (unchanged).
+- [ ] Explicit owner PASS and separate physical acceptance.
+
+See [PATCH_0_6_1](PATCH_0_6_1.md) for evidence and limitations. Documentation-only closure commit CI remains separate.
+
 ---
 
 # 0_6_0 — Owner-accepted stable release

@@ -2,4 +2,4 @@ version: 0_6_1
 status: Candidate - owner PASS pending
 previous_version: 0_6_0
 passed_baseline: 0_6_0
-notes: Update 30 software scope qualified at 9f605a7a1e775d5649a0954ea05216f40a7f4b83; exact standard and Windows browser CI passed; release metadata CI and physical owner acceptance pending. Legacy default and all safety/migration gates unchanged.
+notes: Update 30 software qualified at 9f605a7; Update 32 independent software qualified at d006319; exact implementation CIs passed. Full replacement-dependent Update 32/S04, physical acceptance and owner PASS pending. Legacy default and safety gates unchanged.

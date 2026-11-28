@@ -19,6 +19,11 @@ Expected label: `0_6_1 Candidate`. Verify existing saved profiles/regions, indep
 
 See [PATCH_0_6_1](PATCH_0_6_1.md).
 
+
+## Update 32 — independent software scope closure (same candidate 0_6_1)
+
+Update 32 independent isolated simulation workspace software scope is qualified and closed at exact implementation HEAD `d0063192ed5c9ee8ffa5263c778dd5909f416522`. Standard CI [46156955212](https://github.com/henrywork059/AiTL/actions/runs/46156955212) and Windows browser CI [46156955313](https://github.com/henrywork059/AiTL/actions/runs/46156955313) passed every step. Previous standard CI 46156668693 and earlier 0_6_1 release CI 46156161796 passed. Retain the failed browser run 46156668689: test selected already-active B rather than changing source; corrected B-to-C assertion passed, without weakening the production guard. Browser archive [15268146900](https://github.com/henrywork059/AiTL/actions/runs/46156955313/artifacts/15268146900) independently downloaded; SHA-256 cd5d8f1982bc4020810566231496244d6ade978a4bf005751f3a0b789f04eb7b matched, all 18 ZIP members CRC clean. Actual 1440x1000 desktop and 600x900 narrow screenshots independently inspected: view D, unobstructed synthetic canvas, wrapped controls, applied native/compact/busy/adaptive seed 99, paused at 5.0 s, requested pedestrian walk versus applied no new entry, separate evaluation coordinate plane. Timeline header visible on narrow screen; rows lie below the captured viewport, verified by actual browser assertions rather than visual inspection alone. Standard offline/seeded evidence suite, dependency audit, TypeScript/build, real-clock desktop/narrow cases, four transforms, reset, view-switch playback retirement, draft editor retirement, failure/recovery and WebGL fallback all passed. Executed software with synthetic API fixtures, not actual SUMO motion/performance or physical tests. No new engine/default, firmware, saved-data format or physical authority. Replacement-dependent full Update 32 acceptance remains gated by S04; retain IN PROGRESS row with independent software scope closed. Numbered table remains 29/39 delivered; no other update started. Candidate 0_6_1, baseline 0_6_0 and owner PASS pending unchanged.
+
 ---
 
 # 0_6_0 — Owner-accepted stable release
