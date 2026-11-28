@@ -1,5 +1,5 @@
-version: 0_6_1
-status: Stable - owner accepted
-previous_version: 0_6_0
+version: 0_6_2
+status: Candidate - owner PASS pending
+previous_version: 0_6_1
 passed_baseline: 0_6_1
-notes: Owner explicitly accepted 0_6_1; exact candidate CI 46157886256 and PR CI 46159292927 passed; PR #9 merged with identical tree. Metadata-only promotion; legacy default and safety/migration gates unchanged; exact promotion CI pending.
+notes: Update 34 small selected-run provenance slice; exact standard and Windows browser CI pending. Stable baseline 0_6_1 qualified; legacy default and all safety/migration gates unchanged.
