@@ -1,4 +1,26 @@
-# 0_6_4 — Update 28D functional rollback candidate
+# 0_6_4 — Owner-accepted stable release
+
+Stable release `0_6_4`; previous version `0_6_3`; passed baseline `0_6_4`.
+
+The owner explicitly accepted candidate 0_6_4 as PASS and authorized stable promotion after merge and CI qualification. Exact accepted HEAD `6046a8e7d15b9a17cf78f98181e1cc42fd9efd49` passed [candidate closure CI 46170543624](https://github.com/henrywork059/AiTL/actions/runs/46170543624) and [PR CI 46171206625](https://github.com/henrywork059/AiTL/actions/runs/46171206625). [PR #12](https://github.com/henrywork059/AiTL/pull/12) merged as `a590b4c94a1b0fdea932abef1f97a662da8565a6`; Git tree SHA `449358d9c6e1564fd8d82b27ca6a5de21b9ee2f9` is identical to the accepted candidate tree.
+
+This promotion changes release metadata only. The bounded Update 28D camera-workspace ownership, functional compatibility and rollback scope is software-qualified and owner-accepted. Full Update 28/S04 migration remains open; no engine replacement, production detector equivalence, target Windows resource acceptance, physical qualification or field-performance claim is implied. Legacy default, saved data, negative evidence, six reserved holdouts, research freeze, mandatory migration and all physical-output/safety restrictions remain unchanged. Numbered roadmap remains 29/39 delivered. Exact stable-promotion CI is separate and must be verified on its own SHA.
+
+## Run the accepted baseline
+
+```powershell
+git switch main
+git pull --ff-only origin main
+& ".\AI_Traffic_Light\scripts\update_test_run.ps1" -SkipUpdate
+```
+
+Expected release label: `0_6_4 Stable`. With the optional native runtime enabled, verify Camera Sources A/B/C/D switching preserves the isolated generation, tick and draft settings; pause/resume, advance, capture, exit and return to the legacy camera without modifying saved settings. Keep physical outputs disabled. Owner acceptance does not independently establish Windows/ESP physical qualification.
+
+See [PATCH_0_6_4](PATCH_0_6_4.md).
+
+---
+
+# Historical 0_6_4 candidate qualification — before stable promotion
 
 Candidate `0_6_4`; previous version and passed baseline `0_6_3`; owner PASS pending. Feature branch only. Exact implementation HEAD `ffba4c56aa70ad0b747fcb1335206dc7cb9eed03`: [standard CI 46169431177](https://github.com/henrywork059/AiTL/actions/runs/46169431177), [native SUMO CI 46169431179](https://github.com/henrywork059/AiTL/actions/runs/46169431179), and [Windows browser CI 46169431214](https://github.com/henrywork059/AiTL/actions/runs/46169431214) all passed.
 

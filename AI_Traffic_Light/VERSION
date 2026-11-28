@@ -1,5 +1,5 @@
 version: 0_6_4
-status: Candidate - owner PASS pending
+status: Stable - owner accepted
 previous_version: 0_6_3
-passed_baseline: 0_6_3
-notes: Update 28D bounded functional rollback qualified at ffba4c56; standard/native/browser implementation CI passed and selected artifacts independently inspected. Exact release closure CI and owner PASS pending. Legacy default and all migration/safety gates unchanged.
+passed_baseline: 0_6_4
+notes: Owner explicitly accepted 0_6_4; candidate closure CI 46170543624 and PR CI 46171206625 passed; PR #12 merged with identical tree. Metadata-only promotion; legacy default and all migration/safety gates unchanged; exact promotion CI pending.
