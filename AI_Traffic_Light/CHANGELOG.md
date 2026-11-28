@@ -1,3 +1,13 @@
+## 0_6_4 — Update 28D functional rollback candidate
+
+Preserve camera-workspace ownership, generation, current tick and draft settings across A/B/C/D view changes. Existing playback and region-draft retirement, explicit exit release, lease expiry, stale-frame rejection and legacy isolation remain intact. Clarify normalized stationary-approach versus historical legacy waiting metrics without changing calculations or schemas. Four-view ownership/pause/resume/advance/capture identity and backend rollback regressions passed. Browser tests use synthetic API fixtures; actual native HTTP and renderer trials remain separate evidence.
+
+Exact implementation HEAD `ffba4c56aa70ad0b747fcb1335206dc7cb9eed03`: [standard CI 46169431177](https://github.com/henrywork059/AiTL/actions/runs/46169431177), [native SUMO CI 46169431179](https://github.com/henrywork059/AiTL/actions/runs/46169431179), and [Windows browser CI 46169431214](https://github.com/henrywork059/AiTL/actions/runs/46169431214) all passed.
+
+The bounded Update 28D functional software scope is qualified at the implementation SHA; full Update 28/S04 migration remains open (29/39 numbered roadmap updates delivered). Candidate metadata closure CI and owner Windows acceptance remain pending. Legacy default, saved data, negative evidence, six reserved holdouts, detector research freeze, mandatory migration gates and physical-output restrictions unchanged. No production equivalence or physical safety qualification. No other objective started.
+
+- See [PATCH_0_6_4](docs/PATCH_0_6_4.md).
+
 ## 0_6_3 — Stable owner-accepted baseline
 
 - Stable release `0_6_3`; previous version `0_6_2`; passed baseline `0_6_3`. The owner explicitly accepted candidate 0_6_3 as PASS and authorized stable promotion after merge and CI qualification. Exact accepted HEAD `d0d97bdf30fc9996c42645e29453c57750133883` passed [candidate closure CI 46165926206](https://github.com/henrywork059/AiTL/actions/runs/46165926206) and [PR CI 46167287401](https://github.com/henrywork059/AiTL/actions/runs/46167287401). [PR #11](https://github.com/henrywork059/AiTL/pull/11) merged as `eb211621c90bbc7813de797feaa22646463a5a52`; Git tree SHA `541afec09bfa25bf04c853efcab2f0e0f4ac44ea` is identical to the accepted candidate tree.

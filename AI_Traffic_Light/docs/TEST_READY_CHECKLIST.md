@@ -1,3 +1,21 @@
+# 0_6_4 — Update 28D functional rollback candidate
+
+Candidate `0_6_4`; previous version and passed baseline `0_6_3`; owner PASS pending. Feature branch only. Exact implementation HEAD `ffba4c56aa70ad0b747fcb1335206dc7cb9eed03`: [standard CI 46169431177](https://github.com/henrywork059/AiTL/actions/runs/46169431177), [native SUMO CI 46169431179](https://github.com/henrywork059/AiTL/actions/runs/46169431179), and [Windows browser CI 46169431214](https://github.com/henrywork059/AiTL/actions/runs/46169431214) all passed.
+
+- [x] Stable starting point 0_6_3 and promotion CI 46167672832 verified.
+- [x] Four-view ownership and rollback regression implemented.
+- [x] All three exact implementation CI workflows passed.
+- [x] Native and browser artifact integrity and selected evidence independently inspected.
+- [ ] Exact release metadata closure CI.
+- [ ] Owner Windows test and explicit PASS.
+- [ ] Full S04 migration, production parity, resource, detector and physical qualification (not waived).
+
+See [PATCH_0_6_4](PATCH_0_6_4.md) for complete evidence, limitations and owner test.
+
+The bounded Update 28D functional software scope is qualified at the implementation SHA; full Update 28/S04 migration remains open (29/39 numbered roadmap updates delivered). Candidate metadata closure CI and owner Windows acceptance remain pending. Legacy default, saved data, negative evidence, six reserved holdouts, detector research freeze, mandatory migration gates and physical-output restrictions unchanged. No production equivalence or physical safety qualification. No other objective started.
+
+---
+
 # 0_6_3 — Owner-accepted stable release
 
 Stable release `0_6_3`; previous version `0_6_2`; passed baseline `0_6_3`.
