@@ -307,7 +307,7 @@ export function SimulationLabPage() {
             <button type="button" disabled={busy || !result} onClick={() => !busy && result && window.location.assign(simulationExperimentEvidenceUrl(result.run_id))}>Export evidence ZIP</button>
             <button className="danger" type="button" disabled={!result || busy} onClick={() => void deleteRun()}>Delete run</button>
           </div>
-          {result && <div className="experiment-scenario-strip"><strong>{result.scenario.profile}</strong><span>{result.scenario.density}</span><span>{result.scenario.duration_seconds}s</span><span>seed {result.scenario.seed}</span>{result.scenario.demand_model==="live_slots"&&<span>Live camera slots · 50 ms</span>}{result.scenario.demand_model==="protected_slots"&&<span>Protected crosswalk · 50 ms</span>}<span>{new Date(result.created_at_ms).toLocaleString()}</span></div>}
+          {result && <StoredRunProvenance key={result.run_id} result={result} />}
         </div>
 
         {error && <p className="error-message experiment-error" role="alert">{error}</p>}
@@ -360,6 +360,35 @@ export function SimulationLabPage() {
   );
 }
 
+/** Show only persisted run facts, never the editable next-run form. */
+function StoredRunProvenance({result}:{result:SimulationExperiment}){
+  const scenario=result.scenario;
+  const demand=scenario.demand_model==="protected_slots"?"Protected crosswalk slots":
+    scenario.demand_model==="live_slots"?"Live camera slots":
+    scenario.demand_model==="historical"?"Historical benchmark":"Not recorded";
+  const step=typeof scenario.movement_step_seconds==="number"&&Number.isFinite(scenario.movement_step_seconds)&&scenario.movement_step_seconds>0
+    ?formatValue(scenario.movement_step_seconds,"s"):"Not recorded";
+  return <section className="experiment-run-provenance" aria-label="Stored run provenance">
+    <div className="experiment-scenario-strip">
+      <strong>Stored result</strong><span>Profile {scenario.profile}</span><span>{scenario.density}</span><span>{scenario.duration_seconds} s</span>
+      <span>Seed {scenario.seed}</span><span>Sample interval {scenario.sample_interval_seconds} s</span>
+      <span>Demand: {demand}</span>
+    </div>
+    <p className="experiment-provenance-note">{result.scope_note||"Scope note not recorded; do not infer field qualification."}</p>
+    <details>
+      <summary>Run identity and demand details</summary>
+      <dl className="experiment-provenance-details">
+        <dt>Run ID</dt><dd>{result.run_id}</dd>
+        <dt>Created</dt><dd>{new Date(result.created_at_ms).toLocaleString()}</dd>
+        <dt>Movement step</dt><dd>{step}</dd>
+        <dt>Geometry</dt><dd>{scenario.geometry||"Not recorded"}</dd>
+        <dt>Native demand matched</dt><dd>{scenario.native_demand_matched===false?"No":"Not recorded"}</dd>
+        <dt>Demand digest</dt><dd>{scenario.demand_digest||"Not recorded"}</dd>
+      </dl>
+    </details>
+  </section>;
+}
+
 function SummaryTab({ result }: { result: SimulationExperiment }) {
   const keys = ["vehicle_wait_average", "pedestrian_wait_average", "vehicle_throughput", "pedestrian_throughput", "combined_throughput", "simultaneous_queue_time"];
   return (
@@ -377,7 +406,7 @@ function SummaryTab({ result }: { result: SimulationExperiment }) {
       <section className="experiment-summary-note">
         <strong>Interpretation</strong>
         <p>Green numbers mean Adaptive moved the metric in the preferred direction for this seeded simulation. They are experiment results, not a general claim that one policy is always superior.</p>
-        <small>{result.scope_note}</small>
+        <small>See the stored result scope above; comparison values are not field measurements.</small>
       </section>
     </div>
   );

@@ -1,3 +1,8 @@
+## 0_6_2 — Update 34 stored experiment provenance candidate
+
+- Candidate `0_6_2`; previous and passed baseline `0_6_1`; owner PASS pending.
+- Show persisted experiment provenance and scope across all results tabs; optional fields not inferred. Selected-run synthetic browser fixture passed exact standard CI 46161279248 and Windows browser CI 46161279313; archive 15269726379 independently checked. Small scope qualified at 5618ea3; full Update 34 remains open. Owner PASS and closure CI pending. No data/engine/control changes. See [PATCH_0_6_2](docs/PATCH_0_6_2.md).
+
 ## 0_6_1 — Stable owner-accepted baseline
 
 - Stable release `0_6_1`; previous version `0_6_0`; passed baseline `0_6_1`. On 28 November 2026 the owner explicitly accepted candidate 0_6_1 as PASS and authorized stable promotion after merge and CI qualification. Exact accepted HEAD `fd01cedf733b1f6920d4548405b2490aea16bb8c` passed [candidate CI 46157886256](https://github.com/henrywork059/AiTL/actions/runs/46157886256) and [PR CI 46159292927](https://github.com/henrywork059/AiTL/actions/runs/46159292927). [PR #9](https://github.com/henrywork059/AiTL/pull/9) merged as `dd3aa64f707b4bbcb3de38b5a05706aa24decbbd`; Git tree SHA `63306f9f0a56b531be89652b008e23086be5f99b` is identical to the accepted candidate tree.

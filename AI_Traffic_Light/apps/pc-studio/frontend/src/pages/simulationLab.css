@@ -6,7 +6,7 @@
 .experiment-control-grid label, .experiment-saved-row label, .experiment-sample-toolbar label { display: grid; gap: var(--space-1); color: var(--color-text-secondary); font-size: 0.8rem; }
 .experiment-control-grid input, .experiment-control-grid select, .experiment-saved-row select, .experiment-sample-toolbar select { min-width: 0; width: 100%; }
 .experiment-run-button { white-space: normal; }
-.experiment-saved-row { display: grid; grid-template-columns: minmax(250px, 1.2fr) auto minmax(300px, 2fr); gap: var(--space-3); align-items: end; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-subtle); background: var(--color-surface-muted); border-radius: var(--radius-md); }
+.experiment-saved-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3); align-items: end; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-subtle); background: var(--color-surface-muted); border-radius: var(--radius-md); }
 .experiment-scenario-strip { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-3); min-width: 0; color: var(--color-text-secondary); font-size: 0.8rem; white-space: normal; }
 .experiment-scenario-strip span, .experiment-scenario-strip strong { min-width: 0; overflow-wrap: anywhere; }
 .experiment-error { margin: 0; }
@@ -120,3 +120,11 @@
 .native-lab-region-toolbar:empty { display:none; }
 .native-region-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-width:0; }
 .native-region-toolbar > * { max-width:100%; }
+
+/* Stored provenance belongs to the verified run, not to the draft form. */
+.experiment-run-provenance { grid-column:1 / -1; min-width:0; display:grid; gap:var(--space-1); font-size:0.8rem; color:var(--color-text-secondary); }
+.experiment-run-provenance .experiment-scenario-strip { justify-content:flex-start; gap:var(--space-2) var(--space-3); }
+.experiment-provenance-note { margin:0; overflow-wrap:anywhere; }
+.experiment-run-provenance summary { cursor:pointer; }
+.experiment-provenance-details { display:grid; grid-template-columns:minmax(0,auto) minmax(0,1fr); gap:var(--space-1) var(--space-3); margin:var(--space-2) 0 0; max-height:9rem; overflow:auto; }
+.experiment-provenance-details dd { margin:0; overflow-wrap:anywhere; }

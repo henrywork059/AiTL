@@ -66,7 +66,7 @@ function experimentMode(mode:"fixed"|"adaptive"):ExperimentModeResult{return {mo
   signal:{phase_time_seconds:{vehicle_green:60},phase_share_percent:{vehicle_green:100},phase_transitions:0,cycles_completed:0,clearance_time_seconds:0,clearance_share_percent:0,rule_application_count:0,rule_applications:{},extension_seconds:0,reduction_seconds:0},
   diagnostics:{protected_overlap_seconds:0,protected_overlap_detected:false,note:"Synthetic fixture"}},
   final_signal:null,timeline:[]};}
-function experimentFixture(id:string,seed:number):SimulationExperiment{return {run_id:id,created_at_ms:123456,label:id,scenario:{density:"normal",duration_seconds:60,seed,sample_interval_seconds:1,profile:"fixture",comparison:["fixed","adaptive"]},
+function experimentFixture(id:string,seed:number):SimulationExperiment{return {run_id:id,created_at_ms:123456,label:id,scenario:{density:"normal",duration_seconds:60,seed,sample_interval_seconds:id==="run_b"?5:1,profile:"fixture",comparison:["fixed","adaptive"],...(id==="run_b"?{demand_model:"protected_slots" as const,movement_step_seconds:0.05,geometry:"legacy_camera_pixels_v1" as const,native_demand_matched:false as const,demand_digest:"a".repeat(64)}:{})},
   fixed:experimentMode("fixed"),adaptive:experimentMode("adaptive"),
   comparison:Object.fromEntries(["vehicle_wait_average","pedestrian_wait_average","vehicle_throughput","pedestrian_throughput","combined_throughput","simultaneous_queue_time"].map(key=>[key,{fixed:4,adaptive:4,difference:0,percent_change:0,adaptive_direction:"same",lower_is_better:true}])),
   prototype_only:true,scope_note:"Synthetic browser fixture, not measured results"};}
@@ -479,13 +479,24 @@ async function main(){
     const select=()=>document.querySelector<HTMLSelectElement>(".experiment-saved-row select")!;
     const enabled=(label:string)=>Boolean(findButton(label)&&!findButton(label)!.disabled);
     await waitFor(()=>enabled("Export samples CSV")&&select().value==="run_a","Initial stored experiment not verified");
+    const provenance=()=>document.querySelector('[aria-label="Stored run provenance"]');
+    const provenanceText=()=>provenance()?.textContent??"";
+    check(provenanceText().includes("Seed 11")&&provenanceText().includes("Sample interval 1 s")&&provenanceText().includes("Demand: Not recorded")&&provenanceText().includes("Synthetic browser fixture, not measured results"),"Historical stored provenance mismatch");
+    document.querySelector<HTMLButtonElement>("#experiment-tab-samples")!.click();
+    await waitFor(()=>document.querySelector("#experiment-tab-samples")?.getAttribute("aria-selected")==="true"&&provenanceText().includes("Seed 11"),"Provenance missing from raw samples tab");
     select().value="run_b";select().dispatchEvent(new Event("change",{bubbles:true}));
     await waitFor(()=>select().value==="run_b"&&findButton("Export samples CSV")?.disabled&&findButton("Export evidence ZIP")?.disabled&&findButton("Delete run")?.disabled,"Stale result remained actionable during selection");
     await waitFor(()=>document.body.textContent?.includes("Stored experiment unavailable")&&enabled("Refresh stored runs"),"Selection failure not displayed");
+    check(!provenance(),"Failed selection retained another run's provenance");
     check(findButton("Export samples CSV")?.disabled&&findButton("Delete run")?.disabled,"Failed selection restored stale actions");
     experimentDetailFailure=false;experimentProfileFailure=true;findButton("Refresh stored runs")!.click();
     await waitFor(()=>enabled("Export samples CSV")&&select().value==="run_b"&&document.body.textContent?.includes("Signal profile unavailable"),"Stored result recovery blocked by missing profile");
     check(findButton("Run comparison")?.disabled,"Unverified profile allowed a new comparison");
+    check(provenanceText().includes("Seed 22")&&provenanceText().includes("Sample interval 5 s")&&provenanceText().includes("Demand: Protected crosswalk slots")&&!provenanceText().includes("Seed 11"),"Protected run provenance was not bound to selected run");
+    const details=provenance()!.querySelector("details")!;
+    details.querySelector("summary")!.click();
+    check(details.open&&details.textContent?.includes("0.05 s")&&details.textContent?.includes("legacy_camera_pixels_v1")&&details.textContent?.includes("Native demand matchedNo")&&details.textContent?.includes("a".repeat(64)),"Stored demand details mismatch");
+    details.querySelector("summary")!.click();
     experimentProfileFailure=false;findButton("Refresh stored runs")!.click();
     await waitFor(()=>enabled("Run comparison"),"Profile recovery unavailable");
     const seedInput=document.querySelector<HTMLInputElement>('input[aria-label="Experiment seed"]')!;
@@ -494,11 +505,12 @@ async function main(){
     await waitFor(()=>findButton("Run comparison")?.disabled,"Blank experiment seed allowed comparison");
     seedSetter.call(seedInput,"25025");seedInput.dispatchEvent(new Event("input",{bubbles:true}));
     await waitFor(()=>enabled("Run comparison"),"Valid seed did not recover");
+    check(provenanceText().includes("Seed 22")&&!provenanceText().includes("Seed 25025"),"Next-run draft overwrote stored provenance");
     findButton("Run comparison")!.click();
     await waitFor(()=>experimentCreates===1&&select().value==="run_c"&&enabled("Export samples CSV")&&document.body.textContent?.includes("Experiment saved; the stored-run list could not be refreshed."),"Acknowledged experiment creation lost after list failure");
     window.confirm=()=>true;findButton("Delete run")!.click();
     await waitFor(()=>experimentDeletes===1&&select().value===""&&document.body.textContent?.includes("Experiment deleted; the stored-run list could not be refreshed."),"Acknowledged experiment deletion lost");
-    check(findButton("Delete run")?.disabled&&findButton("Export samples CSV")?.disabled&&findButton("Export evidence ZIP")?.disabled,"Deleted experiment remained actionable");
+    check(findButton("Delete run")?.disabled&&findButton("Export samples CSV")?.disabled&&findButton("Export evidence ZIP")?.disabled&&!provenance(),"Deleted experiment remained actionable or visible");
     experimentListFailure=false;findButton("Refresh stored runs")!.click();
     await waitFor(()=>enabled("Export samples CSV")&&select().value==="run_a","Stored experiment list recovery failed");
     findButton("Simulated demonstration")!.click();
@@ -517,6 +529,9 @@ async function main(){
     check(!document.querySelector<HTMLInputElement>('input[aria-label="Authorize fake leases"]')!.checked,"Fake authorization was retained after the request");
     findButton("Back to legacy experiments")!.click();
     await waitFor(()=>enabled("Export samples CSV")&&select().value==="run_a","Demo changed stored experiment state");
+    document.querySelector<HTMLButtonElement>("#experiment-tab-summary")!.click();
+    await waitFor(()=>document.querySelector("#experiment-tab-summary")?.getAttribute("aria-selected")==="true"&&provenanceText().includes("Seed 11"),"Stored provenance did not recover");
+    check(document.documentElement.scrollWidth<=innerWidth+1,"Experiment provenance caused page overflow");
   }
   if(page==="models"){
     const ready=()=>{const button=findButton("Refresh");return Boolean(button&&!button.disabled);};
