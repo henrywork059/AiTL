@@ -100,5 +100,23 @@
 }
 
 .native-lab-page { overflow:auto; }
-.native-lab-workspace { display:grid; gap:var(--space-3); }
+.native-lab-workspace { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--space-3); min-width:0; }
+.native-lab-workspace > * { min-width:0; }
+.native-lab-workspace .experiment-header { flex-wrap:wrap; }
+.native-lab-workspace .experiment-header > * { min-width:0; }
 .native-lab-preview.sim3d-viewport { position:relative; width:100%; height:auto; min-height:360px; aspect-ratio:16 / 9; overflow:hidden; }
+
+/* Isolated evaluation workspace only: keep controls and observations outside the canvas. */
+.native-lab-content { display:grid; gap:var(--space-3); min-width:0; }
+.native-lab-canvas.sim3d-viewport.native-projection-view { position:relative; inset:auto; width:100%; height:auto; min-height:0; aspect-ratio:16/9; overflow:hidden; }
+.native-lab-controls { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); min-width:0; }
+.native-lab-controls > * { max-width:100%; }
+.native-lab-content > span { overflow-wrap:anywhere; }
+.native-lab-timeline { min-width:0; }
+.native-lab-table-scroll { overflow-x:auto; }
+.native-lab-timeline table { width:100%; border-collapse:collapse; }
+.native-lab-timeline th,.native-lab-timeline td { padding:6px 8px; text-align:left; border-bottom:1px solid var(--color-border-subtle); }
+
+.native-lab-region-toolbar:empty { display:none; }
+.native-region-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-width:0; }
+.native-region-toolbar > * { max-width:100%; }

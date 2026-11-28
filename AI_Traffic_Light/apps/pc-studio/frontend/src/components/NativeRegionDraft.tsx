@@ -1,9 +1,10 @@
 import {useEffect,useRef,useState,type PointerEvent} from "react";
+import {createPortal} from "react-dom";
 import {evaluateNativeRegion,evaluateNativeRegionProfile,previewLegacyCrossing,type NativeEvaluationState,type NativeRegionResult} from "../lib/remoteCameraApi";
 
 type Point=[number,number];
 /** Draft-only native pixel geometry. Never writes the production zone registry. */
-export function NativeRegionDraft({sourceId,state}:{sourceId:string;state:NativeEvaluationState}){
+export function NativeRegionDraft({sourceId,state,toolbarTarget=null}:{sourceId:string;state:NativeEvaluationState;toolbarTarget?:HTMLElement|null}){
   const [points,setPoints]=useState<Point[]>([]);
   const [result,setResult]=useState<NativeRegionResult|null>(null);
   const [error,setError]=useState("");
@@ -63,6 +64,16 @@ export function NativeRegionDraft({sourceId,state}:{sourceId:string;state:Native
     }catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Region evaluation failed");}
     finally{if(!controller.signal.aborted){setBusy(false);request.current=null;}}
   };
+  const toolbar=<div className={toolbarTarget?"native-region-toolbar":undefined} style={toolbarTarget?undefined:{position:"absolute",bottom:36,left:8,zIndex:5,background:"rgba(28,29,32,.9)",padding:8,borderRadius:4,display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}>
+      <span>{points.length}/4 vertices · native draft only</span>
+      <button type="button" onClick={()=>changed([])}>Clear draft</button>
+      {state.snapshot?.legacy_preview_layout_id&&<button type="button" disabled={busy} title="Semantic synthetic rectangle, not camera calibration" onClick={()=>void previewCrossing()}>Preview legacy crossing</button>}
+      <button type="button" disabled={points.length!==4||busy} onClick={()=>void evaluate()}>Evaluate draft</button>
+      <label>Load native profile <input type="file" accept=".json,application/json" disabled={busy} onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void importProfile(file);}} style={{maxWidth:180}}/></label>
+      {result?.region_profile&&<button type="button" onClick={exportProfile}>Export native profile</button>}
+      {result&&<span role="status">Vehicles {result.counts.vehicle} · Pedestrians {result.counts.pedestrian} · tick {result.tick}{result.views?` · ${Object.keys(result.views).length} matched views`:""}</span>}
+      {error&&<span role="alert">{error}</span>}
+    </div>;
   return <>
     <svg ref={svg} viewBox="0 0 1280 720" aria-label="Native draft region editor" data-native-region-editor="true"
       style={{position:"absolute",inset:0,width:"100%",height:"100%",zIndex:3,touchAction:"none",cursor:"crosshair"}}
@@ -76,15 +87,6 @@ export function NativeRegionDraft({sourceId,state}:{sourceId:string;state:Native
       {points.length>=2&&<polygon points={points.map(p=>p.join(",")).join(" ")} fill="rgba(87,255,237,.12)" stroke="#57ffed" strokeWidth="3" strokeDasharray="8 4"/>}
       {points.map(([x,y],i)=><circle key={i} cx={x} cy={y} r="10" fill="#f0ece2" stroke="#57ffed" strokeWidth="3"/>)}
     </svg>
-    <div style={{position:"absolute",bottom:36,left:8,zIndex:5,background:"rgba(28,29,32,.9)",padding:8,borderRadius:4,display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}>
-      <span>{points.length}/4 vertices · native draft only</span>
-      <button type="button" onClick={()=>changed([])}>Clear draft</button>
-      {state.snapshot?.legacy_preview_layout_id&&<button type="button" disabled={busy} title="Semantic synthetic rectangle, not camera calibration" onClick={()=>void previewCrossing()}>Preview legacy crossing</button>}
-      <button type="button" disabled={points.length!==4||busy} onClick={()=>void evaluate()}>Evaluate draft</button>
-      <label>Load native profile <input type="file" accept=".json,application/json" disabled={busy} onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void importProfile(file);}} style={{maxWidth:180}}/></label>
-      {result?.region_profile&&<button type="button" onClick={exportProfile}>Export native profile</button>}
-      {result&&<span role="status">Vehicles {result.counts.vehicle} · Pedestrians {result.counts.pedestrian} · tick {result.tick}{result.views?` · ${Object.keys(result.views).length} matched views`:""}</span>}
-      {error&&<span role="alert">{error}</span>}
-    </div>
+    {toolbarTarget?createPortal(toolbar,toolbarTarget):toolbar}
   </>;
 }
