@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 from urllib.parse import urlsplit
 
@@ -50,6 +51,25 @@ def eligible_key(manifest: bytes, lock: bytes, os_name: str, arch: str,
     return f"mesh-ci02-npm-v1-{os_name}-{arch}-{node}-{npm}-{digest.hexdigest()}"
 
 
+def prepare_cache(cache: Path, restore_outcome: str, hit: str, project: Path) -> str:
+    """Use only an exact successful restore; npm verifies/removes damaged content."""
+    if restore_outcome == "success" and hit == "true":
+        npm = "npm.cmd" if os.name == "nt" else "npm"
+        try:
+            result = subprocess.run([npm, "cache", "verify", "--cache", str(cache)], cwd=project)
+            if result.returncode == 0:
+                return "verified"
+        except OSError:
+            pass
+        reason = "verification failed"
+    else:
+        reason = "restore unavailable"
+    if cache.exists():
+        shutil.rmtree(cache)
+    print("CI02 " + reason + "; clean install")
+    return "clean_fallback"
+
+
 def main() -> None:
     key = None
     try:
@@ -72,4 +92,13 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    if sys.argv[1:] == ["--prepare"]:
+        result = prepare_cache(Path(os.environ["RUNNER_TEMP"]) / "mesh-ci02-npm",
+                               os.environ.get("MESH_RESTORE_OUTCOME", ""),
+                               os.environ.get("MESH_CACHE_HIT", ""), FRONTEND)
+        print("CI02 cache preparation:", result)
+    elif not sys.argv[1:]:
+        main()
+    else:
+        raise SystemExit("Unsupported CI02 command")

@@ -45,19 +45,10 @@ jobs:
           key: ${{ steps.npm_identity.outputs.key }}
       - name: Verify restored npm downloads or fall back to empty cache
         if: github.event_name == 'push' && steps.npm_identity.outputs.eligible == 'true'
-        run: |
-          $cache = Join-Path $env:RUNNER_TEMP 'mesh-ci02-npm'
-          if ('${{ steps.npm_downloads.outcome }}' -ne 'success' -or '${{ steps.npm_downloads.outputs.cache-hit }}' -ne 'true') {
-            if (Test-Path -LiteralPath $cache) { Remove-Item -LiteralPath $cache -Recurse -Force -ErrorAction Stop }
-            Write-Output 'CI02 restore unavailable; clean install'
-          } else {
-            npm cache verify --cache "$cache"
-            if ($LASTEXITCODE -ne 0) {
-              if (Test-Path -LiteralPath $cache) { Remove-Item -LiteralPath $cache -Recurse -Force -ErrorAction Stop }
-              Write-Output 'CI02 verification failed; clean install'
-            }
-          }
-          exit 0
+        env:
+          MESH_RESTORE_OUTCOME: ${{ steps.npm_downloads.outcome }}
+          MESH_CACHE_HIT: ${{ steps.npm_downloads.outputs.cache-hit }}
+        run: python -B AI_Traffic_Light/scripts/ci02_npm_cache.py --prepare
       - name: npm ci
         working-directory: AI_Traffic_Light/apps/pc-studio/frontend
         run: npm ci --cache "$env:RUNNER_TEMP/mesh-ci02-npm"
@@ -73,6 +64,9 @@ jobs:
       - name: Blocking dependency audit (no automatic fixes)
         working-directory: AI_Traffic_Light/apps/pc-studio/frontend
         run: npm audit --audit-level=high --json
+      - name: CI02 isolated actual corrupted-cache recovery qualification
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/interactive-3d-simulation' && steps.npm_identity.outputs.eligible == 'true'
+        run: python -B AI_Traffic_Light/scripts/ci02_cache_recovery_trial.py
       - name: Save verified public npm downloads after backend/frontend checks
         if: success() && github.event_name == 'push' && steps.npm_identity.outputs.eligible == 'true' && steps.npm_downloads.outputs.cache-hit != 'true'
         continue-on-error: true
