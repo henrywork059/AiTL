@@ -1,5 +1,5 @@
-version: 0_6_2
-status: Stable - owner accepted
-previous_version: 0_6_1
+version: 0_6_3
+status: Candidate - owner PASS pending
+previous_version: 0_6_2
 passed_baseline: 0_6_2
-notes: Owner explicitly accepted 0_6_2; candidate closure CI 46161684763 and PR CI 46163040714 passed; PR #10 merged with identical tree. Metadata-only promotion; legacy default and safety/migration gates unchanged; exact promotion CI pending.
+notes: Update 34 paired experiment charts; exact standard and Windows browser CI pending. Stable baseline 0_6_2 qualified; legacy default and all safety/migration gates unchanged.

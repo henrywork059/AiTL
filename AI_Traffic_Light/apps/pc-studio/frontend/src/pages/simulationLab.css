@@ -128,3 +128,14 @@
 .experiment-run-provenance summary { cursor:pointer; }
 .experiment-provenance-details { display:grid; grid-template-columns:minmax(0,auto) minmax(0,1fr); gap:var(--space-1) var(--space-3); margin:var(--space-2) 0 0; max-height:9rem; overflow:auto; }
 .experiment-provenance-details dd { margin:0; overflow-wrap:anywhere; }
+
+/* Paired comparisons: scale is local to each metric, values remain visible as text. */
+.experiment-compare-card { min-width:0; }
+.experiment-paired-bars { display:grid; gap:var(--space-2); margin-top:var(--space-2); }
+.experiment-bar-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:var(--space-1) var(--space-2); align-items:center; font-size:0.82rem; }
+.experiment-bar-row > span { color:var(--color-text-secondary); }
+.experiment-bar-row > strong { font-variant-numeric:tabular-nums; }
+.experiment-bar-track { grid-column:1 / -1; height:6px; background:var(--color-surface-muted); border:1px solid var(--color-border-subtle); border-radius:var(--radius-sm); overflow:hidden; }
+.experiment-bar-fill { display:block; height:100%; background:var(--color-text-secondary); }
+.experiment-bar-fill.adaptive { background:var(--color-primary); }
+.experiment-metric-direction,.experiment-metric-unavailable { margin:var(--space-2) 0 0; font-size:0.78rem; }

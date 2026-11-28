@@ -1,3 +1,16 @@
+# 0_6_3 candidate checklist — Update 34
+
+Previous version and passed baseline `0_6_2`; owner PASS pending.
+
+- [x] Stable starting point CI 46164521527 passed.
+- [x] Paired comparison charts and focused synthetic browser assertions implemented.
+- [ ] Exact standard/browser CI and artifact inspection.
+- [ ] Owner Windows verification and explicit PASS.
+
+See [PATCH_0_6_3](PATCH_0_6_3.md). Migration, hardware and safety gates unchanged.
+
+---
+
 # 0_6_2 — Owner-accepted stable release
 
 Stable release `0_6_2`; previous version `0_6_1`; passed baseline `0_6_2`.
