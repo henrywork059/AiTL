@@ -1,7 +1,7 @@
 ## 0_6_2 — Update 34 stored experiment provenance candidate
 
 - Candidate `0_6_2`; previous and passed baseline `0_6_1`; owner PASS pending.
-- Show persisted experiment provenance and scope across all results tabs; optional fields not inferred. Extend selected-run synthetic browser fixture; exact CI pending. No data/engine/control changes. See [PATCH_0_6_2](docs/PATCH_0_6_2.md).
+- Show persisted experiment provenance and scope across all results tabs; optional fields not inferred. Selected-run synthetic browser fixture passed exact standard CI 46161279248 and Windows browser CI 46161279313; archive 15269726379 independently checked. Small scope qualified at 5618ea3; full Update 34 remains open. Owner PASS and closure CI pending. No data/engine/control changes. See [PATCH_0_6_2](docs/PATCH_0_6_2.md).
 
 ## 0_6_1 — Stable owner-accepted baseline
 

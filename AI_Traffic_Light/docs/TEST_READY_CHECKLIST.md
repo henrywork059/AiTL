@@ -4,7 +4,8 @@ Previous version and passed baseline `0_6_1`; owner PASS pending.
 
 - [x] Stable starting point CI 46159936511 passed.
 - [x] Selected-run provenance UI and focused browser fixture implemented.
-- [ ] Exact standard/browser CI and artifact inspection.
+- [x] Exact standard/browser implementation CI 46161279248 / 46161279313 passed; artifact 15269726379 SHA-256/CRC and desktop experiment screenshot independently checked.
+- [ ] Exact documentation-closure CI.
 - [ ] Owner Windows verification and explicit PASS.
 
 See [PATCH_0_6_2](PATCH_0_6_2.md). Migration, hardware and safety gates unchanged.
