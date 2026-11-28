@@ -310,6 +310,20 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
     setSettings((current) => ({ ...current, [key]: value }));
   }
 
+  function requireSelectedCamera(next: RemoteCameraStatus, sourceId: string, host?: string) {
+    const profile = next.cameras.find(camera => camera.source_id === sourceId);
+    if (next.active_source_id !== sourceId || !profile || (host !== undefined && profile.host !== host)) {
+      throw new Error("Camera action response did not confirm the requested source.");
+    }
+    return profile;
+  }
+
+  function withdrawUnverifiedAction(error: unknown, fallback: string) {
+    setPollError("Camera action state needs verification.");
+    onStatusChange(null);
+    setRemoteError(error instanceof Error ? error.message : fallback);
+  }
+
   async function chooseSavedCamera(nextSourceId: string) {
     if (nextSourceId === NEW_CAMERA) {
       resetNewCamera();
@@ -320,6 +334,7 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
     setRemoteMessage(null);
     try {
       const next = await selectRemoteCamera(nextSourceId);
+      requireSelectedCamera(next, nextSourceId);
       loadSelectedProfile(next);
       await refreshPipelineStatus();
       const selected = next.cameras.find((camera) => camera.source_id === nextSourceId);
@@ -331,7 +346,7 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
           : `Selected ${nextSourceId}. Saved IP and camera settings restored.`,
       );
     } catch (error) {
-      setRemoteError(error instanceof Error ? error.message : "ESP32-CAM selection failed.");
+      withdrawUnverifiedAction(error, "ESP32-CAM selection failed.");
     } finally {
       endAction();
     }
@@ -376,12 +391,14 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
       });
       // Keep the saved profile visible even if the subsequent ESP probe fails.
       saved = true;
+      requireSelectedCamera(savedStatus, sourceId.trim() || "esp32_cam_01", host.trim());
       loadSelectedProfile(savedStatus);
       initializedRef.current = true;
       const next = await connectRemoteCamera({
         host: host.trim(),
         source_id: sourceId.trim() || "esp32_cam_01",
       });
+      requireSelectedCamera(next, sourceId.trim() || "esp32_cam_01", host.trim());
       loadSelectedProfile(next);
       await refreshPipelineStatus();
       setRemoteMessage(`ESP32-CAM ${next.host} is ready. Other ESP streams can remain connected while this camera is selected.`);
@@ -403,11 +420,13 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
         target_fps: targetFps,
         settings,
       });
+      const confirmed = requireSelectedCamera(next, selectedId, selectedProfile?.host);
+      if (!confirmed.streaming) throw new Error("Stream start was not confirmed.");
       loadSelectedProfile(next);
       await refreshPipelineStatus();
       setRemoteMessage("Settings saved and stream requested. Waiting for fresh TCP JPEG frames.");
     } catch (error) {
-      setRemoteError(error instanceof Error ? error.message : "ESP32-CAM stream could not start.");
+      withdrawUnverifiedAction(error, "ESP32-CAM stream could not start.");
     } finally {
       endAction();
     }
@@ -420,11 +439,13 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
     setRemoteMessage(null);
     try {
       const next = await stopRemoteCamera();
+      const confirmed = requireSelectedCamera(next, selectedId, selectedProfile?.host);
+      if (confirmed.streaming) throw new Error("Stream stop was not confirmed.");
       loadSelectedProfile(next);
       await refreshPipelineStatus();
       setRemoteMessage("Selected ESP stream stopped. Other ESP streams are unchanged.");
     } catch (error) {
-      setRemoteError(error instanceof Error ? error.message : "ESP32-CAM stream could not stop.");
+      withdrawUnverifiedAction(error, "ESP32-CAM stream could not stop.");
     } finally {
       endAction();
     }
@@ -437,25 +458,31 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
     setRemoteMessage(null);
     try {
       const next = await disconnectRemoteCamera();
+      const confirmed = requireSelectedCamera(next, selectedId, selectedProfile?.host);
+      if (confirmed.connected || confirmed.streaming) throw new Error("Camera disconnection was not confirmed.");
       loadSelectedProfile(next);
       await refreshPipelineStatus();
       setRemoteMessage("Selected ESP disconnected. Its saved IP and settings were kept.");
     } catch (error) {
-      setRemoteError(error instanceof Error ? error.message : "ESP32-CAM could not be disconnected.");
+      withdrawUnverifiedAction(error, "ESP32-CAM could not be disconnected.");
     } finally {
       endAction();
     }
   }
 
   async function deleteEspProfile() {
-    if (!selectedSaved) return;
+    if (!registryCurrent || !selectedProfile) return;
+    const label = selectedSimulation ? "the saved simulation camera pair" : `saved camera ${selectedId}`;
+    if (!window.confirm(`Remove ${label}? The saved profile will be removed.`)) return;
     if (!beginAction()) return;
     setRemoteError(null);
     setRemoteMessage(null);
     try {
       const deletedId = selectedId;
       const next = await deleteRemoteCamera(deletedId);
+      if (next.cameras.some(camera => camera.source_id === deletedId)) throw new Error("Camera removal was not confirmed.");
       setRemote(next);
+      setPollError(null);
       const profile = next.cameras.find((camera) => camera.source_id === next.active_source_id);
       if (profile) {
         loadSelectedProfile(next);
@@ -465,7 +492,7 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
       await refreshPipelineStatus();
       setRemoteMessage(`Removed saved camera ${deletedId}.`);
     } catch (error) {
-      setRemoteError(error instanceof Error ? error.message : "Saved ESP camera could not be removed.");
+      withdrawUnverifiedAction(error, "Saved ESP camera could not be removed.");
     } finally {
       endAction();
     }
@@ -642,7 +669,7 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
               <button type="button" onClick={() => void disconnectEsp()} disabled={busy || !selectedActive || !selectedProfile?.connected}>
                 Disconnect
               </button>
-              <button type="button" onClick={() => void deleteEspProfile()} disabled={busy || changingMode || !selectedSaved}>
+              <button type="button" onClick={() => void deleteEspProfile()} disabled={!registryCurrent || !selectedProfile}>
                 Remove saved
               </button>
             </div>
@@ -658,7 +685,7 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
             </div>}
             {showSimulationTools && selectedSimulation && <div className="button-row">
               <button className="primary" type="button" onClick={() => onSimulationChange(!status?.simulation_enabled)} disabled={busy || changingMode || !status}>{status?.simulation_enabled ? "Stop Simulation" : "Start Simulation"}</button>
-              <button type="button" onClick={() => void deleteEspProfile()} disabled={busy || changingMode}>Remove saved</button>
+              <button type="button" onClick={() => void deleteEspProfile()} disabled={!registryCurrent || !selectedProfile}>Remove saved</button>
             </div>}
             {showSimulationTools && selectedSimulation && <SimulationControls status={status} onStatusChange={onStatusChange} />}
 
