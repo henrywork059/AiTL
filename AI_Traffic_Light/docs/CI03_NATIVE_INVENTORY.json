@@ -1,0 +1,594 @@
+{
+  "schema_version": 1,
+  "workflow": ".github/workflows/sumo-evaluation-trial.yml",
+  "job": "windows-smoke",
+  "classification": "advisory; all current execution retained",
+  "steps": [
+    {
+      "id": "checkout",
+      "label": "uses: actions/checkout@v4",
+      "scope": [
+        "shared"
+      ],
+      "dependencies": [],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "python",
+      "label": "uses: actions/setup-python@v5",
+      "scope": [
+        "shared"
+      ],
+      "dependencies": [
+        "checkout"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "discovery",
+      "label": "name: Test native binary discovery and version checks",
+      "scope": [
+        "core"
+      ],
+      "dependencies": [
+        "python"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "wheels",
+      "label": "name: Verify and install isolated SUMO wheels",
+      "scope": [
+        "shared"
+      ],
+      "dependencies": [
+        "discovery"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "advisory",
+      "label": "name: Verify exact Python package advisory metadata",
+      "scope": [
+        "shared"
+      ],
+      "dependencies": [
+        "wheels"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "engine",
+      "label": "name: Verify actual executable versions",
+      "scope": [
+        "core"
+      ],
+      "dependencies": [
+        "wheels"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "smoke",
+      "label": "name: Execute two seeded smoke runs",
+      "scope": [
+        "core"
+      ],
+      "dependencies": [
+        "engine"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "topology",
+      "label": "name: Execute topology and crossing diagnostic",
+      "scope": [
+        "core"
+      ],
+      "dependencies": [
+        "engine"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "closure",
+      "label": "name: Check isolated Python dependency closure",
+      "scope": [
+        "shared"
+      ],
+      "dependencies": [
+        "wheels"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "adapter",
+      "label": "name: Run shadow adapter contract tests",
+      "scope": [
+        "core"
+      ],
+      "dependencies": [
+        "closure"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "process",
+      "label": "name: Test isolated child process lifecycle",
+      "scope": [
+        "core"
+      ],
+      "dependencies": [
+        "adapter"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "shadow",
+      "label": "name: Execute pinned native libsumo shadow trial",
+      "scope": [
+        "core"
+      ],
+      "dependencies": [
+        "topology",
+        "process"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "runtime",
+      "label": "name: Test asynchronous runtime and phase mapping",
+      "scope": [
+        "core"
+      ],
+      "dependencies": [
+        "adapter",
+        "process"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "controlled",
+      "label": "name: Execute controlled native shadow trial",
+      "scope": [
+        "core"
+      ],
+      "dependencies": [
+        "runtime",
+        "shadow"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "lane_contract",
+      "label": "name: Test lane scenario admission and demand",
+      "scope": [
+        "core"
+      ],
+      "dependencies": [
+        "engine"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "lanes",
+      "label": "name: Execute pinned native lane and turning trial",
+      "scope": [
+        "core"
+      ],
+      "dependencies": [
+        "lane_contract"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "corridor_contract",
+      "label": "name: Test independent corridor permissions and capacity",
+      "scope": [
+        "core"
+      ],
+      "dependencies": [
+        "engine"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "corridor",
+      "label": "name: Execute pinned native two-junction corridor trial",
+      "scope": [
+        "core"
+      ],
+      "dependencies": [
+        "corridor_contract",
+        "lanes"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "backend",
+      "label": "name: Install existing backend requirements for application trial",
+      "scope": [
+        "shared"
+      ],
+      "dependencies": [
+        "engine",
+        "closure"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "midblock",
+      "label": "name: Execute pinned native midblock cyclic runtime and paired experiments",
+      "scope": [
+        "core",
+        "compatibility",
+        "research"
+      ],
+      "dependencies": [
+        "backend",
+        "engine"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "unscored",
+      "label": "name: Freeze fresh unscored detector cohort (no model access)",
+      "scope": [
+        "research"
+      ],
+      "dependencies": [
+        "backend",
+        "engine"
+      ],
+      "retain_existing": true,
+      "notes": "Existing capture-only generation, no model access; reserved captures must not be fetched or scored by CI03."
+    },
+    {
+      "id": "resource",
+      "label": "name: Execute matched camera and native shadow resource trial",
+      "scope": [
+        "compatibility",
+        "research"
+      ],
+      "dependencies": [
+        "backend",
+        "engine"
+      ],
+      "retain_existing": true,
+      "notes": "Existing workload retained; migration-relevant resource/evidence gates not waived."
+    },
+    {
+      "id": "projection",
+      "label": "name: Execute isolated native projection and export trial",
+      "scope": [
+        "compatibility"
+      ],
+      "dependencies": [
+        "backend",
+        "engine"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "density",
+      "label": "name: Execute finite native density slow pedestrian and capture evaluation",
+      "scope": [
+        "core",
+        "compatibility"
+      ],
+      "dependencies": [
+        "backend",
+        "engine"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "publisher",
+      "label": "name: Execute isolated native-only matched read workload and partial export",
+      "scope": [
+        "compatibility",
+        "research"
+      ],
+      "dependencies": [
+        "backend",
+        "engine"
+      ],
+      "retain_existing": true,
+      "notes": "Existing workload retained; migration-relevant resource/evidence gates not waived."
+    },
+    {
+      "id": "metric",
+      "label": "name: Execute repeated actual native and legacy normalized gate metric trial",
+      "scope": [
+        "compatibility"
+      ],
+      "dependencies": [
+        "backend",
+        "engine"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "finite",
+      "label": "name: Execute finite-demand common physical service gate fixture",
+      "scope": [
+        "compatibility"
+      ],
+      "dependencies": [
+        "backend",
+        "engine"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "http_native",
+      "label": "name: Execute native-only HTTP fixed adaptive and capture milestone trial",
+      "scope": [
+        "core",
+        "compatibility"
+      ],
+      "dependencies": [
+        "backend",
+        "engine"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "http_compare",
+      "label": "name: Execute repeated matched HTTP camera workload and saved-policy comparison",
+      "scope": [
+        "compatibility",
+        "research"
+      ],
+      "dependencies": [
+        "backend",
+        "engine"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "matrix",
+      "label": "name: Execute native multi-seed multi-density policy matrix",
+      "scope": [
+        "research"
+      ],
+      "dependencies": [
+        "backend",
+        "engine"
+      ],
+      "retain_existing": true,
+      "notes": "Existing workload retained; migration-relevant resource/evidence gates not waived."
+    },
+    {
+      "id": "palette",
+      "label": "name: Score qualified midblock capture batch (palette control, not trained model)",
+      "scope": [
+        "compatibility",
+        "research"
+      ],
+      "dependencies": [
+        "midblock"
+      ],
+      "retain_existing": true,
+      "notes": "Synthetic palette control, not trained model or holdout."
+    },
+    {
+      "id": "audit",
+      "label": "name: Independently reconcile retained S04 metric, resource and coordinate evidence",
+      "scope": [
+        "compatibility"
+      ],
+      "dependencies": [
+        "midblock",
+        "resource",
+        "projection",
+        "publisher",
+        "metric",
+        "finite",
+        "http_native",
+        "http_compare",
+        "matrix",
+        "palette",
+        "density"
+      ],
+      "retain_existing": true,
+      "notes": "Cross-suite verifier; retain all prerequisite outputs."
+    },
+    {
+      "id": "node",
+      "label": "uses: actions/setup-node@v4",
+      "scope": [
+        "shared"
+      ],
+      "dependencies": [
+        "checkout"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "render_http",
+      "label": "name: Render retained actual native capture in Edge WebGL",
+      "scope": [
+        "compatibility"
+      ],
+      "dependencies": [
+        "node",
+        "http_compare"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "render_midblock",
+      "label": "name: Render actual midblock capture in Edge WebGL",
+      "scope": [
+        "compatibility"
+      ],
+      "dependencies": [
+        "node",
+        "midblock"
+      ],
+      "retain_existing": true,
+      "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "artifact",
+      "label": "uses: actions/upload-artifact@v4",
+      "scope": [
+        "shared"
+      ],
+      "dependencies": [
+        "checkout",
+        "python",
+        "discovery",
+        "wheels",
+        "advisory",
+        "engine",
+        "smoke",
+        "topology",
+        "closure",
+        "adapter",
+        "process",
+        "shadow",
+        "runtime",
+        "controlled",
+        "lane_contract",
+        "lanes",
+        "corridor_contract",
+        "corridor",
+        "backend",
+        "midblock",
+        "unscored",
+        "resource",
+        "projection",
+        "density",
+        "publisher",
+        "metric",
+        "finite",
+        "http_native",
+        "http_compare",
+        "matrix",
+        "palette",
+        "audit",
+        "node",
+        "render_http",
+        "render_midblock"
+      ],
+      "retain_existing": true,
+      "notes": "Original artifact path list/retention preserved."
+    }
+  ],
+  "detector_workflows": [
+    {
+      "path": ".github/workflows/native-detector-batch-resource.yml",
+      "trigger": "existing feature-branch path-filtered push",
+      "purpose": "optional resource profiling",
+      "new_execution_authorized": false
+    },
+    {
+      "path": ".github/workflows/native-detector-development.yml",
+      "trigger": "existing feature-branch path-filtered push",
+      "purpose": "optional training; prohibited by freeze",
+      "new_execution_authorized": false
+    },
+    {
+      "path": ".github/workflows/native-detector-expanded-temporal.yml",
+      "trigger": "existing feature-branch path-filtered push",
+      "purpose": "development diagnostics; mandatory migration evidence remains open",
+      "new_execution_authorized": false
+    },
+    {
+      "path": ".github/workflows/native-detector-method.yml",
+      "trigger": "existing feature-branch path-filtered push",
+      "purpose": "method regression; mandatory migration evidence remains open",
+      "new_execution_authorized": false
+    },
+    {
+      "path": ".github/workflows/native-detector-openvino.yml",
+      "trigger": "existing feature-branch path-filtered push",
+      "purpose": "bound runtime regression; mandatory migration evidence remains open",
+      "new_execution_authorized": false
+    },
+    {
+      "path": ".github/workflows/native-detector-profile.yml",
+      "trigger": "existing feature-branch path-filtered push",
+      "purpose": "optional thread profiling",
+      "new_execution_authorized": false
+    },
+    {
+      "path": ".github/workflows/native-detector-resolution.yml",
+      "trigger": "existing feature-branch path-filtered push",
+      "purpose": "optional resolution sweep",
+      "new_execution_authorized": false
+    },
+    {
+      "path": ".github/workflows/native-detector-reuse.yml",
+      "trigger": "existing feature-branch path-filtered push",
+      "purpose": "optional reuse experiment",
+      "new_execution_authorized": false
+    },
+    {
+      "path": ".github/workflows/native-detector-temporal-review.yml",
+      "trigger": "existing feature-branch path-filtered push",
+      "purpose": "retained evidence review; no new scoring authorized",
+      "new_execution_authorized": false
+    },
+    {
+      "path": ".github/workflows/native-detector-temporal.yml",
+      "trigger": "existing feature-branch path-filtered push",
+      "purpose": "development temporal diagnostics",
+      "new_execution_authorized": false
+    },
+    {
+      "path": ".github/workflows/native-detector-tick-truth.yml",
+      "trigger": "existing feature-branch path-filtered push",
+      "purpose": "development ground truth and bracket analysis",
+      "new_execution_authorized": false
+    },
+    {
+      "path": ".github/workflows/native-detector-tiles.yml",
+      "trigger": "existing feature-branch path-filtered push",
+      "purpose": "optional training; prohibited by freeze",
+      "new_execution_authorized": false
+    },
+    {
+      "path": ".github/workflows/native-reference-detector.yml",
+      "trigger": "existing feature-branch path-filtered push",
+      "purpose": "historical exploratory inference",
+      "new_execution_authorized": false
+    }
+  ],
+  "limitations": [
+    "Dependencies are conservative logical prerequisites, not a proven complete transitive closure.",
+    "All existing native and detector workflows are untouched; inventory does not select, disable or schedule jobs.",
+    "Resource, detector, compatibility and migration gates remain open.",
+    "Research authorization requires independent trusted policy; this foundation cannot grant it."
+  ]
+}

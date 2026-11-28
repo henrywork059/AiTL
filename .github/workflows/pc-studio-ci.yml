@@ -121,6 +121,8 @@ jobs:
         env:
           MESH_STANDARD_RESULT: ${{ needs.checks.result }}
         run: python -B AI_Traffic_Light/scripts/ci_shadow_classifier.py --standard-result "$env:MESH_STANDARD_RESULT" --output "$env:RUNNER_TEMP/mesh-ci01-shadow.json"
+      - name: CI03 advisory source input observation
+        run: python -B AI_Traffic_Light/scripts/ci03_evidence.py --output "$env:RUNNER_TEMP/mesh-ci03-inputs.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -128,3 +130,10 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
           path: ${{ runner.temp }}/mesh-ci01-shadow.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mesh-ci03-inputs
+          retention-days: 14
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/mesh-ci03-inputs.json
