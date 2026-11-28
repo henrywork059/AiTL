@@ -1,4 +1,27 @@
-# 0_6_1 — Update 30 dashboard/device software-qualified candidate
+# 0_6_1 — Owner-accepted stable release
+
+Stable release `0_6_1`; previous version `0_6_0`; passed baseline `0_6_1`.
+
+On 28 November 2026 the owner explicitly accepted candidate 0_6_1 as PASS and authorized stable promotion after merge and CI qualification. Exact accepted HEAD `fd01cedf733b1f6920d4548405b2490aea16bb8c` passed [candidate CI 46157886256](https://github.com/henrywork059/AiTL/actions/runs/46157886256) and [PR CI 46159292927](https://github.com/henrywork059/AiTL/actions/runs/46159292927). [PR #9](https://github.com/henrywork059/AiTL/pull/9) merged as `dd3aa64f707b4bbcb3de38b5a05706aa24decbbd`; Git tree SHA `63306f9f0a56b531be89652b008e23086be5f99b` is identical to the accepted candidate tree.
+
+This promotion changes release metadata only. Update 30 dashboard/device software and Update 32 independent isolated simulation software are qualified; their implementation CI, retained responsive screenshots and negative evidence are recorded below. Full replacement-dependent Update 32 and S04 migration remain gated. Legacy simulator default, existing saved data, six reserved holdout captures, safety interlocks, physical-output prohibitions and deferred research remain unchanged. No other update is started or declared complete. Numbered roadmap remains 29/39 delivered, with 10 open rows including two hardware-blocked rows. Owner PASS is explicit acceptance of this candidate, not independently witnessed owner Windows/ESP hardware testing or a certification of public-road readiness. Exact stable-promotion CI is separate and must be verified on its own SHA.
+
+## Run the accepted baseline
+
+```powershell
+git switch main
+git pull --ff-only origin main
+Remove-Item Env:MESH_SUMO_SHADOW -ErrorAction SilentlyContinue
+& ".\AI_Traffic_Light\scripts\update_test_run.ps1" -SkipUpdate
+```
+
+Expected release label: `0_6_1 Stable`. Verify legacy default, saved camera profiles and regions, and separate authorized physical tests if applicable. This is the owner-side validation command, not an independently executed hardware test.
+
+See [PATCH_0_6_1](PATCH_0_6_1.md).
+
+---
+
+# Historical 0_6_1 candidate qualification — before stable promotion
 
 Candidate `0_6_1`; previous version `0_6_0`; passed baseline `0_6_0`. Owner PASS pending. Feature branch only; main remains accepted stable 0_6_0. Update 30 software scope is closed at the qualified implementation HEAD `9f605a7a1e775d5649a0954ea05216f40a7f4b83`; physical Windows/two-ESP acceptance remains separate. This candidate retains concurrent post-baseline development and negative evidence already on that branch; it does not qualify other roadmap objectives by association.
 

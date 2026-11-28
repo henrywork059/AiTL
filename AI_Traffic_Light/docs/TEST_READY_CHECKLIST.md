@@ -1,4 +1,21 @@
-# 0_6_1 — Update 30 dashboard/device software-qualified candidate
+# 0_6_1 — Owner-accepted stable release
+
+Stable release `0_6_1`; previous version `0_6_0`; passed baseline `0_6_1`.
+
+On 28 November 2026 the owner explicitly accepted candidate 0_6_1 as PASS and authorized stable promotion after merge and CI qualification. Exact accepted HEAD `fd01cedf733b1f6920d4548405b2490aea16bb8c` passed [candidate CI 46157886256](https://github.com/henrywork059/AiTL/actions/runs/46157886256) and [PR CI 46159292927](https://github.com/henrywork059/AiTL/actions/runs/46159292927). [PR #9](https://github.com/henrywork059/AiTL/pull/9) merged as `dd3aa64f707b4bbcb3de38b5a05706aa24decbbd`; Git tree SHA `63306f9f0a56b531be89652b008e23086be5f99b` is identical to the accepted candidate tree.
+
+- [x] Explicit owner PASS and stable promotion authorization.
+- [x] Exact candidate and PR CI passed.
+- [x] PR #9 merged; candidate and merged trees identical.
+- [x] Stable release metadata and frontend label synchronized atomically.
+- [ ] Exact stable-promotion CI independently checked.
+- [ ] Separate physical Windows/two-ESP acceptance and mandatory S04 migration gates (not waived).
+
+See [PATCH_0_6_1](PATCH_0_6_1.md).
+
+---
+
+# Historical 0_6_1 candidate qualification — before stable promotion
 
 Candidate `0_6_1`; previous version `0_6_0`; passed baseline `0_6_0`. Owner PASS pending. Feature branch only; main remains accepted stable 0_6_0. Update 30 software scope is closed at the qualified implementation HEAD `9f605a7a1e775d5649a0954ea05216f40a7f4b83`; physical Windows/two-ESP acceptance remains separate. This candidate retains concurrent post-baseline development and negative evidence already on that branch; it does not qualify other roadmap objectives by association.
 

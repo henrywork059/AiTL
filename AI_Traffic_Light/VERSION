@@ -1,5 +1,5 @@
 version: 0_6_1
-status: Candidate - owner PASS pending
+status: Stable - owner accepted
 previous_version: 0_6_0
-passed_baseline: 0_6_0
-notes: Update 30 software qualified at 9f605a7; Update 32 independent software qualified at d006319; exact implementation CIs passed. Full replacement-dependent Update 32/S04, physical acceptance and owner PASS pending. Legacy default and safety gates unchanged.
+passed_baseline: 0_6_1
+notes: Owner explicitly accepted 0_6_1; exact candidate CI 46157886256 and PR CI 46159292927 passed; PR #9 merged with identical tree. Metadata-only promotion; legacy default and safety/migration gates unchanged; exact promotion CI pending.
