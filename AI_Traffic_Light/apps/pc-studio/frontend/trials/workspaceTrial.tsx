@@ -1,6 +1,7 @@
 import {useEffect,useState} from "react";
 import type {CameraStatus, CaptureRecord} from "../src/types";
 import {SimulationLabPage} from "../src/pages/SimulationLabPage";
+import {NativeSimulationWorkspace} from "../src/pages/NativeSimulationWorkspace";
 import type {SimulationExperiment, ExperimentModeResult} from "../src/types/experiments";
 import {createRoot} from "react-dom/client";
 import {flushSync} from "react-dom";
@@ -25,7 +26,8 @@ import type {CrosswalkConfig} from "../src/types/crosswalks";
 import "../src/styles.css";
 
 const page=new URLSearchParams(location.search).get("page")??"dashboard";
-const routes:Record<string,AppPageId>={dashboard:"dashboard",cameras:"camera_settings",diagnostics:"camera_diagnostics",network:"junction_network",junctions:"junction_network",crosswalks:"crosswalks",models:"model_registry",review:"dataset_review",capture:"dataset_capture",training:"train_export",experiments:"simulation_lab"};
+const nativeWorkspacePage=page==="simulation-desktop"||page==="simulation-narrow";
+const routes:Record<string,AppPageId>={dashboard:"dashboard",cameras:"camera_settings",diagnostics:"camera_diagnostics",network:"junction_network",junctions:"junction_network",crosswalks:"crosswalks",models:"model_registry",review:"dataset_review",capture:"dataset_capture",training:"train_export",experiments:"simulation_lab","simulation-desktop":"simulation_lab","simulation-narrow":"simulation_lab"};
 const fixture:CrosswalkConfig={schema_version:1,crosswalks:["North crossing","South crossing"].map((label,i)=>({id:"crossing_"+i,label,location:"Synthetic fixture",camera_side_a_id:i===0?"fixture_a":null,camera_side_b_id:null,regions:[]}))};
 const model={model_id:"fixture_model",model_path:"outputs/training/fixture_model/weights/best.pt",modified_at_ms:0,size_bytes:1048576,is_active:false,is_default:true,is_latest:true};
 const classes=[{id:0,name:"vehicle"}];
@@ -71,11 +73,31 @@ function experimentFixture(id:string,seed:number):SimulationExperiment{return {r
 let demoRequests=0, demoFailure=true;
 let storedExperiments=[experimentFixture("run_a",11),experimentFixture("run_b",22)];
 let experimentDetailFailure=true,experimentProfileFailure=false,experimentListFailure=false,experimentDeletes=0,experimentCreates=0;
+let evaluationGeneration=0,evaluationTick=0,evaluationRunning=false,evaluationPaused=false,evaluationFailure=false;
+let evaluationSeed=42,evaluationDensity="normal",evaluationGeometry="standard",evaluationMode="fixed";
+const evaluationEpoch="d".repeat(32),evaluationLayout="e".repeat(64);
+function evaluationState(){
+  return {status:evaluationRunning?"running":"idle",epoch:evaluationEpoch,generation:evaluationGeneration,engine:evaluationRunning?"native":null,provenance:"synthetic_sumo_projection",native_only:true,physical_output_allowed:false,max_ticks:2500,mode:evaluationMode,density:evaluationDensity,geometry:evaluationGeometry,profile:"default",camera_owned:false,
+    snapshot:evaluationRunning?{schema_version:1,provenance:"synthetic_sumo_projection",generation:evaluationGeneration,tick:evaluationTick,time_s:evaluationTick/5,seed:evaluationSeed,width:1280,height:720,paused:evaluationPaused,pixels_per_m:3.2,coordinate_space:"native_projection_v1",layout_id:evaluationLayout,received_at_ms:123456,signal:{phase:evaluationTick<25?"vehicle_green":"pedestrian_walk",vehicle_go:evaluationTick<25,pedestrian_walk:evaluationTick>=25,applied_permission:evaluationTick<25?"vehicle":"none",applied_vehicle_go:evaluationTick<25,applied_pedestrian_walk:false},lanes:[{id:"road",kind:"road",points:[[120,360],[1160,360]],width_px:240},{id:"crossing",kind:"crossing",points:[[640,200],[640,520]],width_px:64},{id:"walk",kind:"walk",points:[[120,195],[1160,195]],width_px:50}],agents:[{id:"v1",kind:"vehicle",x:400+evaluationTick,y:310,road_id:"road",speed_m_s:2,length_m:4.4,width_m:1.8,eastbound:true,vehicle_type:"car"},{id:"p1",kind:"pedestrian",x:640,y:190,road_id:"walk",speed_m_s:0}]}:null};
+}
 const fixtureError=(message:string)=>new Response(JSON.stringify({ok:false,error:{code:"FIXTURE",message}}),{status:503,headers:{"Content-Type":"application/json"}});
 window.fetch=async (input,init)=>{
   const path=new URL(typeof input==="string"?input:input instanceof URL?input.href:input.url,location.href).pathname;
   let data:unknown;
-  if(path==="/api/camera/remote/status"){if(failCameraStatus)return fixtureError("Fixture camera status unavailable");data=page==="dashboard"?{...remoteState(),cameras:profiles.map((profile,index)=>({...profile,connected:index===0,device_reachable:index===0,device_contract:{health:{frame_fresh:index===0}}}))}:page==="cameras"||page==="crosswalks"||(page==="diagnostics"&&diagnosticSelectionAvailable)?remoteState(): {cameras:[],active_source_id:null};}
+  if(nativeWorkspacePage&&path.startsWith("/api/camera/simulation/native-evaluation")){
+    if(evaluationFailure)return fixtureError("Isolated evaluation unavailable");
+    if(init?.method==="POST"){
+      const body=JSON.parse(String(init.body)),action=path.split("/").pop();
+      check(body.epoch===evaluationEpoch&&body.generation===evaluationGeneration,"Wrong evaluation identity");
+      if(action==="start"){check(body.engine==="native","Unexpected engine");evaluationGeneration++;evaluationRunning=true;evaluationPaused=false;evaluationTick=0;evaluationSeed=body.seed;evaluationDensity=body.density;evaluationGeometry=body.geometry;evaluationMode=body.mode;}
+      else if(action==="step"){check(evaluationRunning&&!evaluationPaused&&body.tick===evaluationTick,"Invalid evaluation step");evaluationTick+=body.steps;}
+      else if(action==="pause"){check(evaluationRunning&&body.tick===evaluationTick,"Invalid evaluation pause");evaluationPaused=body.paused;}
+      else if(action==="stop"){evaluationRunning=false;evaluationGeneration++;}
+      else throw Error("Unexpected evaluation command "+action);
+    }
+    data=evaluationState();
+  }
+  else if(path==="/api/camera/remote/status"){if(failCameraStatus)return fixtureError("Fixture camera status unavailable");data=page==="dashboard"?{...remoteState(),cameras:profiles.map((profile,index)=>({...profile,connected:index===0,device_reachable:index===0,device_contract:{health:{frame_fresh:index===0}}}))}:page==="cameras"||page==="crosswalks"||(page==="diagnostics"&&diagnosticSelectionAvailable)?remoteState(): {cameras:[],active_source_id:null};}
   else if(path==="/api/camera/diagnostics/run"){diagnosticRuns++;data={source_id:"camera_a",host:profiles[0].host};}
   else if(path==="/api/camera/diagnostics/progress")data={status:"running",engine:"standard",stage:"Fixture",elapsed_ms:0};
   else if(path==="/api/camera/remote/select"){selectedCamera=JSON.parse(String(init?.body)).source_id;const target=profiles.find(p=>p.source_id===selectedCamera);check(target,"Wrong camera identity");simulationEnabled=target?.kind==="simulation";data=remoteState();}
@@ -156,7 +178,7 @@ function CameraFixture(){
   }
   return <><button type="button" onClick={()=>setTools(value=>!value)}>Fixture simulation tools</button>{modeError&&<p role="alert">{modeError}</p>}<CameraSettingsPage status={status} showSimulationTools={tools} onSimulationChange={changeMode} onStatusChange={setStatus} changingMode={changing}/></>;
 }
-const waitFor=async (predicate:()=>unknown,reason:string)=>{for(let i=0;i<(["review","crosswalks","junctions","capture","training","cameras","experiments","models","diagnostics","dashboard"].includes(page)?120:30);i++){if(predicate())return;await pause();}throw Error(reason+(page==="review"?"; image requests="+captureBImageRequests+"; state="+document.querySelector(".label-empty-state")?.textContent:""));};
+const waitFor=async (predicate:()=>unknown,reason:string)=>{for(let i=0;i<(["review","crosswalks","junctions","capture","training","cameras","experiments","models","diagnostics","dashboard","simulation-desktop","simulation-narrow"].includes(page)?120:30);i++){if(predicate())return;await pause();}throw Error(reason+(page==="review"?"; image requests="+captureBImageRequests+"; state="+document.querySelector(".label-empty-state")?.textContent:""));};
 const findButton=(label:string)=>[...document.querySelectorAll("button")].find(b=>b.textContent===label);
 let dragSerial=0;
 async function dragImagePoint(selector:string,start:[number,number],end:[number,number],done:()=>unknown){const svg=document.querySelector<SVGSVGElement>(selector)!;svg.scrollIntoView({block:"center"});await pause();const matrix=svg.getScreenCTM()!;const toScreen=(point:[number,number])=>{const p=new DOMPoint(...point).matrixTransform(matrix);return [p.x,p.y];};const id=++dragSerial;result.dataset.drag=JSON.stringify({id,from:toScreen(start),to:toScreen(end),target:selector===".crosswalk-region-overlay"?".crosswalk-region-vertex":".label-canvas",svgSelector:selector,logicalFrom:start,logicalTo:end});await waitFor(()=>result.dataset.dragDone===String(id)&&done(),"Real pointer drag not committed: "+selector+"; released="+result.dataset.dragDone+"; vertices="+[...svg.querySelectorAll("circle")].map(c=>c.getAttribute("cx")+","+c.getAttribute("cy")).join(";"));delete result.dataset.drag;}
@@ -164,13 +186,55 @@ const vertexNear=(x:number,y:number)=>{const c=document.querySelector(".crosswal
 function CaptureFixture(){const [status,setStatus]=useState<CameraStatus>({mode:"receiver",simulation_enabled:false,simulation_paused:false,simulation_density:"normal",frame_available:true,streaming:true,active_source_id:"camera_a",resolution:{width:1280,height:720},content_type:"image/png",received_at_ms:123456,age_ms:50,frame_number:7,size_bytes:500,origin:"upload",stale:false,frame_url:null,upload_endpoint:""});useEffect(()=>{const image=document.querySelector<HTMLImageElement>(".camera-preview-panel img");if(image)image.src=location.origin+"/api/camera/frame";},[status.stale]);return <><button id="fixture-source-stale" type="button" onClick={()=>setStatus(current=>({...current,stale:!current.stale}))}>Toggle fixture stale</button><DatasetCapturePage cameraStatus={status}/></>;}
 function CrosswalkFixture(){const [status,setStatus]=useState<CameraStatus>({mode:"receiver",simulation_enabled:false,simulation_paused:false,simulation_density:"normal",frame_available:false,streaming:true,active_source_id:"camera_a",resolution:null,content_type:null,received_at_ms:null,age_ms:null,frame_number:0,size_bytes:0,origin:null,stale:false,frame_url:null,upload_endpoint:""});return <CrosswalksPage cameraStatus={status} showSimulationTools={false} changingMode={false} onSimulationChange={async()=>{}} onCameraStatusChange={setStatus}/>;}
 async function main(){
-  const content=page==="cameras"?<CameraFixture/>:page==="diagnostics"?<CameraDiagnosticsPage/>:page==="network"?<NetworkFixture/>:page==="junctions"?<JunctionNetworkPage cameraStatus={null} showSimulationTools={false} changingMode={false} onSimulationChange={async()=>{}}/>:page==="crosswalks"?<CrosswalkFixture/>:page==="review"?<DatasetReviewPage/>:page==="capture"?<CaptureFixture/>:page==="training"?<TrainExportPage/>:page==="experiments"?<SimulationLabPage/>:page==="models"?<ModelRegistryPage runtimeSettings={fallbackRuntimeSettings} onSettingsChange={()=>{}}/>:<DashboardPage health={null} smokeStatus={null} cameraStatus={null} apiState={apiState} onRefresh={()=>{}} refreshing={false} onNavigate={id=>{selected=id;}}/>;
-  flushSync(()=>root.render(<AppShell activePage={routes[page]} apiState={apiState} cameraStatus={null} onPageChange={id=>{selected=id;}} showSimulationTools={page==="experiments"} onSimulationToolsToggle={()=>{}}>{content}</AppShell>));
+  const content=nativeWorkspacePage?<div className="experiment-page native-lab-page"><NativeSimulationWorkspace profile="fixture"/></div>:page==="cameras"?<CameraFixture/>:page==="diagnostics"?<CameraDiagnosticsPage/>:page==="network"?<NetworkFixture/>:page==="junctions"?<JunctionNetworkPage cameraStatus={null} showSimulationTools={false} changingMode={false} onSimulationChange={async()=>{}}/>:page==="crosswalks"?<CrosswalkFixture/>:page==="review"?<DatasetReviewPage/>:page==="capture"?<CaptureFixture/>:page==="training"?<TrainExportPage/>:page==="experiments"?<SimulationLabPage/>:page==="models"?<ModelRegistryPage runtimeSettings={fallbackRuntimeSettings} onSettingsChange={()=>{}}/>:<DashboardPage health={null} smokeStatus={null} cameraStatus={null} apiState={apiState} onRefresh={()=>{}} refreshing={false} onNavigate={id=>{selected=id;}}/>;
+  flushSync(()=>root.render(<AppShell activePage={routes[page]} apiState={apiState} cameraStatus={null} onPageChange={id=>{selected=id;}} showSimulationTools={page==="experiments"||nativeWorkspacePage} onSimulationToolsToggle={()=>{}}>{content}</AppShell>));
   for(let i=0;i<20;i++){if((page!=="models"||document.body.textContent?.includes("fixture_model"))&&(page!=="cameras"||document.body.textContent?.includes("camera_b")))break;await pause();}
   await pause();
   const mobile=innerWidth<=760;
   check(getComputedStyle(document.querySelector(".workspace-mobile-picker")!).display!=="none"===mobile,"Responsive navigation mismatch");
   check(document.documentElement.scrollWidth<=innerWidth+1,"Page-level horizontal overflow");
+  if(nativeWorkspacePage){
+    const enabled=(label:string)=>Boolean(findButton(label)&&!findButton(label)!.disabled);
+    const click=async(label:string)=>{await waitFor(()=>enabled(label),"Unavailable control: "+label);flushSync(()=>findButton(label)!.click());};
+    const timeline=()=>document.querySelector('[aria-label="Observed signal timeline"]');
+    const select=(label:string,value:string)=>{const el=document.querySelector<HTMLSelectElement>('select[aria-label="'+label+'"]')!;el.value=value;flushSync(()=>el.dispatchEvent(new Event("change",{bubbles:true})));};
+    const layout=()=>{
+      const canvas=document.querySelector(".native-lab-canvas")!.getBoundingClientRect(),controls=document.querySelector(".native-lab-controls")!.getBoundingClientRect();
+      check(canvas.width>0&&canvas.height>0&&controls.top>=canvas.bottom-1,"Canvas and controls overlap");
+      check(document.documentElement.scrollWidth<=innerWidth+1,"Evaluation horizontal overflow");
+      const panel=document.querySelector(".native-lab-content")!.getBoundingClientRect();
+      check(canvas.left>=panel.left-1&&canvas.right<=panel.right+1,"Canvas outside workspace");
+    };
+    await waitFor(()=>enabled("Start evaluation"),"Evaluation status unavailable");
+    select("Native density","busy");select("Native geometry","compact");select("Native policy","adaptive");
+    const seed=document.querySelector<HTMLInputElement>('[aria-label="Native seed"]')!;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(seed,"99");seed.dispatchEvent(new Event("input",{bubbles:true}));
+    await click("Start evaluation");
+    await waitFor(()=>document.querySelector("[data-native-applied-config]")?.textContent?.includes("native / compact / busy / adaptive")&&document.querySelector("[data-native-applied-config]")?.textContent?.includes("seed 99"),"Applied settings mismatch");
+    layout();
+    await click("Advance 5 s");
+    await waitFor(()=>timeline()?.textContent?.includes("pedestrian walk")&&timeline()?.textContent?.includes("No new entry"),"Applied signal history unavailable");
+    await click("Pause evaluation");
+    await waitFor(()=>enabled("Resume evaluation")&&findButton("Advance 5 s")?.disabled,"Pause failed");
+    const view=document.querySelector<HTMLSelectElement>('[aria-label="Evaluation camera view"]')!;
+    view.focus();check(document.activeElement===view,"Camera selector cannot receive keyboard focus");
+    select("Evaluation camera view","simulation_camera_d");
+    await waitFor(()=>document.querySelector("[data-native-lane]")?.parentElement?.getAttribute("transform")==="translate(1279 719) scale(-1 -1)","Mirrored view failed");
+    check(seed.value==="99"&&evaluationGeneration===1&&evaluationPaused,"View switch reset session or draft");
+    await click("Draft region");
+    await waitFor(()=>Boolean(document.querySelector("[data-native-region-editor]")&&document.querySelector(".native-lab-region-toolbar .native-region-toolbar")),"Draft toolbar missing");
+    layout();
+    check(document.querySelector(".native-lab-region-toolbar")!.getBoundingClientRect().top>=document.querySelector(".native-lab-canvas")!.getBoundingClientRect().bottom-1,"Draft toolbar overlaps canvas");
+    await click("Close draft");
+    evaluationFailure=true;
+    await waitFor(()=>document.querySelector('[data-native-status="unavailable"]')&&!document.querySelector("[data-native-agent]")&&!findButton("Resume evaluation"),"Failed poll retained actionable evaluation");
+    evaluationFailure=false;
+    await waitFor(()=>enabled("Resume evaluation")&&document.querySelector("[data-native-agent]"),"Evaluation recovery failed");
+    check(evaluationGeneration===1&&evaluationTick===25&&evaluationPaused,"Recovery mutated server session");
+    layout();
+    // Keep the qualified paused scene and signal timeline visible in the retained screenshot.
+    document.querySelector(".native-lab-workspace")?.scrollIntoView({block:"start"});
+  }
   if(page==="dashboard"){
     check(document.body.textContent?.includes("No verified checks"),"Missing validation must not appear as zero");
     const counts=()=>Array.from(document.querySelectorAll('[aria-label="Saved ESP camera health"] strong')).map(el=>el.textContent).join(",");

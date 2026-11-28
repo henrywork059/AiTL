@@ -309,8 +309,9 @@ async function run(){
     await wait(()=>Boolean(button("Play evaluation")&&!button("Play evaluation")!.disabled),"Workspace playback unavailable");
     button("Play evaluation")!.click();
     await wait(()=>evalTick>=27,"Workspace playback did not advance");
-    viewSelect.value="simulation_camera_b";viewSelect.dispatchEvent(new Event("change",{bubbles:true}));
-    await wait(()=>Boolean(button("Play evaluation")),"View switch did not stop client playback");
+    check(viewSelect.value==="simulation_camera_b","Playback retirement precondition: view B selected");
+    viewSelect.value="simulation_camera_c";viewSelect.dispatchEvent(new Event("change",{bubbles:true}));
+    await wait(()=>Boolean(button("Play evaluation")&&host.querySelector("[data-native-lane]")?.parentElement?.getAttribute("transform")==="translate(1279 0) scale(-1 1)"),"Actual B-to-C view switch did not stop client playback");
     await new Promise(resolve=>setTimeout(resolve,250));
     const workspaceStoppedTick=evalTick;
     await new Promise(resolve=>setTimeout(resolve,650));
