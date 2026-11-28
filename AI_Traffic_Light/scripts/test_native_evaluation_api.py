@@ -102,6 +102,22 @@ class Tests(unittest.TestCase):
                 post("pause",{**owned,"tick":1,"paused":True,"camera_owner":a})
                 frame=service.frame(**owned,tick=1,source_id="simulation_camera")
                 self.assertFalse(frame.origin=="simulation")
+                # Four view reads are presentation-only: neither advance nor retire
+                # the camera lease. Paused and resumed operations retain ownership.
+                for source_id in VIEW_FLIPS:
+                    view=service.view_scene(**owned,tick=1,source_id=source_id)
+                    exact=service.frame(**owned,tick=1,source_id=source_id)
+                    self.assertEqual(view["observation"]["source_id"],exact.source_id)
+                    self.assertEqual(exact.frame_number,1)
+                    self.assertEqual(exact.mode_generation,owned["generation"])
+                self.assertEqual(ident(),owned)
+                self.assertTrue(service.scene()["camera_owned"])
+                self.assertTrue(service.scene()["snapshot"]["paused"])
+                post("pause",{**owned,"tick":1,"paused":False,"camera_owner":a})
+                post("step",{**owned,"tick":1,"steps":1,"camera_owner":a})
+                self.assertEqual(service.scene()["snapshot"]["tick"],2)
+                self.assertEqual(service.export(**owned,tick=2)["metric_contract"],"normalized_physical_service_gate_v1")
+                self.assertFalse(service.export(**owned,tick=2)["production_experiment_parity"])
                 self.assertIs(legacy.latest_frame(),baseline)
                 self.assertEqual(legacy.observation_mode_token,token)
                 from app.core.exceptions import AppError
@@ -122,6 +138,10 @@ class Tests(unittest.TestCase):
                 post("camera-release",{**owned,"camera_owner":a})
                 self.assertTrue(sessions[-1].closed)
                 self.assertEqual(service.scene()["status"],"idle")
+                for source_id in VIEW_FLIPS:
+                    assert_envelope(client.get(BASE+"/frame",params={**owned,"tick":0,"source_id":source_id}),expected_status=409)
+                self.assertIs(legacy.latest_frame(),baseline)
+                self.assertEqual(legacy.observation_mode_token,token)
                 post("camera-heartbeat",{**owned,"camera_owner":a},409)
                 self.assertFalse(post("camera-release",{**owned,"camera_owner":a})["data"]["released"])
                 # Status reads must expire leases even if the timer callback

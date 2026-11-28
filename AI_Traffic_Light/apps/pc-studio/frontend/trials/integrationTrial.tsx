@@ -337,7 +337,26 @@ async function run(){
     button("Start evaluation")!.click();
     await wait(()=>Boolean(cameraOwner&&button("Play evaluation")&&!button("Play evaluation")!.disabled),"Camera lease not acquired");
     button("Advance 5 s")!.click();
-    await wait(()=>evalTick===25,"Camera-owned step failed");
+    await wait(()=>evalTick===25&&Boolean(host.querySelector("[data-native-tick='25']")),"Camera-owned step failed");
+    const cameraGeneration=evalGeneration, cameraToken=cameraOwner;
+    const cameraSeed=host.querySelector<HTMLInputElement>('[aria-label="Native seed"]')!;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(cameraSeed,"123");cameraSeed.dispatchEvent(new Event("input",{bubbles:true}));
+    await wait(()=>cameraSeed.value==="123","Camera draft seed unavailable");
+    for(const [sid,transform] of [["simulation_camera_b","translate(0 719) scale(1 -1)"],["simulation_camera_c","translate(1279 0) scale(-1 1)"],["simulation_camera_d","translate(1279 719) scale(-1 -1)"],["simulation_camera",""]]){
+      flushSync(()=>root.render(<NativeProjectionView sourceId={sid} standaloneOnly cameraWorkspace initialGeometry="midblock"/>));
+      await wait(()=>host.querySelector("[data-native-lane]")?.parentElement?.getAttribute("transform")===transform&&Boolean(button("Pause evaluation")&&!button("Pause evaluation")!.disabled),"Camera workspace view switch lost owned session");
+      check(evalGeneration===cameraGeneration&&cameraOwner===cameraToken&&releaseCalls===0&&evalRunning&&evalTick===25,"View change released or reset camera lease");
+      check(host.querySelector<HTMLInputElement>('[aria-label="Native seed"]')?.value==="123","Camera view discarded next-start seed");
+    }
+    button("Pause evaluation")!.click();
+    await wait(()=>Boolean(button("Resume evaluation")&&!button("Resume evaluation")!.disabled),"Camera pause after view switch failed");
+    check(evalPaused&&evalGeneration===cameraGeneration,"Camera pause changed session identity");
+    button("Resume evaluation")!.click();
+    await wait(()=>Boolean(button("Advance 5 s")&&!button("Advance 5 s")!.disabled),"Camera resume after view switch failed");
+    button("Advance 5 s")!.click();
+    await wait(()=>evalTick===50&&Boolean(host.querySelector("[data-native-tick='50']")),"Camera step after view switch failed");
+    const captureLink=host.querySelector<HTMLAnchorElement>('[aria-label="Download evaluation four-view capture"]')!;
+    check(new URL(captureLink.href).searchParams.get("generation")===String(cameraGeneration)&&new URL(captureLink.href).searchParams.get("tick")==="50","Camera capture lost current identity");
     flushSync(()=>root.unmount());
     await wait(()=>releaseCalls===1&&!evalRunning,"Camera session not released on exit");
     check(!canvas(),"Canvas leaked after unmount");

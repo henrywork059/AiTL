@@ -1,3 +1,25 @@
+# 0_6_4 — Update 28D functional rollback candidate
+
+Candidate `0_6_4`; previous version and passed baseline `0_6_3`; owner PASS pending. Feature branch only. Exact implementation HEAD `ffba4c56aa70ad0b747fcb1335206dc7cb9eed03`: [standard CI 46169431177](https://github.com/henrywork059/AiTL/actions/runs/46169431177), [native SUMO CI 46169431179](https://github.com/henrywork059/AiTL/actions/runs/46169431179), and [Windows browser CI 46169431214](https://github.com/henrywork059/AiTL/actions/runs/46169431214) all passed.
+
+Preserve camera-workspace ownership, generation, current tick and draft settings across A/B/C/D view changes. Existing playback and region-draft retirement, explicit exit release, lease expiry, stale-frame rejection and legacy isolation remain intact. Clarify normalized stationary-approach versus historical legacy waiting metrics without changing calculations or schemas. Four-view ownership/pause/resume/advance/capture identity and backend rollback regressions passed. Browser tests use synthetic API fixtures; actual native HTTP and renderer trials remain separate evidence.
+
+The bounded Update 28D functional software scope is qualified at the implementation SHA; full Update 28/S04 migration remains open (29/39 numbered roadmap updates delivered). Candidate metadata closure CI and owner Windows acceptance remain pending. Legacy default, saved data, negative evidence, six reserved holdouts, detector research freeze, mandatory migration gates and physical-output restrictions unchanged. No production equivalence or physical safety qualification. No other objective started.
+
+See [PATCH_0_6_4](PATCH_0_6_4.md) for complete evidence, limitations and owner test.
+
+## Owner test
+
+```powershell
+git switch feature/interactive-3d-simulation
+git pull --ff-only origin feature/interactive-3d-simulation
+& ".\AI_Traffic_Light\scripts\update_test_run.ps1" -SkipUpdate
+```
+
+Expected label: `0_6_4 Candidate`. In Camera Sources, open Native evaluation camera with the opt-in native runtime enabled, start a session, advance, switch A/B/C/D, verify identical generation/tick and draft settings; pause/resume and advance; inspect capture identity; exit and verify release and unchanged legacy camera/region settings. Check native failure/lease expiry and explicit rollback; never enable physical outputs. Compare normalized and historical metric labels without treating them as equivalent. Owner PASS and exact closure CI are required before promotion.
+
+---
+
 # 0_6_3 — Owner-accepted stable release
 
 Stable release `0_6_3`; previous version `0_6_2`; passed baseline `0_6_3`.
