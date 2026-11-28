@@ -2,4 +2,4 @@ version: 0_6_3
 status: Candidate - owner PASS pending
 previous_version: 0_6_2
 passed_baseline: 0_6_2
-notes: Update 34 paired experiment charts; exact standard and Windows browser CI pending. Stable baseline 0_6_2 qualified; legacy default and all safety/migration gates unchanged.
+notes: Update 34 paired experiment charts; software qualified at 495b41b; exact standard and Windows browser CI passed; closure CI pending. Stable baseline 0_6_2 qualified; legacy default and all safety/migration gates unchanged.

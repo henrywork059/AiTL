@@ -1,7 +1,7 @@
 ## 0_6_3 — Update 34 paired experiment charts candidate
 
 - Candidate `0_6_3`; previous and passed baseline `0_6_2`; owner PASS pending.
-- Add local zero-based fixed/adaptive comparison bars with stored values, explicit direction, unavailable percentage and missing data handling. Synthetic chart/table parity browser fixture extended; exact CI pending. No changes to stored data, metric/CSV/API contracts or safety gates. See [PATCH_0_6_3](docs/PATCH_0_6_3.md).
+- Add local zero-based fixed/adaptive comparison bars with stored values, explicit direction, unavailable percentage and missing data handling. Synthetic chart/table parity browser fixture passed standard CI 46165419834 and Windows browser CI 46165419827; archive 15271611438 independently checked. Small chart scope qualified at 495b41b; full Update 34 remains open. Owner PASS and closure CI pending. No changes to stored data, metric/CSV/API contracts or safety gates. See [PATCH_0_6_3](docs/PATCH_0_6_3.md).
 
 ## 0_6_2 — Stable owner-accepted baseline
 
