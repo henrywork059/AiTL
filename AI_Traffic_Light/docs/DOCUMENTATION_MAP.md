@@ -60,6 +60,8 @@ These should stay useful across version changes:
 | `docs/PC_STUDIO_FUNCTION_LIST.md` | Current functional capability catalog |
 | [`docs/ROADMAP.md`](ROADMAP.md) | Owner-approved development schedule, numbered patch-by-patch queue, ordered backlog, progress and evidence gates; consult for open-ended future updates |
 
+The [CI improvement plan](CI_IMPROVEMENT_PLAN.md) records the owner-approved Balanced CI01–CI05 infrastructure milestones, proposed qualification policy and exit gates. Planning only until implementation and rollout are separately authorized; current AGENTS and PATCH_PLAYBOOK remain controlling.
+
 For routine coding work, read the mandatory authority files and then use `PATCH_PLAYBOOK.md` as the short execution path. Open the longer guides only for the parts of the task that need them.
 
 ## 4. Historical documents
