@@ -366,11 +366,19 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
         target_fps: targetFps,
         settings,
       });
+      if (effectiveCameraType === "simulation" && !selectedSaved) {
+        const pair = nextSimulationPair === 1 ? ["simulation_camera", "simulation_camera_b"] : ["simulation_camera_c", "simulation_camera_d"];
+        if (!pair.includes(next.active_source_id ?? "") || !pair.every(id => next.cameras.some(camera => camera.source_id === id && camera.kind === "simulation"))) {
+          throw new Error("Simulation camera pair save was not confirmed.");
+        }
+      } else {
+        requireSelectedCamera(next, sourceId.trim() || "esp32_cam_01", host.trim());
+      }
       loadSelectedProfile(next);
       await refreshPipelineStatus();
       setRemoteMessage(effectiveCameraType === "simulation" && !selectedSaved ? `Simulation camera pair ${nextSimulationPair} saved and started.` : `Saved ${next.source_id} at ${next.host}. These values will be restored after PC Studio restarts.`);
     } catch (error) {
-      setRemoteError(error instanceof Error ? error.message : "ESP32-CAM profile could not be saved.");
+      withdrawUnverifiedAction(error, "Camera profile could not be saved.");
     } finally {
       endAction();
     }
@@ -390,21 +398,22 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
         settings,
       });
       // Keep the saved profile visible even if the subsequent ESP probe fails.
-      saved = true;
       requireSelectedCamera(savedStatus, sourceId.trim() || "esp32_cam_01", host.trim());
+      saved = true;
       loadSelectedProfile(savedStatus);
       initializedRef.current = true;
       const next = await connectRemoteCamera({
         host: host.trim(),
         source_id: sourceId.trim() || "esp32_cam_01",
       });
-      requireSelectedCamera(next, sourceId.trim() || "esp32_cam_01", host.trim());
+      const connected = requireSelectedCamera(next, sourceId.trim() || "esp32_cam_01", host.trim());
+      if (!connected.connected || !connected.device_reachable) throw new Error("Camera connection was not confirmed.");
       loadSelectedProfile(next);
       await refreshPipelineStatus();
       setRemoteMessage(`ESP32-CAM ${next.host} is ready. Other ESP streams can remain connected while this camera is selected.`);
     } catch (error) {
       const reason = error instanceof Error ? error.message : "ESP32-CAM connection failed.";
-      setRemoteError(saved ? `${reason} Saved profile retained; check power, IP and LAN, then retry connection.` : reason);
+      withdrawUnverifiedAction(saved ? new Error(`${reason} Saved profile retained; check power, IP and LAN, then retry connection.`) : error, reason);
     } finally {
       endAction();
     }
@@ -684,7 +693,7 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
               </button>
             </div>}
             {showSimulationTools && selectedSimulation && <div className="button-row">
-              <button className="primary" type="button" onClick={() => onSimulationChange(!status?.simulation_enabled)} disabled={busy || changingMode || !status}>{status?.simulation_enabled ? "Stop Simulation" : "Start Simulation"}</button>
+              <button className="primary" type="button" onClick={() => onSimulationChange(!status?.simulation_enabled)} disabled={!selectedActive || !status}>{status?.simulation_enabled ? "Stop Simulation" : "Start Simulation"}</button>
               <button type="button" onClick={() => void deleteEspProfile()} disabled={!registryCurrent || !selectedProfile}>Remove saved</button>
             </div>}
             {showSimulationTools && selectedSimulation && <SimulationControls status={status} onStatusChange={onStatusChange} />}

@@ -61,6 +61,9 @@ def main() -> int:
     assert 'disabled={busy || !readyToStart}' in page
     assert 'disabled={busy || !selectedActive || !selectedStreaming}' in page
     assert 'remote?.active_source_id === selectedId' in page
+    assert 'disabled={!selectedActive || !status}' in page
+    assert 'activePage === "camera_sources"' in app
+    assert "Simulation camera pair save was not confirmed." in page
     assert 'epoch !== actionEpochRef.current' in page
     assert 'loadSelectedProfile(savedStatus)' in page
     assert page.index('loadSelectedProfile(savedStatus)') < page.index('const next = await connectRemoteCamera(')

@@ -138,7 +138,7 @@ export default function App() {
     void refreshAll();
   }, [refreshAll]);
 
-  const strictDevicePoll = activePage === "dashboard" || activePage === "camera_settings";
+  const strictDevicePoll = activePage === "dashboard" || activePage === "camera_settings" || activePage === "camera_sources";
   const pollCameraStatus = useCallback(async (context: PollingContext) => {
     const generation = cameraModeGenerationRef.current;
     let status: CameraStatus | null;

@@ -19,7 +19,7 @@ import {fallbackJunctionNode} from "../src/lib/junctionNetworkView";
 import type {JunctionNetworkConfig,JunctionNetworkOverview,JunctionCameraView} from "../src/types/junctionNetwork";
 import {ModelRegistryPage} from "../src/pages/ModelRegistryPage";
 import {fetchCrosswalks} from "../src/lib/crosswalksApi";
-import {fallbackRuntimeSettings} from "../src/api";
+import {fallbackRuntimeSettings,setCameraSimulation} from "../src/api";
 import type {AppPageId} from "../src/types/app";
 import type {CrosswalkConfig} from "../src/types/crosswalks";
 import "../src/styles.css";
@@ -46,6 +46,7 @@ let activeModel=false, modelFailure=false, failModelRefreshAfterLoad=false, save
 let modelRegistryReads=0;
 let diagnosticSelectionAvailable=false, diagnosticRuns=0;
 let savedCount=0, readCount=0, selectedCamera="camera_a", failProbe=true, failRegionSave=false, failCameraStatus=false;
+let simulationEnabled=false, failModeChange=false, modeRequests=0;
 const profiles=["camera_a","camera_b"].map((source_id,i)=>({source_id,host:"192.168.1."+(80+i),kind:"esp32",selected:i===0,connected:false,streaming:false,device_reachable:false,target_fps:15,settings:DEFAULT_REMOTE_CAMERA_SETTINGS,last_error:null as string|null,stream_connected:false,measured_fps:0,paused_for_simulation:false}));
 if(page==="crosswalks")Object.assign(profiles[0],{connected:true,streaming:true,device_reachable:true,stream_connected:true});
 let junctionFailure=false, junctionSaves=0;
@@ -53,7 +54,7 @@ let junctionConfig:JunctionNetworkConfig={schema_version:1,active_intersection_i
 const junctionCameras:JunctionCameraView[]=profiles.map(p=>({source_id:p.source_id,kind:"esp32_cam",saved:true,host:p.host,selected:p.selected,connected:true,device_reachable:true,streaming:true,stream_connected:true,measured_fps:12,last_success_at_ms:Date.now(),last_error:null,state:"streaming"}));
 const junctionOverview=():JunctionNetworkOverview=>{const nodes=junctionConfig.intersections.map(c=>{const node=fallbackJunctionNode(c,junctionConfig.active_intersection_id);if(c.id==="j_a"){node.live={...node.live,available:true,pipeline_source_active:true,source_id:"camera_a",source_mapping_matched:true,observation_provenance:"ai_detection",phase:"vehicle_green",vehicle:{total:9,waiting:4,load:"moderate"},pedestrian:{total:2,waiting:2,crossing:0,load:"light"}};}return node;});return {schema_version:1,generated_at_ms:Date.now(),network:junctionConfig,available_cameras:junctionCameras,active_source_id:"camera_a",current_frame_source_id:"camera_a",observation_intersection_id:"j_a",observation_provenance:"ai_detection",source_mapping_matched:true,simulation_enabled:false,junctions:nodes,links:[],warnings:[],summary:{junction_count:2,enabled_junction_count:2,link_count:0,saved_esp_camera_count:2,assigned_esp_camera_count:2,reachable_esp_camera_count:2,streaming_esp_camera_count:2,warning_junction_count:0,event_count:0,heavy_vehicle_junction_count:0,heavy_pedestrian_junction_count:0},multi_camera_assignment:true,simultaneous_multi_junction_inference:false,prototype_only:true,scope_note:"Synthetic fixture; no physical authority."};};
 if(page==="junctions")savedNetwork={...fixture,crosswalks:fixture.crosswalks.map((c,i)=>({...c,camera_side_a_id:i===0?"camera_a":null}))};
-const remoteState=()=>({cameras:profiles.map(p=>({...p,selected:p.source_id===selectedCamera})),active_source_id:selectedCamera,camera_count:profiles.length,max_saved_cameras:12,source_id:selectedCamera,host:profiles.find(p=>p.source_id===selectedCamera)?.host});
+const remoteState=()=>({cameras:profiles.map(p=>({...p,selected:p.source_id===selectedCamera,...(p.kind==="simulation"?{connected:simulationEnabled,streaming:simulationEnabled,stream_connected:simulationEnabled}:{})})),active_source_id:selectedCamera,camera_count:profiles.length,max_saved_cameras:12,source_id:selectedCamera,host:profiles.find(p=>p.source_id===selectedCamera)?.host});
 const waitMetrics={count:1,average_seconds:4,median_seconds:4,p95_seconds:4,max_seconds:4,total_seconds:4};
 const queueMetrics={sample_count:1,average:1,p95:1,max:1,queue_seconds:1,occupied_seconds:1,occupied_share_percent:100};
 function experimentMode(mode:"fixed"|"adaptive"):ExperimentModeResult{return {mode,metrics:{
@@ -77,14 +78,16 @@ window.fetch=async (input,init)=>{
   if(path==="/api/camera/remote/status"){if(failCameraStatus)return fixtureError("Fixture camera status unavailable");data=page==="dashboard"?{...remoteState(),cameras:profiles.map((profile,index)=>({...profile,connected:index===0,device_reachable:index===0,device_contract:{health:{frame_fresh:index===0}}}))}:page==="cameras"||page==="crosswalks"||(page==="diagnostics"&&diagnosticSelectionAvailable)?remoteState(): {cameras:[],active_source_id:null};}
   else if(path==="/api/camera/diagnostics/run"){diagnosticRuns++;data={source_id:"camera_a",host:profiles[0].host};}
   else if(path==="/api/camera/diagnostics/progress")data={status:"running",engine:"standard",stage:"Fixture",elapsed_ms:0};
-  else if(path==="/api/camera/remote/select"){selectedCamera=JSON.parse(String(init?.body)).source_id;check(profiles.some(p=>p.source_id===selectedCamera),"Wrong camera identity");data=remoteState();}
+  else if(path==="/api/camera/remote/select"){selectedCamera=JSON.parse(String(init?.body)).source_id;const target=profiles.find(p=>p.source_id===selectedCamera);check(target,"Wrong camera identity");simulationEnabled=target?.kind==="simulation";data=remoteState();}
+  else if(path==="/api/camera/remote/simulation"){check(!profiles.some(p=>p.kind==="simulation"),"Simulation pair already saved");for(const id of ["simulation_camera","simulation_camera_b"])profiles.push({...profiles[0],source_id:id,host:"",kind:"simulation",connected:true,streaming:true,device_reachable:true,stream_connected:true});selectedCamera="simulation_camera";simulationEnabled=true;data=remoteState();}
+  else if(path==="/api/camera/simulation/start"||path==="/api/camera/simulation/stop"){modeRequests++;if(failModeChange)return fixtureError("Simulation mode unavailable");simulationEnabled=path.endsWith("/start");data={simulation_enabled:simulationEnabled,simulation_paused:false,active_source_id:simulationEnabled?selectedCamera:null,frame_available:false,stale:true,simulation_density:"normal"};}
   else if(path==="/api/camera/remote/cameras"){const body=JSON.parse(String(init?.body));check(body.source_id===selectedCamera&&body.host===profiles.find(p=>p.source_id===selectedCamera)?.host,"Camera profile mismatch");data=remoteState();}
   else if(path==="/api/camera/remote/connect"){const body=JSON.parse(String(init?.body));check(body.source_id===selectedCamera,"Wrong connection target");const p=profiles.find(p=>p.source_id===selectedCamera)!;if(failProbe){p.last_error="Fixture ESP unreachable";return fixtureError(p.last_error);}p.last_error=null;p.connected=true;p.device_reachable=true;data=remoteState();}
   else if(path==="/api/camera/remote/start"||path==="/api/camera/remote/stop"){const p=profiles.find(p=>p.source_id===selectedCamera)!;check(p.connected,"Stream requested without connection");p.streaming=path.endsWith("/start");p.stream_connected=p.streaming;data=remoteState();}
   else if(path==="/api/camera/remote/disconnect"){const profile=profiles.find(p=>p.source_id===selectedCamera)!;check(profile.connected,"Disconnect requested without connection");Object.assign(profile,{connected:false,streaming:false,device_reachable:false,stream_connected:false});data=remoteState();}
   else if(path.startsWith("/api/camera/remote/cameras/")&&init?.method==="DELETE"){const id=decodeURIComponent(path.split("/").pop()!);const index=profiles.findIndex(p=>p.source_id===id);check(index>=0,"Wrong removal target");profiles.splice(index,1);if(selectedCamera===id)selectedCamera=profiles[0]?.source_id??"";data=remoteState();}
   else if(path==="/api/camera/frame")return new Response(validFixtureImage,{headers:{"Content-Type":"image/png"}});
-  else if(path==="/api/camera/status")data={mode:"receiver",simulation_enabled:false,simulation_paused:false,frame_available:false,stale:true,streaming:profiles.find(p=>p.source_id===selectedCamera)?.streaming??false,active_source_id:selectedCamera,resolution:null,age_ms:null,frame_url:null};
+  else if(path==="/api/camera/status")data={mode:simulationEnabled?"simulation":"receiver",simulation_enabled:simulationEnabled,simulation_paused:false,simulation_density:"normal",frame_available:false,stale:true,streaming:profiles.find(p=>p.source_id===selectedCamera)?.streaming??false,active_source_id:!simulationEnabled&&selectedCamera.startsWith("simulation_camera")?null:selectedCamera,resolution:null,age_ms:null,frame_url:null};
   else if(path==="/api/dataset/status"){if(captureStatusFailure)return fixtureError("Dataset storage status unavailable");data={active_dataset_id:"captures",session_count:captureSavedCount>0?1:0,frame_count:captureSavedCount,metadata_count:captureSavedCount,capture_enabled:true,status:"ready",dataset_path:"datasets/captures",last_capture:savedCapture};}
   else if(path==="/api/dataset/captures"&&init?.method==="POST"){capturePostCount++;const body=JSON.parse(String(init.body));check(body.expected_source_id==="camera_a"&&body.expected_origin==="upload"&&body.session_id==="default","Capture identity preflight missing");if(body.expected_source_id!==receiverSource)return fixtureError("Camera source changed before capture");captureSavedCount++;savedCapture={capture_id:"saved_capture_1",session_id:"default",source_id:receiverSource,origin:"upload",image_path:"captures/default/saved_capture_1.png",metadata_path:"captures/default/saved_capture_1.json",content_type:"image/png",width:1280,height:720,source_frame_number:7,source_received_at_ms:123456,captured_at_ms:123457,size_bytes:500,quality_tag:"unreviewed",note:""};data=savedCapture;captureStatusFailure=true;}
   else if(path==="/api/dataset/captures/saved_capture_1"&&init?.method==="DELETE"){check(savedCapture!==null,"Wrong capture deletion target");savedCapture=null;captureSavedCount=0;captureStatusFailure=true;data={capture_id:"saved_capture_1",session_id:"default",deleted:true,cleanup_pending:false,deleted_paths:[],training_dataset:datasetStatus()};}
@@ -142,7 +145,16 @@ function NetworkFixture(){
 }
 function CameraFixture(){
   const [status,setStatus]=useState<CameraStatus|null>(null);
-  return <CameraSettingsPage status={status} showSimulationTools={false} onSimulationChange={()=>{}} onStatusChange={setStatus} changingMode={false}/>;
+  const [tools,setTools]=useState(false);
+  const [changing,setChanging]=useState(false);
+  const [modeError,setModeError]=useState("");
+  async function changeMode(enabled:boolean){
+    if(changing)return;
+    setChanging(true);setStatus(null);setModeError("");
+    try{setStatus(await setCameraSimulation(enabled));}catch(error){setModeError(String(error));}
+    finally{setChanging(false);}
+  }
+  return <><button type="button" onClick={()=>setTools(value=>!value)}>Fixture simulation tools</button>{modeError&&<p role="alert">{modeError}</p>}<CameraSettingsPage status={status} showSimulationTools={tools} onSimulationChange={changeMode} onStatusChange={setStatus} changingMode={changing}/></>;
 }
 const waitFor=async (predicate:()=>unknown,reason:string)=>{for(let i=0;i<(["review","crosswalks","junctions","capture","training","cameras","experiments","models","diagnostics","dashboard"].includes(page)?120:30);i++){if(predicate())return;await pause();}throw Error(reason+(page==="review"?"; image requests="+captureBImageRequests+"; state="+document.querySelector(".label-empty-state")?.textContent:""));};
 const findButton=(label:string)=>[...document.querySelectorAll("button")].find(b=>b.textContent===label);
@@ -208,6 +220,31 @@ async function main(){
     window.confirm=()=>true;findButton("Remove saved")!.click();
     await waitFor(()=>document.querySelectorAll(".camera-status-entry").length===1&&document.querySelector(".camera-status-entry.is-selected")?.textContent?.includes("camera_a"),"Removal failed to restore remaining source");
     check(profiles.length===1&&profiles[0].host==="192.168.1.80","Removal corrupted other camera");
+    findButton("Fixture simulation tools")!.click();
+    await waitFor(()=>Boolean(findButton("New camera")&&!findButton("New camera")!.disabled),"New camera unavailable");
+    findButton("New camera")!.click();
+    await waitFor(()=>Boolean(document.querySelector('select option[value="simulation"]')),"Simulation camera type unavailable");
+    const typeSelect=document.querySelector<HTMLOptionElement>('select option[value="simulation"]')!.parentElement as HTMLSelectElement;
+    typeSelect.value="simulation";typeSelect.dispatchEvent(new Event("change",{bubbles:true}));
+    await waitFor(()=>Boolean(findButton("Add simulation pair")&&!findButton("Add simulation pair")!.disabled),"Simulation pair creation unavailable");
+    findButton("Add simulation pair")!.click();
+    await waitFor(()=>document.querySelector(".camera-status-entry.is-selected")?.textContent?.includes("simulation_camera")&&Boolean(findButton("Stop Simulation")&&!findButton("Stop Simulation")!.disabled),"Simulation pair did not activate");
+    check(profiles.length===3&&simulationEnabled&&!document.querySelector("img.camera-frame"),"Synthetic pair creation altered physical profile or displayed unverified frame");
+    failCameraStatus=true;
+    await waitFor(()=>findButton("Stop Simulation")?.disabled,"Unverified registry permitted mode mutation");
+    failCameraStatus=false;
+    await waitFor(()=>Boolean(findButton("Stop Simulation")&&!findButton("Stop Simulation")!.disabled),"Simulation status recovery failed");
+    findButton("Stop Simulation")!.click();
+    await waitFor(()=>modeRequests===1&&!simulationEnabled&&Boolean(findButton("Start Simulation")&&!findButton("Start Simulation")!.disabled),"Stop simulation not confirmed");
+    failModeChange=true;findButton("Start Simulation")!.click();
+    await waitFor(()=>modeRequests===2&&document.body.textContent?.includes("Simulation mode unavailable")&&findButton("Start Simulation")?.disabled,"Failed mode change displayed confirmed mode");
+    failModeChange=false;
+    const selectSource=(id:string)=>[...document.querySelectorAll<HTMLButtonElement>(".camera-status-entry")].find(button=>button.querySelector("strong")?.textContent===id);
+    selectSource("simulation_camera_b")!.click();
+    await waitFor(()=>document.querySelector(".camera-status-entry.is-selected strong")?.textContent==="simulation_camera_b"&&Boolean(findButton("Stop Simulation")&&!findButton("Stop Simulation")!.disabled),"Mirrored simulation selection did not recover");
+    selectSource("camera_a")!.click();
+    await waitFor(()=>document.querySelector(".camera-status-entry.is-selected strong")?.textContent==="camera_a"&&!simulationEnabled&&!findButton("Stop Simulation"),"Physical receiver selection did not restore");
+    check(profiles[0].host==="192.168.1.80"&&!profiles[0].connected,"Simulation transition changed saved physical camera");
   }
   if(page==="diagnostics"){
     const enabled=()=>Boolean(findButton("Diagnose camera")&&!findButton("Diagnose camera")!.disabled);
