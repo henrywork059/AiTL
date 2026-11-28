@@ -1,2 +1,2 @@
-export const PROJECT_VERSION = "0_6_2";
-export const PROJECT_VERSION_LABEL = "0_6_2 Stable";
+export const PROJECT_VERSION = "0_6_3";
+export const PROJECT_VERSION_LABEL = "0_6_3 Candidate";

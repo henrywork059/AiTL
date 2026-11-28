@@ -1,3 +1,8 @@
+## 0_6_3 — Update 34 paired experiment charts candidate
+
+- Candidate `0_6_3`; previous and passed baseline `0_6_2`; owner PASS pending.
+- Add local zero-based fixed/adaptive comparison bars with stored values, explicit direction, unavailable percentage and missing data handling. Synthetic chart/table parity browser fixture passed standard CI 46165419834 and Windows browser CI 46165419827; archive 15271611438 independently checked. Small chart scope qualified at 495b41b; full Update 34 remains open. Owner PASS and closure CI pending. No changes to stored data, metric/CSV/API contracts or safety gates. See [PATCH_0_6_3](docs/PATCH_0_6_3.md).
+
 ## 0_6_2 — Stable owner-accepted baseline
 
 - Stable release `0_6_2`; previous version `0_6_1`; passed baseline `0_6_2`. The owner explicitly accepted candidate 0_6_2 as PASS and authorized stable promotion after merge and CI qualification. Exact accepted HEAD `fc4547793b431df28d2f8a97d601c88e1ef505f6` passed [candidate closure CI 46161684763](https://github.com/henrywork059/AiTL/actions/runs/46161684763) and [PR CI 46163040714](https://github.com/henrywork059/AiTL/actions/runs/46163040714). [PR #10](https://github.com/henrywork059/AiTL/pull/10) merged as `ea80d3fea0e8c5735bbdf3dc87a71d4e9f552743`; Git tree SHA `93348f0d3dc9b2cc1df8df1df02e51f93950fc83` is identical to the accepted candidate tree.

@@ -57,18 +57,25 @@ const junctionCameras:JunctionCameraView[]=profiles.map(p=>({source_id:p.source_
 const junctionOverview=():JunctionNetworkOverview=>{const nodes=junctionConfig.intersections.map(c=>{const node=fallbackJunctionNode(c,junctionConfig.active_intersection_id);if(c.id==="j_a"){node.live={...node.live,available:true,pipeline_source_active:true,source_id:"camera_a",source_mapping_matched:true,observation_provenance:"ai_detection",phase:"vehicle_green",vehicle:{total:9,waiting:4,load:"moderate"},pedestrian:{total:2,waiting:2,crossing:0,load:"light"}};}return node;});return {schema_version:1,generated_at_ms:Date.now(),network:junctionConfig,available_cameras:junctionCameras,active_source_id:"camera_a",current_frame_source_id:"camera_a",observation_intersection_id:"j_a",observation_provenance:"ai_detection",source_mapping_matched:true,simulation_enabled:false,junctions:nodes,links:[],warnings:[],summary:{junction_count:2,enabled_junction_count:2,link_count:0,saved_esp_camera_count:2,assigned_esp_camera_count:2,reachable_esp_camera_count:2,streaming_esp_camera_count:2,warning_junction_count:0,event_count:0,heavy_vehicle_junction_count:0,heavy_pedestrian_junction_count:0},multi_camera_assignment:true,simultaneous_multi_junction_inference:false,prototype_only:true,scope_note:"Synthetic fixture; no physical authority."};};
 if(page==="junctions")savedNetwork={...fixture,crosswalks:fixture.crosswalks.map((c,i)=>({...c,camera_side_a_id:i===0?"camera_a":null}))};
 const remoteState=()=>({cameras:profiles.map(p=>({...p,selected:p.source_id===selectedCamera,...(p.kind==="simulation"?{connected:simulationEnabled,streaming:simulationEnabled,stream_connected:simulationEnabled}:{})})),active_source_id:selectedCamera,camera_count:profiles.length,max_saved_cameras:12,source_id:selectedCamera,host:profiles.find(p=>p.source_id===selectedCamera)?.host});
-const waitMetrics={count:1,average_seconds:4,median_seconds:4,p95_seconds:4,max_seconds:4,total_seconds:4};
+const waitMetrics=(seconds:number)=>({count:1,average_seconds:seconds,median_seconds:seconds,p95_seconds:seconds,max_seconds:seconds,total_seconds:seconds});
 const queueMetrics={sample_count:1,average:1,p95:1,max:1,queue_seconds:1,occupied_seconds:1,occupied_share_percent:100};
 function experimentMode(mode:"fixed"|"adaptive"):ExperimentModeResult{return {mode,metrics:{
-  waiting:{vehicle:waitMetrics,pedestrian:waitMetrics},
-  queues:{vehicle:queueMetrics,pedestrian:queueMetrics,simultaneous_queue_seconds:1,simultaneous_queue_share_percent:100},
-  throughput:{vehicle_passages:2,pedestrian_crossings:1,vehicle_per_minute:2,pedestrian_per_minute:1,combined_services:3,combined_services_per_minute:3,vehicle_passages_per_green_minute:2},
+  waiting:{vehicle:waitMetrics(mode==="fixed"?4:2),pedestrian:waitMetrics(mode==="fixed"?4:6)},
+  queues:{vehicle:queueMetrics,pedestrian:queueMetrics,simultaneous_queue_seconds:0,simultaneous_queue_share_percent:0},
+  throughput:{vehicle_passages:mode==="fixed"?2:3,pedestrian_crossings:mode==="fixed"?0:1,vehicle_per_minute:mode==="fixed"?2:3,pedestrian_per_minute:mode==="fixed"?0:1,combined_services:mode==="fixed"?2:4,combined_services_per_minute:mode==="fixed"?2:4,vehicle_passages_per_green_minute:mode==="fixed"?2:3},
   signal:{phase_time_seconds:{vehicle_green:60},phase_share_percent:{vehicle_green:100},phase_transitions:0,cycles_completed:0,clearance_time_seconds:0,clearance_share_percent:0,rule_application_count:0,rule_applications:{},extension_seconds:0,reduction_seconds:0},
   diagnostics:{protected_overlap_seconds:0,protected_overlap_detected:false,note:"Synthetic fixture"}},
   final_signal:null,timeline:[]};}
 function experimentFixture(id:string,seed:number):SimulationExperiment{return {run_id:id,created_at_ms:123456,label:id,scenario:{density:"normal",duration_seconds:60,seed,sample_interval_seconds:id==="run_b"?5:1,profile:"fixture",comparison:["fixed","adaptive"],...(id==="run_b"?{demand_model:"protected_slots" as const,movement_step_seconds:0.05,geometry:"legacy_camera_pixels_v1" as const,native_demand_matched:false as const,demand_digest:"a".repeat(64)}:{})},
   fixed:experimentMode("fixed"),adaptive:experimentMode("adaptive"),
-  comparison:Object.fromEntries(["vehicle_wait_average","pedestrian_wait_average","vehicle_throughput","pedestrian_throughput","combined_throughput","simultaneous_queue_time"].map(key=>[key,{fixed:4,adaptive:4,difference:0,percent_change:0,adaptive_direction:"same",lower_is_better:true}])),
+  comparison:{
+    vehicle_wait_average:{fixed:4,adaptive:2,difference:-2,percent_change:-50,adaptive_direction:"better",lower_is_better:true},
+    pedestrian_wait_average:{fixed:4,adaptive:6,difference:2,percent_change:50,adaptive_direction:"worse",lower_is_better:true},
+    vehicle_throughput:{fixed:2,adaptive:3,difference:1,percent_change:50,adaptive_direction:"better",lower_is_better:false},
+    pedestrian_throughput:{fixed:0,adaptive:1,difference:1,percent_change:null,adaptive_direction:"better",lower_is_better:false},
+    ...(id==="run_b"?{}:{combined_throughput:{fixed:2,adaptive:4,difference:2,percent_change:100,adaptive_direction:"better",lower_is_better:false}}),
+    simultaneous_queue_time:{fixed:0,adaptive:0,difference:0,percent_change:null,adaptive_direction:"same",lower_is_better:true}
+  },
   prototype_only:true,scope_note:"Synthetic browser fixture, not measured results"};}
 let demoRequests=0, demoFailure=true;
 let storedExperiments=[experimentFixture("run_a",11),experimentFixture("run_b",22)];
@@ -482,12 +489,24 @@ async function main(){
     const provenance=()=>document.querySelector('[aria-label="Stored run provenance"]');
     const provenanceText=()=>provenance()?.textContent??"";
     check(provenanceText().includes("Seed 11")&&provenanceText().includes("Sample interval 1 s")&&provenanceText().includes("Demand: Not recorded")&&provenanceText().includes("Synthetic browser fixture, not measured results"),"Historical stored provenance mismatch");
+    const card=(key:string)=>document.querySelector<HTMLElement>(`[data-experiment-metric="${key}"]`);
+    const bar=(key:string,mode:string)=>card(key)?.querySelector<HTMLElement>(`[data-mode="${mode}"] .experiment-bar-fill`)?.style.width;
+    const value=(key:string,mode:string)=>card(key)?.querySelector(`[data-mode="${mode}"] strong`)?.textContent;
+    check(value("vehicle_wait_average","fixed")==="4 s"&&value("vehicle_wait_average","adaptive")==="2 s"&&bar("vehicle_wait_average","fixed")==="100%"&&bar("vehicle_wait_average","adaptive")==="50%"&&card("vehicle_wait_average")?.textContent?.includes("-50.0%")&&card("vehicle_wait_average")?.textContent?.includes("Better"),"Wait comparison chart mismatch");
+    check(card("pedestrian_wait_average")?.textContent?.includes("Worse")&&value("pedestrian_wait_average","adaptive")==="6 s"&&bar("pedestrian_wait_average","adaptive")==="100%","Regression direction or scale mismatch");
+    check(value("pedestrian_throughput","fixed")==="0 /min"&&bar("pedestrian_throughput","fixed")==="0%"&&bar("pedestrian_throughput","adaptive")==="100%"&&card("pedestrian_throughput")?.textContent?.includes("Δ +1 /min")&&card("pedestrian_throughput")?.textContent?.includes("Percentage unavailable"),"Zero baseline fabricated percentage");
+    check(bar("simultaneous_queue_time","fixed")==="0%"&&bar("simultaneous_queue_time","adaptive")==="0%"&&card("simultaneous_queue_time")?.textContent?.includes("No change"),"Zero pair fabricated bars");
+    document.querySelector<HTMLButtonElement>("#experiment-tab-waiting")!.click();
+    const tableRow=(name:string)=>Array.from(document.querySelectorAll("#experiment-tab-panel tbody tr")).find(row=>row.querySelector("th")?.textContent===name);
+    await waitFor(()=>tableRow("Vehicle average")?.querySelectorAll("td")[0]?.textContent==="4 s"&&tableRow("Vehicle average")?.querySelectorAll("td")[1]?.textContent==="2 s","Wait chart/table values diverged");
+    document.querySelector<HTMLButtonElement>("#experiment-tab-throughput")!.click();
+    await waitFor(()=>tableRow("Pedestrian crossings / min")?.querySelectorAll("td")[0]?.textContent==="0"&&tableRow("Pedestrian crossings / min")?.querySelectorAll("td")[1]?.textContent==="1","Throughput chart/table values diverged");
     document.querySelector<HTMLButtonElement>("#experiment-tab-samples")!.click();
     await waitFor(()=>document.querySelector("#experiment-tab-samples")?.getAttribute("aria-selected")==="true"&&provenanceText().includes("Seed 11"),"Provenance missing from raw samples tab");
     select().value="run_b";select().dispatchEvent(new Event("change",{bubbles:true}));
     await waitFor(()=>select().value==="run_b"&&findButton("Export samples CSV")?.disabled&&findButton("Export evidence ZIP")?.disabled&&findButton("Delete run")?.disabled,"Stale result remained actionable during selection");
     await waitFor(()=>document.body.textContent?.includes("Stored experiment unavailable")&&enabled("Refresh stored runs"),"Selection failure not displayed");
-    check(!provenance(),"Failed selection retained another run's provenance");
+    check(!provenance()&&!card("vehicle_wait_average"),"Failed selection retained another run's provenance or chart");
     check(findButton("Export samples CSV")?.disabled&&findButton("Delete run")?.disabled,"Failed selection restored stale actions");
     experimentDetailFailure=false;experimentProfileFailure=true;findButton("Refresh stored runs")!.click();
     await waitFor(()=>enabled("Export samples CSV")&&select().value==="run_b"&&document.body.textContent?.includes("Signal profile unavailable"),"Stored result recovery blocked by missing profile");
@@ -497,6 +516,8 @@ async function main(){
     details.querySelector("summary")!.click();
     check(details.open&&details.textContent?.includes("0.05 s")&&details.textContent?.includes("legacy_camera_pixels_v1")&&details.textContent?.includes("Native demand matchedNo")&&details.textContent?.includes("a".repeat(64)),"Stored demand details mismatch");
     details.querySelector("summary")!.click();
+    document.querySelector<HTMLButtonElement>("#experiment-tab-summary")!.click();
+    await waitFor(()=>card("combined_throughput")?.textContent?.includes("Comparison unavailable")&&!card("combined_throughput")?.querySelector(".experiment-bar-fill"),"Missing comparison fabricated chart values");
     experimentProfileFailure=false;findButton("Refresh stored runs")!.click();
     await waitFor(()=>enabled("Run comparison"),"Profile recovery unavailable");
     const seedInput=document.querySelector<HTMLInputElement>('input[aria-label="Experiment seed"]')!;
@@ -532,6 +553,7 @@ async function main(){
     document.querySelector<HTMLButtonElement>("#experiment-tab-summary")!.click();
     await waitFor(()=>document.querySelector("#experiment-tab-summary")?.getAttribute("aria-selected")==="true"&&provenanceText().includes("Seed 11"),"Stored provenance did not recover");
     check(document.documentElement.scrollWidth<=innerWidth+1,"Experiment provenance caused page overflow");
+    check(value("vehicle_wait_average","adaptive")==="2 s"&&bar("vehicle_wait_average","adaptive")==="50%"&&value("combined_throughput","adaptive")==="4 /min","Stored comparison chart did not recover");
   }
   if(page==="models"){
     const ready=()=>{const button=findButton("Refresh");return Boolean(button&&!button.disabled);};

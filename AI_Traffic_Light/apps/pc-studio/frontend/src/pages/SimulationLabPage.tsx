@@ -45,8 +45,10 @@ function formatValue(value: number, unit = ""): string {
   return unit ? `${text} ${unit}` : text;
 }
 
-function deltaText(delta: ExperimentDelta): string {
-  if (delta.percent_change === null) return delta.difference === 0 ? "0" : `${delta.difference > 0 ? "+" : ""}${delta.difference.toFixed(2)}`;
+function deltaText(delta: ExperimentDelta, unit: string): string {
+  if (typeof delta.percent_change !== "number" || !Number.isFinite(delta.percent_change) || delta.fixed === 0) {
+    return "Δ " + (delta.difference > 0 ? "+" : "") + formatValue(delta.difference, unit);
+  }
   return `${delta.percent_change > 0 ? "+" : ""}${delta.percent_change.toFixed(1)}%`;
 }
 
@@ -396,20 +398,39 @@ function SummaryTab({ result }: { result: SimulationExperiment }) {
       {keys.map((key) => {
         const delta = result.comparison[key];
         const row = COMPARISON_ROWS.find((item) => item.key === key)!;
-        return (
-          <div className="experiment-compare-card" key={key}>
-            <div><span>{row.label}</span><strong className={directionClass(delta)}>{deltaText(delta)}</strong></div>
-            <div className="experiment-fixed-adaptive"><span>Fixed <strong>{formatValue(delta.fixed, row.unit)}</strong></span><span>Adaptive <strong>{formatValue(delta.adaptive, row.unit)}</strong></span></div>
-          </div>
-        );
+        return <MetricComparisonCard key={key} row={row} delta={delta} />;
       })}
       <section className="experiment-summary-note">
         <strong>Interpretation</strong>
-        <p>Green numbers mean Adaptive moved the metric in the preferred direction for this seeded simulation. They are experiment results, not a general claim that one policy is always superior.</p>
+        <p>Bars compare Fixed and Adaptive from zero on a shared scale within each metric, not across metrics. Direction labels reflect the stored comparison. An unavailable percentage is not a zero percent change. These seeded simulation results are not a general claim that one policy is superior.</p>
         <small>See the stored result scope above; comparison values are not field measurements.</small>
       </section>
     </div>
   );
+}
+
+function MetricComparisonCard({row,delta}:{row:ComparisonRow;delta?:ExperimentDelta}){
+  if(!delta || !Number.isFinite(delta.fixed) || !Number.isFinite(delta.adaptive) ||
+    delta.fixed<0 || delta.adaptive<0 || !Number.isFinite(delta.difference)){
+    return <div className="experiment-compare-card" data-experiment-metric={row.key}>
+      <div><span>{row.label}</span></div><p className="experiment-metric-unavailable">Comparison unavailable</p>
+    </div>;
+  }
+  const max=Math.max(delta.fixed,delta.adaptive);
+  const relative=(value:number)=>max>0?value/max*100:0;
+  const direction=delta.adaptive_direction==="better"?"Better":delta.adaptive_direction==="worse"?"Worse":delta.adaptive_direction==="same"?"No change":"Direction not recorded";
+  const percentAvailable=delta.fixed!==0&&typeof delta.percent_change==="number"&&Number.isFinite(delta.percent_change);
+  return <div className="experiment-compare-card" data-experiment-metric={row.key}>
+    <div><span>{row.label}</span><strong className={directionClass(delta)}>{deltaText(delta,row.unit)}</strong></div>
+    <div className="experiment-paired-bars">
+      {(["fixed","adaptive"] as const).map(mode=><div className="experiment-bar-row" key={mode} data-mode={mode}>
+        <span>{mode==="fixed"?"Fixed":"Adaptive"}</span>
+        <strong>{formatValue(delta[mode],row.unit)}</strong>
+        <div className="experiment-bar-track" aria-hidden="true"><span className={`experiment-bar-fill ${mode}`} style={{width:`${relative(delta[mode])}%`}}/></div>
+      </div>)}
+    </div>
+    <p className={`experiment-metric-direction ${directionClass(delta)}`}>{direction}{!percentAvailable&&" · Percentage unavailable"}</p>
+  </div>;
 }
 
 function WaitingTab({ fixed, adaptive }: { fixed: ExperimentModeResult; adaptive: ExperimentModeResult }) {
