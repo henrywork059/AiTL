@@ -1,4 +1,24 @@
-# 0_6_3 — Paired experiment metric charts (Update 34 / U02)
+# 0_6_3 — Owner-accepted stable release
+
+Stable release `0_6_3`; previous version `0_6_2`; passed baseline `0_6_3`.
+
+The owner explicitly accepted candidate 0_6_3 as PASS and authorized stable promotion after merge and CI qualification. Exact accepted HEAD `d0d97bdf30fc9996c42645e29453c57750133883` passed [candidate closure CI 46165926206](https://github.com/henrywork059/AiTL/actions/runs/46165926206) and [PR CI 46167287401](https://github.com/henrywork059/AiTL/actions/runs/46167287401). [PR #11](https://github.com/henrywork059/AiTL/pull/11) merged as `eb211621c90bbc7813de797feaa22646463a5a52`; Git tree SHA `541afec09bfa25bf04c853efcab2f0e0f4ac44ea` is identical to the accepted candidate tree.
+
+This promotion changes release metadata only. The small Update 34 paired experiment chart and zero-baseline handling scope is software-qualified and owner-accepted; full Update 34 remains open for unified analytics and network comparisons. Implementation and browser CI, independent screenshot inspection and limitations are recorded below. Dedicated narrow experiment screenshot and chart-to-CSV qualification remain outstanding. No new physical qualification, field performance or simulator migration is asserted. Legacy simulator default, saved data, negative evidence, six reserved holdout captures, mandatory S04 gates, deferred research and all physical-output/safety restrictions remain unchanged. Numbered roadmap remains 29/39 delivered, with 10 open rows including two hardware-blocked rows. Exact stable-promotion CI is separate and must be verified on its own SHA.
+
+## Run the accepted baseline
+
+```powershell
+git switch main
+git pull --ff-only origin main
+& ".\AI_Traffic_Light\scripts\update_test_run.ps1" -SkipUpdate
+```
+
+Expected release label: `0_6_3 Stable`. In Simulation Lab Summary, verify Fixed and Adaptive chart values against Waiting & queues and Throughput tabs, zero-baseline percentages are unavailable, missing comparisons are not fabricated, and stored run selection does not retain stale charts. Existing CSV and ZIP export paths remain unchanged. Owner acceptance does not independently establish Windows/ESP physical qualification.
+
+---
+
+# Historical 0_6_3 candidate qualification — before stable promotion
 
 Candidate `0_6_3`; previous version and passed baseline `0_6_2`; owner PASS pending. Feature branch only. Starts from stable main `64f741b58ebd1f0f269b2aaf7f2b66945ef77b20` ([promotion CI 46164521527](https://github.com/henrywork059/AiTL/actions/runs/46164521527), PASS).
 

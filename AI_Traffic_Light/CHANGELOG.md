@@ -1,4 +1,10 @@
-## 0_6_3 — Update 34 paired experiment charts candidate
+## 0_6_3 — Stable owner-accepted baseline
+
+- Stable release `0_6_3`; previous version `0_6_2`; passed baseline `0_6_3`. The owner explicitly accepted candidate 0_6_3 as PASS and authorized stable promotion after merge and CI qualification. Exact accepted HEAD `d0d97bdf30fc9996c42645e29453c57750133883` passed [candidate closure CI 46165926206](https://github.com/henrywork059/AiTL/actions/runs/46165926206) and [PR CI 46167287401](https://github.com/henrywork059/AiTL/actions/runs/46167287401). [PR #11](https://github.com/henrywork059/AiTL/pull/11) merged as `eb211621c90bbc7813de797feaa22646463a5a52`; Git tree SHA `541afec09bfa25bf04c853efcab2f0e0f4ac44ea` is identical to the accepted candidate tree.
+- This promotion changes release metadata only. The small Update 34 paired experiment chart and zero-baseline handling scope is software-qualified and owner-accepted; full Update 34 remains open for unified analytics and network comparisons. Implementation and browser CI, independent screenshot inspection and limitations are recorded below. Dedicated narrow experiment screenshot and chart-to-CSV qualification remain outstanding. No new physical qualification, field performance or simulator migration is asserted. Legacy simulator default, saved data, negative evidence, six reserved holdout captures, mandatory S04 gates, deferred research and all physical-output/safety restrictions remain unchanged. Numbered roadmap remains 29/39 delivered, with 10 open rows including two hardware-blocked rows. Exact stable-promotion CI is separate and must be verified on its own SHA.
+- See [PATCH_0_6_3](docs/PATCH_0_6_3.md).
+
+### Historical 0_6_3 candidate qualification — before stable promotion
 
 - Candidate `0_6_3`; previous and passed baseline `0_6_2`; owner PASS pending.
 - Add local zero-based fixed/adaptive comparison bars with stored values, explicit direction, unavailable percentage and missing data handling. Synthetic chart/table parity browser fixture passed standard CI 46165419834 and Windows browser CI 46165419827; archive 15271611438 independently checked. Small chart scope qualified at 495b41b; full Update 34 remains open. Owner PASS and closure CI pending. No changes to stored data, metric/CSV/API contracts or safety gates. See [PATCH_0_6_3](docs/PATCH_0_6_3.md).
