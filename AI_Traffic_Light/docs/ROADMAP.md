@@ -21,7 +21,7 @@ Execution queue (independent parts may be batched): finish 30 device/dashboard a
 
 ### Owner-approved CI infrastructure plan — 29 November 2026
 
-Option B (Balanced) selected: [CI01–CI05 plan](CI_IMPROVEMENT_PLAN.md). Approved direction and planning only; all five milestones NOT STARTED. Next infrastructure action is CI01 shadow classifier after explicit implementation authorization. Existing CI, release/owner acceptance, research freeze and safety/migration gates stay active until independently validated and explicitly approved rollout. This separate infrastructure track does not add to or close any of the 39 product objectives; product sequencing and 29/39 delivered status unchanged. Stable promotion CI 46172039127 passed at d1d0c3366edda18ab8bbdb3d52c1d4b94dbc2d4c.
+Option B (Balanced) selected: [CI01–CI05 plan](CI_IMPROVEMENT_PLAN.md). CI01 completed in bounded shadow scope at 143939df71eabdc0948bb6ce9046f6db7e101519 / CI 46174631774; CI02 explicitly authorized and in progress. CI03–CI05 not started. No reduced testing activated. Existing CI, release/owner acceptance, research freeze and safety/migration gates stay active until independently validated and explicitly approved rollout. This separate infrastructure track does not add to or close any of the 39 product objectives; product sequencing and 29/39 delivered status unchanged. Stable promotion CI 46172039127 passed at d1d0c3366edda18ab8bbdb3d52c1d4b94dbc2d4c.
 
 ## 2. Operating and release rules
 

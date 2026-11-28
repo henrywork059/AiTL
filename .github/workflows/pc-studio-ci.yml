@@ -14,17 +14,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Install backend
-        run: python -m pip install -r AI_Traffic_Light/apps/pc-studio/backend/requirements.txt
       - name: Compile
         working-directory: AI_Traffic_Light
         run: python -m compileall -q apps/pc-studio/backend/app scripts
       - name: Structure
         working-directory: AI_Traffic_Light
         run: python scripts/check_structure.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install backend
+        run: python -m pip install -r AI_Traffic_Light/apps/pc-studio/backend/requirements.txt
       - name: Offline regressions
         working-directory: AI_Traffic_Light
         run: python scripts/run_offline_tests.py
@@ -43,9 +43,36 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
           path: ${{ runner.temp }}/mesh-seeded-network/
+      - name: CI02 exact npm download-cache identity
+        id: npm_identity
+        if: github.event_name == 'push'
+        run: python -B AI_Traffic_Light/scripts/ci02_npm_cache.py
+      - name: Restore exact public npm downloads
+        id: npm_downloads
+        if: github.event_name == 'push' && steps.npm_identity.outputs.eligible == 'true'
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/mesh-ci02-npm/_cacache
+          key: ${{ steps.npm_identity.outputs.key }}
+      - name: Verify restored npm downloads or fall back to empty cache
+        if: github.event_name == 'push' && steps.npm_identity.outputs.eligible == 'true'
+        run: |
+          $cache = Join-Path $env:RUNNER_TEMP 'mesh-ci02-npm'
+          if ('${{ steps.npm_downloads.outcome }}' -ne 'success' -or '${{ steps.npm_downloads.outputs.cache-hit }}' -ne 'true') {
+            if (Test-Path -LiteralPath $cache) { Remove-Item -LiteralPath $cache -Recurse -Force -ErrorAction Stop }
+            Write-Output 'CI02 restore unavailable; clean install'
+          } else {
+            npm cache verify --cache "$cache"
+            if ($LASTEXITCODE -ne 0) {
+              if (Test-Path -LiteralPath $cache) { Remove-Item -LiteralPath $cache -Recurse -Force -ErrorAction Stop }
+              Write-Output 'CI02 verification failed; clean install'
+            }
+          }
+          exit 0
       - name: npm ci
         working-directory: AI_Traffic_Light/apps/pc-studio/frontend
-        run: npm ci
+        run: npm ci --cache "$env:RUNNER_TEMP/mesh-ci02-npm"
       - name: Frontend data access regressions
         working-directory: AI_Traffic_Light/apps/pc-studio/frontend
         run: npm run test:data-access
@@ -58,9 +85,16 @@ jobs:
       - name: Blocking dependency audit (no automatic fixes)
         working-directory: AI_Traffic_Light/apps/pc-studio/frontend
         run: npm audit --audit-level=high --json
+      - name: Save qualified public npm downloads
+        if: success() && github.event_name == 'push' && steps.npm_identity.outputs.eligible == 'true' && steps.npm_downloads.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/mesh-ci02-npm/_cacache
+          key: ${{ steps.npm_identity.outputs.key }}
 
   ci01-shadow:
-    # Advisory only. Original checks job and all other workflows unchanged.
+    # Advisory only. Existing checks coverage and all other workflows retained.
     needs: checks
     if: always()
     runs-on: windows-latest

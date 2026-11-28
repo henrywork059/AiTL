@@ -75,6 +75,8 @@ REQUIRED_PATHS = (
     "scripts/test_update_test_run_script.py",
     "scripts/select_changed_tests.py",
     "scripts/ci_shadow_classifier.py",
+    "scripts/ci02_npm_cache.py",
+    "scripts/test_ci02_npm_cache.py",
     "scripts/test_ci_shadow_classifier.py",
     "docs/CI01_SAFETY_INVENTORY.md",
     "scripts/run_offline_tests.py",
