@@ -255,7 +255,7 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
         : null
     : status?.simulation_enabled
       ? liveCameraMjpegUrl()
-      : selectedFrameAvailable
+      : !pollError && selectedFrameAvailable
         ? `${API_BASE}/api/camera/frame?v=${status?.frame_number ?? 0}`
         : null;
 
@@ -538,7 +538,7 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
               />
             ) : (
               <div className="camera-empty-state">
-                <strong>{selectedSimulation && !showSimulationTools ? "Simulated preview hidden" : cameraSettingsView ? selectedSimulation ? "Simulation stopped" : "No live camera preview" : "No camera frame available"}</strong>
+                <strong>{!cameraSettingsView && pollError && !status?.simulation_enabled ? "Camera status unavailable" : selectedSimulation && !showSimulationTools ? "Simulated preview hidden" : cameraSettingsView ? selectedSimulation ? "Simulation stopped" : "No live camera preview" : "No camera frame available"}</strong>
                 <p>{selectedSimulation && !showSimulationTools ? "Enable simulation tools to inspect the active simulated source." : cameraSettingsView
                   ? selectedSimulation
                     ? "Start simulation to preview the synthetic traffic scene."
@@ -557,7 +557,7 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
             <button
               className="primary"
               onClick={() => onSimulationChange(!status?.simulation_enabled)}
-              disabled={changingMode || !status}
+              disabled={busy || changingMode || !status}
             >
               {changingMode ? "Changing source..." : status?.simulation_enabled ? "Stop simulation" : "Start simulation"}
             </button>

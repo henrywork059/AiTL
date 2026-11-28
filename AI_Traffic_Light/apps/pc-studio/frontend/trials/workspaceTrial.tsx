@@ -44,6 +44,7 @@ const fixtureImage=(width=1280,height=720)=>{const canvas=document.createElement
 const validFixtureImage=fixtureImage(), wrongSizeFixtureImage=fixtureImage(640,360), invalidFixtureImage=new Blob(["not an image"],{type:"image/png"});
 let activeModel=false, modelFailure=false, failModelRefreshAfterLoad=false, savedNetwork=fixture;
 let modelRegistryReads=0;
+let diagnosticSelectionAvailable=false, diagnosticRuns=0;
 let savedCount=0, readCount=0, selectedCamera="camera_a", failProbe=true, failRegionSave=false, failCameraStatus=false;
 const profiles=["camera_a","camera_b"].map((source_id,i)=>({source_id,host:"192.168.1."+(80+i),kind:"esp32",selected:i===0,connected:false,streaming:false,device_reachable:false,target_fps:15,settings:DEFAULT_REMOTE_CAMERA_SETTINGS,last_error:null as string|null,stream_connected:false,measured_fps:0,paused_for_simulation:false}));
 if(page==="crosswalks")Object.assign(profiles[0],{connected:true,streaming:true,device_reachable:true,stream_connected:true});
@@ -73,7 +74,9 @@ const fixtureError=(message:string)=>new Response(JSON.stringify({ok:false,error
 window.fetch=async (input,init)=>{
   const path=new URL(typeof input==="string"?input:input instanceof URL?input.href:input.url,location.href).pathname;
   let data:unknown;
-  if(path==="/api/camera/remote/status"){if(failCameraStatus)return fixtureError("Fixture camera status unavailable");data=page==="cameras"||page==="crosswalks"?remoteState(): {cameras:[],active_source_id:null};}
+  if(path==="/api/camera/remote/status"){if(failCameraStatus)return fixtureError("Fixture camera status unavailable");data=page==="cameras"||page==="crosswalks"||(page==="diagnostics"&&diagnosticSelectionAvailable)?remoteState(): {cameras:[],active_source_id:null};}
+  else if(path==="/api/camera/diagnostics/run"){diagnosticRuns++;data={source_id:"camera_a",host:profiles[0].host};}
+  else if(path==="/api/camera/diagnostics/progress")data={status:"running",engine:"standard",stage:"Fixture",elapsed_ms:0};
   else if(path==="/api/camera/remote/select"){selectedCamera=JSON.parse(String(init?.body)).source_id;check(profiles.some(p=>p.source_id===selectedCamera),"Wrong camera identity");data=remoteState();}
   else if(path==="/api/camera/remote/cameras"){const body=JSON.parse(String(init?.body));check(body.source_id===selectedCamera&&body.host===profiles.find(p=>p.source_id===selectedCamera)?.host,"Camera profile mismatch");data=remoteState();}
   else if(path==="/api/camera/remote/connect"){const body=JSON.parse(String(init?.body));check(body.source_id===selectedCamera,"Wrong connection target");const p=profiles.find(p=>p.source_id===selectedCamera)!;if(failProbe){p.last_error="Fixture ESP unreachable";return fixtureError(p.last_error);}p.last_error=null;p.connected=true;p.device_reachable=true;data=remoteState();}
@@ -115,7 +118,7 @@ window.fetch=async (input,init)=>{
   else if(path==="/api/dataset/training-dataset"&&init?.method==="POST"){check(JSON.parse(String(init.body)).validation_fraction===0.2&&datasetStatus().eligible_frame_count>=2,"Invalid dataset build");datasetBuilds++;datasetBuilt=true;datasetStale=false;data=datasetStatus();}
   else if(path.startsWith("/api/dataset/captures/")&&init?.method==="DELETE"){const id=path.split("/")[4];check(id==="cap_b"&&captureList.some(c=>c.capture_id===id),"Wrong delete capture");captureList.splice(captureList.findIndex(c=>c.capture_id===id),1);delete labelDocs[id];captureDeletes++;datasetStale=datasetBuilt;data={capture_id:id,session_id:id,deleted:true,cleanup_pending:false,deleted_paths:[],training_dataset:datasetStatus()};}
   else if(path.startsWith("/api/dataset/captures/")&&path.endsWith("/labels")){const id=path.split("/")[4];if(init?.method==="PUT"){check(id===(labelSaves===0?"cap_b":"cap_a"),"Wrong capture label save");const body=JSON.parse(String(init.body));check(Array.isArray(body.labels),"Invalid labels");if(id==="cap_b")check(body.labels.length===0,"Old capture labels leaked");else{check(body.labels.length===2,"New annotation not saved");const box=body.labels[1].box_xyxy;check([160,200,400,360].every((value,i)=>Math.abs(box[i]-value)<3),"Annotation coordinates mismatch: "+box);}labelSaves++;if(datasetBuilt)datasetStale=true;labelDocs[id]={...labelDocs[id],reviewed:true,labels:body.labels};const cap=captureList.find(x=>x.capture_id===id)!;cap.labeled=true;cap.label_count=body.labels.length;}else if(id==="cap_b"&&labelFailure){await new Promise(r=>setTimeout(r,150));return fixtureError("Fixture labels unavailable");}data=labelDocs[id];}
-  else if(path==="/api/models"){modelRegistryReads++;if(modelFailure)return new Response(JSON.stringify({ok:false,error:{code:"FIXTURE",message:"Model registry unavailable"}}),{status:503,headers:{"Content-Type":"application/json"}});data={total:1,models:[{...model,is_active:activeModel}],default_model_id:model.model_id,active_model_id:activeModel?model.model_id:null};}
+  else if(path==="/api/models"){modelRegistryReads++;await new Promise(r=>setTimeout(r,200));if(modelFailure)return new Response(JSON.stringify({ok:false,error:{code:"FIXTURE",message:"Model registry unavailable"}}),{status:503,headers:{"Content-Type":"application/json"}});data={total:1,models:[{...model,is_active:activeModel}],default_model_id:model.model_id,active_model_id:activeModel?model.model_id:null};}
   else if(path==="/api/inference/load"){check(JSON.parse(String(init?.body)).model_id===model.model_id,"Wrong load model");activeModel=true;if(failModelRefreshAfterLoad)modelFailure=true;data={model_loaded:true,backend_available:true,active_model_id:model.model_id};}
   else if(path==="/api/crosswalks"){if(init?.method==="PUT"){const next=JSON.parse(String(init.body)).config;if(page==="crosswalks"&&next.crosswalks[0]?.regions.length){await new Promise(r=>setTimeout(r,350));if(failRegionSave)return fixtureError("Fixture region save rejected");}savedNetwork=next;savedCount++;}else{readCount++;}data=savedNetwork;}
   else if(path==="/api/inference/status")data={model_loaded:activeModel,backend_available:true,active_model_id:activeModel?model.model_id:null};
@@ -139,7 +142,7 @@ function CameraFixture(){
   const [status,setStatus]=useState<CameraStatus|null>(null);
   return <CameraSettingsPage status={status} showSimulationTools={false} onSimulationChange={()=>{}} onStatusChange={setStatus} changingMode={false}/>;
 }
-const waitFor=async (predicate:()=>unknown,reason:string)=>{for(let i=0;i<(["review","crosswalks","junctions","capture","training","cameras","experiments"].includes(page)?120:30);i++){if(predicate())return;await pause();}throw Error(reason+(page==="review"?"; image requests="+captureBImageRequests+"; state="+document.querySelector(".label-empty-state")?.textContent:""));};
+const waitFor=async (predicate:()=>unknown,reason:string)=>{for(let i=0;i<(["review","crosswalks","junctions","capture","training","cameras","experiments","models","diagnostics"].includes(page)?120:30);i++){if(predicate())return;await pause();}throw Error(reason+(page==="review"?"; image requests="+captureBImageRequests+"; state="+document.querySelector(".label-empty-state")?.textContent:""));};
 const findButton=(label:string)=>[...document.querySelectorAll("button")].find(b=>b.textContent===label);
 let dragSerial=0;
 async function dragImagePoint(selector:string,start:[number,number],end:[number,number],done:()=>unknown){const svg=document.querySelector<SVGSVGElement>(selector)!;svg.scrollIntoView({block:"center"});await pause();const matrix=svg.getScreenCTM()!;const toScreen=(point:[number,number])=>{const p=new DOMPoint(...point).matrixTransform(matrix);return [p.x,p.y];};const id=++dragSerial;result.dataset.drag=JSON.stringify({id,from:toScreen(start),to:toScreen(end),target:selector===".crosswalk-region-overlay"?".crosswalk-region-vertex":".label-canvas",svgSelector:selector,logicalFrom:start,logicalTo:end});await waitFor(()=>result.dataset.dragDone===String(id)&&done(),"Real pointer drag not committed: "+selector+"; released="+result.dataset.dragDone+"; vertices="+[...svg.querySelectorAll("circle")].map(c=>c.getAttribute("cx")+","+c.getAttribute("cy")).join(";"));delete result.dataset.drag;}
@@ -183,7 +186,21 @@ async function main(){
     await waitFor(()=>Boolean(findButton("Start Stream")&&!findButton("Start Stream")!.disabled),"Stop did not restore start");
     check(!profiles[0].connected&&!profiles[0].streaming&&profiles[1].connected&&!profiles[1].streaming,"Other camera state changed");
   }
-  if(page==="diagnostics"){const b=[...document.querySelectorAll("button")].find(x=>x.textContent==="Diagnose camera");check(b?.disabled,"No camera must prevent diagnostics");}
+  if(page==="diagnostics"){
+    const enabled=()=>Boolean(findButton("Diagnose camera")&&!findButton("Diagnose camera")!.disabled);
+    check(findButton("Diagnose camera")?.disabled,"No camera must prevent diagnostics");
+    diagnosticSelectionAvailable=true;
+    await waitFor(()=>enabled()&&document.body.textContent?.includes("camera_a"),"Diagnostic selection not loaded");
+    failCameraStatus=true;
+    await waitFor(()=>findButton("Diagnose camera")?.disabled&&document.body.textContent?.includes("Camera status unavailable"),"Diagnostic registry failure retained permission");
+    check(!document.querySelector(".settings-list")?.textContent?.includes("camera_a"),"Stale diagnostic source retained");
+    selectedCamera="camera_b";failCameraStatus=false;
+    await waitFor(()=>enabled()&&document.querySelector(".settings-list")?.textContent?.includes("camera_b"),"Diagnostic selection did not recover");
+    // Fixture returns the wrong source; no diagnostic metrics may be published.
+    findButton("Diagnose camera")!.click();
+    await waitFor(()=>diagnosticRuns===1&&enabled()&&document.body.textContent?.includes("Diagnostic report belongs to a different camera"),"Mismatched diagnostic report not rejected");
+    check(!document.body.textContent?.includes("Completed report for"),"Wrong diagnostic report displayed");
+  }
   if(page==="network"){const s=document.querySelector<HTMLSelectElement>(".workspace-network-controls select")!;s.value="crossing_1";s.dispatchEvent(new Event("change",{bubbles:true}));await pause();check(document.querySelector(".crossing-network-node.is-selected")?.textContent?.includes("South crossing"),"Crossing selection");const scroll=document.querySelector<HTMLElement>(".crossing-network-scroll")!;if(scroll.scrollWidth>scroll.clientWidth)check(scroll.scrollLeft>0,"Selected crossing not revealed");for(const [id,edge] of [["crossing_0","2"],["crossing_1","4"]]){document.querySelector(`[data-crosswalk-id="${id}"][data-crosswalk-edge="${edge}"]`)!.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));await pause();}const save=[...document.querySelectorAll("button")].find(b=>b.textContent==="Save network")!;check(!save.disabled,"Keyboard link did not mark draft dirty");save.click();for(let i=0;i<20&&savedCount===0;i++)await pause();check(savedCount===1&&savedNetwork.network?.links.length===1&&savedNetwork.network.links[0].source_edge==="2"&&savedNetwork.crosswalks.length===2,"Network save contract");await waitFor(()=>document.querySelectorAll(".crossing-network-link-row").length===1&&document.querySelectorAll(".crossing-network-links line").length===1&&save.disabled,"Saved link vanished from parent-rendered UI");const readsBeforeReload=readCount;findButton("Reload")!.click();await waitFor(()=>readCount>readsBeforeReload&&document.querySelectorAll(".crossing-network-link-row").length===1,"Reload did not retain connection");check(savedNetwork.network?.links[0].destination_edge==="4","Destination edge lost");
     const conflict=document.querySelector<HTMLInputElement>(".crossing-movement-conflicts input")!;
     conflict.click();
@@ -388,18 +405,18 @@ async function main(){
     await waitFor(()=>document.querySelector(".model-list-grid")?.textContent?.includes("fixture_model"),"Filter restoration");
     const beforeLoad=modelRegistryReads;
     failModelRefreshAfterLoad=true;
-    findButton("Load model")!.click();
+    await waitFor(()=>{const button=findButton("Load model");if(!button||button.disabled)return false;flushSync(()=>button.click());return true;},"Load model button not actionable");
     await waitFor(()=>modelRegistryReads>beforeLoad&&ready()&&activeModel&&document.body.textContent?.includes("Loaded model fixture_model.")&&
       document.body.textContent?.includes("Model registry unavailable or loading."),"Model activation acknowledgment lost during registry failure");
     check(document.querySelector(".inference-status-list")?.textContent?.includes("fixture_model"),"Independent active inference status withdrawn");
     const beforeFailedRefresh=modelRegistryReads;
     modelFailure=true;
-    findButton("Refresh")!.click();
-    await waitFor(()=>modelRegistryReads>beforeFailedRefresh&&ready()&&document.body.textContent?.includes("Model registry unavailable"),"New failed registry refresh did not finish");
+    await waitFor(()=>{const button=findButton("Refresh");if(!button||button.disabled)return false;flushSync(()=>button.click());return true;},"Failed refresh button not actionable");
+    await waitFor(()=>modelRegistryReads>beforeFailedRefresh&&ready()&&document.querySelector(".error-message")?.textContent?.includes("Model registry unavailable"),"New failed registry refresh did not finish");
     check(document.body.textContent?.includes("Model registry unavailable or loading.")&&!document.body.textContent?.includes("No trained models were found"),"Registry error rendered as empty");
     const beforeRecovery=modelRegistryReads;
     modelFailure=false;
-    findButton("Refresh")!.click();
+    await waitFor(()=>{const button=findButton("Refresh");if(!button||button.disabled)return false;flushSync(()=>button.click());return true;},"Recovery refresh button not actionable");
     await waitFor(()=>modelRegistryReads>beforeRecovery&&ready()&&document.querySelector(".model-list-grid")?.textContent?.includes("fixture_model")&&
       document.querySelector(".model-list-grid")?.textContent?.includes("active"),"Model recovery");
   }
