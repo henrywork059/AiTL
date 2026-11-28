@@ -1,6 +1,6 @@
 # M.E.S.H. — CI and release qualification improvement plan (CI01–CI05)
 
-Status: **Owner-approved direction B — Balanced; planning only. All implementation milestones NOT STARTED.** Owner selected B on 29 November 2026 (project-local date) and authorized recording/refining the plan, not implementing workflow changes. A subsequent explicit instruction is required to begin implementation. This is infrastructure work outside the existing 39 numbered product objectives. Do not change their completion count, release state, or acceptance criteria. ROADMAP governs scheduling; AGENTS, PATCH_PLAYBOOK, VERSION and project safety/migration contracts remain authoritative until approved implementation updates them.
+Status: **Owner-approved direction B — Balanced; CI01 shadow implementation in progress. CI02–CI05 NOT STARTED.** Owner selected B on 29 November 2026 (project-local date) and initially authorized planning only. Subsequent explicit owner instruction authorizes CI01 shadow implementation only. This is infrastructure work outside the existing 39 numbered product objectives. Do not change their completion count, release state, or acceptance criteria. ROADMAP governs scheduling; AGENTS, PATCH_PLAYBOOK, VERSION and project safety/migration contracts remain authoritative until approved implementation updates them.
 
 ## 1. Verified audit baseline
 
@@ -31,7 +31,7 @@ Owner PASS remains a separate human decision tied to exact candidate SHA and sco
 
 | ID | Status | Depends on | Objective |
 | --- | --- | --- | --- |
-| CI01 | NOT STARTED | Explicit start | Shadow classifier and mandatory safety foundation |
+| CI01 | IN PROGRESS — qualification pending | Owner authorized CI01 | Shadow classifier and mandatory safety foundation |
 | CI02 | NOT STARTED | CI01 validated | Dependency and job efficiency |
 | CI03 | NOT STARTED | CI01, CI02 | Evidence-aware suites and verification |
 | CI04 | NOT STARTED | CI03 validated | Aggregate qualification and release gate |
@@ -68,3 +68,7 @@ Targets, not measured gains: one to two full standard qualification runs per rel
 ## 5. Execution checkpoint
 
 Next action only after explicit owner authorization: CI01 shadow implementation on feature/interactive-3d-simulation after verifying current HEAD, stable baseline and all current CI. CI02–CI05 are sequenced, not implicitly authorized for execution by the choice of B alone. Update this checkpoint with actual commits, test evidence, blockers and stage status as work proceeds. No new PC version for this planning-only documentation commit; any subsequent version decision follows existing release rules.
+
+### CI01 implementation checkpoint
+
+Owner authorized CI01 only from a6667e8547a6769d234bf26a847f34fabcf0fb8a. Existing standard checks and specialized triggers retained. Added advisory classifier using exact Git raw diff, strict regular-file metadata allowlist and literal-only version validation; ambiguous/shared/unknown and unsafe Git histories fall back to full. Reuse offline discovery and focused selector without changing their semantics; inventory in [CI01_SAFETY_INVENTORY](CI01_SAFETY_INVENTORY.md). New shadow job runs after existing checks, logs proposed versus observed standard coverage and replays four exact historical Git diffs; specialized results are not inferred. Branch protection read forbidden (403), visible rulesets empty. CI and independent report inspection pending; no reduced testing, activation, research or CI02. Stable main and VERSION unchanged.

@@ -1,0 +1,16 @@
+# CI01 mandatory safety inventory (shadow only)
+
+Proposed minimum inventory, not an active selector or complete safety qualification. Actual existing zero-argument regressions inspected at a6667e8547a6769d234bf26a847f34fabcf0fb8a; original offline runner unmodified. The classifier reuses the local selector and offline discovery. Missing inventory forces full scope and invalidates the report.
+
+| Invariant | Existing offline regressions | Observed assertion scope |
+| --- | --- | --- |
+| Conflicting movements and single owner | test_v0514_network_conflicts.py, test_network_policy_arbiter.py, test_v0511_crosswalk_signals.py, test_sumo_shadow_runtime.py | virtual conflicting greens, arbitration priorities, independent controllers, phase-map conflict and clearance |
+| Protected transitions and pedestrian clearance | test_v0550_signal_stale_fallback.py, test_pedestrian_aware_network_simulation.py | amber/all-red/WALK/CLEAR after loss, protected pedestrian service and minimum phase bounds |
+| Fresh distinct emergency/observations | test_v0551_emergency_interlocks.py, test_v0559_observation_identity.py, test_v0548_observation_invalidation.py | distinct fresh evidence, withdrawal on missing evidence, source/frame/provenance identity, invalidation and late worker rejection |
+| Disconnect and rollback | test_v0522_network_disconnect.py, test_native_evaluation_api.py | unavailable neighbors and invalid lamps fail closed, lease expiry, reference switch and legacy rollback |
+| Fake-only and authorization | test_fake_junction_demo.py, test_v0556_bench_output.py, test_v0557_bench_lighting.py, test_v0558_bench_speaker.py | denial, cleanup, disabled defaults, authorization, bounded output, expiry, ACK faults, disconnect/rearm |
+| Saved data and provenance | test_atomic_json_store.py, test_decision_evidence_network_simulation.py, test_v0575_workflow_guards.py | atomic persistence, deterministic synthetic evidence IDs, source/mode/freshness admission and stale training status |
+
+All 18 unique inventory tests mandatory in proposed executable scope (including literal metadata). Non-executable documentation-only is an advisory exception under a strict regular-file allowlist. The two-page advisory focus retains native/browser/network suites; shared or unknown, backend, test edits, CI changes, dependency and mixed executable changes fall back to full applicable software. Minimum inventory is not exhaustive transitive dependency proof. Native runtime, browser integration, full candidate qualification, current security and mandatory migration gates are additional requirements. No physical or field validation implied. No research or holdout access authorized by the classifier.
+
+The unchanged standard checks job still executes full offline, build and security checks (push also seeded network). The shadow job reports observed standard job result, inventory and proposed subset; specialized runs are not inferred from that result, and existing triggers unchanged. Visible rulesets API list empty; branch protection read HTTP 403, so required-check configuration is unverified. No ruleset mutation. Future activation requires independent validation of actual required checks, broader historical replay, dependency closure and explicit owner authorization at CI05.
