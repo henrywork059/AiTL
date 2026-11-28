@@ -1,4 +1,22 @@
-# 0_6_2 candidate checklist — Update 34
+# 0_6_2 — Owner-accepted stable release
+
+Stable release `0_6_2`; previous version `0_6_1`; passed baseline `0_6_2`.
+
+The owner explicitly accepted candidate 0_6_2 as PASS and authorized stable promotion after merge and CI qualification. Exact accepted HEAD `fc4547793b431df28d2f8a97d601c88e1ef505f6` passed [candidate closure CI 46161684763](https://github.com/henrywork059/AiTL/actions/runs/46161684763) and [PR CI 46163040714](https://github.com/henrywork059/AiTL/actions/runs/46163040714). [PR #10](https://github.com/henrywork059/AiTL/pull/10) merged as `ea80d3fea0e8c5735bbdf3dc87a71d4e9f552743`; Git tree SHA `93348f0d3dc9b2cc1df8df1df02e51f93950fc83` is identical to the accepted candidate tree.
+
+- [x] Explicit owner PASS and stable promotion authorization.
+- [x] Implementation standard/browser CI and independent screenshot review passed.
+- [x] Exact closure and PR CI passed.
+- [x] PR #10 merged; candidate and merged trees identical.
+- [x] Stable release metadata and frontend label synchronized atomically.
+- [ ] Exact stable-promotion CI independently checked.
+- [ ] Separate physical qualification and mandatory S04 gates (not waived).
+
+See [PATCH_0_6_2](PATCH_0_6_2.md).
+
+---
+
+# Historical 0_6_2 candidate checklist — before stable promotion
 
 Previous version and passed baseline `0_6_1`; owner PASS pending.
 

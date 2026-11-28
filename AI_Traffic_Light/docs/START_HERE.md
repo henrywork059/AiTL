@@ -1,4 +1,26 @@
-# 0_6_2 — Stored simulation experiment provenance (Update 34 / U02)
+# 0_6_2 — Owner-accepted stable release
+
+Stable release `0_6_2`; previous version `0_6_1`; passed baseline `0_6_2`.
+
+The owner explicitly accepted candidate 0_6_2 as PASS and authorized stable promotion after merge and CI qualification. Exact accepted HEAD `fc4547793b431df28d2f8a97d601c88e1ef505f6` passed [candidate closure CI 46161684763](https://github.com/henrywork059/AiTL/actions/runs/46161684763) and [PR CI 46163040714](https://github.com/henrywork059/AiTL/actions/runs/46163040714). [PR #10](https://github.com/henrywork059/AiTL/pull/10) merged as `ea80d3fea0e8c5735bbdf3dc87a71d4e9f552743`; Git tree SHA `93348f0d3dc9b2cc1df8df1df02e51f93950fc83` is identical to the accepted candidate tree.
+
+This promotion changes release metadata only. The small Update 34 stored-run provenance scope is software-qualified and owner-accepted; full Update 34 remains open for unified analytics and network comparisons. Implementation and browser CI, independent screenshot inspection and limitations are recorded below. No new physical qualification, field performance or simulator migration is asserted. Legacy simulator default, saved data, negative evidence, six reserved holdout captures, mandatory S04 gates, deferred research and all physical-output/safety restrictions remain unchanged. Numbered roadmap remains 29/39 delivered, with 10 open rows including two hardware-blocked rows. Exact stable-promotion CI is separate and must be verified on its own SHA.
+
+## Run the accepted baseline
+
+```powershell
+git switch main
+git pull --ff-only origin main
+& ".\AI_Traffic_Light\scripts\update_test_run.ps1" -SkipUpdate
+```
+
+Expected release label: `0_6_2 Stable`. In Simulation Lab, verify stored seed and sampling interval stay distinct from next-run settings, inspect expanded provenance and verify older runs display unrecorded fields explicitly. Do not delete actual evidence as a test. Owner acceptance does not independently establish Windows/ESP physical qualification.
+
+See [PATCH_0_6_2](PATCH_0_6_2.md).
+
+---
+
+# Historical 0_6_2 candidate qualification — before stable promotion
 
 Candidate `0_6_2`; previous version `0_6_1`; passed baseline `0_6_1`; owner PASS pending. Development branch only. Starts from fully qualified stable main `b5f00cedf6fef933db36fbe31243ec5c5d198755` ([promotion CI 46159936511](https://github.com/henrywork059/AiTL/actions/runs/46159936511), PASS).
 
