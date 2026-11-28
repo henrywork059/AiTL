@@ -1,5 +1,5 @@
-version: 0_6_0
-status: Stable - owner accepted
-previous_version: 0_5_78
+version: 0_6_1
+status: Candidate - owner PASS pending
+previous_version: 0_6_0
 passed_baseline: 0_6_0
-notes: Owner explicitly accepted 0_5_78; exact release and PR CI passed; PR #8 merged. Metadata-only promotion; legacy default and all safety/migration gates unchanged; exact promotion CI pending.
+notes: Update 30 software scope qualified at 9f605a7a1e775d5649a0954ea05216f40a7f4b83; exact standard and Windows browser CI passed; release metadata CI and physical owner acceptance pending. Legacy default and all safety/migration gates unchanged.

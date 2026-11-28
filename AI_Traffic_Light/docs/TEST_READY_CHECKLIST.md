@@ -1,3 +1,19 @@
+# 0_6_1 — Update 30 dashboard/device software-qualified candidate
+
+Candidate `0_6_1`; previous version `0_6_0`; passed baseline `0_6_0`. Owner PASS pending. Feature branch only; main remains accepted stable 0_6_0. Update 30 software scope is closed at the qualified implementation HEAD `9f605a7a1e775d5649a0954ea05216f40a7f4b83`; physical Windows/two-ESP acceptance remains separate. This candidate retains concurrent post-baseline development and negative evidence already on that branch; it does not qualify other roadmap objectives by association.
+
+- [x] Exact standard and Windows browser implementation CI passed.
+- [x] Independent latest ZIP SHA-256/CRC and screenshots checked.
+- [x] Dashboard/device software scope qualified; synthetic evidence clearly identified.
+- [x] Release surfaces synchronized atomically.
+- [ ] Exact release metadata commit CI.
+- [ ] Owner Windows/two-ESP physical acceptance and explicit PASS.
+- [ ] Separate mandatory S04 and research gates (unchanged).
+
+See [PATCH_0_6_1](PATCH_0_6_1.md).
+
+---
+
 # 0_6_0 — Owner-accepted stable release
 
 Stable `0_6_0`; previous `0_5_78`; accepted baseline `0_6_0`.
