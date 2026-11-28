@@ -4,6 +4,7 @@ import {
   fetchActiveZones,
   fetchHealth,
   fetchCameraStatus,
+  fetchCameraStatusStrict,
   fetchMockFrame,
   fetchRecentLogs,
   fetchRuntimeSettings,
@@ -14,6 +15,7 @@ import {
 import { AppStatusBar } from "./components/AppStatusBar";
 import { AppShell } from "./layout/AppShell";
 import { useSerialPolling } from "./lib/useSerialPolling";
+import type { PollingContext } from "./lib/pollingScope";
 import { CameraDiagnosticsPage } from "./pages/CameraDiagnosticsPage";
 import { CameraSettingsPage, CameraSourcesPage } from "./pages/CameraSourcesPage";
 import { CrosswalksPage } from "./pages/CrosswalksPage";
@@ -44,7 +46,7 @@ import type {
   Zone,
 } from "./types";
 
-const CAMERA_POLL_PAGES: AppPageId[] = ["camera_sources", "camera_settings", "crosswalks", "junction_network", "dataset_capture", "zone_editor", "live_ai"];
+const CAMERA_POLL_PAGES: AppPageId[] = ["dashboard", "camera_sources", "camera_settings", "crosswalks", "junction_network", "dataset_capture", "zone_editor", "live_ai"];
 
 export default function App() {
   const [frame, setFrame] = useState<DetectionFrame | null>(null);
@@ -65,6 +67,8 @@ export default function App() {
   });
   const [refreshing, setRefreshing] = useState(false);
   const [changingCameraMode, setChangingCameraMode] = useState(false);
+  const [cameraModeError, setCameraModeError] = useState<string | null>(null);
+  const changingCameraModeRef = useRef(false);
   const runtimeInitialized = useRef(false);
   const refreshInFlightRef = useRef<Promise<void> | null>(null);
   const cameraModeGenerationRef = useRef(0);
@@ -82,7 +86,7 @@ export default function App() {
         fetchActiveZones(),
         fetchTrafficState(),
         fetchRecentLogs(),
-        fetchCameraStatus(),
+        fetchCameraStatusStrict().catch(() => null),
         fetchRuntimeSettings(),
       ]);
 
@@ -134,11 +138,17 @@ export default function App() {
     void refreshAll();
   }, [refreshAll]);
 
-  const pollCameraStatus = useCallback(async () => {
+  const strictDevicePoll = activePage === "dashboard" || activePage === "camera_settings" || activePage === "camera_sources";
+  const pollCameraStatus = useCallback(async (context: PollingContext) => {
     const generation = cameraModeGenerationRef.current;
-    const status = await fetchCameraStatus();
-    if (generation === cameraModeGenerationRef.current) setCameraStatus(status);
-  }, []);
+    let status: CameraStatus | null;
+    try {
+      status = strictDevicePoll ? await fetchCameraStatusStrict(context.signal) : await fetchCameraStatus();
+    } catch {
+      status = null;
+    }
+    if (context.isCurrent() && generation === cameraModeGenerationRef.current) setCameraStatus(status);
+  }, [strictDevicePoll]);
 
   const pollLiveContext = useCallback(async () => {
     const [nextTraffic, nextZones] = await Promise.all([fetchTrafficState(), fetchActiveZones()]);
@@ -149,7 +159,7 @@ export default function App() {
   const { waitForIdle: waitForCameraStatusIdle } = useSerialPolling(
     pollCameraStatus,
     activePage === "live_ai" ? runtimeSettings.live_poll_interval_ms : 1000,
-    { enabled: CAMERA_POLL_PAGES.includes(activePage) && !changingCameraMode, immediate: true },
+    { enabled: CAMERA_POLL_PAGES.includes(activePage) && !changingCameraMode && !(strictDevicePoll && refreshing), immediate: true, restartKey: strictDevicePoll },
   );
 
   useSerialPolling(
@@ -159,14 +169,23 @@ export default function App() {
   );
 
   const changeCameraSimulation = useCallback(async (enabled: boolean) => {
+    if (changingCameraModeRef.current) return;
+    changingCameraModeRef.current = true;
     cameraModeGenerationRef.current += 1;
     setChangingCameraMode(true);
+    setCameraModeError(null);
+    setCameraStatus(null);
     try {
       await waitForCameraStatusIdle();
       setCameraStatus(await setCameraSimulation(enabled));
+    } catch (error) {
+      // The request might have reached the server. Never infer the resulting mode.
+      setCameraStatus(null);
+      setCameraModeError(error instanceof Error ? error.message : "Camera mode change could not be confirmed.");
     } finally {
       // Discard any bulk refresh that began before or during the transition.
       cameraModeGenerationRef.current += 1;
+      changingCameraModeRef.current = false;
       setChangingCameraMode(false);
     }
   }, [waitForCameraStatusIdle]);
@@ -263,7 +282,7 @@ export default function App() {
       case "dataset_review":
         return <DatasetReviewPage />;
       case "train_export":
-        return <TrainExportPage />;
+        return <TrainExportPage onOpenModels={() => setActivePage("model_registry")} onOpenReview={() => setActivePage("dataset_review")} />;
       case "model_registry":
         return <ModelRegistryPage runtimeSettings={runtimeSettings} onSettingsChange={applyRuntimeSettings} />;
       case "logs":
@@ -282,7 +301,7 @@ export default function App() {
 
   return (
     <>
-      <AppShell apiState={apiState} cameraStatus={cameraStatus} activePage={activePage} onPageChange={setActivePage} showSimulationTools={showSimulationTools} onSimulationToolsToggle={toggleSimulationTools}>{renderPage()}</AppShell>
+      <AppShell apiState={apiState} cameraStatus={cameraStatus} activePage={activePage} onPageChange={setActivePage} showSimulationTools={showSimulationTools} onSimulationToolsToggle={toggleSimulationTools}>{cameraModeError && <p className="error-message" role="alert">Camera mode: {cameraModeError} <button type="button" onClick={() => setCameraModeError(null)}>Dismiss</button></p>}{renderPage()}</AppShell>
       <AppStatusBar apiState={apiState} detectionCount={statusBarDetectionCount} preview={activePage === "live_ai"} />
     </>
   );

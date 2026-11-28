@@ -1,3 +1,30 @@
+# 0_6_1 — Update 30 dashboard/device software-qualified candidate
+
+Candidate `0_6_1`; previous version `0_6_0`; passed baseline `0_6_0`. Owner PASS pending. Feature branch only; main remains accepted stable 0_6_0. Update 30 software scope is closed at the qualified implementation HEAD `9f605a7a1e775d5649a0954ea05216f40a7f4b83`; physical Windows/two-ESP acceptance remains separate. This candidate retains concurrent post-baseline development and negative evidence already on that branch; it does not qualify other roadmap objectives by association.
+
+- [x] Exact standard and Windows browser implementation CI passed.
+- [x] Independent latest ZIP SHA-256/CRC and screenshots checked.
+- [x] Dashboard/device software scope qualified; synthetic evidence clearly identified.
+- [x] Release surfaces synchronized atomically.
+- [ ] Exact release metadata commit CI.
+- [ ] Owner Windows/two-ESP physical acceptance and explicit PASS.
+- [ ] Separate mandatory S04 and research gates (unchanged).
+
+See [PATCH_0_6_1](PATCH_0_6_1.md).
+
+
+## Update 32 independent software scope — 0_6_1
+
+- [x] Exact implementation CI 46156955212 / 46156955313 passed.
+- [x] Artifact 15268146900 SHA-256/CRC and actual desktop/narrow screenshots independently verified.
+- [x] Independent isolated workspace controls, applied settings, four views, playback, region toolbar, signal observations and failure/recovery qualified.
+- [ ] Full replacement-dependent Update 32 acceptance and S04 migration (unchanged).
+- [ ] Explicit owner PASS and separate physical acceptance.
+
+See [PATCH_0_6_1](PATCH_0_6_1.md) for evidence and limitations. Documentation-only closure commit CI remains separate.
+
+---
+
 # 0_6_0 — Owner-accepted stable release
 
 Stable `0_6_0`; previous `0_5_78`; accepted baseline `0_6_0`.

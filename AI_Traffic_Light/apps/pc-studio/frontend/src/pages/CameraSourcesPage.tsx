@@ -23,13 +23,14 @@ import {
   type RemoteFrameSize,
 } from "../lib/remoteCameraApi";
 import { useSerialPolling } from "../lib/useSerialPolling";
+import { matchesSelectedCameraFrame } from "../lib/cameraPreviewState";
 import type { CameraStatus } from "../types";
 
 type Props = {
   status: CameraStatus | null;
   showSimulationTools: boolean;
   onSimulationChange: (enabled: boolean) => void;
-  onStatusChange: (status: CameraStatus) => void;
+  onStatusChange: (status: CameraStatus | null) => void;
   changingMode: boolean;
   view?: "sources" | "settings";
 };
@@ -167,12 +168,12 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
   }
 
   useSerialPolling(
-    async () => {
-      if (busyRef.current) return;
+    async (context) => {
+      if (busyRef.current || changingMode) return;
       const epoch = actionEpochRef.current;
       try {
         const next = await fetchRemoteCameraStatus();
-        if (busyRef.current || epoch !== actionEpochRef.current) return;
+        if (!context.isCurrent() || busyRef.current || epoch !== actionEpochRef.current) return;
         setPollError(null);
         if (!initializedRef.current) {
           loadSelectedProfile(next);
@@ -181,13 +182,13 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
           setRemote(next);
         }
       } catch (error) {
-        if (!busyRef.current && epoch === actionEpochRef.current) {
+        if (context.isCurrent() && !busyRef.current && epoch === actionEpochRef.current) {
           setPollError(error instanceof Error ? error.message : "Camera status unavailable.");
         }
       }
     },
     1000,
-    { onError: () => undefined },
+    { enabled: !busy && !changingMode, onError: () => undefined },
   );
 
   const selectedSaved = selectedId !== NEW_CAMERA;
@@ -201,7 +202,9 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
   const secondSimulationPairSaved = remote?.cameras.some((camera) => camera.source_id === "simulation_camera_d") ?? false;
   const nextSimulationPair: 1 | 2 = firstSimulationPairSaved ? 2 : 1;
   const selectedStreaming = Boolean(selectedProfile?.streaming);
-  const selectedActive = Boolean(!pollError && selectedProfile && remote?.active_source_id === selectedId);
+  const registryCurrent = Boolean(remote && !pollError && !busy && !changingMode);
+  const selectedActive = Boolean(registryCurrent && selectedProfile && remote?.active_source_id === selectedId);
+  const statusMatchesSelected = matchesSelectedCameraFrame(status, selectedId, selectedSimulation ? "simulation" : "esp32");
   const setupError = effectiveCameraType === "esp32" && !selectedSimulation
     ? validateSetup(host, sourceId, targetFps, settings, remote?.cameras ?? [], selectedSaved ? selectedId : null)
     : null;
@@ -225,7 +228,7 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
             : addressChanged ? "Save or connect the changed IP before starting a stream."
             : health?.state === "connected" ? "Control connected. Start Stream to receive images."
             : health?.state === "not_connected" ? "Connect to the saved ESP first." : null;
-  const backgroundStreams = remote?.cameras.filter((camera) => camera.streaming && camera.source_id !== remote.active_source_id).length ?? 0;
+  const backgroundStreams = registryCurrent ? remote?.cameras.filter((camera) => camera.kind === "esp32" && camera.streaming && !camera.paused_for_simulation && camera.source_id !== remote.active_source_id).length ?? 0 : 0;
   const deviceEffectiveQuality = typeof remote?.device?.effective_jpeg_quality === "number" ? remote.device.effective_jpeg_quality : null;
   const deviceConfiguredQuality = typeof remote?.device?.configured_jpeg_quality === "number" ? remote.device.configured_jpeg_quality : null;
   const deviceSendEwma = typeof remote?.device?.send_ewma_ms === "number" ? remote.device.send_ewma_ms : null;
@@ -239,35 +242,35 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
   const deviceWifiReconnects = typeof remote?.device?.wifi_reconnects === "number" ? remote.device.wifi_reconnects : null;
   const deviceTransportSlowFrames = typeof remote?.device?.transport_slow_frames === "number" ? remote.device.transport_slow_frames : null;
   const selectedFrameAvailable = Boolean(
-    status?.frame_available
-      && (status.simulation_enabled || !remote?.active_source_id || status.active_source_id === remote.active_source_id),
+    status?.frame_available && !status.stale && !status.simulation_fault && !busy && !changingMode
+      && (cameraSettingsView ? selectedActive && statusMatchesSelected : status.simulation_enabled || !remote?.active_source_id || status.active_source_id === remote.active_source_id),
   );
   // The Settings preview must never display a simulation or stale frame as the selected ESP.
-  const imageUrl = selectedSimulation && !showSimulationTools ? null : cameraSettingsView
-    ? selectedSimulation && status?.simulation_enabled && selectedActive
+  const imageUrl = busy || changingMode || status?.simulation_fault || (selectedSimulation && !showSimulationTools) ? null : cameraSettingsView
+    ? selectedSimulation && status?.simulation_enabled && selectedActive && statusMatchesSelected
       ? liveCameraMjpegUrl()
-      : selectedSaved && !selectedSimulation && selectedStreaming && !status?.simulation_enabled && selectedActive
+      : selectedSaved && !selectedSimulation && selectedStreaming && !status?.simulation_enabled && selectedActive && statusMatchesSelected
         && !selectedProfile?.paused_for_simulation && selectedProfile?.device_contract?.health.frame_fresh === true
         ? liveCameraMjpegUrl()
         : null
     : status?.simulation_enabled
       ? liveCameraMjpegUrl()
-      : selectedFrameAvailable
+      : !pollError && selectedFrameAvailable
         ? `${API_BASE}/api/camera/frame?v=${status?.frame_number ?? 0}`
         : null;
 
-  const use3dPreview = Boolean(showSimulationTools && status?.simulation_enabled && (cameraSettingsView ? selectedSimulation && selectedActive : true));
+  const use3dPreview = Boolean(showSimulationTools && status?.simulation_enabled && !status.simulation_fault && !busy && !changingMode && (cameraSettingsView ? selectedSimulation && selectedActive && statusMatchesSelected : true));
   const sceneSourceId = cameraSettingsView ? selectedId : status?.active_source_id ?? "simulation_camera";
 
   const statusLabel = cameraSettingsView
-    ? pollError ? "status unavailable" : !selectedSaved ? "new camera draft" : !selectedActive ? "select saved camera" : selectedIndicator?.label ?? "checking"
+    ? busy || changingMode ? "changing source" : pollError ? "status unavailable" : !selectedSaved ? "new camera draft" : !selectedActive ? "select saved camera" : selectedIndicator?.label ?? "checking"
     : !status
     ? "checking"
     : status.simulation_enabled
       ? status.simulation_paused ? "simulation paused" : "simulation running"
       : !selectedSaved
         ? "new camera draft"
-        : remote?.streaming
+        : pollError ? "status unavailable" : remote?.streaming
           ? remote.paused_for_simulation
             ? "ESP paused for simulation"
             : remote.stream_connected
@@ -280,7 +283,7 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
               : "waiting for device";
 
   function beginAction(): boolean {
-    if (busyRef.current) return false;
+    if (busyRef.current || changingMode) return false;
     busyRef.current = true;
     actionEpochRef.current += 1;
     setBusy(true);
@@ -298,12 +301,27 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
     try {
       onStatusChange(await refreshCameraAfterRemoteChange());
     } catch (error) {
+      onStatusChange(null);
       setRemoteError(`Camera action completed, but preview status refresh failed: ${error instanceof Error ? error.message : "backend unavailable"}`);
     }
   }
 
   function setSetting<K extends keyof RemoteCameraSettings>(key: K, value: RemoteCameraSettings[K]) {
     setSettings((current) => ({ ...current, [key]: value }));
+  }
+
+  function requireSelectedCamera(next: RemoteCameraStatus, sourceId: string, host?: string) {
+    const profile = next.cameras.find(camera => camera.source_id === sourceId);
+    if (next.active_source_id !== sourceId || !profile || (host !== undefined && profile.host !== host)) {
+      throw new Error("Camera action response did not confirm the requested source.");
+    }
+    return profile;
+  }
+
+  function withdrawUnverifiedAction(error: unknown, fallback: string) {
+    setPollError("Camera action state needs verification.");
+    onStatusChange(null);
+    setRemoteError(error instanceof Error ? error.message : fallback);
   }
 
   async function chooseSavedCamera(nextSourceId: string) {
@@ -316,6 +334,7 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
     setRemoteMessage(null);
     try {
       const next = await selectRemoteCamera(nextSourceId);
+      requireSelectedCamera(next, nextSourceId);
       loadSelectedProfile(next);
       await refreshPipelineStatus();
       const selected = next.cameras.find((camera) => camera.source_id === nextSourceId);
@@ -327,7 +346,7 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
           : `Selected ${nextSourceId}. Saved IP and camera settings restored.`,
       );
     } catch (error) {
-      setRemoteError(error instanceof Error ? error.message : "ESP32-CAM selection failed.");
+      withdrawUnverifiedAction(error, "ESP32-CAM selection failed.");
     } finally {
       endAction();
     }
@@ -347,11 +366,19 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
         target_fps: targetFps,
         settings,
       });
+      if (effectiveCameraType === "simulation" && !selectedSaved) {
+        const pair = nextSimulationPair === 1 ? ["simulation_camera", "simulation_camera_b"] : ["simulation_camera_c", "simulation_camera_d"];
+        if (!pair.includes(next.active_source_id ?? "") || !pair.every(id => next.cameras.some(camera => camera.source_id === id && camera.kind === "simulation"))) {
+          throw new Error("Simulation camera pair save was not confirmed.");
+        }
+      } else {
+        requireSelectedCamera(next, sourceId.trim() || "esp32_cam_01", host.trim());
+      }
       loadSelectedProfile(next);
       await refreshPipelineStatus();
       setRemoteMessage(effectiveCameraType === "simulation" && !selectedSaved ? `Simulation camera pair ${nextSimulationPair} saved and started.` : `Saved ${next.source_id} at ${next.host}. These values will be restored after PC Studio restarts.`);
     } catch (error) {
-      setRemoteError(error instanceof Error ? error.message : "ESP32-CAM profile could not be saved.");
+      withdrawUnverifiedAction(error, "Camera profile could not be saved.");
     } finally {
       endAction();
     }
@@ -371,6 +398,7 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
         settings,
       });
       // Keep the saved profile visible even if the subsequent ESP probe fails.
+      requireSelectedCamera(savedStatus, sourceId.trim() || "esp32_cam_01", host.trim());
       saved = true;
       loadSelectedProfile(savedStatus);
       initializedRef.current = true;
@@ -378,12 +406,14 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
         host: host.trim(),
         source_id: sourceId.trim() || "esp32_cam_01",
       });
+      const connected = requireSelectedCamera(next, sourceId.trim() || "esp32_cam_01", host.trim());
+      if (!connected.connected || !connected.device_reachable) throw new Error("Camera connection was not confirmed.");
       loadSelectedProfile(next);
       await refreshPipelineStatus();
       setRemoteMessage(`ESP32-CAM ${next.host} is ready. Other ESP streams can remain connected while this camera is selected.`);
     } catch (error) {
       const reason = error instanceof Error ? error.message : "ESP32-CAM connection failed.";
-      setRemoteError(saved ? `${reason} Saved profile retained; check power, IP and LAN, then retry connection.` : reason);
+      withdrawUnverifiedAction(saved ? new Error(`${reason} Saved profile retained; check power, IP and LAN, then retry connection.`) : error, reason);
     } finally {
       endAction();
     }
@@ -399,11 +429,13 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
         target_fps: targetFps,
         settings,
       });
+      const confirmed = requireSelectedCamera(next, selectedId, selectedProfile?.host);
+      if (!confirmed.streaming) throw new Error("Stream start was not confirmed.");
       loadSelectedProfile(next);
       await refreshPipelineStatus();
       setRemoteMessage("Settings saved and stream requested. Waiting for fresh TCP JPEG frames.");
     } catch (error) {
-      setRemoteError(error instanceof Error ? error.message : "ESP32-CAM stream could not start.");
+      withdrawUnverifiedAction(error, "ESP32-CAM stream could not start.");
     } finally {
       endAction();
     }
@@ -416,11 +448,13 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
     setRemoteMessage(null);
     try {
       const next = await stopRemoteCamera();
+      const confirmed = requireSelectedCamera(next, selectedId, selectedProfile?.host);
+      if (confirmed.streaming) throw new Error("Stream stop was not confirmed.");
       loadSelectedProfile(next);
       await refreshPipelineStatus();
       setRemoteMessage("Selected ESP stream stopped. Other ESP streams are unchanged.");
     } catch (error) {
-      setRemoteError(error instanceof Error ? error.message : "ESP32-CAM stream could not stop.");
+      withdrawUnverifiedAction(error, "ESP32-CAM stream could not stop.");
     } finally {
       endAction();
     }
@@ -433,25 +467,31 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
     setRemoteMessage(null);
     try {
       const next = await disconnectRemoteCamera();
+      const confirmed = requireSelectedCamera(next, selectedId, selectedProfile?.host);
+      if (confirmed.connected || confirmed.streaming) throw new Error("Camera disconnection was not confirmed.");
       loadSelectedProfile(next);
       await refreshPipelineStatus();
       setRemoteMessage("Selected ESP disconnected. Its saved IP and settings were kept.");
     } catch (error) {
-      setRemoteError(error instanceof Error ? error.message : "ESP32-CAM could not be disconnected.");
+      withdrawUnverifiedAction(error, "ESP32-CAM could not be disconnected.");
     } finally {
       endAction();
     }
   }
 
   async function deleteEspProfile() {
-    if (!selectedSaved) return;
+    if (!registryCurrent || !selectedProfile) return;
+    const label = selectedSimulation ? "the saved simulation camera pair" : `saved camera ${selectedId}`;
+    if (!window.confirm(`Remove ${label}? The saved profile will be removed.`)) return;
     if (!beginAction()) return;
     setRemoteError(null);
     setRemoteMessage(null);
     try {
       const deletedId = selectedId;
       const next = await deleteRemoteCamera(deletedId);
+      if (next.cameras.some(camera => camera.source_id === deletedId)) throw new Error("Camera removal was not confirmed.");
       setRemote(next);
+      setPollError(null);
       const profile = next.cameras.find((camera) => camera.source_id === next.active_source_id);
       if (profile) {
         loadSelectedProfile(next);
@@ -461,7 +501,7 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
       await refreshPipelineStatus();
       setRemoteMessage(`Removed saved camera ${deletedId}.`);
     } catch (error) {
-      setRemoteError(error instanceof Error ? error.message : "Saved ESP camera could not be removed.");
+      withdrawUnverifiedAction(error, "Saved ESP camera could not be removed.");
     } finally {
       endAction();
     }
@@ -473,23 +513,23 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
         <section className="panel compact-panel camera-status-strip" aria-label="Saved camera connection status">
           <div className="camera-status-strip-header">
             <strong>Saved cameras</strong>
-            <span>{remote ? visibleCameras.length : "—"} shown · {pollError ? "status unavailable" : `${visibleCameras.filter((camera) => camera.device_contract?.health.frame_fresh === true).length} live`}</span>
+            <span>{remote ? visibleCameras.length : "—"} shown · {!registryCurrent ? pollError ? "status unavailable" : "checking" : `${visibleCameras.filter((camera) => camera.device_contract?.health.frame_fresh === true).length} live`}</span>
           </div>
           <div className="camera-status-strip-items" role="list">
             {visibleCameras.map((camera) => {
-              const indicator = cameraIndicator(camera);
+              const indicator = registryCurrent ? cameraIndicator(camera) : { label: pollError ? "Unavailable" : "Checking", tone: "muted" };
               return (
                 <div role="listitem" key={camera.source_id}>
                   <button
                     type="button"
-                    className={`camera-status-entry${camera.selected ? " is-selected" : ""}`}
-                    aria-pressed={camera.selected}
-                    disabled={busy}
+                    className={`camera-status-entry${registryCurrent && camera.selected ? " is-selected" : ""}`}
+                    aria-pressed={registryCurrent && camera.selected}
+                    disabled={busy || changingMode}
                     onClick={() => void chooseSavedCamera(camera.source_id)}
                   >
                     <span className="camera-status-entry-name">
                       <strong title={camera.source_id}>{camera.source_id}</strong>
-                      {camera.selected && <small>Active preview</small>}
+                      {registryCurrent && camera.selected && <small>Active preview</small>}
                     </span>
                     <small title={camera.host || "PC simulation"}>{camera.kind === "simulation" ? "PC simulation" : camera.host}</small>
                     <span className={`status-pill ${indicator.tone}`}>{indicator.label}</span>
@@ -534,7 +574,7 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
               />
             ) : (
               <div className="camera-empty-state">
-                <strong>{selectedSimulation && !showSimulationTools ? "Simulated preview hidden" : cameraSettingsView ? selectedSimulation ? "Simulation stopped" : "No live camera preview" : "No camera frame available"}</strong>
+                <strong>{!cameraSettingsView && pollError && !status?.simulation_enabled ? "Camera status unavailable" : selectedSimulation && !showSimulationTools ? "Simulated preview hidden" : cameraSettingsView ? selectedSimulation ? "Simulation stopped" : "No live camera preview" : "No camera frame available"}</strong>
                 <p>{selectedSimulation && !showSimulationTools ? "Enable simulation tools to inspect the active simulated source." : cameraSettingsView
                   ? selectedSimulation
                     ? "Start simulation to preview the synthetic traffic scene."
@@ -553,7 +593,7 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
             <button
               className="primary"
               onClick={() => onSimulationChange(!status?.simulation_enabled)}
-              disabled={changingMode || !status}
+              disabled={busy || changingMode || !status}
             >
               {changingMode ? "Changing source..." : status?.simulation_enabled ? "Stop simulation" : "Start simulation"}
             </button>
@@ -592,12 +632,12 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
             <div className="form-grid">
               <label>
                 Saved camera
-                <select value={selectedId} onChange={(event) => void chooseSavedCamera(event.target.value)} disabled={busy}>
+                <select value={selectedId} onChange={(event) => void chooseSavedCamera(event.target.value)} disabled={busy || changingMode}>
                   <option value={NEW_CAMERA}>+ New camera</option>
                   {selectedSimulation && !showSimulationTools && <option value={selectedId}>Active simulated source</option>}
                   {visibleCameras.map((camera) => (
                     <option key={camera.source_id} value={camera.source_id}>
-                      {camera.source_id} — {camera.kind === "simulation" ? "PC simulation" : camera.host}{camera.streaming ? " • streaming" : camera.connected ? " • connected" : ""}
+                      {camera.source_id} — {camera.kind === "simulation" ? "PC simulation" : camera.host}{registryCurrent ? camera.streaming ? " • streaming" : camera.connected ? " • connected" : "" : ""}
                     </option>
                   ))}
                 </select>
@@ -631,14 +671,14 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
 
             <div className="button-row">
               <button type="button" onClick={() => resetNewCamera()} disabled={busy}>New camera</button>
-              <button type="button" onClick={() => void saveEspProfile()} disabled={busy || !host.trim() || !sourceId.trim() || selectedStreaming || Boolean(setupError)}>Save</button>
-              <button className="primary" type="button" onClick={() => void connectEsp()} disabled={busy || !host.trim() || !sourceId.trim() || selectedStreaming || Boolean(setupError)}>
+              <button type="button" onClick={() => void saveEspProfile()} disabled={busy || changingMode || !host.trim() || !sourceId.trim() || selectedStreaming || Boolean(setupError)}>Save</button>
+              <button className="primary" type="button" onClick={() => void connectEsp()} disabled={busy || changingMode || !host.trim() || !sourceId.trim() || selectedStreaming || Boolean(setupError)}>
                 {busy ? "Working..." : health?.state === "error" || health?.state === "unreachable" || remoteError ? "Retry connection" : selectedProfile?.connected ? "Reconnect" : "Connect"}
               </button>
               <button type="button" onClick={() => void disconnectEsp()} disabled={busy || !selectedActive || !selectedProfile?.connected}>
                 Disconnect
               </button>
-              <button type="button" onClick={() => void deleteEspProfile()} disabled={busy || !selectedSaved}>
+              <button type="button" onClick={() => void deleteEspProfile()} disabled={!registryCurrent || !selectedProfile}>
                 Remove saved
               </button>
             </div>
@@ -653,8 +693,8 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
               </button>
             </div>}
             {showSimulationTools && selectedSimulation && <div className="button-row">
-              <button className="primary" type="button" onClick={() => onSimulationChange(!status?.simulation_enabled)} disabled={busy || changingMode || !status}>{status?.simulation_enabled ? "Stop Simulation" : "Start Simulation"}</button>
-              <button type="button" onClick={() => void deleteEspProfile()} disabled={busy}>Remove saved</button>
+              <button className="primary" type="button" onClick={() => onSimulationChange(!status?.simulation_enabled)} disabled={!selectedActive || !status}>{status?.simulation_enabled ? "Stop Simulation" : "Start Simulation"}</button>
+              <button type="button" onClick={() => void deleteEspProfile()} disabled={!registryCurrent || !selectedProfile}>Remove saved</button>
             </div>}
             {showSimulationTools && selectedSimulation && <SimulationControls status={status} onStatusChange={onStatusChange} />}
 
@@ -666,7 +706,7 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
             {selectedProfile?.last_error && <p className="small-note">Last selected-ESP error: {selectedProfile.last_error}</p>}
 
             {backgroundStreams > 0 && (
-              <p className="small-note">{backgroundStreams} other ESP stream{backgroundStreams === 1 ? " is" : "s are"} still running in the background for faster switching.</p>
+              <p className="small-note">{backgroundStreams} other ESP stream{backgroundStreams === 1 ? " is" : "s are"} active or reconnecting in the background.</p>
             )}
             {remote?.registry_warning && <p className="error-message">{remote.registry_warning}</p>}
           </section>

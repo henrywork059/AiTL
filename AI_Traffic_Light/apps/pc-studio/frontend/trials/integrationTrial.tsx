@@ -6,6 +6,7 @@ import { visibleSections } from "../src/constants/appNavigation";
 import { flushSync } from "react-dom";
 import { SimulationCamera3D } from "../src/components/SimulationCamera3D";
 import { NativeProjectionView } from "../src/components/NativeProjectionView";
+import { NativeSimulationWorkspace } from "../src/pages/NativeSimulationWorkspace";
 import { fetchExactNativeFrame, type NativeEvaluationState, type SimulationScene } from "../src/lib/remoteCameraApi";
 import type { Zone, Detection } from "../src/types";
 import {pointInRegion,regionClassCounts} from "../src/lib/regionCounts";
@@ -19,8 +20,10 @@ let generation = 1;
 let nativeTick = 1;
 let nativeStatus = "running";
 let nativeCalls = 0;
-let evalGeneration=0,evalTick=0,evalRunning=false,evalPaused=false,evalCalls=0;
-let wrongFrameHeader=false;
+let evalGeneration=0,evalTick=0,evalRunning=false,evalPaused=false,evalCalls=0,evalSeed=42;
+let missingAppliedSignal=false;
+let wrongFrameHeader=false, wrongControlIdentity=false;
+let controlCalls=0;
 let cameraOwner:string|null=null,releaseCalls=0;
 const layoutId="b".repeat(64);
 const legacyLayoutId="c".repeat(64);
@@ -38,6 +41,19 @@ window.fetch = async (input,init) => {
   if(url.pathname.startsWith("/api/camera/simulation/native-evaluation")){
     evalCalls++;
     const command=url.pathname.split("/").pop();
+    if(command==="detector-control"){
+      check(evalRunning&&evalPaused&&!cameraOwner&&url.searchParams.get("epoch")==="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"&&
+        Number(url.searchParams.get("generation"))===evalGeneration&&Number(url.searchParams.get("tick"))===evalTick,"Control request lost snapshot identity");
+      controlCalls++;
+      const views=Object.fromEntries(["simulation_camera","simulation_camera_b","simulation_camera_c","simulation_camera_d"].map(id=>[id,{
+        score:{by_kind:{vehicle:{truth_count:0,prediction_count:0,matched:0,precision:null,recall:null},
+          pedestrian:{truth_count:1,prediction_count:1,matched:1,precision:1,recall:1}}},palette_prediction_ms:2}]));
+      return new Response(JSON.stringify({ok:true,data:{schema_version:1,method:"exact_palette_components_not_trained_model",
+        epoch:"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",generation:evalGeneration,tick:evalTick+(wrongControlIdentity?1:0),layout_id:layoutId,
+        provenance:"synthetic_sumo_projection",physical_output_allowed:false,formal_holdout_used:false,
+        production_detector_validated:false,migration_authorized:false,iou_threshold:.5,evaluation_ms:10,views,limitations:"Synthetic fixture only"}}),
+        {headers:{"Content-Type":"application/json"}});
+    }
     if(init?.method==="POST"){
       const body=JSON.parse(String(init.body));
       if(command==="camera-release"){
@@ -57,13 +73,13 @@ window.fetch = async (input,init) => {
         if(body.layout_id!==layoutId||body.coordinate_space!=="native_projection_v1"||body.tick!==evalTick||body.polygon.length!==4)throw Error("Wrong region identity");
         return new Response(JSON.stringify({ok:true,data:{counts:{vehicle:0,pedestrian:1},agent_ids:["p0"],epoch:body.epoch,generation:evalGeneration,tick:evalTick,source_id:body.source_id,layout_id:layoutId,persisted:false,views:{"simulation_camera":{},"simulation_camera_b":{},"simulation_camera_c":{},"simulation_camera_d":{}}}}),{headers:{"Content-Type":"application/json"}});
       }
-      if(command==="start"){evalGeneration++;evalTick=0;evalRunning=true;evalPaused=false;cameraOwner=body.camera_owner??null;}
+      if(command==="start"){evalGeneration++;evalTick=0;evalRunning=true;evalPaused=false;evalSeed=body.seed;cameraOwner=body.camera_owner??null;}
       if(command==="step"){if(evalPaused||body.tick!==evalTick)throw Error("Wrong step");evalTick+=body.steps;}
       if(command==="pause"){evalPaused=body.paused;}
       if(command==="stop"){evalGeneration++;evalRunning=false;cameraOwner=null;}
     }
-    return new Response(JSON.stringify({ok:true,data:{status:evalRunning?"running":"idle",provenance:"synthetic_sumo_projection",epoch:"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",generation:evalGeneration,mode:"fixed",density:"normal",max_ticks:2500,native_only:true,engine:evalRunning?"native":null,camera_owned:cameraOwner!==null,physical_output_allowed:false,
-      snapshot:evalRunning?{schema_version:1,provenance:"synthetic_sumo_projection",generation:evalGeneration,tick:evalTick,time_s:evalTick/5,width:1280,height:720,paused:evalPaused,pixels_per_m:3.2,coordinate_space:"native_projection_v1",layout_id:layoutId,legacy_editor_compatible:false,legacy_preview_layout_id:legacyLayoutId,legacy_preview_crossing:[[520,179],[760,179],[760,625],[520,625]],lanes:[{id:"eval-road",kind:"road",points:[[20,100],[1000,100]],width_px:12}],agents:[{id:"sumo:pedestrian:p0",kind:"pedestrian",x:100+evalTick,y:100,road_id:"WC",speed_m_s:.65}]}:null}}),{headers:{"Content-Type":"application/json"}});
+    return new Response(JSON.stringify({ok:true,data:{status:evalRunning?"running":"idle",provenance:"synthetic_sumo_projection",epoch:"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",generation:evalGeneration,mode:"fixed",density:"normal",geometry:"standard",profile:"default",max_ticks:2500,native_only:true,engine:evalRunning?"native":null,camera_owned:cameraOwner!==null,physical_output_allowed:false,
+      snapshot:evalRunning?{schema_version:1,provenance:"synthetic_sumo_projection",generation:evalGeneration,seed:evalSeed,tick:evalTick,time_s:evalTick/5,width:1280,height:720,paused:evalPaused,signal:{phase:evalTick<25?"vehicle_green":"pedestrian_walk",vehicle_go:evalTick<25,pedestrian_walk:evalTick>=25,applied_permission:evalTick<25?"vehicle":"none",applied_vehicle_go:missingAppliedSignal?undefined:evalTick<25,applied_pedestrian_walk:false},pixels_per_m:3.2,coordinate_space:"native_projection_v1",layout_id:layoutId,legacy_editor_compatible:false,legacy_preview_layout_id:legacyLayoutId,legacy_preview_crossing:[[520,179],[760,179],[760,625],[520,625]],lanes:[{id:"eval-road",kind:"road",points:[[20,100],[1000,100]],width_px:12}],agents:[{id:"sumo:pedestrian:p0",kind:"pedestrian",x:100+evalTick,y:100,road_id:"WC",speed_m_s:.65}]}:null}}),{headers:{"Content-Type":"application/json"}});
   }
   if (url.pathname === "/api/camera/simulation/native-projection") {
     nativeCalls++;
@@ -179,6 +195,13 @@ async function run(){
     await wait(()=>Boolean(button("Start evaluation")),"Standalone controls not loaded");
     button("Start evaluation")!.click();
     await wait(()=>Boolean(button("Advance 5 s")&&!button("Advance 5 s")!.disabled),"Standalone start failed");
+    check(host.querySelector("[data-native-applied-config]")?.textContent?.includes("native / standard / normal / fixed")&&host.querySelector("[data-native-applied-config]")?.textContent?.includes("seed 42"),"Applied native scenario missing");
+    const draftSeed=host.querySelector<HTMLInputElement>('input[aria-label="Native seed"]')!;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(draftSeed,"");draftSeed.dispatchEvent(new Event("input",{bubbles:true}));
+    await wait(()=>Boolean(button("Reset evaluation")?.disabled),"Empty native seed allowed reset");
+    check(host.querySelector("[data-native-applied-config]")?.textContent?.includes("seed 42"),"Draft seed changed applied configuration");
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(draftSeed,"42");draftSeed.dispatchEvent(new Event("input",{bubbles:true}));
+    await wait(()=>Boolean(button("Reset evaluation")&&!button("Reset evaluation")!.disabled),"Valid seed did not restore reset");
     button("Advance 5 s")!.click();
     await wait(()=>Boolean(host.querySelector("[data-native-tick='25']")),"Standalone step failed");
     await wait(()=>Boolean(button("Play evaluation")&&!button("Play evaluation")!.disabled),"Standalone playback unavailable");
@@ -193,6 +216,12 @@ async function run(){
     await wait(()=>Boolean(button("Pause evaluation")&&!button("Pause evaluation")!.disabled),"Standalone pause unavailable");
     button("Pause evaluation")!.click();
     await wait(()=>Boolean(button("Resume evaluation")&&button("Advance 5 s")!.disabled),"Standalone pause failed");
+    await wait(()=>Boolean(button("Evaluate palette control")&&!button("Evaluate palette control")!.disabled),"Synthetic control unavailable");
+    wrongControlIdentity=true;button("Evaluate palette control")!.click();
+    await wait(()=>Boolean(controlCalls===1&&host.textContent?.includes("Synthetic control report identity or metrics mismatch.")&&button("Evaluate palette control")),"Mismatched detector control response not rejected");
+    check(!host.querySelector('a[download^="mesh-palette-"]'),"Mismatched control exported");
+    wrongControlIdentity=false;button("Evaluate palette control")!.click();
+    await wait(()=>Boolean(controlCalls===2&&host.textContent?.includes("Palette control (not trained AI)")&&host.textContent?.includes("vehicle: 0/0 matched, precision N/A, recall N/A")&&host.querySelector('a[download^="mesh-palette-"]')),"Qualified control results or undefined-denominator display missing");
     await wait(()=>Boolean(button("Draft region")&&!button("Draft region")!.disabled),"Native draft unavailable");
     button("Draft region")!.click();
     await wait(()=>Boolean(host.querySelector("[data-native-region-editor]")),"Native draft did not open");
@@ -218,6 +247,7 @@ async function run(){
     await wait(()=>Boolean(button("Stop evaluation")&&!button("Stop evaluation")!.disabled),"Standalone stop unavailable");
     button("Stop evaluation")!.click();
     await wait(()=>!agent()&&Boolean(button("Start evaluation")),"Standalone stop failed");
+    check(!host.querySelector('a[download^="mesh-palette-"]')&&!host.textContent?.includes("Palette control (not trained AI)"),"Retired detector control remained visible");
     button("Shadow preview")!.click();
     await wait(()=>Boolean(agent()),"Shadow rollback failed");
     const evalRetired=evalCalls;
@@ -243,6 +273,57 @@ async function run(){
     const retiredTick=evalTick,retiredEvalCalls=evalCalls;
     await new Promise(resolve=>setTimeout(resolve,650));
     check(evalTick===retiredTick&&evalCalls===retiredEvalCalls,"Playback or polling survived editor rollback");
+    // Dedicated workspace view changes retain draft controls and stop client playback.
+    evalRunning=false;evalGeneration++;
+    flushSync(()=>root.render(<NativeSimulationWorkspace profile="default"/>));
+    await wait(()=>Boolean(button("Start evaluation")&&!button("Start evaluation")!.disabled),"Workspace start unavailable");
+    button("Start evaluation")!.click();
+    await wait(()=>Boolean(host.querySelector('[aria-label="Observed signal timeline"] tbody tr')),"Signal observation unavailable");
+    const timeline=()=>host.querySelector('[aria-label="Observed signal timeline"]');
+    check(timeline()?.textContent?.includes("vehicle green")&&timeline()?.textContent?.includes("Vehicle"),"Initial requested/applied observation missing");
+    const seedInput=host.querySelector<HTMLInputElement>('[aria-label="Native seed"]')!;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(seedInput,"99");seedInput.dispatchEvent(new Event("input",{bubbles:true}));
+    await wait(()=>seedInput.value==="99","Draft seed not retained");
+    const viewSelect=host.querySelector<HTMLSelectElement>('[aria-label="Evaluation camera view"]')!;
+    for(const sid of ["simulation_camera_b","simulation_camera_c","simulation_camera_d","simulation_camera"]){
+      viewSelect.value=sid;viewSelect.dispatchEvent(new Event("change",{bubbles:true}));
+      await wait(()=>host.querySelector("[data-native-lane]")?.parentElement?.getAttribute("transform")===({"simulation_camera_b":"translate(0 719) scale(1 -1)","simulation_camera_c":"translate(1279 0) scale(-1 1)","simulation_camera_d":"translate(1279 719) scale(-1 -1)","simulation_camera":""} as Record<string,string>)[sid],"Workspace view transform failed");
+      check(host.querySelector<HTMLInputElement>('[aria-label="Native seed"]')?.value==="99","View switch discarded next-start seed");
+    }
+    const viewport=host.querySelector(".native-lab-canvas")!.getBoundingClientRect(),controls=host.querySelector(".native-lab-controls")!.getBoundingClientRect();
+    check(controls.top>=viewport.bottom-1,"Workspace controls overlap canvas");
+    button("Draft region")!.click();
+    await wait(()=>Boolean(host.querySelector(".native-lab-region-toolbar .native-region-toolbar")&&host.querySelector("[data-native-region-editor]")),"Draft controls were not separated from canvas");
+    check(host.querySelector(".native-lab-region-toolbar")!.getBoundingClientRect().top>=viewport.bottom-1,"Draft controls overlay the canvas");
+    viewSelect.value="simulation_camera_b";viewSelect.dispatchEvent(new Event("change",{bubbles:true}));
+    await wait(()=>!host.querySelector("[data-native-region-editor]")&&!host.querySelector(".native-region-toolbar"),"View switch retained draft editor");
+    await wait(()=>Boolean(button("Advance 5 s")&&!button("Advance 5 s")!.disabled),"Workspace step unavailable");
+    button("Advance 5 s")!.click();
+    await wait(()=>Boolean(timeline()?.textContent?.includes("pedestrian walk")&&timeline()?.textContent?.includes("No new entry")),"Requested/applied phase distinction missing");
+    check(timeline()?.querySelectorAll("tbody tr").length===2,"Timeline invented intermediate samples or duplicated a tick");
+    missingAppliedSignal=true;
+    await wait(()=>Boolean(timeline()?.textContent?.includes("Unknown")),"Missing applied permission was treated as known");
+    check(timeline()?.querySelectorAll("tbody tr").length===2,"Repeated tick duplicated timeline row");
+    missingAppliedSignal=false;
+    await wait(()=>Boolean(timeline()?.textContent?.includes("No new entry")&&!timeline()?.textContent?.includes("Unknown")),"Same-tick permission refresh did not recover");
+    await wait(()=>Boolean(button("Play evaluation")&&!button("Play evaluation")!.disabled),"Workspace playback unavailable");
+    button("Play evaluation")!.click();
+    await wait(()=>evalTick>=27,"Workspace playback did not advance");
+    check(viewSelect.value==="simulation_camera_b","Playback retirement precondition: view B selected");
+    viewSelect.value="simulation_camera_c";viewSelect.dispatchEvent(new Event("change",{bubbles:true}));
+    await wait(()=>Boolean(button("Play evaluation")&&host.querySelector("[data-native-lane]")?.parentElement?.getAttribute("transform")==="translate(1279 0) scale(-1 1)"),"Actual B-to-C view switch did not stop client playback");
+    await new Promise(resolve=>setTimeout(resolve,250));
+    const workspaceStoppedTick=evalTick;
+    await new Promise(resolve=>setTimeout(resolve,650));
+    check(evalTick===workspaceStoppedTick,"View switch left client playback advancing");
+    check(timeline()!.querySelectorAll("tbody tr").length<=8,"Timeline exceeded bounded history");
+    await wait(()=>Boolean(button("Reset evaluation")&&!button("Reset evaluation")!.disabled),"Workspace reset unavailable");
+    button("Reset evaluation")!.click();
+    await wait(()=>Boolean(host.querySelector("[data-native-tick='0']")&&timeline()?.querySelectorAll("tbody tr").length===1&&!timeline()?.textContent?.includes("pedestrian walk")&&host.querySelector("[data-native-applied-config]")?.textContent?.includes("seed 99")),"Reset retained previous generation history or lost scenario seed");
+    host.style.width="420px";
+    const narrowCanvas=host.querySelector(".native-lab-canvas")!.getBoundingClientRect(),narrowControls=host.querySelector(".native-lab-controls")!.getBoundingClientRect();
+    check(narrowCanvas.width<=421&&narrowControls.top>=narrowCanvas.bottom-1,"Narrow workspace overlaps or overflows canvas");
+    host.style.width="";
     // Previous standalone is intentionally still running: camera workspace must not take it over.
     flushSync(()=>root.render(<NativeProjectionView sourceId="simulation_camera" standaloneOnly cameraWorkspace initialGeometry="midblock"/>));
     await wait(()=>Boolean(host.textContent?.includes("Another workspace owns playback")),"Camera ownership lock not displayed");

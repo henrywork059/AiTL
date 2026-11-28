@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createExperimentOperationGate } from "../lib/experimentRunState";
 import {
   fetchCameraDiagnosticProgress,
   runCameraDiagnostics,
@@ -62,15 +63,28 @@ export function CameraDiagnosticsPage() {
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    void fetchRemoteCameraStatus()
-      .then(setRemote)
-      .catch((nextError) => setError(nextError instanceof Error ? nextError.message : "Camera status could not be loaded."));
-  }, []);
+  const [statusError, setStatusError] = useState<string | null>(null);
+  const gate = useRef(createExperimentOperationGate()).current;
+  const runningRef = useRef(false);
+  useEffect(() => () => gate.retire(), [gate]);
+
+  const { waitForIdle: waitForRegistryIdle } = useSerialPolling(async context => {
+    if (runningRef.current) return;
+    try {
+      const next = await fetchRemoteCameraStatus();
+      if (context.isCurrent() && !runningRef.current) { setRemote(next); setStatusError(null); }
+    } catch (reason) {
+      if (context.isCurrent() && !runningRef.current) {
+        setRemote(null);
+        setStatusError(reason instanceof Error ? reason.message : "Camera status could not be loaded.");
+      }
+    }
+  }, 1000, { enabled: !running });
 
   useSerialPolling(
-    async () => {
-      setProgress(await fetchCameraDiagnosticProgress());
+    async context => {
+      const next = await fetchCameraDiagnosticProgress();
+      if (context.isCurrent() && runningRef.current) setProgress(next);
     },
     500,
     {
@@ -83,11 +97,16 @@ export function CameraDiagnosticsPage() {
   );
 
   const activeProfile = useMemo(
-    () => remote?.cameras.find((camera) => camera.source_id === remote.active_source_id) ?? null,
+    () => remote?.cameras.find((camera) => camera.source_id === remote.active_source_id && camera.kind === "esp32") ?? null,
     [remote],
   );
 
   async function diagnose() {
+    if (!activeProfile || runningRef.current) return;
+    const operation = gate.begin();
+    if (!operation) return;
+    const target = { source_id: activeProfile.source_id, host: activeProfile.host };
+    runningRef.current = true;
     setRunning(true);
     setError(null);
     setReport(null);
@@ -107,23 +126,36 @@ export function CameraDiagnosticsPage() {
       log_tail: [],
     });
     try {
+      await waitForRegistryIdle();
+      if (!operation.isCurrent()) return;
+      // The run endpoint diagnoses the backend's selected ESP, not a UI draft.
+      let current: RemoteCameraStatus;
+      try {
+        current = await fetchRemoteCameraStatus();
+      } catch (reason) {
+        if (operation.isCurrent()) { setRemote(null); setStatusError("Camera selection could not be verified."); }
+        throw reason;
+      }
+      if (!operation.isCurrent()) return;
+      setRemote(current); setStatusError(null);
+      if (current.active_source_id !== target.source_id || !current.cameras.some(camera =>
+        camera.source_id === target.source_id && camera.host === target.host && camera.kind === "esp32")) {
+        throw new Error("Selected ESP changed before diagnosis. Review the current camera and retry.");
+      }
       const next = await runCameraDiagnostics();
+      if (!operation.isCurrent()) return;
+      if (next.source_id !== target.source_id || next.host !== target.host) {
+        throw new Error("Diagnostic report belongs to a different camera. It was not presented as the requested result.");
+      }
       setReport(next);
-      setRemote(await fetchRemoteCameraStatus());
-      try {
-        setProgress(await fetchCameraDiagnosticProgress());
-      } catch {
-        // The completed report is enough if the final progress fetch races a backend reload.
-      }
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : "Camera diagnosis failed to run.");
-      try {
-        setProgress(await fetchCameraDiagnosticProgress());
-      } catch {
-        // Preserve the primary diagnostic error.
-      }
+      if (operation.isCurrent()) setError(nextError instanceof Error ? nextError.message : "Camera diagnosis failed to run.");
     } finally {
-      setRunning(false);
+      if (operation.isCurrent()) {
+        operation.finish();
+        runningRef.current = false;
+        setRunning(false);
+      }
     }
   }
 
@@ -140,10 +172,10 @@ export function CameraDiagnosticsPage() {
           </div>
 
           <div className="settings-list">
-            <div><span>Selected camera</span><code>{activeProfile?.source_id ?? "none"}</code></div>
+            <div><span>Selected camera</span><code>{activeProfile?.source_id ?? (remote ? "none" : "unavailable")}</code></div>
             <div><span>ESP address</span><code>{activeProfile?.host ?? "not configured"}</code></div>
             <div><span>Saved target FPS</span><code>{activeProfile?.target_fps ?? "—"}</code></div>
-            <div><span>Current state</span><code>{activeProfile?.streaming ? "streaming" : activeProfile?.connected ? "connected" : "idle"}</code></div>
+            <div><span>Current state</span><code>{!activeProfile ? "unavailable" : activeProfile.streaming ? "streaming" : activeProfile.connected ? "connected" : "idle"}</code></div>
           </div>
 
           <details className="workspace-disclosure"><summary>Diagnostic firmware and architecture options</summary><p className="small-note">
@@ -157,7 +189,8 @@ export function CameraDiagnosticsPage() {
             </button>
           </div>
 
-          {!activeProfile && <p className="error-message">Save and select an ESP camera in Devices → Cameras first.</p>}
+          {statusError && <p className="error-message" role="alert">Camera status unavailable. {statusError}</p>}
+          {remote && !activeProfile && <p className="error-message">Save and select an ESP camera in Devices → Cameras first.</p>}
           {error && <p className="error-message" role="alert">{error}</p>}
 
           {running && progress && (
@@ -183,6 +216,7 @@ export function CameraDiagnosticsPage() {
           </div>
           {report ? (
             <>
+              <p className="small-note">Completed report for <code>{report.source_id}</code> · <code>{report.host}</code></p>
               <h3>{report.title}</h3>
               <p>{report.summary}</p>
               <div className="settings-list">
