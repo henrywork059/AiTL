@@ -107,6 +107,7 @@ REQUIRED_PATHS = (
     "scripts/test_ci04_release.py",
     "scripts/ci04_shadow.py",
     "scripts/test_ci04_shadow.py",
+    "scripts/test_ci04_operating_procedure.py",
     "scripts/ci04_release_history.json",
     "scripts/ci04_release_runs.json",
     "scripts/ci04_release_observations.json",
