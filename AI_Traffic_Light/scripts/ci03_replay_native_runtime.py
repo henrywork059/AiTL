@@ -154,53 +154,91 @@ def wheels(reports):
     return results
 
 
-def npm_archives(lock, final):
+def compare_npm_archive(raw, name, package, observed):
+    """Read a single lock-bound tarball without extracting it.
+
+    npm normally uses package/, but DefinitelyTyped archives may use the
+    unscoped package leaf instead. Require one approved root and verify the
+    embedded package identity before treating member comparisons as evidence.
+    """
+    require(name.startswith("node_modules/"), "unapproved npm install path")
+    package_name = name.rsplit("node_modules/", 1)[1]
+    require(re.fullmatch(r"(?:@[a-zA-Z0-9_.-]+/)?[a-zA-Z0-9_.-]+", package_name)
+            and all(p not in (".", "..") for p in package_name.split("/")), "invalid npm package name")
+    allowed = {"package"}
+    if package_name.startswith("@types/"):
+        allowed.add(package_name.split("/")[1])
+    matched = set()
+    differences = []
+    roots = set()
+    package_identity = None
+    with tarfile.open(fileobj=io.BytesIO(raw), mode="r:gz") as tar:
+        total = 0
+        seen = set()
+        for member in tar:
+            path = member.name
+            if member.isdir():
+                path = path.rstrip("/")
+            parts = path.split("/")
+            require("\\" not in path and not any(x in ("", ".", "..") for x in parts)
+                    and parts[0] in allowed and path not in seen,
+                    f"npm archive member path: {name}: {path!r}")
+            seen.add(path)
+            roots.add(parts[0])
+            require(len(roots) == 1, f"mixed npm archive roots: {name}")
+            if member.isdir():
+                continue
+            require(len(parts) > 1 and member.isfile(), f"unsupported npm member type: {name}: {path!r}")
+            total += member.size
+            require(total <= 512 * 1024 * 1024, "npm expanded size")
+            relative = "/".join(parts[1:])
+            key = name + "/" + relative
+            stream = tar.extractfile(member)
+            data = stream.read()
+            require(len(data) == member.size, "npm member truncated")
+            if relative == "package.json":
+                package_identity = json.loads(data)
+            expected = file_identity(data)
+            row = observed.get(key)
+            if row and all(row[k] == expected[k] for k in expected):
+                matched.add(key)
+            else:
+                differences.append({"path": key, "expected": expected,
+                                    "observed": None if row is None else {k: row[k] for k in expected}})
+    require(isinstance(package_identity, dict) and package_identity.get("name") == package_name
+            and package_identity.get("version") == package["version"],
+            f"npm tarball package identity mismatch: {name}")
+    return {"path": name, "version": package["version"], "integrity": package["integrity"],
+            "archive_root": next(iter(roots)), "matched": len(matched),
+            "differences": differences, "matched_paths": sorted(matched)}
+
+
+def npm_archives(lock, final, checkpoint=None):
     observed = {r["path"]: r for r in final["browser_and_node"]["npm_installed"]["files"]}
     require(len(observed) == len(final["browser_and_node"]["npm_installed"]["files"]), "duplicate npm path")
     results = []
-    for name, package in sorted(lock["packages"].items()):
-        if not name or name + "/package.json" not in observed:
-            continue
+
+    def snapshot():
+        covered = {p for r in results for p in r["matched_paths"]}
+        return {"packages": [{k: v for k, v in r.items() if k != "matched_paths"} for r in results],
+                "observed_unmatched": sorted(set(observed) - covered),
+                "matched_unique_files": len(covered)}
+
+    expected_packages = {name for name in lock["packages"] if name and name + "/package.json" in observed}
+    require(expected_packages, "no installed lock-bound npm packages")
+    for name in sorted(expected_packages):
+        package = lock["packages"][name]
         url, integrity = package.get("resolved", ""), package.get("integrity", "")
         require(name.startswith("node_modules/") and re.fullmatch(r"sha512-[A-Za-z0-9+/=]+", integrity),
                 "unapproved npm lock entry")
         raw = external(url, "registry.npmjs.org", MAX_DOWNLOAD)
         require(base64.b64encode(hashlib.sha512(raw).digest()).decode("ascii") == integrity[7:],
-                "npm tarball integrity mismatch")
-        matched = set()
-        differences = []
-        with tarfile.open(fileobj=io.BytesIO(raw), mode="r:gz") as tar:
-            total = 0
-            seen = set()
-            for member in tar:
-                path = member.name
-                if path.rstrip("/") == "package" and member.isdir():
-                    continue
-                require(path.startswith("package/") and "\\" not in path
-                        and not any(x in ("", ".", "..") for x in path.split("/"))
-                        and path not in seen, "npm archive member path")
-                seen.add(path)
-                if member.isdir():
-                    continue
-                require(member.isfile(), "unsupported npm member type")
-                total += member.size
-                require(total <= 512 * 1024 * 1024, "npm expanded size")
-                key = name + "/" + path[len("package/"):]
-                stream = tar.extractfile(member)
-                expected = file_identity(stream.read())
-                row = observed.get(key)
-                if row and all(row[k] == expected[k] for k in expected):
-                    matched.add(key)
-                else:
-                    differences.append({"path": key, "expected": expected,
-                                        "observed": None if row is None else {k: row[k] for k in expected}})
-        results.append({"path": name, "version": package["version"], "integrity": integrity,
-                        "matched": len(matched), "differences": differences,
-                        "matched_paths": sorted(matched)})
-    require(results, "no npm archives matched")
-    covered = {p for r in results for p in r.pop("matched_paths")}
-    return {"packages": results, "observed_unmatched": sorted(set(observed) - covered),
-            "matched_unique_files": len(covered)}
+                "npm tarball integrity mismatch: " + name)
+        results.append(compare_npm_archive(raw, name, package, observed))
+        if checkpoint is not None:
+            checkpoint(snapshot())
+    require({r["path"] for r in results} == expected_packages, "npm package comparison incomplete")
+    return snapshot()
 
 
 def main():
@@ -313,7 +351,11 @@ def main():
                                               for k in ("size", "sha256")), "native wheel executable mismatch")
     result["native_executable_wheel_members_verified"] = True
     a.output.write_bytes(canonical(result)+b"\n")
-    npm = npm_archives(json.loads(lock_bytes), final)
+    def retain_npm_partial(snapshot):
+        result["npm_archives"] = snapshot
+        a.output.write_bytes(canonical(result)+b"\n")
+
+    npm = npm_archives(json.loads(lock_bytes), final, checkpoint=retain_npm_partial)
     result["npm_archives"] = npm
     result["external_archive_comparison_completed"] = True
     a.output.write_bytes(canonical(result)+b"\n")

@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/ci03-native-runtime-replay.yml'
       - 'AI_Traffic_Light/scripts/ci03_replay_native_runtime.py'
+      - 'AI_Traffic_Light/scripts/test_ci03_replay_native_runtime.py'
 permissions:
   contents: read
   actions: read
@@ -24,6 +25,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Test npm archive layout and path admission
+        run: python -B AI_Traffic_Light/scripts/test_ci03_replay_native_runtime.py
       - name: Verify retained native runtime against independently retrieved sources and package archives
         env:
           GH_TOKEN: ${{ github.token }}
