@@ -11,7 +11,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 BLOCK = (
     "      - name: Research freeze — explicit BLOCK (not qualification)\n"
-    "        run: python -c \"raise SystemExit('CI03_RESEARCH_FROZEN: new optional detector research is not authorized')\"\n"
+    "        run: python -c \"raise SystemExit('CI03_RESEARCH_FROZEN - new optional detector research is not authorized')\"\n"
 )
 
 
@@ -46,7 +46,7 @@ def check():
             if gated and not step.startswith("uses: actions/upload-artifact@v4"):
                 assert not re.search(r"(?m)^        (if|continue-on-error):", step), step
         assert not re.search(r"(?m)^    continue-on-error:", workflow)
-    command = "raise SystemExit('CI03_RESEARCH_FROZEN: new optional detector research is not authorized')"
+    command = "raise SystemExit('CI03_RESEARCH_FROZEN - new optional detector research is not authorized')"
     result = subprocess.run([sys.executable, "-c", command], capture_output=True, text=True)
     assert result.returncode != 0 and "CI03_RESEARCH_FROZEN" in result.stderr
     print("[PASS] CI03 optional training freeze placement, unchanged self-test order and actual nonzero gate")

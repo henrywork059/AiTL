@@ -34,7 +34,7 @@ jobs:
       - name: Test tile coverage, clipping and suppression
         run: python .github/scripts/native_detector_tile_trial.py self-test
       - name: Research freeze — explicit BLOCK (not qualification)
-        run: python -c "raise SystemExit('CI03_RESEARCH_FROZEN: new optional detector research is not authorized')"
+        run: python -c "raise SystemExit('CI03_RESEARCH_FROZEN - new optional detector research is not authorized')"
       - name: Retrieve only the pinned development cohort
         env:
           GH_TOKEN: ${{ github.token }}
