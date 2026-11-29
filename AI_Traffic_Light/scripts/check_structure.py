@@ -101,6 +101,8 @@ REQUIRED_PATHS = (
     "scripts/test_ci03_training_freeze.py",
     "scripts/test_ci03_research_guard.py",
     "scripts/test_ci03_evidence.py",
+    "scripts/ci04_collect.py",
+    "scripts/test_ci04_collect.py",
     "docs/CI03_NATIVE_INVENTORY.json",
     "scripts/ci02_cache_recovery_trial.py",
     "scripts/ci02_parallel_gate.py",
