@@ -81,6 +81,7 @@ REQUIRED_PATHS = (
     "scripts/ci03_verify_retained_observation.py",
     "scripts/test_ci03_provenance.py",
     "scripts/ci03_research_guard.py",
+    "scripts/test_ci03_training_freeze.py",
     "scripts/test_ci03_research_guard.py",
     "scripts/test_ci03_evidence.py",
     "docs/CI03_NATIVE_INVENTORY.json",
