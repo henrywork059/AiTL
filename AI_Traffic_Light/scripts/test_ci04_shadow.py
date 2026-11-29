@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 from ci03_evidence import ROOT, git
 from ci04_collect import (AUTH, BRANCH, REPOSITORY, REPO_ID, WORKFLOWS, PREFIX, STANDARD,
@@ -200,6 +201,34 @@ def main():
     oldtree=h["commits"][head]["tree"]
     x["responses"]["git/trees/"+"f"*40+"?recursive=1"]={**x["responses"]["git/trees/"+oldtree+"?recursive=1"],"sha":"f"*40}
     reject("cross tree mismatch",x,reason="CROSS_TREE_MISMATCH")
+    # Same claimed SHA, but incomplete or altered leaf records.
+    x=deepcopy(s);entries=x["responses"]["git/trees/"+oldtree+"?recursive=1"]["tree"]
+    entries.pop(next(i for i,v in enumerate(entries) if not v["path"].startswith(PREFIX) and v["path"]!=INVENTORY))
+    reject("omitted cross tree record",x,reason="CROSS_TREE_RECORD_MISMATCH")
+    x=deepcopy(s);entries=x["responses"]["git/trees/"+oldtree+"?recursive=1"]["tree"]
+    next(v for v in entries if not v["path"].startswith(PREFIX) and v["path"]!=INVENTORY)["sha"]="f"*40
+    reject("altered cross tree record",x,reason="CROSS_TREE_RECORD_MISMATCH")
+    x=deepcopy(s);x["responses"][key]["workflow_runs"]=[{**x["responses"][runpath],"workflow_id":9999}]
+    reject("run list disagrees with endpoint",x,reason="CROSS_RUN_LIST_MISMATCH")
+    for name,reason in ((sorted(SPECIAL)[0],"SPECIALIZED_EXECUTION_UNRESOLVED_FAILURE"),
+                        (sorted(FROZEN)[0],"FROZEN_RESEARCH_BOUNDARY")):
+        x=deepcopy(s)
+        registry=x["responses"]["actions/workflows?per_page=100"]["workflows"]
+        wid=next(w["id"] for w in registry if w["path"]==PREFIX+name)
+        special_run={**x["responses"][runpath],"id":999999,"path":PREFIX+name,"workflow_id":wid,"conclusion":"failure"}
+        x["responses"][key]["workflow_runs"].append(special_run)
+        x["responses"][key]["total_count"]+=1
+        x["responses"]["actions/runs/999999"]=special_run
+        x["responses"]["actions/runs/999999/attempts/1/jobs?per_page=100"]={"total_count":0,"jobs":[]}
+        x["responses"]["actions/runs/999999/artifacts?per_page=100"]={"total_count":0,"artifacts":[]}
+        reject("observed failed "+name,x,reason=reason)
+    # Observed conditional BLOCK is not equivalent to an absent unresolved suite.
+    x=deepcopy(s);name=sorted(SPECIAL)[0]
+    wid=next(w["id"] for w in x["responses"]["actions/workflows?per_page=100"]["workflows"] if w["path"]==PREFIX+name)
+    blocked={**x["responses"][runpath],"id":999999,"path":PREFIX+name,"workflow_id":wid,"run_attempt":2}
+    x["responses"][key]["workflow_runs"].append(blocked);x["responses"][key]["total_count"]+=1
+    x["responses"]["actions/runs/999999"]=blocked
+    reject("observed specialized BLOCK",x,reason="SPECIALIZED_EXECUTION_UNRESOLVED_FAILURE")
     x=deepcopy(r);x.pop("90003");reject("missing promotion execution",rr=x,reason="RELEASE_CHAIN_NOT_PASS")
     x=deepcopy(h);x["pr"]["base"]["sha"]="f"*40;reject("release PR changed",hh=x)
     x=deepcopy(o);x["checkouts"].pop("91000");reject("checkout absent",oo=x)
@@ -229,9 +258,17 @@ def main():
          "--inventory",str(ROOT/INVENTORY),"--history",str(HERE/"ci04_release_history.json"),
          "--runs",str(HERE/"ci04_release_runs.json"),"--observations",str(HERE/"ci04_release_observations.json"),
          "--head",actual["head"],"--role","candidate","--historical-replay"]
-    proc=subprocess.run(cmd,capture_output=True,text=True,check=False)
+    with TemporaryDirectory() as temp:
+        inventory_path=Path(temp)/"inventory.json"
+        inventory_path.write_bytes(raw)
+        cmd[cmd.index("--inventory")+1]=str(inventory_path)
+        proc=subprocess.run(cmd,capture_output=True,text=True,check=False)
     assert proc.returncode==2,proc.stderr
-    boundaries(json.loads(proc.stdout))
+    cli=json.loads(proc.stdout)
+    boundaries(cli)
+    assert cli["blockers"]==real["blockers"] and "CROSS_COMMIT_MISMATCH" in cli["blockers"]
+    assert cli["components"]["CI04A"]["report"]["standard_execution_pass"]
+    assert cli["components"]["CI04B"]["report"]["relationship_checks_pass"]
     print("CI04C_REPLAY_MUTATIONS "+json.dumps({"classification":"synthetic fixtures and report boundary mutations",
           "positive_matching_roles":sorted(snapshots),"rejected":mutations,"matched_claim_authenticated":False,
           "cli_exit":proc.returncode,"release_status":"BLOCKED","authority":{k:matched[k] for k in AUTH}},sort_keys=True))

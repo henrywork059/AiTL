@@ -105,10 +105,12 @@ def cross_check(a, b, snapshot, history, runs, role, head):
     rows = a.get("workflows",{})
     reject(set(rows)==set(WORKFLOWS), "WORKFLOW_ROWS_INCOMPLETE")
     reject(all(rows.get(k,{}).get("status")=="BLOCKED" and rows.get(k,{}).get("execution_pass") is False
-               for k in FROZEN), "FROZEN_RESEARCH_BOUNDARY")
+               and rows.get(k,{}).get("observed_run_ids")==[] for k in FROZEN), "FROZEN_RESEARCH_BOUNDARY")
     # Conditional absence is explicitly unresolved; no synthetic or historical
     # result can establish that a required specialized execution was unnecessary.
-    reject(all(rows.get(k,{}).get("status") in ("PASS","NOT_RUN","BLOCKED")
+    reject(all((rows.get(k,{}).get("status")=="NOT_RUN" and rows[k].get("observed_run_ids")==[]
+                and rows[k].get("execution_pass") is False) or
+               (rows.get(k,{}).get("status")=="PASS" and rows[k].get("execution_pass") is True)
                for k in SPECIAL), "SPECIALIZED_EXECUTION_UNRESOLVED_FAILURE")
     if reasons:
         return reasons
@@ -128,7 +130,13 @@ def cross_check(a, b, snapshot, history, runs, role, head):
     if reasons:
         return reasons
     observed = snapshot["responses"]
+    tree_id=history["commits"][e[role]]["tree"]
+    entries=observed["git/trees/"+tree_id+"?recursive=1"]["tree"]
+    a_leaves=sorted([x["path"],x["mode"],x["type"],x["sha"]] for x in entries if x["type"]!="tree")
+    reject(a_leaves==sorted(history["trees"][tree_id]), "CROSS_TREE_RECORD_MISMATCH")
     detail = runs[str(rid)]
+    listed=[x for x in observed["actions/runs?head_sha="+head+"&per_page=100"]["workflow_runs"] if x["id"]==rid]
+    reject(len(listed)==1 and run_projection(listed[0])==run_projection(detail["run"]), "CROSS_RUN_LIST_MISMATCH")
     reject(detail["run"]["workflow_id"]==WORKFLOW_ID
            and run_projection(observed[f"actions/runs/{rid}"])==run_projection(detail["run"]),
            "CROSS_RUN_RECORD_MISMATCH")
