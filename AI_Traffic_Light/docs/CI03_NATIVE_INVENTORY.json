@@ -75,6 +75,18 @@
       "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
     },
     {
+      "id": "runtime_native",
+      "label": "name: Record native runtime and installed dependency identity",
+      "scope": [
+        "shared"
+      ],
+      "dependencies": [
+        "engine"
+      ],
+      "retain_existing": true,
+      "notes": "Runtime/dependency/output observation only; no research, release or reuse authority."
+    },
+    {
       "id": "smoke",
       "label": "name: Execute two seeded smoke runs",
       "scope": [
@@ -234,6 +246,19 @@
       ],
       "retain_existing": true,
       "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
+    },
+    {
+      "id": "runtime_application",
+      "label": "name: Record application dependency identity",
+      "scope": [
+        "shared"
+      ],
+      "dependencies": [
+        "backend",
+        "runtime_native"
+      ],
+      "retain_existing": true,
+      "notes": "Runtime/dependency/output observation only; no research, release or reuse authority."
     },
     {
       "id": "midblock",
@@ -459,6 +484,21 @@
       "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
     },
     {
+      "id": "runtime_final",
+      "label": "name: Record final native browser and non-reserved output identity",
+      "scope": [
+        "shared"
+      ],
+      "dependencies": [
+        "runtime_application",
+        "audit",
+        "render_http",
+        "render_midblock"
+      ],
+      "retain_existing": true,
+      "notes": "Runtime/dependency/output observation only; no research, release or reuse authority."
+    },
+    {
       "id": "reserved_authorization",
       "label": "name: Reserved cohort authorization — explicit BLOCK (not qualification)",
       "scope": [
@@ -468,7 +508,8 @@
         "unscored",
         "audit",
         "render_http",
-        "render_midblock"
+        "render_midblock",
+        "runtime_final"
       ],
       "retain_existing": true,
       "notes": "Explicit failure after successful non-reserved migration steps; never qualify full migration while cohort generation is frozen. Earlier failures retain their actual failure status."
@@ -515,7 +556,10 @@
         "node",
         "render_http",
         "render_midblock",
-        "reserved_authorization"
+        "reserved_authorization",
+        "runtime_native",
+        "runtime_application",
+        "runtime_final"
       ],
       "retain_existing": true,
       "notes": "Original artifact path list/retention preserved."

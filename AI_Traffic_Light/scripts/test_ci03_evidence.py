@@ -14,7 +14,7 @@ def commit(repo, name):
 
 def main():
     inventory = inventory_check(ROOT)
-    assert len(inventory["steps"]) == 37
+    assert len(inventory["steps"]) == 40
     assert len(inventory["detector_workflows"]) == 13
     for action in ("train", "score_holdout", "generate_cohort", "profile", "reuse"):
         for claim in (None, True, {"approved": True}, "owner approved"):
