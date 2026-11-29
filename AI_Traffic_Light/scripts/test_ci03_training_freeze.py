@@ -82,6 +82,30 @@ def check():
     before(reference, BLOCK, "curl --fail")
     before(reference, BLOCK, "Execute actual pretrained reference inference")
     optional.extend((expanded, review, reference))
+    native = (workflows / "sumo-evaluation-trial.yml").read_text(encoding="utf-8")
+    cohort = native.split("      - name: Freeze fresh unscored detector cohort (no model access)\n")[1].split("      - ", 1)[0]
+    assert cohort.startswith("        if: \"false && !cancelled()")
+    assert "native_unscored_holdout_trial.py" in cohort
+    final_gate = "      - name: Reserved cohort authorization — explicit BLOCK (not qualification)\n"
+    assert native.count(final_gate) == 1
+    assert "        if: success()\n        run: python -c \"raise SystemExit('CI03_RESERVED_COHORT_FROZEN" in native
+    before(native, "Independently reconcile retained S04 metric, resource and coordinate evidence", final_gate)
+    before(native, "Render actual midblock capture in Edge WebGL", final_gate)
+    before(native, final_gate, "uses: actions/upload-artifact@v4")
+    assert "continue-on-error:" not in native
+    for filename, backend in (("native-detector-method.yml", "pytorch"), ("native-detector-openvino.yml", "openvino")):
+        workflow = (workflows / filename).read_text(encoding="utf-8")
+        preflight = f"ci03_development_inputs.py --backend {backend}"
+        before(workflow, "Verify method and legacy batch regressions", preflight)
+        before(workflow, preflight, "gh api ")
+        before(workflow, "gh api ", "Execute schema-2 development-only regression")
+        assert "continue-on-error:" not in workflow
+        assert "        if:" not in workflow.replace("        if: always()\n", "")
+        from ci03_development_inputs import selected_pins
+        selected = selected_pins(backend)
+        assert re.findall(r"actions/artifacts/(\d+)/zip", workflow) == [str(pin[1]) for pin in selected]
+        for pin in selected:
+            assert workflow.count(pin[3]) == 1
     # A later always()/continue-on-error execution must not bypass the gate.
     for workflow in (generate, train, tile, *optional):
         steps = re.split(r"(?m)^      - ", workflow)[1:]

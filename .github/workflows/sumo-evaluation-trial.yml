@@ -146,7 +146,7 @@ jobs:
         if: "!cancelled() && steps.verified_engine.outcome == 'success' && steps.application_dependencies.outcome == 'success'"
         run: python .github/scripts/sumo_midblock_trial.py "$env:RUNNER_TEMP/mesh-sumo-midblock"
       - name: Freeze fresh unscored detector cohort (no model access)
-        if: "!cancelled() && steps.verified_engine.outcome == 'success' && steps.application_dependencies.outcome == 'success'"
+        if: "false && !cancelled() && steps.verified_engine.outcome == 'success' && steps.application_dependencies.outcome == 'success'"
         run: python .github/scripts/native_unscored_holdout_trial.py "$env:RUNNER_TEMP/mesh-native-unscored-holdout"
       - name: Execute matched camera and native shadow resource trial
         if: "!cancelled() && steps.verified_engine.outcome == 'success' && steps.application_dependencies.outcome == 'success'"
@@ -215,6 +215,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node trials/browserTrial.mjs --native-only --midblock
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Reserved cohort authorization — explicit BLOCK (not qualification)
+        if: success()
+        run: python -c "raise SystemExit('CI03_RESERVED_COHORT_FROZEN - full migration qualification remains blocked')"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -4,6 +4,8 @@ on:
     branches: [feature/interactive-3d-simulation]
     paths:
       - '.github/workflows/native-detector-openvino.yml'
+      - 'AI_Traffic_Light/scripts/ci03_development_inputs.py'
+      - 'AI_Traffic_Light/scripts/test_ci03_development_inputs.py'
       - 'AI_Traffic_Light/scripts/native_detector_openvino.py'
       - 'AI_Traffic_Light/scripts/test_native_detector_openvino.py'
       - 'AI_Traffic_Light/scripts/native_detector_batch.py'
@@ -29,6 +31,24 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Install isolated CPU inference environment
+        run: |
+          set -euo pipefail
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.11.0 torchvision==0.26.0
+          python -m pip install -r AI_Traffic_Light/apps/pc-studio/backend/requirements.txt ultralytics==8.4.220 openvino==2026.0.0 numpy==2.2.1 opencv-python==4.10.0.84
+          python -m pip check
+          python -m pip freeze > "$RUNNER_TEMP/python-packages.txt"
+      - name: Verify method and legacy batch regressions
+        run: |
+          set -euo pipefail
+          python AI_Traffic_Light/scripts/test_native_detector_batch.py
+          python AI_Traffic_Light/scripts/test_native_detector_holdout.py
+          python AI_Traffic_Light/scripts/test_native_detector_tiled_holdout.py
+          MESH_OPENVINO_REAL_TEST=1 python AI_Traffic_Light/scripts/test_native_detector_openvino.py
+      - name: Verify pinned development artifact provenance before retrieval
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python AI_Traffic_Light/scripts/ci03_development_inputs.py --backend openvino
       - name: Retrieve pinned development inputs only
         env:
           GH_TOKEN: ${{ github.token }}
@@ -48,20 +68,6 @@ jobs:
           gh api repos/henrywork059/AiTL/actions/artifacts/15253197259/zip > "$RUNNER_TEMP/backend.zip"
           echo '03b475ee1ba95b3602f6de7ec5afd262a1c98d6db4a560dfb5a418976286f1ed  '"$RUNNER_TEMP/backend.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/backend.zip" 'backend-model/*' -d "$RUNNER_TEMP"
-      - name: Install isolated CPU inference environment
-        run: |
-          set -euo pipefail
-          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.11.0 torchvision==0.26.0
-          python -m pip install -r AI_Traffic_Light/apps/pc-studio/backend/requirements.txt ultralytics==8.4.220 openvino==2026.0.0 numpy==2.2.1 opencv-python==4.10.0.84
-          python -m pip check
-          python -m pip freeze > "$RUNNER_TEMP/python-packages.txt"
-      - name: Verify method and legacy batch regressions
-        run: |
-          set -euo pipefail
-          python AI_Traffic_Light/scripts/test_native_detector_batch.py
-          python AI_Traffic_Light/scripts/test_native_detector_holdout.py
-          python AI_Traffic_Light/scripts/test_native_detector_tiled_holdout.py
-          MESH_OPENVINO_REAL_TEST=1 python AI_Traffic_Light/scripts/test_native_detector_openvino.py
       - name: Execute schema-2 development-only regression
         env:
           YOLO_CONFIG_DIR: ${{ runner.temp }}/mesh-yolo-config

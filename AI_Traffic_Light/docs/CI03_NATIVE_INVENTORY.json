@@ -2,7 +2,7 @@
   "schema_version": 1,
   "workflow": ".github/workflows/sumo-evaluation-trial.yml",
   "job": "windows-smoke",
-  "classification": "advisory; all current execution retained",
+  "classification": "advisory inventory; mandatory non-reserved execution retained, reserved cohort explicitly blocked",
   "steps": [
     {
       "id": "checkout",
@@ -261,7 +261,7 @@
         "engine"
       ],
       "retain_existing": true,
-      "notes": "Existing capture-only generation, no model access; reserved captures must not be fetched or scored by CI03."
+      "notes": "Existing capture-generation command retained but explicitly disabled during research freeze; no new reserved captures or access. Full migration qualification remains BLOCKED."
     },
     {
       "id": "resource",
@@ -459,6 +459,21 @@
       "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
     },
     {
+      "id": "reserved_authorization",
+      "label": "name: Reserved cohort authorization — explicit BLOCK (not qualification)",
+      "scope": [
+        "research"
+      ],
+      "dependencies": [
+        "unscored",
+        "audit",
+        "render_http",
+        "render_midblock"
+      ],
+      "retain_existing": true,
+      "notes": "Explicit failure after successful non-reserved migration steps; never qualify full migration while cohort generation is frozen. Earlier failures retain their actual failure status."
+    },
+    {
       "id": "artifact",
       "label": "uses: actions/upload-artifact@v4",
       "scope": [
@@ -499,7 +514,8 @@
         "audit",
         "node",
         "render_http",
-        "render_midblock"
+        "render_midblock",
+        "reserved_authorization"
       ],
       "retain_existing": true,
       "notes": "Original artifact path list/retention preserved."
@@ -587,7 +603,7 @@
   ],
   "limitations": [
     "Dependencies are conservative logical prerequisites, not a proven complete transitive closure.",
-    "All existing native and detector workflows are untouched; inventory does not select, disable or schedule jobs.",
+    "Existing commands retained; workflow safeguards block frozen research. Inventory does not grant authorization or migration qualification.",
     "Resource, detector, compatibility and migration gates remain open.",
     "Research authorization requires independent trusted policy; this foundation cannot grant it."
   ]
