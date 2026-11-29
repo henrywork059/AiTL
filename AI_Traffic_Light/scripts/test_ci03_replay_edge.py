@@ -1,5 +1,7 @@
 """Synthetic offline archive-admission checks. No executable payloads."""
-from ci03_replay_edge import safe_name, listing, member_role, select_msi, MSI_SHA, MSI_SIZE, HOST, EDGE_VERSION
+import struct
+import zlib
+from ci03_replay_edge import safe_name, listing, member_role, select_msi, MSI_SHA, MSI_SIZE, HOST, EDGE_VERSION, embedded_7z_ranges, SEVEN_MAGIC
 
 
 def rejected(fn):
@@ -28,6 +30,19 @@ def main():
     for key, value in (("Hash", "0"*64), ("SizeInBytes", 1), ("Location", "https://example.invalid/a")):
         rejected(lambda: select_msi(catalog({**artifact, key:value})))
     rejected(lambda: select_msi(catalog(artifact)*2))
+    header = b"synthetic next header"
+    body = b"synthetic packed data"
+    fields = struct.pack("<QQI", len(body), len(header), zlib.crc32(header))
+    archive = SEVEN_MAGIC + b"\x00\x04" + struct.pack("<I", zlib.crc32(fields)) + fields + body + header
+    padded = b"MZfixture" + archive + b"trailer"
+    assert embedded_7z_ranges(padded) == [(9, 9+len(archive))]
+    assert embedded_7z_ranges(padded[:-8]) == []
+    bad = bytearray(archive)
+    bad[-1] ^= 1
+    assert embedded_7z_ranges(bytes(bad)) == []
+    bad = bytearray(archive)
+    bad[12] ^= 1
+    assert embedded_7z_ranges(bytes(bad)) == []
     print("[PASS] CI03 Edge publisher pin, bounded member selection and path admission")
 
 

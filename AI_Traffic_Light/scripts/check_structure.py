@@ -91,6 +91,8 @@ REQUIRED_PATHS = (
     "scripts/test_ci03_replay_toolchain.py",
     "scripts/ci03_replay_edge.py",
     "scripts/test_ci03_replay_edge.py",
+    "scripts/ci03_suite_manifest.py",
+    "scripts/test_ci03_suite_manifest.py",
     "scripts/test_ci03_native_runtime_verify.py",
     "scripts/test_ci03_development_inputs.py",
     "scripts/test_ci03_training_freeze.py",

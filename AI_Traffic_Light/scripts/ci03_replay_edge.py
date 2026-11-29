@@ -9,6 +9,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import mmap
+import struct
+import zlib
 from pathlib import Path, PurePosixPath
 import re
 import shutil
@@ -122,6 +125,54 @@ def select_msi(catalog):
     return a["Location"]
 
 
+SEVEN_MAGIC = b"7z\xbc\xaf\x27\x1c"
+INNER_PE_SHA = "e4165a01e8cdeb4b0bfe805558bdda29e186c692839313c75b0f95141ff1d633"
+
+
+def embedded_7z_ranges(data):
+    """Admit only bounded 7z streams with both header CRCs validated.
+
+    The 32-byte signature header specifies the relative next-header offset
+    and size. A magic byte match alone is not evidence of an archive.
+    """
+    offset = 0
+    examined = 0
+    ranges = []
+    while True:
+        start = data.find(SEVEN_MAGIC, offset)
+        if start < 0:
+            break
+        offset = start + len(SEVEN_MAGIC)
+        examined += 1
+        require(examined <= 128, "embedded signature count bound")
+        if start + 32 > len(data) or data[start+6] != 0:
+            continue
+        crc, next_offset, next_size, next_crc = struct.unpack_from("<IQQI", data, start+8)
+        if zlib.crc32(data[start+12:start+32]) != crc or not 0 < next_size <= MAX_LIST:
+            continue
+        header = start+32+next_offset
+        end = header+next_size
+        if end > len(data) or end-start > MAX_MEMBER:
+            continue
+        if zlib.crc32(data[header:end]) != next_crc:
+            continue
+        ranges.append((start, end))
+    require(len(ranges) <= 8, "embedded archive count bound")
+    return ranges
+
+
+def carve_embedded_7z(path, temp):
+    # Restrict PE carving to the independently observed exact MSI stream.
+    require(identity(path)["sha256"] == INNER_PE_SHA, "unreviewed PE payload")
+    with path.open("rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as data:
+        for index, (start, end) in enumerate(embedded_7z_ranges(data)):
+            output = temp / f"embedded-{index:02d}.7z"
+            with output.open("wb") as dst:
+                for pos in range(start, end, 1024*1024):
+                    dst.write(data[pos:min(pos+1024*1024, end)])
+            yield output, start, end-start
+
+
 def inspect_payload(parser, source, temp, result, save):
     seen = set()
     reads = 0
@@ -136,6 +187,20 @@ def inspect_payload(parser, source, temp, result, save):
         if sha in seen:
             continue
         seen.add(sha)
+        # The initial actual inspection found a PE containing zero listed
+        # members. Try only CRC-validated embedded 7z streams from that exact PE.
+        if archive_kind(path) == "pe" and sha == INNER_PE_SHA:
+            for output, offset, size in carve_embedded_7z(path, temp):
+                if reads >= MAX_READS or expanded + size > MAX_TOTAL:
+                    result["limits_reached"].append({"chain": chain, "reason": "embedded archive budget"})
+                    output.unlink()
+                    continue
+                reads += 1
+                expanded += size
+                entry = {"chain": chain, "offset": offset, **identity(output)}
+                result.setdefault("embedded_archives", []).append(entry)
+                queue.append((output, chain+[f"embedded-7z@{offset}"], depth+1))
+            save()
         # 7-Zip listing is read-only. Archive paths are never used as output
         # paths, and parser stderr is retained only as bounded diagnostics.
         p = subprocess.run([parser, "l", "-slt", "-ba", "-sccUTF-8", str(path)],
@@ -198,7 +263,8 @@ def inspect_payload(parser, source, temp, result, save):
     result["binary_matches"] = {name: any(c["name"] == name and c["matches_observed"]
                                           for c in result["binary_candidates"]) for name in TARGETS}
     result["both_observed_binary_hashes_matched"] = all(result["binary_matches"].values())
-    result["state"] = "both_matched" if result["both_observed_binary_hashes_matched"] else "inspection_incomplete_or_mismatch"
+    result["state"] = ("both_matched" if result["both_observed_binary_hashes_matched"] else
+                       "binary_candidate_mismatch" if result["binary_candidates"] else "no_target_binary_exposed")
     save()
 
 
