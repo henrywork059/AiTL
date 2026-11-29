@@ -24,6 +24,22 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Install isolated bound inference runtime
+        run: |
+          set -euo pipefail
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.11.0 torchvision==0.26.0
+          python -m pip install -r AI_Traffic_Light/apps/pc-studio/backend/requirements.txt ultralytics==8.4.220 openvino==2026.0.0 numpy==2.2.1 opencv-python==4.10.0.84
+          python -m pip check
+          python -m pip freeze > "$RUNNER_TEMP/python-packages.txt"
+      - name: Test metric and bound model invariants
+        run: |
+          python AI_Traffic_Light/scripts/test_native_detector_temporal_metrics.py
+          python AI_Traffic_Light/scripts/test_native_detector_tick_truth.py
+          python AI_Traffic_Light/scripts/test_native_detector_temporal_review.py
+          python .github/scripts/native_detector_expanded_temporal_trial.py self-test
+          MESH_OPENVINO_REAL_TEST=1 python AI_Traffic_Light/scripts/test_native_detector_openvino.py
+      - name: Research freeze — explicit BLOCK (not qualification)
+        run: python -c "raise SystemExit('CI03_RESEARCH_FROZEN - new optional detector research is not authorized')"
       - name: Retrieve pinned development metadata and qualified original graph only
         env:
           GH_TOKEN: ${{ github.token }}
@@ -47,20 +63,6 @@ jobs:
           gh api repos/henrywork059/AiTL/actions/artifacts/15253197259/zip > "$RUNNER_TEMP/backend.zip"
           echo '03b475ee1ba95b3602f6de7ec5afd262a1c98d6db4a560dfb5a418976286f1ed  '"$RUNNER_TEMP/backend.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/backend.zip" 'backend-model/*' -d "$RUNNER_TEMP"
-      - name: Install isolated bound inference runtime
-        run: |
-          set -euo pipefail
-          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.11.0 torchvision==0.26.0
-          python -m pip install -r AI_Traffic_Light/apps/pc-studio/backend/requirements.txt ultralytics==8.4.220 openvino==2026.0.0 numpy==2.2.1 opencv-python==4.10.0.84
-          python -m pip check
-          python -m pip freeze > "$RUNNER_TEMP/python-packages.txt"
-      - name: Test metric and bound model invariants
-        run: |
-          python AI_Traffic_Light/scripts/test_native_detector_temporal_metrics.py
-          python AI_Traffic_Light/scripts/test_native_detector_tick_truth.py
-          python AI_Traffic_Light/scripts/test_native_detector_temporal_review.py
-          python .github/scripts/native_detector_expanded_temporal_trial.py self-test
-          MESH_OPENVINO_REAL_TEST=1 python AI_Traffic_Light/scripts/test_native_detector_openvino.py
       - name: Execute temporal detector development diagnostics
         env:
           YOLO_CONFIG_DIR: ${{ runner.temp }}/mesh-yolo-config

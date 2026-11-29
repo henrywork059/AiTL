@@ -48,6 +48,40 @@ def check():
         prefix = workflow.split(BLOCK, 1)[0]
         assert "gh api " not in prefix and "actions/download-artifact" not in prefix
         optional.append(workflow)
+    for name, consumer, generator, verifier in (
+        ("temporal", "evaluate", "Generate complete separate native sequences",
+         "Test metric and bound model invariants"),
+        ("tick-truth", "verify", "Generate expanded native tick traces and fixed sampled images",
+         "Verify tick truth on capture-validation runtime"),
+    ):
+        workflow = (workflows / f"native-detector-{name}.yml").read_text(encoding="utf-8")
+        generate_job, consumer_job = workflow.split(f"  {consumer}:\n")
+        assert generate_job.count(BLOCK) == consumer_job.count(BLOCK) == 1
+        before(generate_job, "Verify temporal metrics and fault invariants", BLOCK)
+        before(generate_job, BLOCK, generator)
+        assert "    needs: generate\n    if: ${{ always() && !cancelled() }}\n" in consumer_job
+        before(consumer_job, verifier, BLOCK)
+        before(consumer_job, BLOCK, "actions/download-artifact@v4")
+        before(consumer_job, BLOCK, "gh api ")
+        assert "gh api " not in consumer_job.split(BLOCK)[0]
+        assert "actions/download-artifact@v4" not in consumer_job.split(BLOCK)[0]
+        optional.extend((generate_job, consumer_job))
+    expanded = (workflows / "native-detector-expanded-temporal.yml").read_text(encoding="utf-8")
+    assert expanded.count(BLOCK) == 1
+    before(expanded, "MESH_OPENVINO_REAL_TEST=1 python", BLOCK)
+    before(expanded, BLOCK, "gh api ")
+    before(expanded, BLOCK, "Execute temporal detector development diagnostics")
+    review = (workflows / "native-detector-temporal-review.yml").read_text(encoding="utf-8")
+    assert review.count(BLOCK) == 1
+    before(review, "Test supplementary reference and availability metrics", BLOCK)
+    before(review, BLOCK, "gh api ")
+    before(review, BLOCK, "Reconstruct frozen metrics and supplementary diagnostics")
+    reference = (workflows / "native-reference-detector.yml").read_text(encoding="utf-8")
+    assert reference.count(BLOCK) == 1
+    before(reference, BLOCK, "gh api ")
+    before(reference, BLOCK, "curl --fail")
+    before(reference, BLOCK, "Execute actual pretrained reference inference")
+    optional.extend((expanded, review, reference))
     # A later always()/continue-on-error execution must not bypass the gate.
     for workflow in (generate, train, tile, *optional):
         steps = re.split(r"(?m)^      - ", workflow)[1:]
@@ -61,7 +95,7 @@ def check():
     command = "raise SystemExit('CI03_RESEARCH_FROZEN - new optional detector research is not authorized')"
     result = subprocess.run([sys.executable, "-c", command], capture_output=True, text=True)
     assert result.returncode != 0 and "CI03_RESEARCH_FROZEN" in result.stderr
-    print("[PASS] CI03 optional training and profiling freeze placement, unchanged self-test order and actual nonzero gate")
+    print("[PASS] CI03 optional research freeze placement, unchanged self-test order and actual nonzero gate")
 
 
 if __name__ == "__main__":

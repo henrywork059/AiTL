@@ -22,6 +22,8 @@ jobs:
           python-version: '3.11'
       - name: Test supplementary reference and availability metrics
         run: python AI_Traffic_Light/scripts/test_native_detector_temporal_review.py
+      - name: Research freeze — explicit BLOCK (not qualification)
+        run: python -c "raise SystemExit('CI03_RESEARCH_FROZEN - new optional detector research is not authorized')"
       - name: Retrieve exact audited development archives only
         env:
           GH_TOKEN: ${{ github.token }}
