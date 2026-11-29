@@ -27,6 +27,14 @@ L1 development: cheap structure/release checks, invariant-based mandatory safety
 
 Owner PASS remains a separate human decision tied to exact candidate SHA and scope. Never auto-accept, auto-merge, promote baseline, enable physical output or replace legacy engine without explicit separate authorization under existing rules. Any automation is a status/verification aid, not release authority. Feature branch only for implementation. No main changes or branch-protection mutations unless explicitly authorized. Preserve negative evidence, six reserved holdouts, research freeze, saved settings, API/data contracts and safety interlocks. No secrets in artifacts. No broad dependency upgrades or product work under CI objectives.
 
+### Non-blocking agent execution policy
+
+Owner requested elimination of avoidable idle waiting while GitHub Actions executes (29 November 2026). The durable operating rule is [PATCH_PLAYBOOK §11](PATCH_PLAYBOOK.md#11-non-blocking-ci-execution), referenced from AGENTS. It applies immediately to agent scheduling only: inspect completed evidence, review and prepare independent authorized work, reconcile at meaningful checkpoints, and stop only at a genuine dependency or authorization boundary. It does not activate the proposed L1–L4 model, reduced testing, CI04, automation, research or release mutations. CI03 remains in progress.
+
+Recent observed standard workflow elapsed durations: 46178036545 170s, 46209948894 177s, 46210466813 170s; bounded qualification 46209948951 208s (created_at to updated_at, successful runs; not runner billing or measured agent idle time). Standard 46210558332 at 7e455530c5ae990f5f3e4de542e393faad834c4d succeeded; detector runs 46210558333 and 46210558358 show the explicit research-freeze step failing as designed, with the downstream train job skipped in the latter. This status observation is not independent artifact qualification or CI03 closure. Do not count intentional research BLOCK as PASS or rerun it just to obtain green status. CI02's measured npm cache trial found no net gain and was reverted; further caching/job splitting remains deferred until measured benefit and parity are established. Record productive work and avoidable status polls before claiming any efficiency gain.
+
+Completion monitoring is optional and requires separate supported authorization; no unattended agent execution is implied. All existing CI YAML, mandatory coverage, version/baseline, holdouts and migration restrictions remain unchanged.
+
 ## 3. Implementation milestones and exit gates
 
 | ID | Status | Depends on | Objective |
