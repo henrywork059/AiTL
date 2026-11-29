@@ -27,13 +27,26 @@
       "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
     },
     {
+      "id": "prospective_preflight",
+      "label": "name: Test prospective evidence contract before native execution",
+      "scope": [
+        "shared"
+      ],
+      "dependencies": [
+        "python"
+      ],
+      "retain_existing": true,
+      "notes": "Additive prospective observation only; never qualification/reuse authority."
+    },
+    {
       "id": "discovery",
       "label": "name: Test native binary discovery and version checks",
       "scope": [
         "core"
       ],
       "dependencies": [
-        "python"
+        "python",
+        "prospective_preflight"
       ],
       "retain_existing": true,
       "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
@@ -85,6 +98,18 @@
       ],
       "retain_existing": true,
       "notes": "Runtime/dependency/output observation only; no research, release or reuse authority."
+    },
+    {
+      "id": "observer_start",
+      "label": "name: Start bounded native process observer",
+      "scope": [
+        "shared"
+      ],
+      "dependencies": [
+        "runtime_native"
+      ],
+      "retain_existing": true,
+      "notes": "Additive prospective observation only; never qualification/reuse authority."
     },
     {
       "id": "smoke",
@@ -484,6 +509,21 @@
       "notes": "Conservative dependency mapping; existing ordering and conditions remain authoritative."
     },
     {
+      "id": "observer_stop",
+      "label": "name: Stop bounded native process observer",
+      "scope": [
+        "shared"
+      ],
+      "dependencies": [
+        "observer_start",
+        "render_http",
+        "render_midblock",
+        "audit"
+      ],
+      "retain_existing": true,
+      "notes": "Additive prospective observation only; never qualification/reuse authority."
+    },
+    {
       "id": "runtime_final",
       "label": "name: Record final native browser and non-reserved output identity",
       "scope": [
@@ -493,10 +533,25 @@
         "runtime_application",
         "audit",
         "render_http",
-        "render_midblock"
+        "render_midblock",
+        "observer_stop"
       ],
       "retain_existing": true,
       "notes": "Runtime/dependency/output observation only; no research, release or reuse authority."
+    },
+    {
+      "id": "prospective_contract",
+      "label": "name: Record prospective evidence contract",
+      "scope": [
+        "shared"
+      ],
+      "dependencies": [
+        "runtime_final",
+        "observer_stop",
+        "advisory"
+      ],
+      "retain_existing": true,
+      "notes": "Additive prospective observation only; never qualification/reuse authority."
     },
     {
       "id": "reserved_authorization",
@@ -509,7 +564,8 @@
         "audit",
         "render_http",
         "render_midblock",
-        "runtime_final"
+        "runtime_final",
+        "prospective_contract"
       ],
       "retain_existing": true,
       "notes": "Explicit failure after successful non-reserved migration steps; never qualify full migration while cohort generation is frozen. Earlier failures retain their actual failure status."
@@ -559,7 +615,11 @@
         "reserved_authorization",
         "runtime_native",
         "runtime_application",
-        "runtime_final"
+        "runtime_final",
+        "prospective_preflight",
+        "observer_start",
+        "observer_stop",
+        "prospective_contract"
       ],
       "retain_existing": true,
       "notes": "Original artifact path list/retention preserved."

@@ -78,14 +78,16 @@ def verify_outputs(z, final, members):
         require(r == {"path": r["path"], **identity(z.read(r["path"]))}, "output bytes mismatch: " + r["path"])
 
 
-def verify_runtime(archive, *, run, jobs, artifact, source, approved_workflow_blob, inventory, lock, now):
+def verify_runtime(archive, *, run, jobs, artifact, source, approved_workflow_blob, inventory, lock, now, prospective=False):
     commit = source["commit"]
     run_id = run["id"]
     require(HEX40.fullmatch(commit) and HEX40.fullmatch(approved_workflow_blob), "invalid source identity")
     require(run.get("head_sha") == commit and run.get("head_branch") == BRANCH and run.get("event") == "push"
             and run.get("workflow_id") == WORKFLOW_ID and run.get("path") == WORKFLOW
-            and run.get("run_attempt") == 1 and run.get("status") == "completed"
-            and run.get("conclusion") == "failure", "unexpected run identity/status")
+            and run.get("run_attempt") == 1
+            and ((run.get("status") == "completed" and run.get("conclusion") == "failure")
+                 or (prospective and run.get("status") == "in_progress" and run.get("conclusion") is None)),
+            "unexpected run identity/status")
     for key in ("repository", "head_repository"):
         require(run[key]["id"] == REPO_ID and run[key]["full_name"] == REPOSITORY, "wrong repo")
     require(len(jobs) == 1, "native job count")
@@ -127,6 +129,8 @@ def verify_runtime(archive, *, run, jobs, artifact, source, approved_workflow_bl
         names = {i.filename for i in infos}
         require(len(names) == len(infos) and sum(i.file_size for i in infos) <= MAX_UNPACKED, "archive bounds")
         phase_names = {"mesh-ci03-runtime/" + p + ".json" for p in PHASES}
+        if prospective:
+            phase_names |= {"mesh-ci03-runtime/process-observations.json", "mesh-ci03-runtime/prospective.json"}
         require(phase_names <= names, "missing runtime phases")
         for i in infos:
             n = i.filename

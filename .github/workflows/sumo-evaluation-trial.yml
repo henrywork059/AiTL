@@ -6,6 +6,9 @@ on:
       - '.github/workflows/sumo-evaluation-trial.yml'
       - 'AI_Traffic_Light/scripts/ci03_native_runtime.py'
       - 'AI_Traffic_Light/scripts/test_ci03_native_runtime.py'
+      - 'AI_Traffic_Light/scripts/ci03_prospective.py'
+      - 'AI_Traffic_Light/scripts/test_ci03_prospective.py'
+      - 'AI_Traffic_Light/scripts/ci03_prospective_verify.py'
       - '.github/scripts/sumo_topology_trial.py'
       - '.github/scripts/locate_sumo_bin.py'
       - '.github/scripts/test_locate_sumo_bin.py'
@@ -93,6 +96,8 @@ jobs:
         with:
           python-version: '3.10'
           architecture: x64
+      - name: Test prospective evidence contract before native execution
+        run: python -B AI_Traffic_Light/scripts/test_ci03_prospective.py
       - name: Test native binary discovery and version checks
         run: python .github/scripts/test_locate_sumo_bin.py
       - name: Verify and install isolated SUMO wheels
@@ -113,6 +118,8 @@ jobs:
         run: python .github/scripts/locate_sumo_bin.py --verify-versions
       - name: Record native runtime and installed dependency identity
         run: python AI_Traffic_Light/scripts/ci03_native_runtime.py --phase native
+      - name: Start bounded native process observer
+        run: python -B AI_Traffic_Light/scripts/ci03_prospective.py start
       - name: Execute two seeded smoke runs
         working-directory: AI_Traffic_Light
         run: python scripts/evaluate_simulation_engine.py --output "$env:RUNNER_TEMP/mesh-sumo-smoke.json"
@@ -221,8 +228,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node trials/browserTrial.mjs --native-only --midblock
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Stop bounded native process observer
+        if: "!cancelled() && steps.verified_engine.outcome == 'success'"
+        run: python -B AI_Traffic_Light/scripts/ci03_prospective.py stop
       - name: Record final native browser and non-reserved output identity
         run: python AI_Traffic_Light/scripts/ci03_native_runtime.py --phase final
+      - name: Record prospective evidence contract
+        run: python -B AI_Traffic_Light/scripts/ci03_prospective.py contract
       - name: Reserved cohort authorization — explicit BLOCK (not qualification)
         if: success()
         run: python -c "raise SystemExit('CI03_RESERVED_COHORT_FROZEN - full migration qualification remains blocked')"
@@ -252,8 +264,35 @@ jobs:
             ${{ runner.temp }}/mesh-sumo-policy-matrix/
             ${{ runner.temp }}/mesh-sumo-midblock/
             ${{ runner.temp }}/mesh-native-detector-batch.json
-            ${{ runner.temp }}/mesh-native-unscored-holdout/
             ${{ runner.temp }}/mesh-s04-independent-audit.json
             ${{ runner.temp }}/mesh-midblock-actual.png
             ${{ runner.temp }}/mesh-midblock-actual-detail.png
             ${{ runner.temp }}/mesh-ci03-runtime/
+  prospective-verify:
+    needs: windows-smoke
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/feature/interactive-3d-simulation' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      actions: read
+    steps:
+        - uses: actions/checkout@v4
+          with:
+            persist-credentials: false
+        - uses: actions/setup-python@v5
+          with:
+            python-version: '3.11'
+        - name: Test prospective verifier on independent runner
+          run: python -B AI_Traffic_Light/scripts/test_ci03_prospective.py
+        - name: Independently recompute exact prospective native observations
+          env:
+            GH_TOKEN: ${{ github.token }}
+          run: python -B AI_Traffic_Light/scripts/ci03_prospective_verify.py --output "$RUNNER_TEMP/mesh-ci03-prospective-verification.json"
+        - uses: actions/upload-artifact@v4
+          if: always()
+          with:
+            name: mesh-ci03-prospective-verification
+            retention-days: 14
+            if-no-files-found: warn
+            path: ${{ runner.temp }}/mesh-ci03-prospective-verification.json

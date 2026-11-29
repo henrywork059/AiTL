@@ -105,7 +105,8 @@ def inventory_check(repo: Path) -> dict:
     if inventory["schema_version"] != 1:
         raise ValueError("inventory schema")
     workflow = (repo / inventory["workflow"]).read_text(encoding="utf-8")
-    labels = re.findall(r"^      - ((?:name|uses): .+)$", workflow, re.MULTILINE)
+    native = workflow.split("\n  prospective-verify:\n", 1)[0]
+    labels = re.findall(r"^      - ((?:name|uses): .+)$", native, re.MULTILINE)
     rows = inventory["steps"]
     if labels != [r["label"] for r in rows]:
         raise ValueError("native inventory does not match workflow step order")

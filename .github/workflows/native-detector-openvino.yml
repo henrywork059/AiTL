@@ -1,3 +1,4 @@
+# CI03 prospective exact-commit qualification: existing fixed development regression only.
 name: Update 28C bound OpenVINO development regression
 on:
   push:
