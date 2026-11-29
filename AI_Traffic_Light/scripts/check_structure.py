@@ -85,6 +85,7 @@ REQUIRED_PATHS = (
     "scripts/ci03_native_runtime.py",
     "scripts/test_ci03_native_runtime.py",
     "scripts/ci03_native_runtime_verify.py",
+    "scripts/ci03_replay_native_runtime.py",
     "scripts/test_ci03_native_runtime_verify.py",
     "scripts/test_ci03_development_inputs.py",
     "scripts/test_ci03_training_freeze.py",
