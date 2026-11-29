@@ -24,6 +24,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Install isolated CPU inference environment
+        run: |
+          set -euo pipefail
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.11.0 torchvision==0.26.0
+          python -m pip install -r AI_Traffic_Light/apps/pc-studio/backend/requirements.txt ultralytics==8.4.220
+          python -m pip check
+          python -m pip freeze > "$RUNNER_TEMP/python-packages.txt"
+      - name: Verify bounded unique batch invariants
+        run: python .github/scripts/native_detector_batch_resource_trial.py self-test
+      - name: Research freeze — explicit BLOCK (not qualification)
+        run: python -c "raise SystemExit('CI03_RESEARCH_FROZEN - new optional detector research is not authorized')"
       - name: Retrieve pinned development inputs only
         env:
           GH_TOKEN: ${{ github.token }}
@@ -36,15 +47,6 @@ jobs:
           echo '3c9759f3b77dba00896bd92d6fe79646b1e1b42de7713e80a1ab24f614b6ac62  '"$RUNNER_TEMP/tiles.zip" | sha256sum -c -
           unzip -p "$RUNNER_TEMP/tiles.zip" tile-evidence/tile-development-last.pt > "$RUNNER_TEMP/tile-last.pt"
           echo '9c888355e3228db090c98969672a4418eb207e1c0ffa926746091485da84ecba  '"$RUNNER_TEMP/tile-last.pt" | sha256sum -c -
-      - name: Install isolated CPU inference environment
-        run: |
-          set -euo pipefail
-          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.11.0 torchvision==0.26.0
-          python -m pip install -r AI_Traffic_Light/apps/pc-studio/backend/requirements.txt ultralytics==8.4.220
-          python -m pip check
-          python -m pip freeze > "$RUNNER_TEMP/python-packages.txt"
-      - name: Verify bounded unique batch invariants
-        run: python .github/scripts/native_detector_batch_resource_trial.py self-test
       - name: Execute isolated matched batch and resource profiles
         env:
           YOLO_CONFIG_DIR: ${{ runner.temp }}/mesh-yolo-config

@@ -36,8 +36,20 @@ def check():
     before(tile, BLOCK, "Retrieve only the pinned development cohort")
     before(tile, BLOCK, "Retrieve pinned initialization checkpoint")
     before(tile, BLOCK, "native_detector_tile_trial.py train")
+    optional = []
+    for name in ("batch-resource", "profile", "resolution", "reuse"):
+        workflow = (workflows / f"native-detector-{name}.yml").read_text(encoding="utf-8")
+        assert workflow.count(BLOCK) == 1
+        script = name.replace("-", "_")
+        before(workflow, f"native_detector_{script}_trial.py self-test", BLOCK)
+        before(workflow, BLOCK, "Retrieve pinned development inputs only")
+        before(workflow, BLOCK, "gh api ")
+        before(workflow, BLOCK, "      - name: Execute ")
+        prefix = workflow.split(BLOCK, 1)[0]
+        assert "gh api " not in prefix and "actions/download-artifact" not in prefix
+        optional.append(workflow)
     # A later always()/continue-on-error execution must not bypass the gate.
-    for workflow in (generate, train, tile):
+    for workflow in (generate, train, tile, *optional):
         steps = re.split(r"(?m)^      - ", workflow)[1:]
         gated = False
         for step in steps:
@@ -49,7 +61,7 @@ def check():
     command = "raise SystemExit('CI03_RESEARCH_FROZEN - new optional detector research is not authorized')"
     result = subprocess.run([sys.executable, "-c", command], capture_output=True, text=True)
     assert result.returncode != 0 and "CI03_RESEARCH_FROZEN" in result.stderr
-    print("[PASS] CI03 optional training freeze placement, unchanged self-test order and actual nonzero gate")
+    print("[PASS] CI03 optional training and profiling freeze placement, unchanged self-test order and actual nonzero gate")
 
 
 if __name__ == "__main__":
