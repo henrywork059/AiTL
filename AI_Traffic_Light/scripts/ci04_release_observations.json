@@ -1,0 +1,46 @@
+{
+  "classification": "Actual historical version bytes and checkout log excerpts; not independent owner authentication or live transport",
+  "blobs": {
+    "6046a8e7d15b9a17cf78f98181e1cc42fd9efd49": {
+      "AI_Traffic_Light/VERSION": {
+        "sha": "7272006ee8ca70d06fb0bc08869145fdb1c02516",
+        "text": "version: 0_6_4\nstatus: Candidate - owner PASS pending\nprevious_version: 0_6_3\npassed_baseline: 0_6_3\nnotes: Update 28D bounded functional rollback qualified at ffba4c56; standard/native/browser implementation CI passed and selected artifacts independently inspected. Exact release closure CI and owner PASS pending. Legacy default and all migration/safety gates unchanged.\n"
+      },
+      "AI_Traffic_Light/apps/pc-studio/frontend/src/constants/projectVersion.ts": {
+        "sha": "54a525f3a8047a14b9a509eb913491d2c36c91aa",
+        "text": "export const PROJECT_VERSION = \"0_6_4\";\nexport const PROJECT_VERSION_LABEL = \"0_6_4 Candidate\";\n"
+      }
+    },
+    "d1d0c3366edda18ab8bbdb3d52c1d4b94dbc2d4c": {
+      "AI_Traffic_Light/VERSION": {
+        "sha": "a2b9d13a2bbc3d15928411057c6b8d7d3624d8b1",
+        "text": "version: 0_6_4\nstatus: Stable - owner accepted\nprevious_version: 0_6_3\npassed_baseline: 0_6_4\nnotes: Owner explicitly accepted 0_6_4; candidate closure CI 46170543624 and PR CI 46171206625 passed; PR #12 merged with identical tree. Metadata-only promotion; legacy default and all migration/safety gates unchanged; exact promotion CI pending.\n"
+      },
+      "AI_Traffic_Light/apps/pc-studio/frontend/src/constants/projectVersion.ts": {
+        "sha": "22c1b27f2f3736b28f6d5821294b490c0c78e91c",
+        "text": "export const PROJECT_VERSION = \"0_6_4\";\nexport const PROJECT_VERSION_LABEL = \"0_6_4 Stable\";\n"
+      }
+    }
+  },
+  "checkouts": {
+    "141057736332": [
+      "2026-11-28T17:27:21.2620463Z [command]\"C:\\Program Files\\Git\\bin\\git.exe\" log -1 --format=%H",
+      "2026-11-28T17:27:21.2962803Z 6046a8e7d15b9a17cf78f98181e1cc42fd9efd49"
+    ],
+    "141059809920": [
+      "2026-11-28T17:34:41.0830166Z [command]\"C:\\Program Files\\Git\\bin\\git.exe\" log -1 --format=%H",
+      "2026-11-28T17:34:41.1110080Z 54e95a0f215b3bf98c60f1bd6a3db113a56ee4aa"
+    ],
+    "141062195215": [
+      "2026-11-28T17:43:20.9559944Z [command]\"C:\\Program Files\\Git\\bin\\git.exe\" log -1 --format=%H",
+      "2026-11-28T17:43:20.9852770Z a590b4c94a1b0fdea932abef1f97a662da8565a6"
+    ],
+    "141062394803": [
+      "2026-11-28T17:44:06.2522230Z [command]\"C:\\Program Files\\Git\\bin\\git.exe\" log -1 --format=%H",
+      "2026-11-28T17:44:06.2797724Z d1d0c3366edda18ab8bbdb3d52c1d4b94dbc2d4c"
+    ]
+  },
+  "pr_refs": {
+    "141059809920": "2026-11-28T17:34:39.6144402Z [command]\"C:\\Program Files\\Git\\bin\\git.exe\" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +54e95a0f215b3bf98c60f1bd6a3db113a56ee4aa:refs/remotes/pull/12/merge"
+  }
+}
