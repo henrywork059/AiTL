@@ -78,6 +78,7 @@ REQUIRED_PATHS = (
     "scripts/ci02_npm_cache.py",
     "scripts/ci03_evidence.py",
     "scripts/ci03_provenance.py",
+    "scripts/ci03_verify_retained_observation.py",
     "scripts/test_ci03_provenance.py",
     "scripts/ci03_research_guard.py",
     "scripts/test_ci03_research_guard.py",
