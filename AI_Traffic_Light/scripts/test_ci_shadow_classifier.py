@@ -35,6 +35,34 @@ def main():
     focus = classify([Change(PAGE)], available)
     assert focus["mode"] == "focused" and MANDATORY <= set(focus["proposed_tests"])
     assert {"browser", "native_core_compatibility"} <= set(focus["proposed_suites"])
+    # CI05A: exercise both reviewed page owners, their combination, and the
+    # executable/metadata boundary independently of the legacy selector.
+    junction = FRONTEND + "src/pages/JunctionNetworkPage.tsx"
+    for changes in ([Change(PAGE)], [Change(junction)],
+                    [Change(PAGE), Change(junction)], [Change(junction), Change(DOC)]):
+        report = classify(changes, available)
+        assert report["mode"] == "focused", changes
+        assert MANDATORY <= set(report["proposed_tests"]) <= set(available)
+        assert {"structure", "backend_offline", "frontend_build_security", "browser",
+                "native_core_compatibility", "seeded_network"} <= set(report["proposed_suites"])
+        assert report["shadow_only"] is True and report["release_authority"] is False
+    for changes in ([Change(DOC)], [Change(VERSION, literal_version=True)],
+                    [Change(PAGE)], [Change(junction)]):
+        for missing_test in sorted(MANDATORY):
+            remaining = sorted(set(available) - {missing_test})
+            report = classify(changes, remaining)
+            assert report["mode"] == "full" and report["missing_mandatory"] == [missing_test]
+            assert set(report["proposed_tests"]) == set(remaining)
+            assert report["shadow_only"] is True and report["release_authority"] is False
+    for changes in ([Change(DOC)], [Change(VERSION, literal_version=True)],
+                    [Change(PAGE)], [Change(junction)]):
+        report = classify(changes, available, problem="unverified input")
+        assert report["mode"] == "full" and set(report["proposed_tests"]) == set(available)
+        assert report["shadow_only"] is True and report["release_authority"] is False
+    doc_report = classify([Change(DOC)], available)
+    assert doc_report["proposed_tests"] == [] and not doc_report["missing_mandatory"]
+    assert doc_report["shadow_only"] is True and doc_report["release_authority"] is False
+    print("[PASS] CI05A both page owners, 72 missing-inventory cases, four uncertain-input fallbacks and advisory documentation boundary")
     for path in (
         "AI_Traffic_Light/docs/AGENTS.md", "AI_Traffic_Light/docs/hidden.py",
         "AI_Traffic_Light/docs/CI_IMPROVEMENT_PLAN.md/evil.py", ".github/workflows/pc-studio-ci.yml",
