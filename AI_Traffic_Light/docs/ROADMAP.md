@@ -194,6 +194,10 @@ The existing CC BY-SA 4.0 Wikimedia video was visually inspected. Its dark, movi
 
 Recovered `scripts/ot02_experimental_scheduler.py` and its focused test. This is disabled by default, offline-only, and not connected to runtime inference, camera registry, traffic decisions or signals. One pending observation per camera, fair queue ordering, in-flight disconnect rejection and four-camera fixture checks are present. Source-generation authority, retired callbacks, expiry, bounded lifecycle bookkeeping, real ByteTrack/registry integration and full mandatory validation remain incomplete. Do not treat this checkpoint as a candidate, qualified OT02 or owner acceptance. VERSION and passed baseline remain 0_6_4.
 
+### OT02 bounded lifecycle checkpoint
+
+Offline experimental scheduler replaces retained per-source incarnation counters with a monotonically assigned token per active source. A disconnected in-flight observation cannot publish after reconnect; active source bookkeeping is bounded by the configured camera limit. Tests cover a reconnect racing an in-flight callback and 1,000 disconnects. Validator authority remains essential: stale or retired observations must be rejected by the camera registry, which is not integrated yet. ByteTrack integration, expiry, realistic overload/failure tests, complete source authority and full mandatory validation remain open. This is an incomplete experimental checkpoint, not a runtime candidate, OT02 completion or acceptance.
+
 ### Planned work packages
 
 | ID | Objective / owner area | Dependencies | Deliverable and focused acceptance gate | Status |

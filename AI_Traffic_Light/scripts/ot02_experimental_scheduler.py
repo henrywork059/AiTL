@@ -13,7 +13,7 @@ class ExperimentalScheduler:
         self.enabled=enabled;self.factory=tracker_factory;self.validator=validator;self.clock=clock_ms
         self.max_cameras=max_cameras;self.max_age=max_age_ms;self._lock=RLock()
         self._trackers={};self._pending=OrderedDict();self._ready=deque();self._watermarks={};self._generation={}
-        self._busy=set();self._retired=set();self._epochs={};self._processing=False
+        self._busy=set();self._retired=set();self._epochs={};self._next_epoch=0;self._processing=False
     def _current(self,obs):
         return bool(self.validator(obs) and 0 <= self.clock()-obs.received_at_ms <= self.max_age)
     def submit(self,observation,detections):
@@ -24,8 +24,10 @@ class ExperimentalScheduler:
             if source not in self._generation:
                 if len(self._generation)>=self.max_cameras:return False
                 self._generation[source]=generation
+                self._next_epoch+=1;self._epochs[source]=self._next_epoch
             elif self._generation[source]!=generation:
                 self.disconnect(source);self._generation[source]=generation
+                self._next_epoch+=1;self._epochs[source]=self._next_epoch
             sample=(observation.received_at_ms,observation.frame_number);prior=self._watermarks.get(source)
             if prior and (sample[0]<=prior[0] or sample[1]<=prior[1]):return False
             self._watermarks[source]=sample
@@ -52,7 +54,7 @@ class ExperimentalScheduler:
                     self._retired.discard(tracker);tracker.reset()
     def disconnect(self,source):
         with self._lock:
-            self._epochs[source]=self._epochs.get(source,0)+1
+            self._epochs.pop(source,None)
             tracker=self._trackers.pop(source,None)
             if tracker:
                 if source in self._busy:self._retired.add(tracker)

@@ -29,5 +29,20 @@ def main():
  for n in range(2,25):assert slow.submit(o('a',n,950+n),[])
  slow.disconnect('a');release.set();thread.join(3);assert results==[None]
  assert slow.process_next()[0].source_id=='b'
+ # Reconnecting during an in-flight update cannot publish the retired result,
+ # even if a permissive test validator accepts both observations.
+ entered2=Event();release2=Event()
+ class SlowAgain(Tracker):
+  def update(self,obs,detections):entered2.set();assert release2.wait(3);return self.source
+ race=ExperimentalScheduler(lambda c:SlowAgain(c),valid,lambda:now[0],enabled=True,max_age_ms=500)
+ assert race.submit(o('a',1,900,1),[])
+ old=[];worker=Thread(target=lambda:old.append(race.process_next()));worker.start();assert entered2.wait(3)
+ race.disconnect('a');assert race.submit(o('a',1,980,2),[])
+ release2.set();worker.join(3);assert old==[None]
+ assert race.process_next()[0].session_generation==2
+ # Disconnected sources do not accumulate lifecycle entries.
+ for i in range(1000):
+  active.add(str(i));assert race.submit(o(str(i),1,990),[]);race.disconnect(str(i));active.remove(str(i))
+ assert len(race._epochs)<=race.max_cameras
  print('[PASS] experimental latest-frame fairness, isolation, stale rejection and reconnect')
 if __name__=='__main__':main()
