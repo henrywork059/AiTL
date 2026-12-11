@@ -1,0 +1,362 @@
+{
+  "classification": "controlled synthetic noisy oracle-input; no inference",
+  "seed": 271828,
+  "frames_per_scene": 180,
+  "fps": 10,
+  "hashes_sha256": {
+    "sparse": "c2dbe059e3a8f760c3d5d0baed146913fd0e2e78b2d8b3471709d5bcb9579669",
+    "medium": "e893aab6431962689fc633eb927709eb926c714aa1d3fb9e736db7c603986f2d",
+    "dense": "3546f0d671b5971a159ac275269ac37bda04c216783596e2b21bb3293a30235b"
+  },
+  "benchmark_script_sha256": "623ca641c0fe1b4b4b4204cd7fab08deccd989a470e86c6a1f032e08d12c11f2",
+  "trackeval_commit": "12c8791b303e0a0b50f753af204249e622d0281a",
+  "environment": {
+    "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+    "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+    "architecture": "x86_64",
+    "logical_cpus": 9,
+    "physical_cores": 9,
+    "cpu_affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "ram_bytes": 10451402752,
+    "process_rss_bytes_after_run": 363696128,
+    "gpu": "not measured",
+    "numpy": "2.2.1",
+    "scipy": "1.17.0",
+    "torch": "2.5.1+cpu",
+    "ultralytics": "8.3.40",
+    "ultralytics_config": {
+      "track_high_thresh": 0.25,
+      "track_low_thresh": 0.1,
+      "new_track_thresh": 0.25,
+      "track_buffer": 30,
+      "match_thresh": 0.8,
+      "fuse_score": true,
+      "with_reid": false,
+      "gmc_method": "none"
+    },
+    "thread_env": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": null
+    }
+  },
+  "results": {
+    "sparse": {
+      "legacy": {
+        "classes": {
+          "car": {
+            "hota": 0.4638502734880429,
+            "idf1": 0.34948604992657856,
+            "id_switches": 5,
+            "gt_detections": 360,
+            "output_detections": 321
+          },
+          "person": {
+            "hota": 0.4607018126893106,
+            "idf1": 0.35311143270622286,
+            "id_switches": 4,
+            "gt_detections": 360,
+            "output_detections": 331
+          }
+        },
+        "latency_ms_p50": 0.034186499999999995,
+        "latency_ms_p95": 0.10487554999999997,
+        "tracker_updates_per_second": 21705.965920909974,
+        "process_cpu_seconds": 0.00841804200000007,
+        "wall_seconds": 0.008414480000055846,
+        "process_cpu_percent_one_core": 100.04233178929893,
+        "process_rss_bytes_after_run": 91725824
+      },
+      "optimised": {
+        "classes": {
+          "car": {
+            "hota": 0.4638502734880429,
+            "idf1": 0.34948604992657856,
+            "id_switches": 5,
+            "gt_detections": 360,
+            "output_detections": 321
+          },
+          "person": {
+            "hota": 0.4607018126893106,
+            "idf1": 0.35311143270622286,
+            "id_switches": 4,
+            "gt_detections": 360,
+            "output_detections": 331
+          }
+        },
+        "latency_ms_p50": 0.031738,
+        "latency_ms_p95": 0.06493174999999995,
+        "tracker_updates_per_second": 25822.163334938134,
+        "process_cpu_seconds": 0.007185105999999997,
+        "wall_seconds": 0.00718237900002805,
+        "process_cpu_percent_one_core": 100.03796792082312,
+        "process_rss_bytes_after_run": 91901952
+      },
+      "bytetrack": {
+        "classes": {
+          "car": {
+            "hota": 0.7025263275294318,
+            "idf1": 0.799410029498525,
+            "id_switches": 1,
+            "gt_detections": 360,
+            "output_detections": 318
+          },
+          "person": {
+            "hota": 0.7846998309576371,
+            "idf1": 0.9565217391304348,
+            "id_switches": 0,
+            "gt_detections": 360,
+            "output_detections": 330
+          }
+        },
+        "latency_ms_p50": 0.5662849999999999,
+        "latency_ms_p95": 0.8947632999999999,
+        "tracker_updates_per_second": 1652.3733616924665,
+        "process_cpu_seconds": 2.079783718,
+        "wall_seconds": 2.081497012,
+        "process_cpu_percent_one_core": 99.91768933656293,
+        "process_rss_bytes_after_run": 355377152
+      },
+      "botsort_no_reid": {
+        "classes": {
+          "car": {
+            "hota": 0.7025263275294318,
+            "idf1": 0.799410029498525,
+            "id_switches": 1,
+            "gt_detections": 360,
+            "output_detections": 318
+          },
+          "person": {
+            "hota": 0.7846998309576371,
+            "idf1": 0.9565217391304348,
+            "id_switches": 0,
+            "gt_detections": 360,
+            "output_detections": 330
+          }
+        },
+        "latency_ms_p50": 0.5550885,
+        "latency_ms_p95": 0.864254699999999,
+        "tracker_updates_per_second": 1653.9456499860305,
+        "process_cpu_seconds": 0.10927030199999965,
+        "wall_seconds": 0.10926741999992373,
+        "process_cpu_percent_one_core": 100.00263756577755,
+        "process_rss_bytes_after_run": 355418112
+      }
+    },
+    "medium": {
+      "legacy": {
+        "classes": {
+          "car": {
+            "hota": 0.44299535271077756,
+            "idf1": 0.3527093596059113,
+            "id_switches": 18,
+            "gt_detections": 1080,
+            "output_detections": 950
+          },
+          "person": {
+            "hota": 0.4333822910803565,
+            "idf1": 0.35063663075416257,
+            "id_switches": 17,
+            "gt_detections": 1080,
+            "output_detections": 962
+          }
+        },
+        "latency_ms_p50": 0.12215000000000001,
+        "latency_ms_p95": 0.20269004999999998,
+        "tracker_updates_per_second": 6929.812701022317,
+        "process_cpu_seconds": 0.026423676999999923,
+        "wall_seconds": 0.026339776999975584,
+        "process_cpu_percent_one_core": 100.31852965203319,
+        "process_rss_bytes_after_run": 357785600
+      },
+      "optimised": {
+        "classes": {
+          "car": {
+            "hota": 0.44299535271077756,
+            "idf1": 0.3527093596059113,
+            "id_switches": 18,
+            "gt_detections": 1080,
+            "output_detections": 950
+          },
+          "person": {
+            "hota": 0.4333822910803565,
+            "idf1": 0.35063663075416257,
+            "id_switches": 17,
+            "gt_detections": 1080,
+            "output_detections": 962
+          }
+        },
+        "latency_ms_p50": 0.09268499999999999,
+        "latency_ms_p95": 0.13001054999999986,
+        "tracker_updates_per_second": 9902.841026061968,
+        "process_cpu_seconds": 0.01842153099999999,
+        "wall_seconds": 0.01841677000004438,
+        "process_cpu_percent_one_core": 100.02585143842052,
+        "process_rss_bytes_after_run": 357941248
+      },
+      "bytetrack": {
+        "classes": {
+          "car": {
+            "hota": 0.7072126739641506,
+            "idf1": 0.8166501486620417,
+            "id_switches": 3,
+            "gt_detections": 1080,
+            "output_detections": 938
+          },
+          "person": {
+            "hota": 0.7621394519629903,
+            "idf1": 0.9401373895976447,
+            "id_switches": 0,
+            "gt_detections": 1080,
+            "output_detections": 958
+          }
+        },
+        "latency_ms_p50": 1.117333,
+        "latency_ms_p95": 1.8182868499999982,
+        "tracker_updates_per_second": 815.6126679364608,
+        "process_cpu_seconds": 0.22131903699999977,
+        "wall_seconds": 0.2213292609999371,
+        "process_cpu_percent_one_core": 99.9953806379278,
+        "process_rss_bytes_after_run": 358002688
+      },
+      "botsort_no_reid": {
+        "classes": {
+          "car": {
+            "hota": 0.7072126739641506,
+            "idf1": 0.8166501486620417,
+            "id_switches": 3,
+            "gt_detections": 1080,
+            "output_detections": 938
+          },
+          "person": {
+            "hota": 0.7621394519629903,
+            "idf1": 0.9401373895976447,
+            "id_switches": 0,
+            "gt_detections": 1080,
+            "output_detections": 958
+          }
+        },
+        "latency_ms_p50": 0.982791,
+        "latency_ms_p95": 1.2540875999999999,
+        "tracker_updates_per_second": 976.3374635373215,
+        "process_cpu_seconds": 0.18500516899999964,
+        "wall_seconds": 0.18501476500000535,
+        "process_cpu_percent_one_core": 99.99481338691768,
+        "process_rss_bytes_after_run": 358096896
+      }
+    },
+    "dense": {
+      "legacy": {
+        "classes": {
+          "car": {
+            "hota": 0.44853845151881033,
+            "idf1": 0.3537948617375956,
+            "id_switches": 43,
+            "gt_detections": 2700,
+            "output_detections": 2399
+          },
+          "person": {
+            "hota": 0.43825735331923177,
+            "idf1": 0.3538642604943115,
+            "id_switches": 43,
+            "gt_detections": 2700,
+            "output_detections": 2398
+          }
+        },
+        "latency_ms_p50": 0.485239,
+        "latency_ms_p95": 0.6460119999999999,
+        "tracker_updates_per_second": 1924.8512822471673,
+        "process_cpu_seconds": 0.09468750400000037,
+        "wall_seconds": 0.09468378400003985,
+        "process_cpu_percent_one_core": 100.00392886701752,
+        "process_rss_bytes_after_run": 363204608
+      },
+      "optimised": {
+        "classes": {
+          "car": {
+            "hota": 0.44853845151881033,
+            "idf1": 0.3537948617375956,
+            "id_switches": 43,
+            "gt_detections": 2700,
+            "output_detections": 2399
+          },
+          "person": {
+            "hota": 0.43825735331923177,
+            "idf1": 0.3538642604943115,
+            "id_switches": 43,
+            "gt_detections": 2700,
+            "output_detections": 2398
+          }
+        },
+        "latency_ms_p50": 0.303624,
+        "latency_ms_p95": 0.42871759999999987,
+        "tracker_updates_per_second": 3021.997066278826,
+        "process_cpu_seconds": 0.06025824600000007,
+        "wall_seconds": 0.060255012999959945,
+        "process_cpu_percent_one_core": 100.00536552874054,
+        "process_rss_bytes_after_run": 363401216
+      },
+      "bytetrack": {
+        "classes": {
+          "car": {
+            "hota": 0.7152649032555393,
+            "idf1": 0.8127709893575089,
+            "id_switches": 7,
+            "gt_detections": 2700,
+            "output_detections": 2374
+          },
+          "person": {
+            "hota": 0.748943424347965,
+            "idf1": 0.9248918600078647,
+            "id_switches": 3,
+            "gt_detections": 2700,
+            "output_detections": 2386
+          }
+        },
+        "latency_ms_p50": 2.065918,
+        "latency_ms_p95": 2.5697707499999995,
+        "tracker_updates_per_second": 472.43707982578,
+        "process_cpu_seconds": 0.3822096470000007,
+        "wall_seconds": 0.3822664580000037,
+        "process_cpu_percent_one_core": 99.98513837695825,
+        "process_rss_bytes_after_run": 363429888
+      },
+      "botsort_no_reid": {
+        "classes": {
+          "car": {
+            "hota": 0.7152649032555393,
+            "idf1": 0.8127709893575089,
+            "id_switches": 7,
+            "gt_detections": 2700,
+            "output_detections": 2374
+          },
+          "person": {
+            "hota": 0.748943424347965,
+            "idf1": 0.9248918600078647,
+            "id_switches": 3,
+            "gt_detections": 2700,
+            "output_detections": 2386
+          }
+        },
+        "latency_ms_p50": 2.1963239999999997,
+        "latency_ms_p95": 2.83986665,
+        "tracker_updates_per_second": 446.42227811451187,
+        "process_cpu_seconds": 0.404484042,
+        "wall_seconds": 0.40449466899997333,
+        "process_cpu_percent_one_core": 99.99737277131499,
+        "process_rss_bytes_after_run": 363687936
+      }
+    }
+  }
+}
