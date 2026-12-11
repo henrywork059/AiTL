@@ -1,9 +1,12 @@
+# CI03 prospective exact-commit qualification: existing fixed development regression only.
 name: Update 28C method-bound development regression
 on:
   push:
     branches: [feature/interactive-3d-simulation]
     paths:
       - '.github/workflows/native-detector-method.yml'
+      - 'AI_Traffic_Light/scripts/ci03_development_inputs.py'
+      - 'AI_Traffic_Light/scripts/test_ci03_development_inputs.py'
       - '.github/scripts/native_detector_method_trial.py'
       - 'AI_Traffic_Light/scripts/native_detector_batch.py'
       - 'AI_Traffic_Light/scripts/native_detector_holdout.py'
@@ -28,6 +31,23 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Install isolated CPU inference environment
+        run: |
+          set -euo pipefail
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.11.0 torchvision==0.26.0
+          python -m pip install -r AI_Traffic_Light/apps/pc-studio/backend/requirements.txt ultralytics==8.4.220
+          python -m pip check
+          python -m pip freeze > "$RUNNER_TEMP/python-packages.txt"
+      - name: Verify method and legacy batch regressions
+        run: |
+          set -euo pipefail
+          python AI_Traffic_Light/scripts/test_native_detector_batch.py
+          python AI_Traffic_Light/scripts/test_native_detector_holdout.py
+          python AI_Traffic_Light/scripts/test_native_detector_tiled_holdout.py
+      - name: Verify pinned development artifact provenance before retrieval
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python AI_Traffic_Light/scripts/ci03_development_inputs.py --backend pytorch
       - name: Retrieve pinned development inputs only
         env:
           GH_TOKEN: ${{ github.token }}
@@ -44,19 +64,6 @@ jobs:
           gh api repos/henrywork059/AiTL/actions/artifacts/15247099750/zip > "$RUNNER_TEMP/reference.zip"
           echo '475dd335882173a65022a9c300d4a549601511653cb6cfa5dcbd7ebd27610082  '"$RUNNER_TEMP/reference.zip" | sha256sum -c -
           unzip -p "$RUNNER_TEMP/reference.zip" reuse-evidence/paired-validation.json > "$RUNNER_TEMP/reference.json"
-      - name: Install isolated CPU inference environment
-        run: |
-          set -euo pipefail
-          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.11.0 torchvision==0.26.0
-          python -m pip install -r AI_Traffic_Light/apps/pc-studio/backend/requirements.txt ultralytics==8.4.220
-          python -m pip check
-          python -m pip freeze > "$RUNNER_TEMP/python-packages.txt"
-      - name: Verify method and legacy batch regressions
-        run: |
-          set -euo pipefail
-          python AI_Traffic_Light/scripts/test_native_detector_batch.py
-          python AI_Traffic_Light/scripts/test_native_detector_holdout.py
-          python AI_Traffic_Light/scripts/test_native_detector_tiled_holdout.py
       - name: Execute schema-2 development-only regression
         env:
           YOLO_CONFIG_DIR: ${{ runner.temp }}/mesh-yolo-config

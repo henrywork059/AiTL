@@ -7,42 +7,30 @@ on:
 permissions:
   contents: read
 jobs:
-  checks:
+  backend-frontend:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Install backend
-        run: python -m pip install -r AI_Traffic_Light/apps/pc-studio/backend/requirements.txt
       - name: Compile
         working-directory: AI_Traffic_Light
         run: python -m compileall -q apps/pc-studio/backend/app scripts
       - name: Structure
         working-directory: AI_Traffic_Light
         run: python scripts/check_structure.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install backend
+        run: python -m pip install -r AI_Traffic_Light/apps/pc-studio/backend/requirements.txt
       - name: Offline regressions
         working-directory: AI_Traffic_Light
         run: python scripts/run_offline_tests.py
-      - name: Execute paired seeded network evidence batch
-        if: github.event_name == 'push'
-        working-directory: AI_Traffic_Light
-        run: python scripts/seeded_network_batch.py --output "$env:RUNNER_TEMP/mesh-seeded-network" --duration 120
-      - name: Independently verify seeded network evidence
-        if: github.event_name == 'push'
-        working-directory: AI_Traffic_Light
-        run: python scripts/verify_seeded_network_evidence.py "$env:RUNNER_TEMP/mesh-seeded-network"
-      - uses: actions/upload-artifact@v4
-        if: always() && github.event_name == 'push'
-        with:
-          name: mesh-seeded-network-evidence
-          retention-days: 14
-          if-no-files-found: warn
-          path: ${{ runner.temp }}/mesh-seeded-network/
       - name: npm ci
         working-directory: AI_Traffic_Light/apps/pc-studio/frontend
         run: npm ci
@@ -58,3 +46,94 @@ jobs:
       - name: Blocking dependency audit (no automatic fixes)
         working-directory: AI_Traffic_Light/apps/pc-studio/frontend
         run: npm audit --audit-level=high --json
+
+  seeded-network:
+    # Independent runner: same checkout, dependency install, seeds and verifier.
+    if: github.event_name == 'push'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile
+        working-directory: AI_Traffic_Light
+        run: python -m compileall -q apps/pc-studio/backend/app scripts
+      - name: Structure
+        working-directory: AI_Traffic_Light
+        run: python scripts/check_structure.py
+      - name: Install backend
+        run: python -m pip install -r AI_Traffic_Light/apps/pc-studio/backend/requirements.txt
+      - name: Execute paired seeded network evidence batch
+        if: github.event_name == 'push'
+        working-directory: AI_Traffic_Light
+        run: python scripts/seeded_network_batch.py --output "$env:RUNNER_TEMP/mesh-seeded-network" --duration 120
+      - name: Independently verify seeded network evidence
+        if: github.event_name == 'push'
+        working-directory: AI_Traffic_Light
+        run: python scripts/verify_seeded_network_evidence.py "$env:RUNNER_TEMP/mesh-seeded-network"
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name == 'push'
+        with:
+          name: mesh-seeded-network-evidence
+          retention-days: 14
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/mesh-seeded-network/
+
+  checks:
+    # Preserve the existing check name; explicitly block any missing or failed arm.
+    needs: [backend-frontend, seeded-network]
+    if: always()
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Require all existing qualification arms
+        env:
+          MESH_BACKEND_FRONTEND: ${{ needs.backend-frontend.result }}
+          MESH_SEEDED: ${{ needs.seeded-network.result }}
+        run: python -B AI_Traffic_Light/scripts/ci02_parallel_gate.py
+
+  ci01-shadow:
+    # Advisory only. Existing checks coverage and all other workflows retained.
+    needs: checks
+    if: always()
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: CI01 classifier regression
+        run: python -B AI_Traffic_Light/scripts/test_ci_shadow_classifier.py
+      - name: CI01 shadow classification and historical replay
+        env:
+          MESH_STANDARD_RESULT: ${{ needs.checks.result }}
+        run: python -B AI_Traffic_Light/scripts/ci_shadow_classifier.py --standard-result "$env:MESH_STANDARD_RESULT" --output "$env:RUNNER_TEMP/mesh-ci01-shadow.json"
+      - name: CI03 advisory source input observation
+        run: python -B AI_Traffic_Light/scripts/ci03_evidence.py --output "$env:RUNNER_TEMP/mesh-ci03-inputs.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mesh-ci01-shadow
+          retention-days: 14
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/mesh-ci01-shadow.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mesh-ci03-inputs
+          retention-days: 14
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/mesh-ci03-inputs.json

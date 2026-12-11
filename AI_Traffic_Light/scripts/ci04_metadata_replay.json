@@ -1,0 +1,1030 @@
+{
+  "schema_version": 1,
+  "classification": "Actual retained GitHub metadata projection for offline regression; not live qualification or evidence reuse",
+  "evaluation_time": "2026-11-29T06:30:00Z",
+  "branch": "feature/interactive-3d-simulation",
+  "observed_head": "9df306fdfa89ba143849678b72ab03118e73d71f",
+  "commit": {
+    "sha": "9df306fdfa89ba143849678b72ab03118e73d71f",
+    "tree": {
+      "sha": "034c161a8c00782cb5cfc3fc4d2c69337faf6d80"
+    }
+  },
+  "tree": {
+    "sha": "034c161a8c00782cb5cfc3fc4d2c69337faf6d80",
+    "truncated": false,
+    "tree": [
+      {
+        "path": ".github/workflows/ci03-bounded-qualification.yml",
+        "sha": "9d6749d85ba4a561a15a9e3a78b6aef9e9dbd8e3",
+        "type": "blob",
+        "mode": "100644"
+      },
+      {
+        "path": ".github/workflows/ci03-edge-replay.yml",
+        "sha": "c9e8c3e3b3f8e878d4070325136da06e885169e0",
+        "type": "blob",
+        "mode": "100644"
+      },
+      {
+        "path": ".github/workflows/ci03-native-runtime-replay.yml",
+        "sha": "73c56cc8180836b7ec30d1a51a4b79ee600ab255",
+        "type": "blob",
+        "mode": "100644"
+      },
+      {
+        "path": ".github/workflows/ci03-toolchain-replay.yml",
+        "sha": "fb3055045da100249d96ee209b0639f2e26aff00",
+        "type": "blob",
+        "mode": "100644"
+      },
+      {
+        "path": ".github/workflows/frontend-dependency-trial.yml",
+        "sha": "29b7a0cafbdd3d3006f80843c847e24497cf79b7",
+        "type": "blob",
+        "mode": "100644"
+      },
+      {
+        "path": ".github/workflows/native-detector-batch-resource.yml",
+        "sha": "359c9153d822516a1d740bd94da2f37a8de947cd",
+        "type": "blob",
+        "mode": "100644"
+      },
+      {
+        "path": ".github/workflows/native-detector-development.yml",
+        "sha": "1d99a1a5efef524595cfd14bad76f78a63da041a",
+        "type": "blob",
+        "mode": "100644"
+      },
+      {
+        "path": ".github/workflows/native-detector-expanded-temporal.yml",
+        "sha": "15b98885d78ee6b2b398a8fb286cb11cfa9ace63",
+        "type": "blob",
+        "mode": "100644"
+      },
+      {
+        "path": ".github/workflows/native-detector-method.yml",
+        "sha": "6d066fdf01440ea1997ee1d9ff98c29bf9c7aca8",
+        "type": "blob",
+        "mode": "100644"
+      },
+      {
+        "path": ".github/workflows/native-detector-openvino.yml",
+        "sha": "ddf004b129fc477634ce43af3143c73343483f80",
+        "type": "blob",
+        "mode": "100644"
+      },
+      {
+        "path": ".github/workflows/native-detector-profile.yml",
+        "sha": "468c4e5db8ac115660fd393b142564f2da109ff8",
+        "type": "blob",
+        "mode": "100644"
+      },
+      {
+        "path": ".github/workflows/native-detector-resolution.yml",
+        "sha": "248c64c17fbc793e4e7e5f3603f7270725574c56",
+        "type": "blob",
+        "mode": "100644"
+      },
+      {
+        "path": ".github/workflows/native-detector-reuse.yml",
+        "sha": "15750995051587fd24fb3f3cf1b6a950241715d4",
+        "type": "blob",
+        "mode": "100644"
+      },
+      {
+        "path": ".github/workflows/native-detector-temporal-review.yml",
+        "sha": "91a534b0e21080abe94234faffd774ebf7749b71",
+        "type": "blob",
+        "mode": "100644"
+      },
+      {
+        "path": ".github/workflows/native-detector-temporal.yml",
+        "sha": "c6752349ff361832277581f7c3721e4631dae0e6",
+        "type": "blob",
+        "mode": "100644"
+      },
+      {
+        "path": ".github/workflows/native-detector-tick-truth.yml",
+        "sha": "4adc1b2418ecdedc1f187831d337e068ed88d9f8",
+        "type": "blob",
+        "mode": "100644"
+      },
+      {
+        "path": ".github/workflows/native-detector-tiles.yml",
+        "sha": "5e3c5c790ae9489df468e03f6b561da583eab57d",
+        "type": "blob",
+        "mode": "100644"
+      },
+      {
+        "path": ".github/workflows/native-reference-detector.yml",
+        "sha": "553a796b207a70d24316f50884a7b91c5d90e419",
+        "type": "blob",
+        "mode": "100644"
+      },
+      {
+        "path": ".github/workflows/pc-studio-ci.yml",
+        "sha": "fa17dd82ecf581743f0e75518c07dda3e588a737",
+        "type": "blob",
+        "mode": "100644"
+      },
+      {
+        "path": ".github/workflows/sumo-evaluation-trial.yml",
+        "sha": "a5c1a7f10a81f3a983ff2ee41c21efae2c2c9f72",
+        "type": "blob",
+        "mode": "100644"
+      },
+      {
+        "path": ".github/workflows/three-renderer-trial.yml",
+        "sha": "8bb40d87d0298dcf427bc9e04113847d7775feca",
+        "type": "blob",
+        "mode": "100644"
+      },
+      {
+        "path": "AI_Traffic_Light/docs/CI03_NATIVE_INVENTORY.json",
+        "sha": "0037bc449568ff0743205c552a572452104734df",
+        "type": "blob",
+        "mode": "100644"
+      }
+    ]
+  },
+  "tree_original_count": 759,
+  "tree_projection": "Original recursive listing checked nontruncated; only workflow/inventory entries retained",
+  "registry_source": "Unavailable: connected interface rejects registry GET; registry state and unobserved IDs synthetic in full replay",
+  "run_list": {
+    "total_count": 1,
+    "workflow_runs": [
+      {
+        "id": 46230791561,
+        "workflow_id": 412332624,
+        "path": ".github/workflows/pc-studio-ci.yml",
+        "head_sha": "9df306fdfa89ba143849678b72ab03118e73d71f",
+        "head_branch": "feature/interactive-3d-simulation",
+        "event": "push",
+        "run_attempt": 1,
+        "status": "completed",
+        "conclusion": "success",
+        "repository": {
+          "id": 1293205103,
+          "full_name": "henrywork059/AiTL"
+        },
+        "head_repository": {
+          "id": 1293205103,
+          "full_name": "henrywork059/AiTL"
+        }
+      }
+    ]
+  },
+  "details": {
+    "46230791561": {
+      "run": {
+        "id": 46230791561,
+        "workflow_id": 412332624,
+        "path": ".github/workflows/pc-studio-ci.yml",
+        "head_sha": "9df306fdfa89ba143849678b72ab03118e73d71f",
+        "head_branch": "feature/interactive-3d-simulation",
+        "event": "push",
+        "run_attempt": 1,
+        "status": "completed",
+        "conclusion": "success",
+        "repository": {
+          "id": 1293205103,
+          "full_name": "henrywork059/AiTL"
+        },
+        "head_repository": {
+          "id": 1293205103,
+          "full_name": "henrywork059/AiTL"
+        }
+      },
+      "jobs": {
+        "total_count": 4,
+        "jobs": [
+          {
+            "id": 141245896047,
+            "name": "seeded-network",
+            "run_id": 46230791561,
+            "head_sha": "9df306fdfa89ba143849678b72ab03118e73d71f",
+            "run_attempt": 1,
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-29T05:49:31Z",
+            "completed_at": "2026-11-29T05:50:53Z",
+            "steps": [
+              {
+                "name": "Set up job",
+                "number": 1,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run actions/checkout@v4",
+                "number": 2,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run actions/setup-python@v5",
+                "number": 3,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Compile",
+                "number": 4,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Structure",
+                "number": 5,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Install backend",
+                "number": 6,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Execute paired seeded network evidence batch",
+                "number": 7,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Independently verify seeded network evidence",
+                "number": 8,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run actions/upload-artifact@v4",
+                "number": 9,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Post Run actions/setup-python@v5",
+                "number": 17,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Post Run actions/checkout@v4",
+                "number": 18,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Complete job",
+                "number": 19,
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ]
+          },
+          {
+            "id": 141245896176,
+            "name": "backend-frontend",
+            "run_id": 46230791561,
+            "head_sha": "9df306fdfa89ba143849678b72ab03118e73d71f",
+            "run_attempt": 1,
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-29T05:49:32Z",
+            "completed_at": "2026-11-29T05:52:38Z",
+            "steps": [
+              {
+                "name": "Set up job",
+                "number": 1,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run actions/checkout@v4",
+                "number": 2,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run actions/setup-python@v5",
+                "number": 3,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Compile",
+                "number": 4,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Structure",
+                "number": 5,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run actions/setup-node@v4",
+                "number": 6,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Install backend",
+                "number": 7,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Offline regressions",
+                "number": 8,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "npm ci",
+                "number": 9,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Frontend data access regressions",
+                "number": 10,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Typecheck",
+                "number": 11,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Build",
+                "number": 12,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Blocking dependency audit (no automatic fixes)",
+                "number": 13,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Post Run actions/setup-node@v4",
+                "number": 24,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Post Run actions/setup-python@v5",
+                "number": 25,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Post Run actions/checkout@v4",
+                "number": 26,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Complete job",
+                "number": 27,
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ]
+          },
+          {
+            "id": 141246574918,
+            "name": "checks",
+            "run_id": 46230791561,
+            "head_sha": "9df306fdfa89ba143849678b72ab03118e73d71f",
+            "run_attempt": 1,
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-29T05:52:40Z",
+            "completed_at": "2026-11-29T05:52:57Z",
+            "steps": [
+              {
+                "name": "Set up job",
+                "number": 1,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run actions/checkout@v4",
+                "number": 2,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run actions/setup-python@v5",
+                "number": 3,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Require all existing qualification arms",
+                "number": 4,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Post Run actions/setup-python@v5",
+                "number": 7,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Post Run actions/checkout@v4",
+                "number": 8,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Complete job",
+                "number": 9,
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ]
+          },
+          {
+            "id": 141246640681,
+            "name": "ci01-shadow",
+            "run_id": 46230791561,
+            "head_sha": "9df306fdfa89ba143849678b72ab03118e73d71f",
+            "run_attempt": 1,
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-29T05:52:59Z",
+            "completed_at": "2026-11-29T05:53:25Z",
+            "steps": [
+              {
+                "name": "Set up job",
+                "number": 1,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run actions/checkout@v4",
+                "number": 2,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run actions/setup-python@v5",
+                "number": 3,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "CI01 classifier regression",
+                "number": 4,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "CI01 shadow classification and historical replay",
+                "number": 5,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "CI03 advisory source input observation",
+                "number": 6,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run actions/upload-artifact@v4",
+                "number": 7,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run actions/upload-artifact@v4",
+                "number": 8,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Post Run actions/setup-python@v5",
+                "number": 15,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Post Run actions/checkout@v4",
+                "number": 16,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Complete job",
+                "number": 17,
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ]
+          }
+        ]
+      },
+      "artifacts": {
+        "total_count": 3,
+        "artifacts": [
+          {
+            "id": 15298235964,
+            "name": "mesh-ci03-inputs",
+            "size_in_bytes": 57293,
+            "digest": "sha256:1673d3d0b583f57c9f03a40a34f8946762a7c0145dd9a3e424e69e57930d300a",
+            "expired": false,
+            "created_at": "2026-11-29T05:53:21Z",
+            "expires_at": "2026-12-13T05:53:20Z",
+            "workflow_run": {
+              "id": 46230791561,
+              "repository_id": 1293205103,
+              "head_repository_id": 1293205103,
+              "head_branch": "feature/interactive-3d-simulation",
+              "head_sha": "9df306fdfa89ba143849678b72ab03118e73d71f"
+            }
+          },
+          {
+            "id": 15298011405,
+            "name": "mesh-seeded-network-evidence",
+            "size_in_bytes": 4528893,
+            "digest": "sha256:e28497ac6c248bd6a18154b709b414c2d845766398f5d226046fd100d36eda33",
+            "expired": false,
+            "created_at": "2026-11-29T05:50:50Z",
+            "expires_at": "2026-12-13T05:50:48Z",
+            "workflow_run": {
+              "id": 46230791561,
+              "repository_id": 1293205103,
+              "head_repository_id": 1293205103,
+              "head_branch": "feature/interactive-3d-simulation",
+              "head_sha": "9df306fdfa89ba143849678b72ab03118e73d71f"
+            }
+          },
+          {
+            "id": 15297807573,
+            "name": "mesh-ci01-shadow",
+            "size_in_bytes": 2898,
+            "digest": "sha256:97b1c9b9af2852b796466c870e2fa71bcd66fb757c553492a8c2acc2a35362d0",
+            "expired": false,
+            "created_at": "2026-11-29T05:53:19Z",
+            "expires_at": "2026-12-13T05:53:18Z",
+            "workflow_run": {
+              "id": 46230791561,
+              "repository_id": 1293205103,
+              "head_repository_id": 1293205103,
+              "head_branch": "feature/interactive-3d-simulation",
+              "head_sha": "9df306fdfa89ba143849678b72ab03118e73d71f"
+            }
+          }
+        ]
+      }
+    },
+    "46225864233": {
+      "run": {
+        "id": 46225864233,
+        "workflow_id": 431025413,
+        "path": ".github/workflows/sumo-evaluation-trial.yml",
+        "head_sha": "eafe93dfe292e63487e120b730fceac3d0400d8e",
+        "head_branch": "feature/interactive-3d-simulation",
+        "event": "push",
+        "run_attempt": 1,
+        "status": "completed",
+        "conclusion": "failure",
+        "repository": {
+          "id": 1293205103,
+          "full_name": "henrywork059/AiTL"
+        },
+        "head_repository": {
+          "id": 1293205103,
+          "full_name": "henrywork059/AiTL"
+        }
+      },
+      "jobs": {
+        "total_count": 2,
+        "jobs": [
+          {
+            "id": 141230665766,
+            "name": "windows-smoke",
+            "run_id": 46225864233,
+            "head_sha": "eafe93dfe292e63487e120b730fceac3d0400d8e",
+            "run_attempt": 1,
+            "status": "completed",
+            "conclusion": "failure",
+            "started_at": "2026-11-29T04:40:58Z",
+            "completed_at": "2026-11-29T04:52:36Z",
+            "steps": [
+              {
+                "name": "Set up job",
+                "number": 1,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run actions/checkout@v4",
+                "number": 2,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run actions/setup-python@v5",
+                "number": 3,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Test prospective evidence contract before native execution",
+                "number": 4,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Test native binary discovery and version checks",
+                "number": 5,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Verify and install isolated SUMO wheels",
+                "number": 6,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Verify exact Python package advisory metadata",
+                "number": 7,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Verify actual executable versions",
+                "number": 8,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Record native runtime and installed dependency identity",
+                "number": 9,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Start bounded native process observer",
+                "number": 10,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Execute two seeded smoke runs",
+                "number": 11,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Execute topology and crossing diagnostic",
+                "number": 12,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Check isolated Python dependency closure",
+                "number": 13,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run shadow adapter contract tests",
+                "number": 14,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Test isolated child process lifecycle",
+                "number": 15,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Execute pinned native libsumo shadow trial",
+                "number": 16,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Test asynchronous runtime and phase mapping",
+                "number": 17,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Execute controlled native shadow trial",
+                "number": 18,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Test lane scenario admission and demand",
+                "number": 19,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Execute pinned native lane and turning trial",
+                "number": 20,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Test independent corridor permissions and capacity",
+                "number": 21,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Execute pinned native two-junction corridor trial",
+                "number": 22,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Install existing backend requirements for application trial",
+                "number": 23,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Record application dependency identity",
+                "number": 24,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Execute pinned native midblock cyclic runtime and paired experiments",
+                "number": 25,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Freeze fresh unscored detector cohort (no model access)",
+                "number": 26,
+                "status": "completed",
+                "conclusion": "skipped"
+              },
+              {
+                "name": "Execute matched camera and native shadow resource trial",
+                "number": 27,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Execute isolated native projection and export trial",
+                "number": 28,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Execute finite native density slow pedestrian and capture evaluation",
+                "number": 29,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Execute isolated native-only matched read workload and partial export",
+                "number": 30,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Execute repeated actual native and legacy normalized gate metric trial",
+                "number": 31,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Execute finite-demand common physical service gate fixture",
+                "number": 32,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Execute native-only HTTP fixed adaptive and capture milestone trial",
+                "number": 33,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Execute repeated matched HTTP camera workload and saved-policy comparison",
+                "number": 34,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Execute native multi-seed multi-density policy matrix",
+                "number": 35,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Score qualified midblock capture batch (palette control, not trained model)",
+                "number": 36,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Independently reconcile retained S04 metric, resource and coordinate evidence",
+                "number": 37,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run actions/setup-node@v4",
+                "number": 38,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Render retained actual native capture in Edge WebGL",
+                "number": 39,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Render actual midblock capture in Edge WebGL",
+                "number": 40,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Stop bounded native process observer",
+                "number": 41,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Record final native browser and non-reserved output identity",
+                "number": 42,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Record prospective evidence contract",
+                "number": 43,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Reserved cohort authorization — explicit BLOCK (not qualification)",
+                "number": 44,
+                "status": "completed",
+                "conclusion": "failure"
+              },
+              {
+                "name": "Run actions/upload-artifact@v4",
+                "number": 45,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Post Run actions/setup-node@v4",
+                "number": 88,
+                "status": "completed",
+                "conclusion": "skipped"
+              },
+              {
+                "name": "Post Run actions/setup-python@v5",
+                "number": 89,
+                "status": "completed",
+                "conclusion": "skipped"
+              },
+              {
+                "name": "Post Run actions/checkout@v4",
+                "number": 90,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Complete job",
+                "number": 91,
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ]
+          },
+          {
+            "id": 141233224503,
+            "name": "prospective-verify",
+            "run_id": 46225864233,
+            "head_sha": "eafe93dfe292e63487e120b730fceac3d0400d8e",
+            "run_attempt": 1,
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-29T04:52:38Z",
+            "completed_at": "2026-11-29T04:52:46Z",
+            "steps": [
+              {
+                "name": "Set up job",
+                "number": 1,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run actions/checkout@v4",
+                "number": 2,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run actions/setup-python@v5",
+                "number": 3,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Test prospective verifier on independent runner",
+                "number": 4,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Independently recompute exact prospective native observations",
+                "number": 5,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Run actions/upload-artifact@v4",
+                "number": 6,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Post Run actions/setup-python@v5",
+                "number": 11,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Post Run actions/checkout@v4",
+                "number": 12,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Complete job",
+                "number": 13,
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ]
+          }
+        ]
+      },
+      "artifacts": {
+        "total_count": 2,
+        "artifacts": [
+          {
+            "id": 15295583731,
+            "name": "sumo-1.28.0-synthetic-evidence",
+            "size_in_bytes": 4744311,
+            "digest": "sha256:40bb387aa5469980ef9a652af0eca24063a934752cf3569b14abde59ee3be329",
+            "expired": false,
+            "created_at": "2026-11-29T04:52:31Z",
+            "expires_at": "2026-12-13T04:52:29Z",
+            "workflow_run": {
+              "id": 46225864233,
+              "repository_id": 1293205103,
+              "head_repository_id": 1293205103,
+              "head_branch": "feature/interactive-3d-simulation",
+              "head_sha": "eafe93dfe292e63487e120b730fceac3d0400d8e"
+            }
+          },
+          {
+            "id": 15295453984,
+            "name": "mesh-ci03-prospective-verification",
+            "size_in_bytes": 1384,
+            "digest": "sha256:161faf67ef0a42f3e4c9a85e2f8873802eda5436243f77e361094d87d04bb37a",
+            "expired": false,
+            "created_at": "2026-11-29T04:52:45Z",
+            "expires_at": "2026-12-13T04:52:44Z",
+            "workflow_run": {
+              "id": 46225864233,
+              "repository_id": 1293205103,
+              "head_repository_id": 1293205103,
+              "head_branch": "feature/interactive-3d-simulation",
+              "head_sha": "eafe93dfe292e63487e120b730fceac3d0400d8e"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

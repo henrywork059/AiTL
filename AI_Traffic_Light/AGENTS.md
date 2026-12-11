@@ -33,6 +33,8 @@ When repository state matters, inspect current GitHub `main`. Never substitute a
 - **Reuse work already inspected in this task:** avoid duplicate remote fetches and redundant tests. Batch independent reads; perform dependent writes in order.
 - **Verify by risk:** run the closest relevant tests/static checks first; expand if a shared contract changes, coverage is ambiguous, or the focused check fails. Never replace the owner's full acceptance test with a focused check.
 
+- **Do useful work during CI:** follow [the non-blocking CI execution policy](docs/PATCH_PLAYBOOK.md#11-non-blocking-ci-execution). Do not idle-poll, exceed authorized scope, or qualify a different SHA from the one tested.
+
 This is an **execution-efficiency policy**, not permission to skip safety, version, API or data-integrity gates. A documentation-only patch must not trigger speculative application-code or firmware edits.
 
 ## 2. Release-state gate

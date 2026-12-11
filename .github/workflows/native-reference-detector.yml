@@ -24,6 +24,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Research freeze — explicit BLOCK (not qualification)
+        run: python -c "raise SystemExit('CI03_RESEARCH_FROZEN - new optional detector research is not authorized')"
       - name: Retrieve pinned prior native artifact (read token scoped to this step)
         env:
           GH_TOKEN: ${{ github.token }}

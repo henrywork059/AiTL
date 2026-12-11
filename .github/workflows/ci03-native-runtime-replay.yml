@@ -1,0 +1,40 @@
+name: CI03 retained native runtime evidence replay
+on:
+  push:
+    branches: [feature/interactive-3d-simulation]
+    paths:
+      - '.github/workflows/ci03-native-runtime-replay.yml'
+      - 'AI_Traffic_Light/scripts/ci03_replay_native_runtime.py'
+      - 'AI_Traffic_Light/scripts/test_ci03_replay_native_runtime.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: c4062f3c5e1ea95faf7b0c0174478f0009ca638d
+          path: retained-source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test npm archive layout and path admission
+        run: python -B AI_Traffic_Light/scripts/test_ci03_replay_native_runtime.py
+      - name: Verify retained native runtime against independently retrieved sources and package archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -B AI_Traffic_Light/scripts/ci03_replay_native_runtime.py --source retained-source --output "$RUNNER_TEMP/mesh-ci03-runtime-replay.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mesh-ci03-native-runtime-replay
+          retention-days: 14
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/mesh-ci03-runtime-replay.json

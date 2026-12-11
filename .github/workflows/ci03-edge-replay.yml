@@ -1,0 +1,60 @@
+name: CI03 retained Edge publisher MSI inspection
+on:
+  push:
+    branches: [feature/interactive-3d-simulation]
+    paths:
+      - '.github/workflows/ci03-edge-replay.yml'
+      - 'AI_Traffic_Light/scripts/ci03_replay_edge.py'
+      - 'AI_Traffic_Light/scripts/test_ci03_replay_edge.py'
+      - 'AI_Traffic_Light/scripts/ci03_suite_manifest.py'
+      - 'AI_Traffic_Light/scripts/test_ci03_suite_manifest.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test Edge publisher pin and archive admission
+        run: python -B AI_Traffic_Light/scripts/test_ci03_replay_edge.py
+      - name: Inspect exact publisher MSI without installing or executing it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -B AI_Traffic_Light/scripts/ci03_replay_edge.py --output "$RUNNER_TEMP/mesh-ci03-edge-replay.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mesh-ci03-edge-replay
+          retention-days: 14
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/mesh-ci03-edge-replay.json
+  manifests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test exact workflow command boundaries
+        run: python -B AI_Traffic_Light/scripts/test_ci03_suite_manifest.py
+      - name: Build conservative suite manifests from retained verified evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -B AI_Traffic_Light/scripts/ci03_suite_manifest.py --output "$RUNNER_TEMP/mesh-ci03-suite-manifests.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mesh-ci03-suite-manifests
+          retention-days: 14
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/mesh-ci03-suite-manifests.json
