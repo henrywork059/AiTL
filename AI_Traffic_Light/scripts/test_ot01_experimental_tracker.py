@@ -13,7 +13,7 @@ def obs(n,t,source='a',generation=1):
 def main():
     d=Detection('car',(10,10,30,30),.8)
     now=[2500]
-    a=ExperimentalByteTrack(Engine,clock_ms=lambda:now[0],max_gap_ms=5000);b=ExperimentalByteTrack(Engine,clock_ms=lambda:now[0],max_gap_ms=5000)
+    a=ExperimentalByteTrack(Engine,clock_ms=lambda:now[0],observation_validator=lambda _:True,max_gap_ms=5000);b=ExperimentalByteTrack(Engine,clock_ms=lambda:now[0],observation_validator=lambda _:True,max_gap_ms=5000)
     try:a.update(obs(1,9000),[d]);raise AssertionError("accepted future")
     except ValueError:pass
     now[0]=8000
@@ -39,9 +39,41 @@ def main():
     try:a.update(obs(1,1000),[d]);raise AssertionError('accepted retired source replay')
     except ValueError:pass
     assert a.update(obs(6,8300),[d])[0].state=='observed'
+    # Two observations at irregular intervals establish velocity per millisecond.
+    now[0]=3000
+    m=ExperimentalByteTrack(Engine,clock_ms=lambda:now[0],observation_validator=lambda _:True,max_gap_ms=5000)
+    d0=Detection('car',(10,10,30,30),.9); d1=Detection('car',(20,10,40,30),.9)
+    m.update(obs(1,1000,'motion'),[d0]);m.update(obs(2,1200,'motion'),[d1])
+    p=m.update(obs(3,1300,'motion'),[])[0]
+    assert p.state=='predicted' and p.box==(25.,10.,45.,30.) and p.observed_at_ms==1200
+    assert m.update(obs(4,2400,'motion'),[])[0].state=='missing'
+    now[0]=6500
+    e=m.update(obs(5,6500,'motion'),[])[0];assert e.state=='expired' and e.observed_at_ms==1200
+    now[0]=6600
+    assert m.update(obs(6,6600,'motion'),[])==()
+    from concurrent.futures import ThreadPoolExecutor
+    def parallel(source):
+        t=ExperimentalByteTrack(Engine,clock_ms=lambda:2500,observation_validator=lambda _:True)
+        try:
+            seen=t.update(obs(1,1000,source),[d])
+            missing=t.update(obs(2,1100,source),[])
+            return seen[0].observation.source_id,missing[0].state
+        finally:t.reset()
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert list(pool.map(parallel,['left','right']))==[('left','missing'),('right','missing')]
+    # A retired source cannot publish after a callback races the engine.
+    valid=[True]
+    class Retiring:
+        def update(self,items):
+            valid[0]=False
+            return [(0,'1')]
+    retired=ExperimentalByteTrack(Retiring,clock_ms=lambda:2500,observation_validator=lambda _:valid[0])
+    try:retired.update(obs(1,1000),[d]);raise AssertionError('retired callback published')
+    except ValueError:pass
+    assert retired._scope is None and not retired._active
     class Broken:
         def update(self,items):return [(0,'x'),(0,'x')]
-    c=ExperimentalByteTrack(Broken,clock_ms=lambda:2500)
+    c=ExperimentalByteTrack(Broken,clock_ms=lambda:2500,observation_validator=lambda _:True)
     try:c.update(obs(1,1000),[d]);raise AssertionError('accepted duplicate engine output')
     except ValueError:pass
     assert c._scope is None and not c._active

@@ -1,0 +1,625 @@
+{
+  "classification": "controlled synthetic oracle-derived inputs; NOT field evidence",
+  "protocol": {
+    "lifecycle": "source-generator modulo-cycle changes marked reset; skip crossing transition",
+    "geometry": "vertical x=640, crossing y interpolated",
+    "matching": "same class/direction, <=300ms, <=50px, maximum cardinality",
+    "observations": "adjacent only, no extrapolation; alternate one-per-track is an approximation, not production service",
+    "limitations": "predicted reset mapping uses synthetic input identity; no realistic missed-gap recovery; no confidence intervals"
+  },
+  "script_sha256": "2784416610140476455080cb984b3dcf737311aa8a4b30faf6851ad651ecd1ee",
+  "results": {
+    "4_step1": {
+      "frames": 180,
+      "gt_reset_count": 1,
+      "methods": {
+        "legacy": {
+          "adjacent": {
+            "gt_events": 0,
+            "predicted_events": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "absolute_count_error": 0,
+            "relative_count_error": null
+          },
+          "one_per_track_approximation": {
+            "gt_events": 0,
+            "predicted_events": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "absolute_count_error": 0,
+            "relative_count_error": null
+          }
+        },
+        "optimised": {
+          "adjacent": {
+            "gt_events": 0,
+            "predicted_events": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "absolute_count_error": 0,
+            "relative_count_error": null
+          },
+          "one_per_track_approximation": {
+            "gt_events": 0,
+            "predicted_events": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "absolute_count_error": 0,
+            "relative_count_error": null
+          }
+        },
+        "bytetrack": {
+          "adjacent": {
+            "gt_events": 0,
+            "predicted_events": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "absolute_count_error": 0,
+            "relative_count_error": null
+          },
+          "one_per_track_approximation": {
+            "gt_events": 0,
+            "predicted_events": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "absolute_count_error": 0,
+            "relative_count_error": null
+          }
+        },
+        "botsort_no_reid": {
+          "adjacent": {
+            "gt_events": 0,
+            "predicted_events": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "absolute_count_error": 0,
+            "relative_count_error": null
+          },
+          "one_per_track_approximation": {
+            "gt_events": 0,
+            "predicted_events": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "absolute_count_error": 0,
+            "relative_count_error": null
+          }
+        }
+      }
+    },
+    "4_step2": {
+      "frames": 90,
+      "gt_reset_count": 1,
+      "methods": {
+        "legacy": {
+          "adjacent": {
+            "gt_events": 0,
+            "predicted_events": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "absolute_count_error": 0,
+            "relative_count_error": null
+          },
+          "one_per_track_approximation": {
+            "gt_events": 0,
+            "predicted_events": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "absolute_count_error": 0,
+            "relative_count_error": null
+          }
+        },
+        "optimised": {
+          "adjacent": {
+            "gt_events": 0,
+            "predicted_events": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "absolute_count_error": 0,
+            "relative_count_error": null
+          },
+          "one_per_track_approximation": {
+            "gt_events": 0,
+            "predicted_events": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "absolute_count_error": 0,
+            "relative_count_error": null
+          }
+        },
+        "bytetrack": {
+          "adjacent": {
+            "gt_events": 0,
+            "predicted_events": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "absolute_count_error": 0,
+            "relative_count_error": null
+          },
+          "one_per_track_approximation": {
+            "gt_events": 0,
+            "predicted_events": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "absolute_count_error": 0,
+            "relative_count_error": null
+          }
+        },
+        "botsort_no_reid": {
+          "adjacent": {
+            "gt_events": 0,
+            "predicted_events": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "absolute_count_error": 0,
+            "relative_count_error": null
+          },
+          "one_per_track_approximation": {
+            "gt_events": 0,
+            "predicted_events": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "absolute_count_error": 0,
+            "relative_count_error": null
+          }
+        }
+      }
+    },
+    "12_step1": {
+      "frames": 180,
+      "gt_reset_count": 4,
+      "methods": {
+        "legacy": {
+          "adjacent": {
+            "gt_events": 3,
+            "predicted_events": 3,
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "absolute_count_error": 0,
+            "relative_count_error": 0.0
+          },
+          "one_per_track_approximation": {
+            "gt_events": 3,
+            "predicted_events": 3,
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "absolute_count_error": 0,
+            "relative_count_error": 0.0
+          }
+        },
+        "optimised": {
+          "adjacent": {
+            "gt_events": 3,
+            "predicted_events": 3,
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "absolute_count_error": 0,
+            "relative_count_error": 0.0
+          },
+          "one_per_track_approximation": {
+            "gt_events": 3,
+            "predicted_events": 3,
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "absolute_count_error": 0,
+            "relative_count_error": 0.0
+          }
+        },
+        "bytetrack": {
+          "adjacent": {
+            "gt_events": 3,
+            "predicted_events": 3,
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "absolute_count_error": 0,
+            "relative_count_error": 0.0
+          },
+          "one_per_track_approximation": {
+            "gt_events": 3,
+            "predicted_events": 3,
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "absolute_count_error": 0,
+            "relative_count_error": 0.0
+          }
+        },
+        "botsort_no_reid": {
+          "adjacent": {
+            "gt_events": 3,
+            "predicted_events": 3,
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "absolute_count_error": 0,
+            "relative_count_error": 0.0
+          },
+          "one_per_track_approximation": {
+            "gt_events": 3,
+            "predicted_events": 3,
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "absolute_count_error": 0,
+            "relative_count_error": 0.0
+          }
+        }
+      }
+    },
+    "12_step2": {
+      "frames": 90,
+      "gt_reset_count": 3,
+      "methods": {
+        "legacy": {
+          "adjacent": {
+            "gt_events": 3,
+            "predicted_events": 3,
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "absolute_count_error": 0,
+            "relative_count_error": 0.0
+          },
+          "one_per_track_approximation": {
+            "gt_events": 3,
+            "predicted_events": 3,
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "absolute_count_error": 0,
+            "relative_count_error": 0.0
+          }
+        },
+        "optimised": {
+          "adjacent": {
+            "gt_events": 3,
+            "predicted_events": 3,
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "absolute_count_error": 0,
+            "relative_count_error": 0.0
+          },
+          "one_per_track_approximation": {
+            "gt_events": 3,
+            "predicted_events": 3,
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "absolute_count_error": 0,
+            "relative_count_error": 0.0
+          }
+        },
+        "bytetrack": {
+          "adjacent": {
+            "gt_events": 3,
+            "predicted_events": 3,
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "absolute_count_error": 0,
+            "relative_count_error": 0.0
+          },
+          "one_per_track_approximation": {
+            "gt_events": 3,
+            "predicted_events": 3,
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "absolute_count_error": 0,
+            "relative_count_error": 0.0
+          }
+        },
+        "botsort_no_reid": {
+          "adjacent": {
+            "gt_events": 3,
+            "predicted_events": 3,
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "absolute_count_error": 0,
+            "relative_count_error": 0.0
+          },
+          "one_per_track_approximation": {
+            "gt_events": 3,
+            "predicted_events": 3,
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "absolute_count_error": 0,
+            "relative_count_error": 0.0
+          }
+        }
+      }
+    },
+    "30_step1": {
+      "frames": 180,
+      "gt_reset_count": 10,
+      "methods": {
+        "legacy": {
+          "adjacent": {
+            "gt_events": 10,
+            "predicted_events": 12,
+            "tp": 10,
+            "fp": 2,
+            "fn": 0,
+            "precision": 0.8333333333333334,
+            "recall": 1.0,
+            "absolute_count_error": 2,
+            "relative_count_error": 0.2
+          },
+          "one_per_track_approximation": {
+            "gt_events": 10,
+            "predicted_events": 10,
+            "tp": 10,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "absolute_count_error": 0,
+            "relative_count_error": 0.0
+          }
+        },
+        "optimised": {
+          "adjacent": {
+            "gt_events": 10,
+            "predicted_events": 12,
+            "tp": 10,
+            "fp": 2,
+            "fn": 0,
+            "precision": 0.8333333333333334,
+            "recall": 1.0,
+            "absolute_count_error": 2,
+            "relative_count_error": 0.2
+          },
+          "one_per_track_approximation": {
+            "gt_events": 10,
+            "predicted_events": 10,
+            "tp": 10,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "absolute_count_error": 0,
+            "relative_count_error": 0.0
+          }
+        },
+        "bytetrack": {
+          "adjacent": {
+            "gt_events": 10,
+            "predicted_events": 12,
+            "tp": 10,
+            "fp": 2,
+            "fn": 0,
+            "precision": 0.8333333333333334,
+            "recall": 1.0,
+            "absolute_count_error": 2,
+            "relative_count_error": 0.2
+          },
+          "one_per_track_approximation": {
+            "gt_events": 10,
+            "predicted_events": 10,
+            "tp": 10,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "absolute_count_error": 0,
+            "relative_count_error": 0.0
+          }
+        },
+        "botsort_no_reid": {
+          "adjacent": {
+            "gt_events": 10,
+            "predicted_events": 12,
+            "tp": 10,
+            "fp": 2,
+            "fn": 0,
+            "precision": 0.8333333333333334,
+            "recall": 1.0,
+            "absolute_count_error": 2,
+            "relative_count_error": 0.2
+          },
+          "one_per_track_approximation": {
+            "gt_events": 10,
+            "predicted_events": 10,
+            "tp": 10,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "absolute_count_error": 0,
+            "relative_count_error": 0.0
+          }
+        }
+      }
+    },
+    "30_step2": {
+      "frames": 90,
+      "gt_reset_count": 9,
+      "methods": {
+        "legacy": {
+          "adjacent": {
+            "gt_events": 10,
+            "predicted_events": 9,
+            "tp": 9,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.9,
+            "absolute_count_error": 1,
+            "relative_count_error": 0.1
+          },
+          "one_per_track_approximation": {
+            "gt_events": 10,
+            "predicted_events": 9,
+            "tp": 9,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.9,
+            "absolute_count_error": 1,
+            "relative_count_error": 0.1
+          }
+        },
+        "optimised": {
+          "adjacent": {
+            "gt_events": 10,
+            "predicted_events": 9,
+            "tp": 9,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.9,
+            "absolute_count_error": 1,
+            "relative_count_error": 0.1
+          },
+          "one_per_track_approximation": {
+            "gt_events": 10,
+            "predicted_events": 9,
+            "tp": 9,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.9,
+            "absolute_count_error": 1,
+            "relative_count_error": 0.1
+          }
+        },
+        "bytetrack": {
+          "adjacent": {
+            "gt_events": 10,
+            "predicted_events": 9,
+            "tp": 9,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.9,
+            "absolute_count_error": 1,
+            "relative_count_error": 0.1
+          },
+          "one_per_track_approximation": {
+            "gt_events": 10,
+            "predicted_events": 9,
+            "tp": 9,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.9,
+            "absolute_count_error": 1,
+            "relative_count_error": 0.1
+          }
+        },
+        "botsort_no_reid": {
+          "adjacent": {
+            "gt_events": 10,
+            "predicted_events": 9,
+            "tp": 9,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.9,
+            "absolute_count_error": 1,
+            "relative_count_error": 0.1
+          },
+          "one_per_track_approximation": {
+            "gt_events": 10,
+            "predicted_events": 9,
+            "tp": 9,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.9,
+            "absolute_count_error": 1,
+            "relative_count_error": 0.1
+          }
+        }
+      }
+    }
+  }
+}
