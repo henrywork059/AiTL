@@ -190,6 +190,10 @@ The offline-only experimental tracker now runs each optional Ultralytics ByteTra
 
 The existing CC BY-SA 4.0 Wikimedia video was visually inspected. Its dark, moving camera and small/partly obscured road users make the six-frame sample unsuitable for confidently annotating all vehicles, pedestrians and crossing events; no independent labels or comparative real-video accuracy were claimed. The earlier actual YOLO smoke remains valid only as an unannotated pipeline check. A separate quality-checked annotated development sequence remains necessary. Corrected synthetic results do not support selecting ByteTrack over alternatives, and OT00/OT01 remain in progress; OT02 runtime tracking and subsequent dependencies remain gated. Accepted baseline/version `0_6_4`, legacy runtime and research/safety restrictions remain unchanged.
 
+### OT02 incomplete offline checkpoint
+
+Recovered `scripts/ot02_experimental_scheduler.py` and its focused test. This is disabled by default, offline-only, and not connected to runtime inference, camera registry, traffic decisions or signals. One pending observation per camera, fair queue ordering, in-flight disconnect rejection and four-camera fixture checks are present. Source-generation authority, retired callbacks, expiry, bounded lifecycle bookkeeping, real ByteTrack/registry integration and full mandatory validation remain incomplete. Do not treat this checkpoint as a candidate, qualified OT02 or owner acceptance. VERSION and passed baseline remain 0_6_4.
+
 ### Planned work packages
 
 | ID | Objective / owner area | Dependencies | Deliverable and focused acceptance gate | Status |
