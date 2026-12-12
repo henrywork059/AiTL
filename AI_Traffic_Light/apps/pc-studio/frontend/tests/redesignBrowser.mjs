@@ -25,8 +25,9 @@ export async function browser() {
   if(!endpoint) { child.kill(); throw Error('Edge CDP unavailable'); }
   const ws=new WebSocket(endpoint);
   await new Promise((r,j)=>{ws.addEventListener('open',r,{once:true});ws.addEventListener('error',j,{once:true});});
-  let id=0; const pending=new Map(); const errors=[]; const networkErrors=[];
+  let id=0; const pending=new Map(); const errors=[]; const networkErrors=[]; const consoleErrors=[];
   ws.addEventListener('message',e=>{const m=JSON.parse(String(e.data));
+    if(m.method==='Runtime.consoleAPICalled' && m.params.type==='error') consoleErrors.push(m.params.args.map(arg=>arg.value ?? arg.description).join(' '));
     if(m.method==='Network.responseReceived' && m.params.response.status>=400) networkErrors.push({url:m.params.response.url,status:m.params.response.status});
     if(m.method==='Network.loadingFailed' && !m.params.canceled) networkErrors.push({error:m.params.errorText,type:m.params.type});
     if(m.method==='Runtime.exceptionThrown') errors.push(m.params.exceptionDetails);
@@ -35,7 +36,7 @@ export async function browser() {
   const call=(method,params={})=>new Promise((resolve,reject)=>{const request=++id;const timer=setTimeout(()=>{pending.delete(request);reject(Error('CDP timeout '+method));},15000);pending.set(request,{resolve,reject,timer});ws.send(JSON.stringify({id:request,method,params}));});
   const evaluate=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result?.value;};
   await call('Runtime.enable');await call('Page.enable');
-  return {call,evaluate,errors,networkErrors,close(){ws.close();child.kill();}};
+  return {call,evaluate,errors,networkErrors,consoleErrors,close(){ws.close();child.kill();}};
 }
 
 async function main() {
@@ -114,6 +115,13 @@ async function main() {
       await delay(8500);
       assert.equal(await b.evaluate(`document.querySelectorAll('.toast.success').length`),0);
       assert.equal(await b.evaluate(`document.querySelectorAll('.toast.warning').length`),1);
+      await b.call('Input.dispatchMouseEvent',{type:'mouseMoved',x:1200,y:700});
+      for(const side of ['left','right']) {
+        await b.evaluate(`(()=>{document.querySelector('#warning-trigger').focus();const t=document.querySelector('#tooltip-trigger');t.style.position='fixed';t.style.bottom='8px';t.style.top='auto';t.style.left='${side==='left'?'0':'auto'}';t.style.right='${side==='right'?'0':'auto'}';t.focus();})()`);await delay(100);
+        assert(await b.evaluate(`(()=>{const r=document.querySelector('[role="tooltip"]').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&document.querySelector('[role="tooltip"]').classList.contains('above');})()`),'Tooltip viewport collision at '+side);
+      }
+      const overlayShot=await b.call('Page.captureScreenshot',{format:'png'});writeFileSync(resolve(output,'tooltip-edge-and-warning.png'),Buffer.from(overlayShot.data,'base64'));
+      console.log('[PASS] tooltip left/right bottom-edge collision placement');
       console.log('[PASS] dialog safe default, focus containment/restoration, Escape cancellation, approved mutation, toast dedupe/pause/expiry/persistent warning, keyboard tooltip and 1500ms hover delay');
     }
     if(process.env.MESH_PHASE === 'accessibility') {

@@ -12,10 +12,11 @@ export function AppStatusBar({ apiState, detectionCount, preview, cameraStatus, 
     <button type="button" className="edge-toggle" aria-label="Expand system status" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="status" /></button>
     <span className="critical-status">Simulation only · Physical outputs unavailable</span>
     {!available && <span className="status-pill warning" role="status">API: {apiState.status}</span>}
+    {available && cameraStatus?.simulation_fault && <span className="status-pill status-error" role="alert">Simulation fault: {cameraStatus.simulation_fault}</span>}
     <div className="status-details">
       <span>{APP_VERSION_LABEL}</span><span>API: {apiState.status}</span>
-      <span>Source: {available && cameraStatus ? (cameraStatus.simulation_enabled ? "Simulation" : "Receiver") : "Unavailable"}</span>
-      <span>Device frames: {available && cameraStatus ? (cameraStatus.frame_available ? "Available" : "Unavailable") : "Unavailable"}</span>
+      <span>Last source: {available && cameraStatus ? (cameraStatus.simulation_enabled ? "Simulation" : "Receiver") : "Unavailable"}</span>
+      <span>Last frame: {available && cameraStatus && !cameraStatus.simulation_fault ? (cameraStatus.frame_available ? (cameraStatus.stale ? "Stale" : "Available") : "Unavailable") : "Unavailable"}</span>
       <span>{preview ? "Preview detections" : "Mock detections"}: {available ? detectionCount : "Unavailable"}</span>
       <span>AI model: Unavailable</span><span>Recent errors: {available && recentLogs ? recentLogs.filter(log => log.level === "error").length : "Unavailable"}</span>
       <span>CPU / RAM: Unavailable</span>

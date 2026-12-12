@@ -8,7 +8,7 @@ import { SimulationCamera3D } from "../src/components/SimulationCamera3D";
 import { NativeProjectionView } from "../src/components/NativeProjectionView";
 import { NativeSimulationWorkspace } from "../src/pages/NativeSimulationWorkspace";
 import { fetchExactNativeFrame, type NativeEvaluationState, type SimulationScene } from "../src/lib/remoteCameraApi";
-import type { Zone, Detection } from "../src/types";
+import type { Zone, Detection, CameraStatus } from "../src/types";
 import {pointInRegion,regionClassCounts} from "../src/lib/regionCounts";
 
 const host = document.getElementById("root")!;
@@ -122,6 +122,13 @@ async function run(){
     check(host.querySelector("[aria-label=\"Device overview\"]")?.textContent?.includes("Unavailable"),"Unknown camera must be unavailable");
     button("Diagnostics")?.click();check(String(selected)==="camera_diagnostics","Dashboard diagnostics shortcut failed");
     check(host.querySelector("footer")?.textContent?.includes("Preview detections: 3")&&!host.querySelector("footer")?.textContent?.includes("mock"),"Preview provenance label failed");
+    const staleCamera = {simulation_enabled:false,frame_available:true,stale:true,simulation_fault:null} as CameraStatus;
+    flushSync(()=>root.render(<AppStatusBar apiState={{status:"connected",message:"fixture"}} cameraStatus={staleCamera} detectionCount={0} preview={false}/>));
+    check(host.textContent?.includes("Last frame: Stale"),"Stale snapshot presented as available");
+    flushSync(()=>root.render(<AppStatusBar apiState={{status:"connected",message:"fixture"}} cameraStatus={{...staleCamera,simulation_fault:"Fixture simulation fault"}} detectionCount={0} preview={false}/>));
+    check(host.querySelector('[role="alert"]')?.textContent?.includes("Fixture simulation fault")&&host.textContent?.includes("Last frame: Unavailable"),"Collapsed status hid simulation fault");
+    flushSync(()=>root.render(<AppStatusBar apiState={{status:"fallback",message:"fixture"}} cameraStatus={staleCamera} detectionCount={4} preview={false}/>));
+    check(host.textContent?.includes("Last source: Unavailable")&&host.textContent?.includes("Last frame: Unavailable"),"Disconnected status retained cached source availability");
     const regionFixture:Zone[]=[{id:"first",label:"first",type:"counting_region",polygon:[[520,179],[760,179],[760,625],[520,625]]},{id:"second",label:"second",type:"counting_region",polygon:[[0,0],[1279,0],[1279,719],[0,719]]}];
     check(pointInRegion([520,179],regionFixture[0].polygon)&&!pointInRegion([760,625],regionFixture[0].polygon),"Production boundary convention changed");
     const fixture=[{box_xyxy:[600,220,680,300],class_name:"person"},{box_xyxy:[600,600,680,650],class_name:"car"}] as Detection[];

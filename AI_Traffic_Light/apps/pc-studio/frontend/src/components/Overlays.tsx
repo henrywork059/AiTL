@@ -92,7 +92,12 @@ export function TooltipLayer() {
       const display = () => { const rect = next.getBoundingClientRect(); const above = rect.bottom + 100 > innerHeight; next.setAttribute("aria-describedby", "mesh-tooltip"); setTip({ text, x: Math.min(Math.max(rect.x + rect.width / 2, 140), Math.max(140, innerWidth - 140)), y: above ? rect.top - 8 : rect.bottom + 8, above }); };
       if (event.type === "focusin" || (event instanceof PointerEvent && event.pointerType === "touch")) display(); else timer = window.setTimeout(display, 1500);
     };
-    const leave = (event: Event) => { if (target && event.target instanceof Node && target.contains(event.target)) hide(); };
+    const leave = (event: Event) => {
+      if (!target || !(event.target instanceof Node) || !target.contains(event.target)) return;
+      if (event instanceof FocusEvent && event.relatedTarget instanceof Node && target.contains(event.relatedTarget)) return;
+      if (event instanceof PointerEvent && ((event.relatedTarget instanceof Node && target.contains(event.relatedTarget)) || target.contains(document.activeElement))) return;
+      hide();
+    };
     const escape = (event: KeyboardEvent) => { if (event.key === "Escape") hide(); };
     document.addEventListener("pointerover", show); document.addEventListener("focusin", show); document.addEventListener("pointerdown", show); document.addEventListener("pointerout", leave); document.addEventListener("focusout", leave); document.addEventListener("keydown", escape); window.addEventListener("scroll", hide, true); window.addEventListener("resize", hide);
     return () => { hide(); document.removeEventListener("pointerover", show); document.removeEventListener("focusin", show); document.removeEventListener("pointerdown", show); document.removeEventListener("pointerout", leave); document.removeEventListener("focusout", leave); document.removeEventListener("keydown", escape); window.removeEventListener("scroll", hide, true); window.removeEventListener("resize", hide); };

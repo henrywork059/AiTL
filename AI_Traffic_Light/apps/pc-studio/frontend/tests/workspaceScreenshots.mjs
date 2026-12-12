@@ -44,8 +44,8 @@ try {
       console.log((info.overflow?'[FAIL]':'[PASS]')+' actual backend '+id+' '+width+'x'+height+'; '+info.panels+' panels'+(info.alerts.length?'; '+info.alerts.join(' | '):''));
     }
   }
-  writeFileSync(resolve(output,'results.json'),JSON.stringify({results,failures,exceptions:b.errors,network:b.networkErrors},null,2));
+  writeFileSync(resolve(output,'results.json'),JSON.stringify({results,failures,exceptions:b.errors,consoleErrors:b.consoleErrors,network:b.networkErrors},null,2));
   writeFileSync(resolve(output,'index.html'),`<!doctype html><html><meta charset="UTF-8"><title>M.E.S.H. actual local workspace screenshots</title><style>body{font:16px system-ui;background:#191919;color:#f4f4f4;padding:24px}section{display:inline-block;width:min(100%,650px);vertical-align:top;margin:12px}img{width:100%}a{color:#ffab63}</style><h1>Actual local PC Studio · 12 December 2026</h1><p>Live backend states, including unavailable hardware/model states. No synthetic telemetry. Each screenshot is an actual Edge viewport.</p>${results.map(r=>`<section><h2>${r.label} · ${r.width} × ${r.height}</h2><a href="${r.filename}"><img src="${r.filename}" loading="lazy" alt="${r.label} at ${r.width} pixels"></a></section>`).join('')}</html>`);
-  assert.equal(b.errors.length,0,JSON.stringify(b.errors));
+  assert.equal(b.errors.length,0,JSON.stringify(b.errors));assert.equal(b.consoleErrors.length,0,JSON.stringify(b.consoleErrors));
   console.log("Network observations:",JSON.stringify(b.networkErrors));assert.equal(failures.length,0,JSON.stringify(failures));
 } finally { b.close(); }
