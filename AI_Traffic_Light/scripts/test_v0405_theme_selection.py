@@ -28,19 +28,15 @@ def contrast(first: str, second: str) -> float:
 
 def main() -> None:
     tokens = read("styles/tokens.css")
-    light, dark = tokens.split("@media (prefers-color-scheme: dark)", 1)
-    dark = dark.split("@media (prefers-contrast: more)", 1)[0]
-    assert color(dark, "color-primary") == "#57ffed"
-    assert color(light, "color-primary") == "#006f66"
-    assert color(light, "color-crosswalk-guide") == "#006f66"
-    for theme, fg, bg, minimum in (
-        (light, "color-on-primary", "color-primary", 4.5),
-        (light, "color-primary", "color-primary-surface", 4.5),
-        (dark, "color-on-primary", "color-primary", 4.5),
-        (dark, "color-primary", "color-dark-surface-1", 4.5),
+    dark = tokens.split("@media (prefers-contrast: more)", 1)[0]
+    assert color(dark, "color-primary") == "#ffab63"
+    assert color(dark, "color-crosswalk-guide") == "#006f66"
+    for fg, bg, minimum in (
+        ("color-on-primary", "color-primary", 4.5),
+        ("color-primary", "color-primary-surface", 4.5),
+        ("color-primary", "color-surface", 4.5),
     ):
-        assert contrast(color(theme, fg), color(theme, bg)) >= minimum
-    assert "--color-secondary: var(--color-primary);" in light
+        assert contrast(color(dark, fg), color(dark, bg)) >= minimum
     assert "--color-secondary: var(--color-primary);" in dark
 
     shared = read("styles/components.css")
@@ -70,7 +66,7 @@ def main() -> None:
     assert 'aria-pressed={item.id === selectedId}' in read("pages/CrosswalksPage.tsx")
     assert 'aria-pressed={capture.capture_id === selectedCaptureId}' in read("pages/DatasetReviewPage.tsx")
     assert 'aria-selected={tab === id}' in read("pages/TrafficLogicPage.tsx")
-    print("[PASS] mint dark/light theme and primary-text contrast")
+    print("[PASS] Carbon & Orange dark-only theme and primary-text contrast")
     print("[PASS] selected navigation, tabs, lists, switches and camera controls")
 
 

@@ -1,0 +1,59 @@
+import { spawn } from 'node:child_process';
+import { mkdtempSync, existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { resolve } from 'node:path';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+
+export const delay = ms => new Promise(r => setTimeout(r, ms));
+export async function browser() {
+  const profile = mkdtempSync(resolve(tmpdir(), 'mesh-redesign-'));
+  const child = spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    ['--headless=new', '--no-first-run', '--disable-gpu', '--remote-debugging-port=0', '--user-data-dir='+profile, 'about:blank'],
+    { stdio: 'ignore', windowsHide: true });
+  let endpoint;
+  for (let i=0;i<100;i++) {
+    const file=resolve(profile,'DevToolsActivePort');
+    if (existsSync(file)) {
+      try { const port=readFileSync(file,'utf8').split(/\r?\n/)[0];
+        endpoint=(await (await fetch('http://127.0.0.1:'+port+'/json/list')).json()).find(p=>p.type==='page')?.webSocketDebuggerUrl;
+        if(endpoint) break;
+      } catch {}
+    }
+    await delay(100);
+  }
+  if(!endpoint) { child.kill(); throw Error('Edge CDP unavailable'); }
+  const ws=new WebSocket(endpoint);
+  await new Promise((r,j)=>{ws.addEventListener('open',r,{once:true});ws.addEventListener('error',j,{once:true});});
+  let id=0; const pending=new Map(); const errors=[];
+  ws.addEventListener('message',e=>{const m=JSON.parse(String(e.data));
+    if(m.method==='Runtime.exceptionThrown') errors.push(m.params.exceptionDetails);
+    const item=pending.get(m.id);if(!item)return;pending.delete(m.id);clearTimeout(item.timer);m.error?item.reject(Error(m.error.message)):item.resolve(m.result);
+  });
+  const call=(method,params={})=>new Promise((resolve,reject)=>{const request=++id;const timer=setTimeout(()=>{pending.delete(request);reject(Error('CDP timeout '+method));},15000);pending.set(request,{resolve,reject,timer});ws.send(JSON.stringify({id:request,method,params}));});
+  const evaluate=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result?.value;};
+  await call('Runtime.enable');await call('Page.enable');
+  return {call,evaluate,errors,close(){ws.close();child.kill();}};
+}
+
+async function main() {
+  const b=await browser();
+  const output=resolve(process.env.MESH_EVIDENCE || '../../../../outputs/ui-redesign');mkdirSync(output,{recursive:true});
+  try {
+    for(const [width,height] of [[1440,1000],[600,900],[420,900]]) {
+      await b.call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+      await b.call('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'light'}]});
+      await b.call('Page.navigate',{url:process.env.MESH_URL || 'http://127.0.0.1:5174'});await delay(1500);
+      const fonts=await b.evaluate(`(async()=>{await document.fonts.ready;const r=[];for(const w of [400,500,600,700]){const f=await document.fonts.load(w+' 14px Lato');r.push({weight:w,loaded:f.length===1&&f[0].status==='loaded'});}return {fonts:r,body:getComputedStyle(document.body).fontFamily,canvas:getComputedStyle(document.body).backgroundColor,size:getComputedStyle(document.body).fontSize,line:getComputedStyle(document.body).lineHeight,overflow:document.documentElement.scrollWidth>innerWidth};})()`);
+      assert(fonts.fonts.every(f=>f.loaded),JSON.stringify(fonts));assert.equal(fonts.canvas,'rgb(25, 25, 25)');assert.equal(fonts.size,'14px');
+      const screenshot=await b.call('Page.captureScreenshot',{format:'png'});writeFileSync(resolve(output,'ui01-'+width+'.png'),Buffer.from(screenshot.data,'base64'));
+      console.log('[PASS] actual local Lato 400/500/600/700, dark under light preference, '+width+'×'+height,JSON.stringify(fonts));
+    }
+    await b.call('Network.enable');await b.call('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:-1,uploadThroughput:-1});
+    assert(await b.evaluate(`document.fonts.check('500 14px Lato') && document.fonts.check('600 14px Lato')`));
+    assert.equal(b.errors.length,0,JSON.stringify(b.errors));
+    console.log('[PASS] loaded fonts usable offline; no uncaught browser exceptions');
+  } finally { b.close(); }
+}
+if(process.argv[1] && resolve(process.argv[1])===resolve(fileURLToPath(import.meta.url)))main().catch(e=>{console.error(e);process.exitCode=1;});
+

@@ -30,41 +30,34 @@ def contrast(foreground: str, background: str) -> float:
 
 def main() -> None:
     tokens = source("styles/tokens.css")
-    light, dark = tokens.split("@media (prefers-color-scheme: dark)", 1)
-    dark = dark.split("@media (prefers-contrast: more)", 1)[0]
+    dark = tokens.split("@media (prefers-contrast: more)", 1)[0]
     colors = {
-        "color-dark-surface-0": "#444557",
-        "color-shell": "#414354",
-        "color-brand-surface": "#333648",
-        "color-dark-surface-1": "#55576a",
-        "color-dark-surface-2": "#5a5c70",
-        "color-field": "#47495b",
-        "color-primary-surface": "#2f585a",
-        "color-primary": "#57ffed",
-        "color-on-primary": "#08312c",
+        "color-canvas": "#191919", "color-shell": "#232323",
+        "color-brand-surface": "#232323", "color-surface": "#2d2d2d",
+        "color-surface-raised": "#343434", "color-field": "#232323",
+        "color-primary-surface": "#493321", "color-primary": "#ffab63",
+        "color-on-primary": "#191919",
     }
     for name, expected in colors.items():
         assert role(dark, name) == expected, (name, expected)
-    assert role(light, "color-primary") == "#006f66"
-    assert "--color-canvas: var(--color-dark-surface-0);" in dark
-    assert "--color-surface: var(--color-dark-surface-1);" in dark
-    assert "--color-surface-raised: var(--color-dark-surface-2);" in dark
-    assert "--color-selection: rgba(87, 255, 237, 0.28);" in dark
+    assert "color-scheme: dark;" in dark
+    assert "prefers-color-scheme" not in tokens
+    assert "--color-selection: rgba(255, 171, 99, 0.28);" in dark
 
     checks = (
-        ("color-text-primary", "color-dark-surface-1", 4.5),
-        ("color-text-secondary", "color-dark-surface-1", 4.5),
-        ("color-text-muted", "color-dark-surface-2", 4.5),
-        ("color-primary", "color-dark-surface-2", 4.5),
+        ("color-text-primary", "color-surface", 4.5),
+        ("color-text-secondary", "color-surface", 4.5),
+        ("color-text-muted", "color-surface-raised", 4.5),
+        ("color-primary", "color-surface-raised", 4.5),
         ("color-primary", "color-primary-surface", 4.5),
         ("color-on-primary", "color-primary", 4.5),
-        ("color-control-stroke", "color-dark-surface-2", 3.0),
+        ("color-control-stroke", "color-surface-raised", 3.0),
         ("color-success", "color-success-surface", 4.5),
         ("color-warning", "color-warning-surface", 4.5),
         ("color-danger", "color-danger-surface", 4.5),
         ("color-info", "color-info-surface", 4.5),
-        ("color-chart-vehicle", "color-dark-surface-1", 4.5),
-        ("color-chart-pedestrian", "color-dark-surface-1", 4.5),
+        ("color-chart-vehicle", "color-surface", 4.5),
+        ("color-chart-pedestrian", "color-surface", 4.5),
     )
     for fg, bg, minimum in checks:
         ratio = contrast(role(dark, fg), role(dark, bg))
@@ -95,7 +88,7 @@ def main() -> None:
     assert "right: -38px;" not in junction
     assert 'className="junction-node-edge-layout"' in source("components/junctions/JunctionNodeCard.tsx")
     assert 'JUNCTION_EDGES.map((edge) =>' in source("components/junctions/JunctionNodeCard.tsx")
-    print(f"[PASS] Slate/mint palette with {len(checks)} contrast checks and preserved light mode")
+    print(f"[PASS] Carbon & Orange palette with {len(checks)} contrast checks and dark-only appearance")
     print("[PASS] Boxed brand and shared palette remain intact")
     print("[PASS] Edge labels 1-4 use the four sides of a central content grid")
 

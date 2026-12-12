@@ -1,5 +1,11 @@
+@font-face { font-family: "Lato"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/lato/Lato-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Lato"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/lato/Lato-Medium.woff2") format("woff2"); }
+@font-face { font-family: "Lato"; font-style: normal; font-weight: 600; font-display: swap; src: url("/fonts/lato/Lato-Semibold.woff2") format("woff2"); }
+@font-face { font-family: "Lato"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/lato/Lato-Bold.woff2") format("woff2"); }
 :root {
   font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-synthesis: none;
   background: var(--color-canvas);
   color: var(--color-text-primary);
 }
@@ -17,8 +23,8 @@ body {
   min-width: 0;
   background: var(--color-canvas);
   color: var(--color-text-primary);
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 0.875rem;
+  line-height: 1.4;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -158,16 +164,16 @@ p {
 }
 
 h1 {
-  font-size: clamp(1.4rem, 1rem + 1vw, 1.75rem);
+  font-size: 1.3125rem;
   line-height: 1.2;
   letter-spacing: -0.02em;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 h2 {
-  font-size: clamp(1rem, 0.85rem + 0.35vw, 1.125rem);
-  line-height: 1.35;
-  font-weight: 650;
+  font-size: 1.00625rem;
+  line-height: 1.4;
+  font-weight: 500;
 }
 
 h3 {
