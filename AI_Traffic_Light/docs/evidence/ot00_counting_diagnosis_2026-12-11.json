@@ -1,0 +1,172 @@
+{
+  "classification": "synthetic attribution; not field evidence",
+  "line_x": 640,
+  "events": [
+    {
+      "frame": 13,
+      "object": 8,
+      "previous_x": 1118.0,
+      "current_x": 80.0,
+      "wraparound_jump": true,
+      "input_and_track": "missing_input"
+    },
+    {
+      "frame": 25,
+      "object": 16,
+      "previous_x": 1118.0,
+      "current_x": 80.0,
+      "wraparound_jump": true,
+      "input_and_track": "missing_input"
+    },
+    {
+      "frame": 27,
+      "object": 4,
+      "previous_x": 638.0,
+      "current_x": 640.0,
+      "wraparound_jump": false,
+      "input_and_track": "same_id"
+    },
+    {
+      "frame": 37,
+      "object": 24,
+      "previous_x": 1118.0,
+      "current_x": 80.0,
+      "wraparound_jump": true,
+      "input_and_track": "missing_input"
+    },
+    {
+      "frame": 39,
+      "object": 12,
+      "previous_x": 638.0,
+      "current_x": 640.0,
+      "wraparound_jump": false,
+      "input_and_track": "same_id"
+    },
+    {
+      "frame": 51,
+      "object": 20,
+      "previous_x": 638.0,
+      "current_x": 640.0,
+      "wraparound_jump": false,
+      "input_and_track": "same_id"
+    },
+    {
+      "frame": 63,
+      "object": 28,
+      "previous_x": 638.0,
+      "current_x": 640.0,
+      "wraparound_jump": false,
+      "input_and_track": "same_id"
+    },
+    {
+      "frame": 79,
+      "object": 22,
+      "previous_x": 640.0,
+      "current_x": 638.0,
+      "wraparound_jump": false,
+      "input_and_track": "same_id"
+    },
+    {
+      "frame": 91,
+      "object": 14,
+      "previous_x": 640.0,
+      "current_x": 638.0,
+      "wraparound_jump": false,
+      "input_and_track": "same_id"
+    },
+    {
+      "frame": 93,
+      "object": 26,
+      "previous_x": 80.0,
+      "current_x": 1118.0,
+      "wraparound_jump": true,
+      "input_and_track": "missing_input"
+    },
+    {
+      "frame": 103,
+      "object": 6,
+      "previous_x": 640.0,
+      "current_x": 638.0,
+      "wraparound_jump": false,
+      "input_and_track": "missing_input"
+    },
+    {
+      "frame": 105,
+      "object": 18,
+      "previous_x": 80.0,
+      "current_x": 1118.0,
+      "wraparound_jump": true,
+      "input_and_track": "track_changed"
+    },
+    {
+      "frame": 117,
+      "object": 10,
+      "previous_x": 80.0,
+      "current_x": 1118.0,
+      "wraparound_jump": true,
+      "input_and_track": "track_changed"
+    },
+    {
+      "frame": 129,
+      "object": 2,
+      "previous_x": 80.0,
+      "current_x": 1118.0,
+      "wraparound_jump": true,
+      "input_and_track": "track_changed"
+    },
+    {
+      "frame": 142,
+      "object": 23,
+      "previous_x": 641.0,
+      "current_x": 639.0,
+      "wraparound_jump": false,
+      "input_and_track": "same_id"
+    },
+    {
+      "frame": 154,
+      "object": 15,
+      "previous_x": 641.0,
+      "current_x": 639.0,
+      "wraparound_jump": false,
+      "input_and_track": "same_id"
+    },
+    {
+      "frame": 156,
+      "object": 27,
+      "previous_x": 81.0,
+      "current_x": 1119.0,
+      "wraparound_jump": true,
+      "input_and_track": "track_changed"
+    },
+    {
+      "frame": 166,
+      "object": 7,
+      "previous_x": 641.0,
+      "current_x": 639.0,
+      "wraparound_jump": false,
+      "input_and_track": "same_id"
+    },
+    {
+      "frame": 168,
+      "object": 19,
+      "previous_x": 81.0,
+      "current_x": 1119.0,
+      "wraparound_jump": true,
+      "input_and_track": "track_changed"
+    },
+    {
+      "frame": 180,
+      "object": 11,
+      "previous_x": 81.0,
+      "current_x": 1119.0,
+      "wraparound_jump": true,
+      "input_and_track": "track_changed"
+    }
+  ],
+  "total": 20,
+  "wraparound": 10,
+  "missing_input": 5,
+  "track_changed": 6,
+  "same_id": 9,
+  "limitation": "event attribution uses synthetic detection IDs; original 12/20 aggregated counts include independent predicted events and cannot be interpreted as 12 matched true positives"
+}

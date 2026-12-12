@@ -1,0 +1,45 @@
+{
+  "classification": "real video, unannotated, moving camera; smoke test only",
+  "source": "https://commons.wikimedia.org/wiki/File:Cars_Passing_by_at_Night.webm",
+  "author": "Maximilian Sch\u00f6nherr",
+  "license": "CC BY-SA 4.0",
+  "video_sha1": "5d72933f921bcd3dda2a16ba73405deaead8a2fe",
+  "model_sha256": "31e20dde3def09e2cf938c7be6fe23d9150bbbe503982af13345706515f2ef95",
+  "frames": [
+    120,
+    128,
+    136,
+    144,
+    152,
+    160
+  ],
+  "fps_source": 24,
+  "image_size": [
+    640,
+    360
+  ],
+  "confidence_threshold": 0.1,
+  "detector_input_counts": [
+    14,
+    10,
+    8,
+    6,
+    12,
+    6
+  ],
+  "methods": {
+    "legacy": {
+      "observed_outputs": 56
+    },
+    "optimised": {
+      "observed_outputs": 56
+    },
+    "bytetrack": {
+      "observed_outputs": 8
+    },
+    "botsort_no_reid": {
+      "observed_outputs": 8
+    }
+  },
+  "limitations": "No independent labels, no accuracy, ID switch or counting evaluation; dark moving-camera footage; no retained imagery or persistent IDs."
+}

@@ -1,0 +1,1501 @@
+{
+  "classification": "synthetic; oracle-derived boxes and separately rendered-YOLO detector outputs",
+  "seed": 271828,
+  "warmups": 1,
+  "repetitions": 3,
+  "line_x_px": 640,
+  "matching": "same-class IoU >= 0.5, one-to-one; adjacent observed boxes only for line crossing",
+  "occlusion": "1-5 consecutive frames without matched input; same tracker ID before and immediately after",
+  "limitations": "sampled process RSS includes loaded dependencies; CPU process time includes sampler thread; no field data; no GPU; serial sum is an estimate from separately timed inference and tracking",
+  "script_sha256": "d4be54f5c7e533aa998b8cfd9addbcaa8c0104c0a56c7368e0681b928321d86a",
+  "fixture_source_sha256": "623ca641c0fe1b4b4b4204cd7fab08deccd989a470e86c6a1f032e08d12c11f2",
+  "environment": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "cpu_affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "gpu": "not measured / CPU-only inference",
+    "numpy": "2.2.1",
+    "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+    "threads": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1"
+    }
+  },
+  "model_sha256": "31e20dde3def09e2cf938c7be6fe23d9150bbbe503982af13345706515f2ef95",
+  "actual_e2e": {
+    "legacy": {
+      "p50_ms": 36.277634500000005,
+      "p95_ms": 48.38976609999999,
+      "p99_ms": 66.83761494000002,
+      "frames": 30,
+      "detections": 0
+    },
+    "optimised": {
+      "p50_ms": 34.741018999999994,
+      "p95_ms": 42.74151009999999,
+      "p99_ms": 45.885860830000006,
+      "frames": 30,
+      "detections": 0
+    },
+    "bytetrack": {
+      "p50_ms": 36.6814345,
+      "p95_ms": 46.625626049999994,
+      "p99_ms": 52.22884260000001,
+      "frames": 30,
+      "detections": 0
+    },
+    "botsort_no_reid": {
+      "p50_ms": 37.693034999999995,
+      "p95_ms": 44.77872449999999,
+      "p99_ms": 60.70192689000002,
+      "frames": 30,
+      "detections": 0
+    }
+  },
+  "inference_ms": {
+    "p50": 43.438922500000004,
+    "p95": 52.82038214999999,
+    "p99": 54.98280953,
+    "frames": 30
+  },
+  "rendered_frame_sha256": [
+    "e313ef4e666580bfb9dd5a862903a5188b30e76028e3a90b870f6eb474857e45",
+    "20b0ba6d4032c00a6f0fb8c694b0b606d6f79be9a67313629b2b2c65782428dc",
+    "73a60818a06e5e2fec4f9815353c32508c2e86567fe39467b4e4ba000afdf45d",
+    "142003e403acf260e3fcf5f0bc4bcdbbd1eb4750e69abf53cbb5a758c23d4f37",
+    "fe2aa2d7f96cabe6c70ff22febf4826fbd448e6ede29e14e982a295770ac342f",
+    "920320b87d168c1ea6b12357c31852feedec6351025f8f11da0d26546799c54e",
+    "0e99d0b0614d48f40a412cf39ea7aa22d8ef3f4d5048a316d44e8a592cbc7639",
+    "c7a365a54e70f531e05a43cc66e0bd2a62872947e731f144691a1c5656ea967e",
+    "24741db69ed89f89a87cdc08bfcf0067b8a9a1bdb304ce1594d28d4be51bbff6",
+    "fd5d93f33e3cad930acc3f5ccbab9235815fe2676af55e61d08c2424d03c0a36",
+    "d6eb14a4b273b4db21e8509aa5f416b3523df8c96961291e36b1889b3bf3a571",
+    "b5fc43e0f3b97576f69c10622990b0759dffab7c434c3f2030938a732c272ffe",
+    "ca25abeaf2564f771938c22a58a45da76503a591095c715751cdb84002f5dde2",
+    "63e9d48ba40743ae2be477850612ee9266cdd2465b275eaef701ec2b50de186c",
+    "a467f1d9b0914568799c5bd299e3839e7545608dfb5715b34956d0b14969531d",
+    "b2a347119737456e7e4f22ca6ddc60a0b58461589783cb026dc3aefba4b4baa7",
+    "7ef524248fa74d095007dca3988060aabaf7a87cf9ac819cf1489a65a7d19d0e",
+    "6bfbeaa23ae5f960c565353e8a95735ed67fc60182a4d1eaf7af76f9aa5a3687",
+    "54537f0bb0331e8bf78fdfc1dc51e631a52b521c63d895c202fa465f8bcf2a11",
+    "a495193259b1b9254bc446c596ded55e5e1543630c29d8b568eaf859e426b013",
+    "73d1a665ee98bbc64f22345f480135881549707d9608d02e4ba3633b5d6dee74",
+    "d50f8ef448edc269dc5cb05190562efacf601bff639a5010afca55bde9c93ffb",
+    "e6e7f3c5428a0b61d6ca4540327375485a56f2c17ce38e01661c052354cc96ca",
+    "c6296db41969e0b078be69c2354f6f920e5fefc94069ec06f4c6646320bc90bf",
+    "75dd7d1afb2b7c68c5b7af6a30ef216c79e99bba30032184ec18171fabe7f892",
+    "9e77b2d10485fbf7897e45e78e988e596f665312ae4185ba8efadde39032d9f7",
+    "12a1e7add35520acd819605427cb98d66def17ecea381f9855de03d4d00e9c44",
+    "fecfec37d41bbf7d18e49a4636e1ddba6c0ccee629e391218eed2496be976068",
+    "a32c7cbf2181f204c91c8079b4058f914f8cdc702e484de903960c01cc2ee09b",
+    "324431bbba169ce084cf99e7ebb410402fcc58f2e6c922b53835c86b20d41059"
+  ],
+  "results": {
+    "4_step1": {
+      "frame_count": 180,
+      "frame_interval_ms": 100,
+      "algorithms": {
+        "legacy": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 96.86050362151688,
+              "sampled_peak_rss_bytes": 518987776,
+              "wall_seconds": 0.006945699999960198
+            },
+            {
+              "cpu_pct_one_core": 98.5889648113164,
+              "sampled_peak_rss_bytes": 525045760,
+              "wall_seconds": 0.006414227000050232
+            },
+            {
+              "cpu_pct_one_core": 97.44851209509638,
+              "sampled_peak_rss_bytes": 525045760,
+              "wall_seconds": 0.0063975220000429545
+            }
+          ],
+          "events": {
+            "gt_crossings": 1,
+            "tracked_crossings": 0,
+            "absolute_count_error": 1,
+            "occlusion_episodes_1_to_5_frames": 14,
+            "same_id_recoveries": 14,
+            "recovery_rate": 1.0
+          },
+          "classes": {
+            "car": {
+              "hota": 0.4638502734880429,
+              "idf1": 0.34948604992657856,
+              "id_switches": 5,
+              "gt_detections": 360,
+              "output_detections": 321
+            },
+            "person": {
+              "hota": 0.4607018126893106,
+              "idf1": 0.35311143270622286,
+              "id_switches": 4,
+              "gt_detections": 360,
+              "output_detections": 331
+            }
+          },
+          "p50_ms": 0.03222849999999999,
+          "p95_ms": 0.04896954999999998,
+          "p99_ms": 0.10940932000000012,
+          "updates_per_second": 28710.53491076101,
+          "sample_count": 540
+        },
+        "optimised": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 98.27653487898002,
+              "sampled_peak_rss_bytes": 524877824,
+              "wall_seconds": 0.0066166120000161754
+            },
+            {
+              "cpu_pct_one_core": 97.3460855868549,
+              "sampled_peak_rss_bytes": 525045760,
+              "wall_seconds": 0.0062746559999595775
+            },
+            {
+              "cpu_pct_one_core": 97.44987733799523,
+              "sampled_peak_rss_bytes": 525045760,
+              "wall_seconds": 0.006279894000044806
+            }
+          ],
+          "events": {
+            "gt_crossings": 1,
+            "tracked_crossings": 0,
+            "absolute_count_error": 1,
+            "occlusion_episodes_1_to_5_frames": 14,
+            "same_id_recoveries": 14,
+            "recovery_rate": 1.0
+          },
+          "classes": {
+            "car": {
+              "hota": 0.4638502734880429,
+              "idf1": 0.34948604992657856,
+              "id_switches": 5,
+              "gt_detections": 360,
+              "output_detections": 321
+            },
+            "person": {
+              "hota": 0.4607018126893106,
+              "idf1": 0.35311143270622286,
+              "id_switches": 4,
+              "gt_detections": 360,
+              "output_detections": 331
+            }
+          },
+          "p50_ms": 0.030190500000000002,
+          "p95_ms": 0.049987549999999985,
+          "p99_ms": 0.1202345100000002,
+          "updates_per_second": 29580.432784738645,
+          "sample_count": 540
+        },
+        "bytetrack": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 101.2540565364286,
+              "sampled_peak_rss_bytes": 524943360,
+              "wall_seconds": 0.10719397100001515
+            },
+            {
+              "cpu_pct_one_core": 101.04173521984046,
+              "sampled_peak_rss_bytes": 525045760,
+              "wall_seconds": 0.10127496699988114
+            },
+            {
+              "cpu_pct_one_core": 101.34405622902584,
+              "sampled_peak_rss_bytes": 525045760,
+              "wall_seconds": 0.10097583499987195
+            }
+          ],
+          "events": {
+            "gt_crossings": 1,
+            "tracked_crossings": 0,
+            "absolute_count_error": 1,
+            "occlusion_episodes_1_to_5_frames": 14,
+            "same_id_recoveries": 13,
+            "recovery_rate": 0.9285714285714286
+          },
+          "classes": {
+            "car": {
+              "hota": 0.7025263275294318,
+              "idf1": 0.799410029498525,
+              "id_switches": 1,
+              "gt_detections": 360,
+              "output_detections": 318
+            },
+            "person": {
+              "hota": 0.7846998309576371,
+              "idf1": 0.9565217391304348,
+              "id_switches": 0,
+              "gt_detections": 360,
+              "output_detections": 330
+            }
+          },
+          "p50_ms": 0.53328,
+          "p95_ms": 0.7853588999999997,
+          "p99_ms": 0.9063180400000002,
+          "updates_per_second": 1750.3686073698163,
+          "sample_count": 540
+        },
+        "botsort_no_reid": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 101.59477381450456,
+              "sampled_peak_rss_bytes": 525012992,
+              "wall_seconds": 0.1125069889999395
+            },
+            {
+              "cpu_pct_one_core": 100.9562144867183,
+              "sampled_peak_rss_bytes": 525045760,
+              "wall_seconds": 0.10214570199991613
+            },
+            {
+              "cpu_pct_one_core": 100.77870931961851,
+              "sampled_peak_rss_bytes": 525045760,
+              "wall_seconds": 0.09949014099993292
+            }
+          ],
+          "events": {
+            "gt_crossings": 1,
+            "tracked_crossings": 0,
+            "absolute_count_error": 1,
+            "occlusion_episodes_1_to_5_frames": 14,
+            "same_id_recoveries": 13,
+            "recovery_rate": 0.9285714285714286
+          },
+          "classes": {
+            "car": {
+              "hota": 0.7025263275294318,
+              "idf1": 0.799410029498525,
+              "id_switches": 1,
+              "gt_detections": 360,
+              "output_detections": 318
+            },
+            "person": {
+              "hota": 0.7846998309576371,
+              "idf1": 0.9565217391304348,
+              "id_switches": 0,
+              "gt_detections": 360,
+              "output_detections": 330
+            }
+          },
+          "p50_ms": 0.538994,
+          "p95_ms": 0.8016813499999997,
+          "p99_ms": 1.2594460300000008,
+          "updates_per_second": 1725.1000157881792,
+          "sample_count": 540
+        }
+      },
+      "input_sha256": "c2dbe059e3a8f760c3d5d0baed146913fd0e2e78b2d8b3471709d5bcb9579669"
+    },
+    "4_step2": {
+      "frame_count": 90,
+      "frame_interval_ms": 200,
+      "algorithms": {
+        "legacy": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 99.00935844384058,
+              "sampled_peak_rss_bytes": 525443072,
+              "wall_seconds": 0.0036352199999782897
+            },
+            {
+              "cpu_pct_one_core": 98.72622076972165,
+              "sampled_peak_rss_bytes": 525443072,
+              "wall_seconds": 0.0033793139998579136
+            },
+            {
+              "cpu_pct_one_core": 98.47719238784879,
+              "sampled_peak_rss_bytes": 525443072,
+              "wall_seconds": 0.003463471000031859
+            }
+          ],
+          "events": {
+            "gt_crossings": 1,
+            "tracked_crossings": 0,
+            "absolute_count_error": 1,
+            "occlusion_episodes_1_to_5_frames": 16,
+            "same_id_recoveries": 16,
+            "recovery_rate": 1.0
+          },
+          "classes": {
+            "car": {
+              "hota": 0.7013839411537052,
+              "idf1": 0.7988165680473372,
+              "id_switches": 1,
+              "gt_detections": 180,
+              "output_detections": 158
+            },
+            "person": {
+              "hota": 0.7998247452529181,
+              "idf1": 0.962536023054755,
+              "id_switches": 0,
+              "gt_detections": 180,
+              "output_detections": 167
+            }
+          },
+          "p50_ms": 0.034227,
+          "p95_ms": 0.060064549999999994,
+          "p99_ms": 0.10331131,
+          "updates_per_second": 26894.688468364428,
+          "sample_count": 270
+        },
+        "optimised": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 98.43521811332793,
+              "sampled_peak_rss_bytes": 525443072,
+              "wall_seconds": 0.0033216770000308316
+            },
+            {
+              "cpu_pct_one_core": 98.40185863863667,
+              "sampled_peak_rss_bytes": 525443072,
+              "wall_seconds": 0.004324460999896473
+            },
+            {
+              "cpu_pct_one_core": 98.06143899427855,
+              "sampled_peak_rss_bytes": 525443072,
+              "wall_seconds": 0.0028788880001684447
+            }
+          ],
+          "events": {
+            "gt_crossings": 1,
+            "tracked_crossings": 0,
+            "absolute_count_error": 1,
+            "occlusion_episodes_1_to_5_frames": 16,
+            "same_id_recoveries": 16,
+            "recovery_rate": 1.0
+          },
+          "classes": {
+            "car": {
+              "hota": 0.7013839411537052,
+              "idf1": 0.7988165680473372,
+              "id_switches": 1,
+              "gt_detections": 180,
+              "output_detections": 158
+            },
+            "person": {
+              "hota": 0.7998247452529181,
+              "idf1": 0.962536023054755,
+              "id_switches": 0,
+              "gt_detections": 180,
+              "output_detections": 167
+            }
+          },
+          "p50_ms": 0.033015,
+          "p95_ms": 0.05740614999999997,
+          "p99_ms": 0.1331137400000001,
+          "updates_per_second": 26901.11419433305,
+          "sample_count": 270
+        },
+        "bytetrack": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 100.84491570389883,
+              "sampled_peak_rss_bytes": 525447168,
+              "wall_seconds": 0.052924687999848175
+            },
+            {
+              "cpu_pct_one_core": 100.98336026660871,
+              "sampled_peak_rss_bytes": 525447168,
+              "wall_seconds": 0.05663570299998355
+            },
+            {
+              "cpu_pct_one_core": 100.90301538867772,
+              "sampled_peak_rss_bytes": 525447168,
+              "wall_seconds": 0.057924705000004906
+            }
+          ],
+          "events": {
+            "gt_crossings": 1,
+            "tracked_crossings": 0,
+            "absolute_count_error": 1,
+            "occlusion_episodes_1_to_5_frames": 16,
+            "same_id_recoveries": 16,
+            "recovery_rate": 1.0
+          },
+          "classes": {
+            "car": {
+              "hota": 0.6926466912693602,
+              "idf1": 0.8,
+              "id_switches": 1,
+              "gt_detections": 180,
+              "output_detections": 155
+            },
+            "person": {
+              "hota": 0.7998247452529181,
+              "idf1": 0.962536023054755,
+              "id_switches": 0,
+              "gt_detections": 180,
+              "output_detections": 167
+            }
+          },
+          "p50_ms": 0.563536,
+          "p95_ms": 0.8813659499999998,
+          "p99_ms": 1.1263686700000002,
+          "updates_per_second": 1619.573323407948,
+          "sample_count": 270
+        },
+        "botsort_no_reid": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 101.17353398428718,
+              "sampled_peak_rss_bytes": 525447168,
+              "wall_seconds": 0.0523089240000445
+            },
+            {
+              "cpu_pct_one_core": 101.17788922108878,
+              "sampled_peak_rss_bytes": 525447168,
+              "wall_seconds": 0.06109445499987487
+            },
+            {
+              "cpu_pct_one_core": 101.35698265425768,
+              "sampled_peak_rss_bytes": 525447168,
+              "wall_seconds": 0.055212127999993754
+            }
+          ],
+          "events": {
+            "gt_crossings": 1,
+            "tracked_crossings": 0,
+            "absolute_count_error": 1,
+            "occlusion_episodes_1_to_5_frames": 16,
+            "same_id_recoveries": 16,
+            "recovery_rate": 1.0
+          },
+          "classes": {
+            "car": {
+              "hota": 0.6926466912693602,
+              "idf1": 0.8,
+              "id_switches": 1,
+              "gt_detections": 180,
+              "output_detections": 155
+            },
+            "person": {
+              "hota": 0.7998247452529181,
+              "idf1": 0.962536023054755,
+              "id_switches": 0,
+              "gt_detections": 180,
+              "output_detections": 167
+            }
+          },
+          "p50_ms": 0.5639615,
+          "p95_ms": 0.9805761999999996,
+          "p99_ms": 1.2759209,
+          "updates_per_second": 1609.737312929893,
+          "sample_count": 270
+        }
+      },
+      "input_sha256": "da0e3d78dff68e93129e5b29eed218a64ba07a1de2f9eac0c69d8703a21c6217"
+    },
+    "12_step1": {
+      "frame_count": 180,
+      "frame_interval_ms": 100,
+      "algorithms": {
+        "legacy": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 100.05062524784424,
+              "sampled_peak_rss_bytes": 525774848,
+              "wall_seconds": 0.022210261999816794
+            },
+            {
+              "cpu_pct_one_core": 99.9043098194322,
+              "sampled_peak_rss_bytes": 526331904,
+              "wall_seconds": 0.023346177999883366
+            },
+            {
+              "cpu_pct_one_core": 99.95727298850717,
+              "sampled_peak_rss_bytes": 526331904,
+              "wall_seconds": 0.02265779799995471
+            }
+          ],
+          "events": {
+            "gt_crossings": 7,
+            "tracked_crossings": 3,
+            "absolute_count_error": 4,
+            "occlusion_episodes_1_to_5_frames": 55,
+            "same_id_recoveries": 53,
+            "recovery_rate": 0.9636363636363636
+          },
+          "classes": {
+            "car": {
+              "hota": 0.44299535271077756,
+              "idf1": 0.3527093596059113,
+              "id_switches": 18,
+              "gt_detections": 1080,
+              "output_detections": 950
+            },
+            "person": {
+              "hota": 0.4333822910803565,
+              "idf1": 0.35063663075416257,
+              "id_switches": 17,
+              "gt_detections": 1080,
+              "output_detections": 962
+            }
+          },
+          "p50_ms": 0.117402,
+          "p95_ms": 0.17892659999999996,
+          "p99_ms": 0.21523160000000008,
+          "updates_per_second": 8001.613006639723,
+          "sample_count": 540
+        },
+        "optimised": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 99.59239634587298,
+              "sampled_peak_rss_bytes": 526176256,
+              "wall_seconds": 0.019402672000069288
+            },
+            {
+              "cpu_pct_one_core": 99.88641909381177,
+              "sampled_peak_rss_bytes": 526307328,
+              "wall_seconds": 0.017169258999956583
+            },
+            {
+              "cpu_pct_one_core": 99.32724456832943,
+              "sampled_peak_rss_bytes": 526331904,
+              "wall_seconds": 0.017846753000185345
+            }
+          ],
+          "events": {
+            "gt_crossings": 7,
+            "tracked_crossings": 3,
+            "absolute_count_error": 4,
+            "occlusion_episodes_1_to_5_frames": 55,
+            "same_id_recoveries": 53,
+            "recovery_rate": 0.9636363636363636
+          },
+          "classes": {
+            "car": {
+              "hota": 0.44299535271077756,
+              "idf1": 0.3527093596059113,
+              "id_switches": 18,
+              "gt_detections": 1080,
+              "output_detections": 950
+            },
+            "person": {
+              "hota": 0.4333822910803565,
+              "idf1": 0.35063663075416257,
+              "id_switches": 17,
+              "gt_detections": 1080,
+              "output_detections": 962
+            }
+          },
+          "p50_ms": 0.091809,
+          "p95_ms": 0.15270434999999982,
+          "p99_ms": 0.20717465000000024,
+          "updates_per_second": 10094.080192083617,
+          "sample_count": 540
+        },
+        "bytetrack": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 100.80634484142847,
+              "sampled_peak_rss_bytes": 526221312,
+              "wall_seconds": 0.21651592599982905
+            },
+            {
+              "cpu_pct_one_core": 101.23718402862936,
+              "sampled_peak_rss_bytes": 526307328,
+              "wall_seconds": 0.20908296099992185
+            },
+            {
+              "cpu_pct_one_core": 101.13954590419272,
+              "sampled_peak_rss_bytes": 526331904,
+              "wall_seconds": 0.21595233600010033
+            }
+          ],
+          "events": {
+            "gt_crossings": 7,
+            "tracked_crossings": 3,
+            "absolute_count_error": 4,
+            "occlusion_episodes_1_to_5_frames": 55,
+            "same_id_recoveries": 50,
+            "recovery_rate": 0.9090909090909091
+          },
+          "classes": {
+            "car": {
+              "hota": 0.7072126739641506,
+              "idf1": 0.8166501486620417,
+              "id_switches": 3,
+              "gt_detections": 1080,
+              "output_detections": 938
+            },
+            "person": {
+              "hota": 0.7621394519629903,
+              "idf1": 0.9401373895976447,
+              "id_switches": 0,
+              "gt_detections": 1080,
+              "output_detections": 958
+            }
+          },
+          "p50_ms": 1.0937115,
+          "p95_ms": 1.6425919499999997,
+          "p99_ms": 2.2837180800000016,
+          "updates_per_second": 844.7567018413137,
+          "sample_count": 540
+        },
+        "botsort_no_reid": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 100.9901505538848,
+              "sampled_peak_rss_bytes": 526282752,
+              "wall_seconds": 0.19060879100015882
+            },
+            {
+              "cpu_pct_one_core": 101.424997923606,
+              "sampled_peak_rss_bytes": 526331904,
+              "wall_seconds": 0.2025762250000298
+            },
+            {
+              "cpu_pct_one_core": 100.97762892081631,
+              "sampled_peak_rss_bytes": 526331904,
+              "wall_seconds": 0.20046757600016463
+            }
+          ],
+          "events": {
+            "gt_crossings": 7,
+            "tracked_crossings": 3,
+            "absolute_count_error": 4,
+            "occlusion_episodes_1_to_5_frames": 55,
+            "same_id_recoveries": 50,
+            "recovery_rate": 0.9090909090909091
+          },
+          "classes": {
+            "car": {
+              "hota": 0.7072126739641506,
+              "idf1": 0.8166501486620417,
+              "id_switches": 3,
+              "gt_detections": 1080,
+              "output_detections": 938
+            },
+            "person": {
+              "hota": 0.7621394519629903,
+              "idf1": 0.9401373895976447,
+              "id_switches": 0,
+              "gt_detections": 1080,
+              "output_detections": 958
+            }
+          },
+          "p50_ms": 1.0373165,
+          "p95_ms": 1.4934177999999994,
+          "p99_ms": 1.7251542100000006,
+          "updates_per_second": 911.3822637244477,
+          "sample_count": 540
+        }
+      },
+      "input_sha256": "e893aab6431962689fc633eb927709eb926c714aa1d3fb9e736db7c603986f2d"
+    },
+    "12_step2": {
+      "frame_count": 90,
+      "frame_interval_ms": 200,
+      "algorithms": {
+        "legacy": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 99.42917630081016,
+              "sampled_peak_rss_bytes": 526336000,
+              "wall_seconds": 0.011943967999968663
+            },
+            {
+              "cpu_pct_one_core": 99.77883643347741,
+              "sampled_peak_rss_bytes": 526331904,
+              "wall_seconds": 0.012287285999946107
+            },
+            {
+              "cpu_pct_one_core": 99.73432516538519,
+              "sampled_peak_rss_bytes": 526331904,
+              "wall_seconds": 0.012778778999972928
+            }
+          ],
+          "events": {
+            "gt_crossings": 6,
+            "tracked_crossings": 3,
+            "absolute_count_error": 3,
+            "occlusion_episodes_1_to_5_frames": 53,
+            "same_id_recoveries": 52,
+            "recovery_rate": 0.9811320754716981
+          },
+          "classes": {
+            "car": {
+              "hota": 0.7162647213097814,
+              "idf1": 0.8188976377952756,
+              "id_switches": 3,
+              "gt_detections": 540,
+              "output_detections": 476
+            },
+            "person": {
+              "hota": 0.7692871234168679,
+              "idf1": 0.9442815249266863,
+              "id_switches": 0,
+              "gt_detections": 540,
+              "output_detections": 483
+            }
+          },
+          "p50_ms": 0.12335099999999999,
+          "p95_ms": 0.19248705,
+          "p99_ms": 0.31509333000000017,
+          "updates_per_second": 7405.8925011114325,
+          "sample_count": 270
+        },
+        "optimised": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 98.44189203778555,
+              "sampled_peak_rss_bytes": 526336000,
+              "wall_seconds": 0.008987502999843855
+            },
+            {
+              "cpu_pct_one_core": 98.69764581427363,
+              "sampled_peak_rss_bytes": 526331904,
+              "wall_seconds": 0.009694521000028544
+            },
+            {
+              "cpu_pct_one_core": 99.05387006054687,
+              "sampled_peak_rss_bytes": 526331904,
+              "wall_seconds": 0.010009196000055454
+            }
+          ],
+          "events": {
+            "gt_crossings": 6,
+            "tracked_crossings": 3,
+            "absolute_count_error": 3,
+            "occlusion_episodes_1_to_5_frames": 53,
+            "same_id_recoveries": 52,
+            "recovery_rate": 0.9811320754716981
+          },
+          "classes": {
+            "car": {
+              "hota": 0.7162647213097814,
+              "idf1": 0.8188976377952756,
+              "id_switches": 3,
+              "gt_detections": 540,
+              "output_detections": 476
+            },
+            "person": {
+              "hota": 0.7692871234168679,
+              "idf1": 0.9442815249266863,
+              "id_switches": 0,
+              "gt_detections": 540,
+              "output_detections": 483
+            }
+          },
+          "p50_ms": 0.0935915,
+          "p95_ms": 0.16393705,
+          "p99_ms": 0.26419069000000006,
+          "updates_per_second": 9666.01899566053,
+          "sample_count": 270
+        },
+        "bytetrack": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 100.80496870599548,
+              "sampled_peak_rss_bytes": 526331904,
+              "wall_seconds": 0.09912037499998405
+            },
+            {
+              "cpu_pct_one_core": 100.7949020389799,
+              "sampled_peak_rss_bytes": 526331904,
+              "wall_seconds": 0.09849616199994671
+            },
+            {
+              "cpu_pct_one_core": 100.89291506683978,
+              "sampled_peak_rss_bytes": 526331904,
+              "wall_seconds": 0.1008094759999949
+            }
+          ],
+          "events": {
+            "gt_crossings": 6,
+            "tracked_crossings": 3,
+            "absolute_count_error": 3,
+            "occlusion_episodes_1_to_5_frames": 53,
+            "same_id_recoveries": 49,
+            "recovery_rate": 0.9245283018867925
+          },
+          "classes": {
+            "car": {
+              "hota": 0.7064736217277489,
+              "idf1": 0.8154761904761905,
+              "id_switches": 3,
+              "gt_detections": 540,
+              "output_detections": 468
+            },
+            "person": {
+              "hota": 0.7633923770302843,
+              "idf1": 0.9382957884427032,
+              "id_switches": 1,
+              "gt_detections": 540,
+              "output_detections": 481
+            }
+          },
+          "p50_ms": 1.0620585,
+          "p95_ms": 1.4072734499999995,
+          "p99_ms": 1.73590184,
+          "updates_per_second": 907.3049785248977,
+          "sample_count": 270
+        },
+        "botsort_no_reid": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 100.79300187449668,
+              "sampled_peak_rss_bytes": 526331904,
+              "wall_seconds": 0.09861452099994494
+            },
+            {
+              "cpu_pct_one_core": 100.79873930102669,
+              "sampled_peak_rss_bytes": 526331904,
+              "wall_seconds": 0.09780287499984297
+            },
+            {
+              "cpu_pct_one_core": 101.19334381183762,
+              "sampled_peak_rss_bytes": 526331904,
+              "wall_seconds": 0.1126962729999832
+            }
+          ],
+          "events": {
+            "gt_crossings": 6,
+            "tracked_crossings": 3,
+            "absolute_count_error": 3,
+            "occlusion_episodes_1_to_5_frames": 53,
+            "same_id_recoveries": 50,
+            "recovery_rate": 0.9433962264150944
+          },
+          "classes": {
+            "car": {
+              "hota": 0.7064736217277489,
+              "idf1": 0.8154761904761905,
+              "id_switches": 3,
+              "gt_detections": 540,
+              "output_detections": 468
+            },
+            "person": {
+              "hota": 0.7676257445626098,
+              "idf1": 0.9432485322896281,
+              "id_switches": 0,
+              "gt_detections": 540,
+              "output_detections": 482
+            }
+          },
+          "p50_ms": 1.0789745,
+          "p95_ms": 1.5685305999999997,
+          "p99_ms": 2.2398274600000008,
+          "updates_per_second": 875.836474518146,
+          "sample_count": 270
+        }
+      },
+      "input_sha256": "c3970bb315f9e1f096b598b699b40f5299de787afc377b96d9241c2456717ff6"
+    },
+    "30_step1": {
+      "frame_count": 180,
+      "frame_interval_ms": 100,
+      "algorithms": {
+        "legacy": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 100.1097717805608,
+              "sampled_peak_rss_bytes": 526815232,
+              "wall_seconds": 0.0961166880001656
+            },
+            {
+              "cpu_pct_one_core": 100.21851496524422,
+              "sampled_peak_rss_bytes": 528187392,
+              "wall_seconds": 0.09660619800001768
+            },
+            {
+              "cpu_pct_one_core": 100.2654461211941,
+              "sampled_peak_rss_bytes": 528195584,
+              "wall_seconds": 0.09464707899996938
+            }
+          ],
+          "events": {
+            "gt_crossings": 20,
+            "tracked_crossings": 12,
+            "absolute_count_error": 8,
+            "occlusion_episodes_1_to_5_frames": 115,
+            "same_id_recoveries": 112,
+            "recovery_rate": 0.9739130434782609
+          },
+          "classes": {
+            "car": {
+              "hota": 0.44853845151881033,
+              "idf1": 0.3537948617375956,
+              "id_switches": 43,
+              "gt_detections": 2700,
+              "output_detections": 2399
+            },
+            "person": {
+              "hota": 0.43825735331923177,
+              "idf1": 0.3538642604943115,
+              "id_switches": 43,
+              "gt_detections": 2700,
+              "output_detections": 2398
+            }
+          },
+          "p50_ms": 0.4982575,
+          "p95_ms": 0.6909219499999991,
+          "p99_ms": 1.0548398100000012,
+          "updates_per_second": 1886.8318574214247,
+          "sample_count": 540
+        },
+        "optimised": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 100.29581590278848,
+              "sampled_peak_rss_bytes": 527618048,
+              "wall_seconds": 0.06189897100011876
+            },
+            {
+              "cpu_pct_one_core": 100.3879834492237,
+              "sampled_peak_rss_bytes": 528171008,
+              "wall_seconds": 0.05876874399996268
+            },
+            {
+              "cpu_pct_one_core": 100.356284586426,
+              "sampled_peak_rss_bytes": 528195584,
+              "wall_seconds": 0.05932111800007078
+            }
+          ],
+          "events": {
+            "gt_crossings": 20,
+            "tracked_crossings": 12,
+            "absolute_count_error": 8,
+            "occlusion_episodes_1_to_5_frames": 115,
+            "same_id_recoveries": 112,
+            "recovery_rate": 0.9739130434782609
+          },
+          "classes": {
+            "car": {
+              "hota": 0.44853845151881033,
+              "idf1": 0.3537948617375956,
+              "id_switches": 43,
+              "gt_detections": 2700,
+              "output_detections": 2399
+            },
+            "person": {
+              "hota": 0.43825735331923177,
+              "idf1": 0.3538642604943115,
+              "id_switches": 43,
+              "gt_detections": 2700,
+              "output_detections": 2398
+            }
+          },
+          "p50_ms": 0.309282,
+          "p95_ms": 0.43350479999999986,
+          "p99_ms": 0.5985225300000002,
+          "updates_per_second": 3018.2853764677166,
+          "sample_count": 540
+        },
+        "bytetrack": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 100.9184909902556,
+              "sampled_peak_rss_bytes": 527884288,
+              "wall_seconds": 0.4101354330000504
+            },
+            {
+              "cpu_pct_one_core": 100.8004742538015,
+              "sampled_peak_rss_bytes": 528171008,
+              "wall_seconds": 0.43453864799994335
+            },
+            {
+              "cpu_pct_one_core": 101.19437338296596,
+              "sampled_peak_rss_bytes": 528187392,
+              "wall_seconds": 0.40925401300000885
+            }
+          ],
+          "events": {
+            "gt_crossings": 20,
+            "tracked_crossings": 12,
+            "absolute_count_error": 8,
+            "occlusion_episodes_1_to_5_frames": 114,
+            "same_id_recoveries": 106,
+            "recovery_rate": 0.9298245614035088
+          },
+          "classes": {
+            "car": {
+              "hota": 0.7152649032555393,
+              "idf1": 0.8127709893575089,
+              "id_switches": 7,
+              "gt_detections": 2700,
+              "output_detections": 2374
+            },
+            "person": {
+              "hota": 0.748943424347965,
+              "idf1": 0.9248918600078647,
+              "id_switches": 3,
+              "gt_detections": 2700,
+              "output_detections": 2386
+            }
+          },
+          "p50_ms": 2.23452,
+          "p95_ms": 2.9913255999999997,
+          "p99_ms": 3.5337462900000007,
+          "updates_per_second": 431.1285495157786,
+          "sample_count": 540
+        },
+        "botsort_no_reid": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 101.37219590946553,
+              "sampled_peak_rss_bytes": 528154624,
+              "wall_seconds": 0.42936114000008274
+            },
+            {
+              "cpu_pct_one_core": 101.43731827000519,
+              "sampled_peak_rss_bytes": 528175104,
+              "wall_seconds": 0.4166366019999259
+            },
+            {
+              "cpu_pct_one_core": 101.26860426652024,
+              "sampled_peak_rss_bytes": 528191488,
+              "wall_seconds": 0.42845299700002215
+            }
+          ],
+          "events": {
+            "gt_crossings": 20,
+            "tracked_crossings": 12,
+            "absolute_count_error": 8,
+            "occlusion_episodes_1_to_5_frames": 114,
+            "same_id_recoveries": 106,
+            "recovery_rate": 0.9298245614035088
+          },
+          "classes": {
+            "car": {
+              "hota": 0.7152649032555393,
+              "idf1": 0.8127709893575089,
+              "id_switches": 7,
+              "gt_detections": 2700,
+              "output_detections": 2374
+            },
+            "person": {
+              "hota": 0.748943424347965,
+              "idf1": 0.9248918600078647,
+              "id_switches": 3,
+              "gt_detections": 2700,
+              "output_detections": 2386
+            }
+          },
+          "p50_ms": 2.2501935,
+          "p95_ms": 3.1228153499999998,
+          "p99_ms": 4.624369850000001,
+          "updates_per_second": 424.2036227036512,
+          "sample_count": 540
+        }
+      },
+      "input_sha256": "3546f0d671b5971a159ac275269ac37bda04c216783596e2b21bb3293a30235b"
+    },
+    "30_step2": {
+      "frame_count": 90,
+      "frame_interval_ms": 200,
+      "algorithms": {
+        "legacy": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 100.2234978536352,
+              "sampled_peak_rss_bytes": 528195584,
+              "wall_seconds": 0.046531543000128295
+            },
+            {
+              "cpu_pct_one_core": 100.22594841266603,
+              "sampled_peak_rss_bytes": 528195584,
+              "wall_seconds": 0.04796271800000795
+            },
+            {
+              "cpu_pct_one_core": 100.20065080576133,
+              "sampled_peak_rss_bytes": 528195584,
+              "wall_seconds": 0.050319758000114234
+            }
+          ],
+          "events": {
+            "gt_crossings": 19,
+            "tracked_crossings": 9,
+            "absolute_count_error": 10,
+            "occlusion_episodes_1_to_5_frames": 122,
+            "same_id_recoveries": 115,
+            "recovery_rate": 0.9426229508196722
+          },
+          "classes": {
+            "car": {
+              "hota": 0.7274480728899196,
+              "idf1": 0.8184663536776213,
+              "id_switches": 7,
+              "gt_detections": 1350,
+              "output_detections": 1206
+            },
+            "person": {
+              "hota": 0.7494280859276413,
+              "idf1": 0.9244026635330983,
+              "id_switches": 5,
+              "gt_detections": 1350,
+              "output_detections": 1203
+            }
+          },
+          "p50_ms": 0.5109365,
+          "p95_ms": 0.6708285499999999,
+          "p99_ms": 0.73001678,
+          "updates_per_second": 1877.8319139717628,
+          "sample_count": 270
+        },
+        "optimised": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 100.16324383117846,
+              "sampled_peak_rss_bytes": 528195584,
+              "wall_seconds": 0.045171079000056125
+            },
+            {
+              "cpu_pct_one_core": 100.12399077410844,
+              "sampled_peak_rss_bytes": 528195584,
+              "wall_seconds": 0.03015143699985856
+            },
+            {
+              "cpu_pct_one_core": 100.1835267693028,
+              "sampled_peak_rss_bytes": 528195584,
+              "wall_seconds": 0.030014150000170048
+            }
+          ],
+          "events": {
+            "gt_crossings": 19,
+            "tracked_crossings": 9,
+            "absolute_count_error": 10,
+            "occlusion_episodes_1_to_5_frames": 122,
+            "same_id_recoveries": 115,
+            "recovery_rate": 0.9426229508196722
+          },
+          "classes": {
+            "car": {
+              "hota": 0.7274480728899196,
+              "idf1": 0.8184663536776213,
+              "id_switches": 7,
+              "gt_detections": 1350,
+              "output_detections": 1206
+            },
+            "person": {
+              "hota": 0.7494280859276413,
+              "idf1": 0.9244026635330983,
+              "id_switches": 5,
+              "gt_detections": 1350,
+              "output_detections": 1203
+            }
+          },
+          "p50_ms": 0.319768,
+          "p95_ms": 0.5278670499999998,
+          "p99_ms": 1.3281823200000005,
+          "updates_per_second": 2582.6114758895715,
+          "sample_count": 270
+        },
+        "bytetrack": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 101.44194589088184,
+              "sampled_peak_rss_bytes": 528195584,
+              "wall_seconds": 0.22320331299988538
+            },
+            {
+              "cpu_pct_one_core": 100.92373853861515,
+              "sampled_peak_rss_bytes": 528195584,
+              "wall_seconds": 0.2289328540000497
+            },
+            {
+              "cpu_pct_one_core": 101.1410014828781,
+              "sampled_peak_rss_bytes": 528195584,
+              "wall_seconds": 0.2226082120000683
+            }
+          ],
+          "events": {
+            "gt_crossings": 19,
+            "tracked_crossings": 9,
+            "absolute_count_error": 10,
+            "occlusion_episodes_1_to_5_frames": 120,
+            "same_id_recoveries": 106,
+            "recovery_rate": 0.8833333333333333
+          },
+          "classes": {
+            "car": {
+              "hota": 0.719797398575316,
+              "idf1": 0.815748031496063,
+              "id_switches": 7,
+              "gt_detections": 1350,
+              "output_detections": 1190
+            },
+            "person": {
+              "hota": 0.7473989670851852,
+              "idf1": 0.9232585596221959,
+              "id_switches": 4,
+              "gt_detections": 1350,
+              "output_detections": 1191
+            }
+          },
+          "p50_ms": 2.333234,
+          "p95_ms": 3.2871929999999985,
+          "p99_ms": 4.682534650000001,
+          "updates_per_second": 400.97537229609145,
+          "sample_count": 270
+        },
+        "botsort_no_reid": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 101.24122398447321,
+              "sampled_peak_rss_bytes": 528195584,
+              "wall_seconds": 0.2279043940000065
+            },
+            {
+              "cpu_pct_one_core": 101.19554182128962,
+              "sampled_peak_rss_bytes": 528195584,
+              "wall_seconds": 0.20656901799998195
+            },
+            {
+              "cpu_pct_one_core": 101.5949273731469,
+              "sampled_peak_rss_bytes": 528195584,
+              "wall_seconds": 0.21127294300003996
+            }
+          ],
+          "events": {
+            "gt_crossings": 19,
+            "tracked_crossings": 9,
+            "absolute_count_error": 10,
+            "occlusion_episodes_1_to_5_frames": 120,
+            "same_id_recoveries": 106,
+            "recovery_rate": 0.8833333333333333
+          },
+          "classes": {
+            "car": {
+              "hota": 0.719797398575316,
+              "idf1": 0.815748031496063,
+              "id_switches": 7,
+              "gt_detections": 1350,
+              "output_detections": 1190
+            },
+            "person": {
+              "hota": 0.7473989670851852,
+              "idf1": 0.9232585596221959,
+              "id_switches": 4,
+              "gt_detections": 1350,
+              "output_detections": 1191
+            }
+          },
+          "p50_ms": 2.2856465,
+          "p95_ms": 3.1858266999999993,
+          "p99_ms": 4.46843299,
+          "updates_per_second": 418.85074188348165,
+          "sample_count": 270
+        }
+      },
+      "input_sha256": "54dafe48dc11463193091ea53a24cafa3badd046f9bba01205c859c3a711022c"
+    },
+    "rendered_yolo_12": {
+      "frame_count": 30,
+      "frame_interval_ms": 100,
+      "algorithms": {
+        "legacy": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 91.09004276282238,
+              "sampled_peak_rss_bytes": 528191488,
+              "wall_seconds": 0.00039015900006234006
+            },
+            {
+              "cpu_pct_one_core": 89.46132755106126,
+              "sampled_peak_rss_bytes": 528191488,
+              "wall_seconds": 0.00033478599993941316
+            },
+            {
+              "cpu_pct_one_core": 83.51667583020716,
+              "sampled_peak_rss_bytes": 528203776,
+              "wall_seconds": 0.0002914399999554007
+            }
+          ],
+          "events": {
+            "gt_crossings": 2,
+            "tracked_crossings": 0,
+            "absolute_count_error": 2,
+            "occlusion_episodes_1_to_5_frames": 0,
+            "same_id_recoveries": 0,
+            "recovery_rate": null
+          },
+          "classes": {
+            "car": {
+              "hota": 0.0,
+              "idf1": 0.0,
+              "id_switches": 0,
+              "gt_detections": 180,
+              "output_detections": 0
+            },
+            "person": {
+              "hota": 0.0,
+              "idf1": 0.0,
+              "id_switches": 0,
+              "gt_detections": 180,
+              "output_detections": 0
+            }
+          },
+          "p50_ms": 0.005498,
+          "p95_ms": 0.017176649999999977,
+          "p99_ms": 0.05484650999999997,
+          "updates_per_second": 121154.35872997924,
+          "sample_count": 90,
+          "estimated_serial_sum_p95_ms": 53.6191235
+        },
+        "optimised": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 84.11865379860514,
+              "sampled_peak_rss_bytes": 528191488,
+              "wall_seconds": 0.00028162600005998684
+            },
+            {
+              "cpu_pct_one_core": 83.41131598404142,
+              "sampled_peak_rss_bytes": 528191488,
+              "wall_seconds": 0.0002891669998916768
+            },
+            {
+              "cpu_pct_one_core": 80.4871298831983,
+              "sampled_peak_rss_bytes": 528203776,
+              "wall_seconds": 0.0003107590000581695
+            }
+          ],
+          "events": {
+            "gt_crossings": 2,
+            "tracked_crossings": 0,
+            "absolute_count_error": 2,
+            "occlusion_episodes_1_to_5_frames": 0,
+            "same_id_recoveries": 0,
+            "recovery_rate": null
+          },
+          "classes": {
+            "car": {
+              "hota": 0.0,
+              "idf1": 0.0,
+              "id_switches": 0,
+              "gt_detections": 180,
+              "output_detections": 0
+            },
+            "person": {
+              "hota": 0.0,
+              "idf1": 0.0,
+              "id_switches": 0,
+              "gt_detections": 180,
+              "output_detections": 0
+            }
+          },
+          "p50_ms": 0.005543,
+          "p95_ms": 0.011530549999999999,
+          "p99_ms": 0.020961949999999997,
+          "updates_per_second": 154846.16893372926,
+          "sample_count": 90,
+          "estimated_serial_sum_p95_ms": 53.6192145
+        },
+        "bytetrack": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 95.17210258728552,
+              "sampled_peak_rss_bytes": 528191488,
+              "wall_seconds": 0.001965659000006781
+            },
+            {
+              "cpu_pct_one_core": 97.8855057785343,
+              "sampled_peak_rss_bytes": 528191488,
+              "wall_seconds": 0.0019137910001063574
+            },
+            {
+              "cpu_pct_one_core": 97.62492050519305,
+              "sampled_peak_rss_bytes": 528191488,
+              "wall_seconds": 0.0018069290001676563
+            }
+          ],
+          "events": {
+            "gt_crossings": 2,
+            "tracked_crossings": 0,
+            "absolute_count_error": 2,
+            "occlusion_episodes_1_to_5_frames": 0,
+            "same_id_recoveries": 0,
+            "recovery_rate": null
+          },
+          "classes": {
+            "car": {
+              "hota": 0.0,
+              "idf1": 0.0,
+              "id_switches": 0,
+              "gt_detections": 180,
+              "output_detections": 0
+            },
+            "person": {
+              "hota": 0.0,
+              "idf1": 0.0,
+              "id_switches": 0,
+              "gt_detections": 180,
+              "output_detections": 0
+            }
+          },
+          "p50_ms": 0.052744,
+          "p95_ms": 0.10352724999999997,
+          "p99_ms": 0.1348113,
+          "updates_per_second": 17052.071911997667,
+          "sample_count": 90,
+          "estimated_serial_sum_p95_ms": 53.6656991
+        },
+        "botsort_no_reid": {
+          "runs": [
+            {
+              "cpu_pct_one_core": 96.76017238284086,
+              "sampled_peak_rss_bytes": 528191488,
+              "wall_seconds": 0.002000662000000375
+            },
+            {
+              "cpu_pct_one_core": 98.4155837545357,
+              "sampled_peak_rss_bytes": 528191488,
+              "wall_seconds": 0.0018555730000571202
+            },
+            {
+              "cpu_pct_one_core": 97.81767317698852,
+              "sampled_peak_rss_bytes": 528191488,
+              "wall_seconds": 0.0019695949999913864
+            }
+          ],
+          "events": {
+            "gt_crossings": 2,
+            "tracked_crossings": 0,
+            "absolute_count_error": 2,
+            "occlusion_episodes_1_to_5_frames": 0,
+            "same_id_recoveries": 0,
+            "recovery_rate": null
+          },
+          "classes": {
+            "car": {
+              "hota": 0.0,
+              "idf1": 0.0,
+              "id_switches": 0,
+              "gt_detections": 180,
+              "output_detections": 0
+            },
+            "person": {
+              "hota": 0.0,
+              "idf1": 0.0,
+              "id_switches": 0,
+              "gt_detections": 180,
+              "output_detections": 0
+            }
+          },
+          "p50_ms": 0.0553585,
+          "p95_ms": 0.09167719999999997,
+          "p99_ms": 0.13649296,
+          "updates_per_second": 16482.06751054852,
+          "sample_count": 90,
+          "estimated_serial_sum_p95_ms": 53.668357549999996
+        }
+      },
+      "input_sha256": "5363ecad34191dffb91210f2ede493d67e6b50b5400ad509a3a47a9033b8854b"
+    }
+  }
+}
