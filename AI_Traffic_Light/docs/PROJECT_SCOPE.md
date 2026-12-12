@@ -215,3 +215,10 @@ Hardware-first navigation and partial device, crossing-network and AI model work
 ## 0_5_76 — capture and evidence integrity addendum
 
 0_5_76 is an independent software candidate, not S04 migration. Native capture coordinate checks concern synthetic mirrored raster and retained provenance, not physical calibration. Model training admission tested with fake trainer; no trusted trained model run. Seeded policy conservation and native resource trials are actually executed synthetic model workloads; no field performance or public-road authority. No promotion, owner acceptance or migration authorization.
+
+
+## Opt-in camera-local experimental tracking
+
+The existing OT01/02 experimental adapter and scheduler are connected to the actual camera registry and shared inference worker, disabled unless `MESH_EXPERIMENTAL_TRACKING=1`. Genuine isolated ByteTrack engines can maintain independent car/person state per source; original frame identity/coordinates, source retirement, model changes, explicit junction reassignments, expiry and cleanup are guarded. The camera preview endpoint exposes a separate non-authoritative experimental projection only when enabled. No shadow output is supplied to occupancy/flow counters, Crosswalk permissions or public-road controls. Legacy tracking remains default.
+
+Actually executed registry/scheduler/ByteTrack integration uses synthetic frame transport and detector inputs. It establishes functional lifetime/isolation behavior, not calibrated speed, camera association, collision detection, field accuracy, the proposed throughput/latency targets or OT00/OT09 acceptance. Missing optional libraries fail unavailable without automatic runtime installation. Privacy remains local, bounded and ephemeral; no embeddings, faces, number plates, persistent identities or cross-intersection tracking are introduced.

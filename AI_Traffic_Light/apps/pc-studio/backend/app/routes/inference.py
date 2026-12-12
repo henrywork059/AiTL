@@ -30,6 +30,7 @@ def load_selected_or_default_model(payload: InferenceLoadRequest, request: Reque
         data = inference_service.load_selected(payload.model_id)
     else:
         data = inference_service.load_default_or_latest()
+    multi_camera_inference_service.reset_experimental_tracking()
     object_tracking_service.reset_active()
     logger.info(
         "Inference model loaded through API",
@@ -42,6 +43,7 @@ def load_selected_or_default_model(payload: InferenceLoadRequest, request: Reque
 def load_latest_model(request: Request) -> dict:
     """Backward-compatible load of the newest local outputs/training/*/weights/best.pt model."""
     data = inference_service.load_latest()
+    multi_camera_inference_service.reset_experimental_tracking()
     object_tracking_service.reset_active()
     logger.info(
         "Latest inference model loaded through API",
@@ -54,6 +56,7 @@ def load_latest_model(request: Request) -> dict:
 def unload_model(request: Request) -> dict:
     """Release the active model and clear cached live inference/tracking results."""
     data = inference_service.unload()
+    multi_camera_inference_service.reset_experimental_tracking()
     object_tracking_service.reset_active()
     logger.info("Inference model unloaded through API", extra={"request_id": request.state.request_id})
     return ok(data, request_id=request.state.request_id)

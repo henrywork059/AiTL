@@ -1,5 +1,5 @@
 """Offline contract tests; no third-party tracker or runtime integration required."""
-from ot01_experimental_tracker import Detection,ExperimentalByteTrack,ObservationIdentity
+from ot01_experimental_tracker import Detection,ExperimentalByteTrack,ObservationIdentity,ClassSeparatedByteTrackEngine,UltralyticsByteTrackEngine
 
 class Engine:
     def __init__(self): self.step=0
@@ -9,6 +9,99 @@ class Engine:
 
 def obs(n,t,source='a',generation=1):
     return ObservationIdentity(source,n,t,640,480,'simulation',session_generation=generation)
+
+def adapter_resources():
+    from unittest.mock import patch
+    from app.services.experimental_tracker import ExperimentalByteTrack as BackendTracker
+    assert BackendTracker is ExperimentalByteTrack  # historical tools share the runtime owner
+    class Child:
+        def __init__(self,label): self.label=label;self.calls=0;self.closed=0
+        def update(self,items):
+            self.calls+=1
+            return [(i,'1') for i,d in enumerate(items) if d.label==self.label]
+        def close(self): self.closed+=1
+    children={}
+    def factory(label):
+        child=Child(label);children[label]=child;return child
+    combined=ClassSeparatedByteTrackEngine(engine_factory=factory)
+    assert combined.update([])==[] and not children
+    samples=[Detection('car',(1,1,3,3),.9),Detection('person',(4,4,6,6),.8)]
+    assert combined.update(samples)==[(0,'car:1'),(1,'person:1')]
+    assert combined.update([])==[] and all(c.calls==2 for c in children.values())
+    combined.close();combined.close();assert all(c.closed==1 for c in children.values())
+    try: combined.update(samples);raise AssertionError('closed class engine reused')
+    except RuntimeError: pass
+    children={}
+    failed=ClassSeparatedByteTrackEngine(engine_factory=factory)
+    failed.update(samples)
+    def broken(_): raise RuntimeError('fixture failed update')
+    children['car'].update=broken
+    try: failed.update(samples);raise AssertionError('worker failure ignored')
+    except RuntimeError: pass
+    assert failed._closed and all(c.closed==1 for c in children.values())
+    # Every child is cleaned even if one close callback itself fails.
+    children={}
+    closing=ClassSeparatedByteTrackEngine(engine_factory=factory);closing.update(samples)
+    def bad_close(): children['car'].closed+=1;raise RuntimeError('fixture failed close')
+    children['car'].close=bad_close
+    try: closing.close();raise AssertionError('close error ignored')
+    except RuntimeError: pass
+    assert all(c.closed==1 for c in children.values())
+    # Clearing tracked observations does not depend on a close callback succeeding.
+    class CloseFailure(Engine):
+        def close(self): raise RuntimeError('fixture close')
+    tracker=ExperimentalByteTrack(CloseFailure,clock_ms=lambda:2000,observation_validator=lambda _:True)
+    tracker.update(obs(1,1000),samples[:1])
+    try:tracker.reset();raise AssertionError('close failure ignored')
+    except RuntimeError:pass
+    assert tracker._engine is None and tracker._scope is None and not tracker._active
+
+    # Both supported constructor contracts retain the historical FPS-scaled
+    # missed-frame lifetime; no production dependency/version is changed.
+    from app.services.experimental_tracker import _create_bytetrack
+    from types import SimpleNamespace
+    class OldTracker:
+        def __init__(self,args,frame_rate):self.bound=int(frame_rate/30*args.track_buffer)
+    class NewTracker:
+        def __init__(self,args):self.bound=args.track_buffer
+    assert _create_bytetrack(OldTracker,SimpleNamespace(track_buffer=30),10).bound==10
+    assert _create_bytetrack(NewTracker,SimpleNamespace(track_buffer=30),10).bound==10
+
+    class Pipe:
+        def __init__(self):self.closed=False;self.messages=[('ready',None),('ok',[(0,'1')])];self.sent=[]
+        def poll(self,timeout):return True
+        def recv(self):return self.messages.pop(0)
+        def send(self,item):self.sent.append(item)
+        def close(self):self.closed=True
+    class Process:
+        def __init__(self,*,fail=False):self.fail=fail;self.alive=False;self.closed=0
+        def start(self):
+            if self.fail:raise OSError('fixture spawn failure')
+            self.alive=True
+        def is_alive(self):return self.alive
+        def join(self,timeout):self.alive=False
+        def terminate(self):self.alive=False
+        def kill(self):self.alive=False
+        def close(self):self.closed+=1
+    class Context:
+        def __init__(self,fail=False):self.parent=Pipe();self.child=Pipe();self.process=Process(fail=fail)
+        def Pipe(self):return self.parent,self.child
+        def Process(self,**kwargs):
+            assert kwargs['target'].__module__=='app.services.experimental_tracker'
+            return self.process
+    context=Context()
+    with patch('app.services.experimental_tracker.multiprocessing.get_context',return_value=context):
+        engine=UltralyticsByteTrackEngine(label='car');assert engine.update(samples[:1])==[(0,'1')]
+        engine.close();engine.close()
+    assert context.parent.closed and context.child.closed and context.process.closed==1
+    assert context.parent.sent[-1] is None
+    context=Context(fail=True)
+    with patch('app.services.experimental_tracker.multiprocessing.get_context',return_value=context):
+        try:UltralyticsByteTrackEngine(label='car');raise AssertionError('spawn failure ignored')
+        except OSError:pass
+    assert context.parent.closed and context.child.closed and context.process.closed==1
+    print('[PASS] backend/facade identity, per-class IDs, empty lifecycle updates and all-worker cleanup')
+    print('[PASS] Windows-qualified spawn target, failed-start pipe cleanup and idempotent close')
 
 def main():
     d=Detection('car',(10,10,30,30),.8)
@@ -77,6 +170,7 @@ def main():
     try:c.update(obs(1,1000),[d]);raise AssertionError('accepted duplicate engine output')
     except ValueError:pass
     assert c._scope is None and not c._active
+    adapter_resources()
     print('[PASS] experimental tracker isolation, expiry, replay, invalid input and observed/missing states')
     return 0
 if __name__=='__main__':raise SystemExit(main())
