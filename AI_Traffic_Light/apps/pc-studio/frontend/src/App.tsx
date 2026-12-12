@@ -302,7 +302,7 @@ export default function App() {
   return (
     <>
       <AppShell apiState={apiState} cameraStatus={cameraStatus} activePage={activePage} onPageChange={setActivePage} showSimulationTools={showSimulationTools} onSimulationToolsToggle={toggleSimulationTools}>{cameraModeError && <p className="error-message" role="alert">Camera mode: {cameraModeError} <button type="button" onClick={() => setCameraModeError(null)}>Dismiss</button></p>}{renderPage()}</AppShell>
-      <AppStatusBar apiState={apiState} detectionCount={statusBarDetectionCount} preview={activePage === "live_ai"} />
+      <AppStatusBar cameraStatus={cameraStatus} recentLogs={recentLogs} apiState={apiState} detectionCount={statusBarDetectionCount} preview={activePage === "live_ai"} />
     </>
   );
 }

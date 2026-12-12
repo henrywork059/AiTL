@@ -46,7 +46,27 @@ async function main() {
       await b.call('Page.navigate',{url:process.env.MESH_URL || 'http://127.0.0.1:5174'});await delay(1500);
       const fonts=await b.evaluate(`(async()=>{await document.fonts.ready;const r=[];for(const w of [400,500,600,700]){const f=await document.fonts.load(w+' 14px Lato');r.push({weight:w,loaded:f.length===1&&f[0].status==='loaded'});}return {fonts:r,body:getComputedStyle(document.body).fontFamily,canvas:getComputedStyle(document.body).backgroundColor,size:getComputedStyle(document.body).fontSize,line:getComputedStyle(document.body).lineHeight,overflow:document.documentElement.scrollWidth>innerWidth};})()`);
       assert(fonts.fonts.every(f=>f.loaded),JSON.stringify(fonts));assert.equal(fonts.canvas,'rgb(25, 25, 25)');assert.equal(fonts.size,'14px');
-      const screenshot=await b.call('Page.captureScreenshot',{format:'png'});writeFileSync(resolve(output,'ui01-'+width+'.png'),Buffer.from(screenshot.data,'base64'));
+      if(process.env.MESH_PHASE !== 'fonts') {
+        const bounds=()=>b.evaluate(`(()=>{const r=document.querySelector('.content-frame').getBoundingClientRect();return {x:r.x,y:r.y,width:r.width};})()`);
+        const before=await bounds();
+        await b.call('Input.dispatchMouseEvent',{type:'mouseMoved',x:20,y:100});await delay(100);
+        const expanded=await b.evaluate(`document.querySelector('.primary-rail').getBoundingClientRect().width`);
+        assert(expanded>=196);assert.deepEqual(await bounds(),before,'Primary hover must overlay');
+        await b.call('Input.dispatchMouseEvent',{type:'mouseMoved',x:width-20,y:100});await delay(100);
+        assert.deepEqual(await bounds(),before,'Secondary hover must overlay');
+        await b.call('Input.dispatchMouseEvent',{type:'mouseMoved',x:width/2,y:15});await delay(100);
+        assert((await bounds()).y>before.y,'Header expansion must push');
+        await b.call('Input.dispatchMouseEvent',{type:'mouseMoved',x:width/2,y:300});
+        await b.evaluate(`document.querySelector('.primary-rail button[aria-label="Devices"]').click()`);await delay(200);
+        assert.equal(await b.evaluate(`document.querySelector('.page-header h1').textContent`),'Camera Settings');
+        assert.equal(await b.evaluate(`document.querySelectorAll('.secondary-rail nav button').length`),2);
+        await b.evaluate(`document.querySelector('.secondary-rail button[aria-label="Camera Diagnostics"]').click()`);await delay(200);
+        assert.equal(await b.evaluate(`document.querySelector('.page-header h1').textContent`),'Camera Diagnostics');
+        assert(await b.evaluate(`document.querySelector('.critical-status').getBoundingClientRect().bottom<=innerHeight`));
+        await b.evaluate(`document.querySelector('.primary-rail button[aria-label="Overview"]').click()`);await delay(200);
+        console.log('[PASS] four-edge overlay/push dimensions, group/page navigation and persistent safety at '+width);
+      }
+      const screenshot=await b.call('Page.captureScreenshot',{format:'png'});writeFileSync(resolve(output,(process.env.MESH_PHASE || 'shell')+'-'+width+'.png'),Buffer.from(screenshot.data,'base64'));
       console.log('[PASS] actual local Lato 400/500/600/700, dark under light preference, '+width+'×'+height,JSON.stringify(fonts));
     }
     await b.call('Network.enable');await b.call('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:-1,uploadThroughput:-1});

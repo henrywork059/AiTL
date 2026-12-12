@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { APP_VERSION_LABEL, PAGE_DETAILS, visibleSections } from "../constants/appNavigation";
 import type { ApiConnectionState, CameraStatus } from "../types";
+import { Icon } from "../components/Icon";
 import type { AppPageId } from "../types/app";
 
 type Props = {
@@ -18,57 +19,33 @@ export function AppShell({ activePage, onPageChange, showSimulationTools, onSimu
   const sections = visibleSections(showSimulationTools);
   const mode = apiState.status !== "connected" || !cameraStatus ? "Source unknown" : cameraStatus.simulation_enabled ? (cameraStatus.simulation_paused ? "Simulation paused" : "Simulation") : "Receiver mode";
 
+  const [primaryOpen, setPrimaryOpen] = useState(false);
+  const [secondaryOpen, setSecondaryOpen] = useState(false);
+  const [headerOpen, setHeaderOpen] = useState(false);
+  const activeSection = sections.find(section => section.pages.some(item => item.id === activePage));
+
   return (
     <div className="app-frame">
       <a className="workspace-skip-link" href="#workspace-content">Skip to workspace</a>
-      <aside className="sidebar">
-        <div className="brand-block">
-          <h1>M.E.S.H.</h1>
-          <button
-            type="button"
-            className="simulation-tools-toggle"
-            aria-pressed={showSimulationTools}
-            onClick={onSimulationToolsToggle}
-          >
-            Simulation tools
-          </button>
-        </div>
-
-        <label className="workspace-mobile-picker">Workspace
-          <select value={sections.some(section => section.pages.some(item => item.id === activePage)) ? activePage : ""} onChange={event => onPageChange(event.target.value as AppPageId)}>
-            {!sections.some(section => section.pages.some(item => item.id === activePage)) && <option value="" disabled>{page.label}</option>}
-            {sections.map(section => <optgroup key={section.id} label={section.label}>{section.pages.map(item => <option key={item.id} value={item.id}>{item.shortLabel}</option>)}</optgroup>)}
-          </select>
-        </label>
-        <nav className="side-nav" aria-label="PC Studio pages">
-          {sections.map((section) => (
-            <section key={section.id} className="nav-section">
-              <h2>{section.label}</h2>
-              {section.pages.map((navPage) => (
-                <button
-                  key={navPage.id}
-                  className={activePage === navPage.id ? "nav-button active" : "nav-button"}
-                  aria-current={activePage === navPage.id ? "page" : undefined}
-                  onClick={() => onPageChange(navPage.id)}
-                >
-                  <span>{navPage.shortLabel}</span>
-                  {navPage.status === "planned" && <small>planned</small>}
-                </button>
-              ))}
-            </section>
-          ))}
+      <header className={`application-header ${headerOpen ? "is-open" : ""}`}>
+        <button type="button" className="edge-toggle" aria-label="Application header" aria-expanded={headerOpen} onClick={() => setHeaderOpen(!headerOpen)}><Icon name="menu" /></button>
+        <div className="brand-block"><h1>M.E.S.H.</h1><button type="button" className="simulation-tools-toggle" aria-pressed={showSimulationTools} onClick={onSimulationToolsToggle}>Simulation tools</button></div>
+        <div className="workspace-context" aria-label="Last reported system context"><span>API: {apiState.status}</span><span>{mode}</span><span>{APP_VERSION_LABEL}</span></div>
+      </header>
+      <aside className={`sidebar primary-rail ${primaryOpen ? "is-open" : ""}`} aria-label="Primary navigation">
+        <button type="button" className="rail-toggle" aria-label="Expand primary navigation" aria-expanded={primaryOpen} onClick={() => setPrimaryOpen(!primaryOpen)}><Icon name="menu" /><span className="rail-label">Workspaces</span></button>
+        <nav className="side-nav" aria-label="PC Studio groups">
+          {sections.map(section => <button key={section.id} type="button" className={`nav-button ${section.id === activeSection?.id ? "active" : ""}`} aria-label={section.label} aria-current={section.id === activeSection?.id ? "true" : undefined} onClick={() => { onPageChange(section.pages[0].id); setPrimaryOpen(false); }}><Icon name={section.id} /><span className="rail-label">{section.label}</span></button>)}
         </nav>
+        <span className="rail-monogram" aria-hidden="true">M.</span>
       </aside>
-
+      <aside className={`secondary-rail ${secondaryOpen ? "is-open" : ""}`} aria-label="Secondary navigation">
+        <button type="button" className="rail-toggle" aria-label="Expand secondary navigation" aria-expanded={secondaryOpen} onClick={() => setSecondaryOpen(!secondaryOpen)}><Icon name="chevron" /><span className="rail-label">{activeSection?.label || "Workspace"}</span></button>
+        <nav aria-label="PC Studio pages">{activeSection?.pages.map(navPage => <button key={navPage.id} type="button" className={`nav-button ${activePage === navPage.id ? "active" : ""}`} aria-label={navPage.label} aria-current={activePage === navPage.id ? "page" : undefined} onClick={() => { onPageChange(navPage.id); setSecondaryOpen(false); }}><Icon name="page" /><span className="rail-label">{navPage.shortLabel}</span></button>)}</nav>
+      </aside>
+      {(primaryOpen || secondaryOpen) && <button type="button" className="rail-backdrop" aria-label="Close navigation" onClick={() => { setPrimaryOpen(false); setSecondaryOpen(false); }} />}
       <main className="content-frame" id="workspace-content" tabIndex={-1}>
-        <header className="page-header">
-          <div className="section-intro">
-            <h1>{page.label}</h1>
-            <p>{page.description}</p>
-          </div>
-
-          <div className="workspace-context" aria-label="Last reported system context"><span>API: {apiState.status}</span><span>{mode}</span><span>{APP_VERSION_LABEL}</span></div>
-        </header>
+        <header className="page-header"><h1>{page.label}</h1></header>
         {children}
       </main>
     </div>

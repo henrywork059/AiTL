@@ -26,21 +26,11 @@ def contrast(fg: str, bg: str) -> float:
 
 def main() -> None:
     tokens = read("styles/tokens.css")
-    light, dark = tokens.split("@media (prefers-color-scheme: dark)", 1)
-    dark = dark.split("@media (prefers-contrast: more)", 1)[0]
-    for section, expected, backgrounds in (
-        (light, {"color-nav-selected": "#c9d4e2", "color-nav-hover": "#e3eaf2"}, 
-         (("color-text-primary", "color-nav-selected"), 
-          ("color-nav-heading-text", "color-shell"))),
-        (dark, {"color-nav-selected": "#5a5c70", "color-nav-hover": "#505266",
-                "color-nav-heading-text": "#bec2d1"}, 
-         (("color-text-primary", "color-nav-selected"),
-          ("color-nav-heading-text", "color-shell"))),
-    ):
-        for name, value in expected.items():
-            assert literal_color(section, name) == value, (name, value)
-        for fg, bg in backgrounds:
-            assert contrast(literal_color(section, fg), literal_color(section, bg)) >= 4.5
+    dark = tokens.split("@media (prefers-contrast: more)", 1)[0]
+    for name, value in {"color-nav-selected": "#454545", "color-nav-hover": "#343434", "color-nav-heading-text": "#b5b5b5"}.items():
+        assert literal_color(dark, name) == value
+    for fg, bg in (("color-text-primary", "color-nav-selected"), ("color-nav-heading-text", "color-shell")):
+        assert contrast(literal_color(dark, fg), literal_color(dark, bg)) >= 4.5
 
     css = read("styles/components.css")
     layout = read("styles/layout.css")
@@ -65,7 +55,7 @@ def main() -> None:
     # Keep mint selection feedback in controls where it conveys a real action/state.
     assert ".camera-status-entry.is-selected::before" in css
     assert 'button[aria-pressed="true"]:not(.primary):not(.danger)' in css
-    print("[PASS] Quiet slate sidebar roles with readable light/dark text contrast")
+    print("[PASS] Quiet Carbon sidebar roles with readable dark text contrast")
     print("[PASS] Muted section dividers and selected navigation without mint strips or dots")
     print("[PASS] Existing brand panel, keyboard focus and non-navigation indicators preserved")
 
