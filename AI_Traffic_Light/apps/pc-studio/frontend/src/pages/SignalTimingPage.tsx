@@ -1,3 +1,4 @@
+import { useNotifications } from "../components/Overlays";
 import { useEffect, useState } from "react";
 import { fetchSignalRules, saveSignalRules } from "../api";
 import type { SignalPhaseKey, SignalRulesConfig } from "../types";
@@ -18,6 +19,7 @@ export function SignalTimingPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  useNotifications(error, notice);
   const active = draft?.profiles[draft.active_profile];
   const dirty = Boolean(saved && draft && JSON.stringify(saved.profiles[saved.active_profile].phases) !== JSON.stringify(active?.phases));
 
@@ -71,7 +73,7 @@ export function SignalTimingPage() {
         <span className="status-pill muted">{draft?.active_profile ?? "Loading"}</span>
       </div>
       {!active ? <p className="small-note">Loading signal configuration...</p> : <>
-        <div className="signal-timing-table-wrap">
+        <div className="signal-timing-table-wrap" tabIndex={0} role="region" aria-label="Signal phase durations">
           <table className="signal-timing-table">
             <thead><tr><th>Signal phase</th><th>Default seconds</th><th>Protected minimum</th><th>Maximum</th></tr></thead>
             <tbody>{PHASES.map(({ id, label }) => {

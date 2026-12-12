@@ -20,7 +20,9 @@ def main() -> int:
     types = read("types/junctionNetwork.ts")
     css = read("pages/junctionNetworkPage.css")
 
-    assert 'import { JunctionNetworkPage } from "./pages/JunctionNetworkPage";' in app
+    assert 'import("./pages/JunctionNetworkPage")' in app
+    assert "default: module.JunctionNetworkPage" in app
+    assert "<Suspense fallback=" in app
     assert 'case "junction_network":' in app
     assert "<JunctionNetworkPage" in app
     assert 'onSimulationChange={changeCameraSimulation}' in app

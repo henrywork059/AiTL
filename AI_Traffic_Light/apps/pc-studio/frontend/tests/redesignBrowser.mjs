@@ -25,15 +25,17 @@ export async function browser() {
   if(!endpoint) { child.kill(); throw Error('Edge CDP unavailable'); }
   const ws=new WebSocket(endpoint);
   await new Promise((r,j)=>{ws.addEventListener('open',r,{once:true});ws.addEventListener('error',j,{once:true});});
-  let id=0; const pending=new Map(); const errors=[];
+  let id=0; const pending=new Map(); const errors=[]; const networkErrors=[];
   ws.addEventListener('message',e=>{const m=JSON.parse(String(e.data));
+    if(m.method==='Network.responseReceived' && m.params.response.status>=400) networkErrors.push({url:m.params.response.url,status:m.params.response.status});
+    if(m.method==='Network.loadingFailed' && !m.params.canceled) networkErrors.push({error:m.params.errorText,type:m.params.type});
     if(m.method==='Runtime.exceptionThrown') errors.push(m.params.exceptionDetails);
     const item=pending.get(m.id);if(!item)return;pending.delete(m.id);clearTimeout(item.timer);m.error?item.reject(Error(m.error.message)):item.resolve(m.result);
   });
   const call=(method,params={})=>new Promise((resolve,reject)=>{const request=++id;const timer=setTimeout(()=>{pending.delete(request);reject(Error('CDP timeout '+method));},15000);pending.set(request,{resolve,reject,timer});ws.send(JSON.stringify({id:request,method,params}));});
   const evaluate=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result?.value;};
   await call('Runtime.enable');await call('Page.enable');
-  return {call,evaluate,errors,close(){ws.close();child.kill();}};
+  return {call,evaluate,errors,networkErrors,close(){ws.close();child.kill();}};
 }
 
 async function main() {
@@ -113,6 +115,33 @@ async function main() {
       assert.equal(await b.evaluate(`document.querySelectorAll('.toast.success').length`),0);
       assert.equal(await b.evaluate(`document.querySelectorAll('.toast.warning').length`),1);
       console.log('[PASS] dialog safe default, focus containment/restoration, Escape cancellation, approved mutation, toast dedupe/pause/expiry/persistent warning, keyboard tooltip and 1500ms hover delay');
+    }
+    if(process.env.MESH_PHASE === 'accessibility') {
+      await b.call('Network.enable');await b.call('DOM.enable');await b.call('CSS.enable');
+      await b.call('Emulation.setDeviceMetricsOverride',{width:600,height:900,deviceScaleFactor:1,mobile:false});
+      await b.call('Page.navigate',{url:process.env.MESH_URL || 'http://127.0.0.1:5174'});await delay(700);
+      const doc=await b.call('DOM.getDocument');const title=await b.call('DOM.querySelector',{nodeId:doc.root.nodeId,selector:'.page-header h1'});
+      const actual=await b.call('CSS.getPlatformFontsForNode',{nodeId:title.nodeId});
+      assert(actual.fonts.some(f=>f.isCustomFont && f.familyName.includes('Lato')),JSON.stringify(actual));
+      console.log('[PASS] actual rendered title font',JSON.stringify(actual.fonts));
+      await b.call('Emulation.setTouchEmulationEnabled',{enabled:true});
+      const target=await b.evaluate(`document.querySelector('.primary-rail .rail-toggle').getBoundingClientRect().toJSON()`);
+      await b.call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:target.x+target.width/2,y:target.y+20}]});
+      await b.call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await delay(200);
+      assert.equal(await b.evaluate(`document.querySelector('.primary-rail .rail-toggle').getAttribute('aria-expanded')`),'true');
+      await b.evaluate(`document.querySelector('.primary-rail .rail-toggle').click();document.activeElement.blur();document.documentElement.style.fontSize='200%'`);
+      assert.equal(await b.evaluate(`getComputedStyle(document.body).fontSize`),'28px');
+      assert(await b.evaluate(`document.documentElement.scrollWidth<=innerWidth+1`),'Text zoom overflow');
+      await b.call('Emulation.setEmulatedMedia',{features:[{name:'forced-colors',value:'active'},{name:'prefers-reduced-motion',value:'reduce'}]});
+      assert(await b.evaluate(`matchMedia('(forced-colors: active)').matches && matchMedia('(prefers-reduced-motion: reduce)').matches`));
+      console.log('[PASS] real touch navigation, 200% text scaling, forced-colours and reduced-motion media');
+      await b.call('Network.setBlockedURLs',{urls:['*.woff2']});await b.call('Network.setCacheDisabled',{cacheDisabled:true});
+      await b.call('Page.reload',{ignoreCache:true});await delay(1000);
+      const fallbackDoc=await b.call('DOM.getDocument');const fallbackTitle=await b.call('DOM.querySelector',{nodeId:fallbackDoc.root.nodeId,selector:'.page-header h1'});
+      const fallback=await b.call('CSS.getPlatformFontsForNode',{nodeId:fallbackTitle.nodeId});
+      assert(fallback.fonts.length>0 && fallback.fonts.every(f=>!f.isCustomFont),JSON.stringify(fallback));
+      console.log('[PASS] blocked-font fallback renders actual system font',JSON.stringify(fallback.fonts));
+      await b.call('Network.setBlockedURLs',{urls:[]});await b.call('Page.reload',{ignoreCache:true});await delay(700);await b.evaluate('document.fonts.ready');
     }
     await b.call('Network.enable');await b.call('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:-1,uploadThroughput:-1});
     assert(await b.evaluate(`document.fonts.check('500 14px Lato') && document.fonts.check('600 14px Lato')`));

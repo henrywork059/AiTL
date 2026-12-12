@@ -1,3 +1,4 @@
+import { useNotifications } from "../components/Overlays";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { fetchRuntimeSettings, fetchTrainingDatasetStatusStrict, fetchTrainingStatusStrict, startTraining } from "../api";
@@ -23,6 +24,7 @@ export function TrainExportPage({ onOpenModels, onOpenReview }: { onOpenModels?:
   const [config, setConfig] = useState<TrainingConfig>(DEFAULT_CONFIG);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useNotifications(error, null);
   const [statusError, setStatusError] = useState<string | null>(null);
   const startRef = useRef(false);
   const scopeRef = useRef(createPollingScope());

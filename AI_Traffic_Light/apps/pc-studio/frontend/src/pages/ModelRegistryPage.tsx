@@ -1,4 +1,4 @@
-import { confirmAction } from "../components/Overlays";
+import { confirmAction, useNotifications } from "../components/Overlays";
 import { useEffect, useRef, useState } from "react";
 import { createExperimentOperationGate as createOperationGate } from "../lib/experimentRunState";
 import { deleteModel, fetchInferenceStatusStrict, fetchModelRegistryStrict, loadInferenceModel, saveRuntimeSettings, uploadInferenceModel, setDefaultModel, unloadInferenceModel } from "../api";
@@ -25,6 +25,7 @@ export function ModelRegistryPage({ runtimeSettings, onSettingsChange }: Props) 
   const [busyModelId, setBusyModelId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  useNotifications(error, notice);
   const [defaultConfidence, setDefaultConfidence] = useState(runtimeSettings.default_confidence);
   const [savingConfidence, setSavingConfidence] = useState(false);
   const [inferenceInterval, setInferenceInterval] = useState(runtimeSettings.inference_interval_ms);

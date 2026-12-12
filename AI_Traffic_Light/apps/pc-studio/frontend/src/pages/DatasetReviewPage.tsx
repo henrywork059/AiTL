@@ -1,4 +1,4 @@
-import { confirmAction } from "../components/Overlays";
+import { confirmAction, useNotifications } from "../components/Overlays";
 import { useEffect, useMemo, useState } from "react";
 import type { ChangeEvent } from "react";
 import {
@@ -44,6 +44,7 @@ export function DatasetReviewPage() {
   const [listAvailable, setListAvailable] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useNotifications(error, message);
 
   const selectedCapture = useMemo(
     () => captures.find((capture) => capture.capture_id === selectedCaptureId) ?? null,

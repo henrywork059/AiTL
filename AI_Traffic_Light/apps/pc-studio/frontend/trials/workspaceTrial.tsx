@@ -195,7 +195,7 @@ function CrosswalkFixture(){const [status,setStatus]=useState<CameraStatus>({mod
 async function main(){
   const content=nativeWorkspacePage?<div className="experiment-page native-lab-page"><NativeSimulationWorkspace profile="fixture"/></div>:page==="cameras"?<CameraFixture/>:page==="diagnostics"?<CameraDiagnosticsPage/>:page==="network"?<NetworkFixture/>:page==="junctions"?<JunctionNetworkPage cameraStatus={null} showSimulationTools={false} changingMode={false} onSimulationChange={async()=>{}}/>:page==="crosswalks"?<CrosswalkFixture/>:page==="review"?<DatasetReviewPage/>:page==="capture"?<CaptureFixture/>:page==="training"?<TrainExportPage/>:page==="experiments"?<SimulationLabPage/>:page==="models"?<ModelRegistryPage runtimeSettings={fallbackRuntimeSettings} onSettingsChange={()=>{}}/>:<DashboardPage health={null} smokeStatus={null} cameraStatus={null} apiState={apiState} onRefresh={()=>{}} refreshing={false} onNavigate={id=>{selected=id;}}/>;
   flushSync(()=>root.render(<AppShell activePage={routes[page]} apiState={apiState} cameraStatus={null} onPageChange={id=>{selected=id;}} showSimulationTools={page==="experiments"||nativeWorkspacePage} onSimulationToolsToggle={()=>{}}>{content}</AppShell>));
-  for(let i=0;i<20;i++){if((page!=="models"||document.body.textContent?.includes("fixture_model"))&&(page!=="cameras"||document.body.textContent?.includes("camera_b")))break;await pause();}
+  for(let i=0;i<20;i++){if((page!=="models"||document.querySelector(".workspace-page")?.textContent?.includes("fixture_model"))&&(page!=="cameras"||document.querySelector(".workspace-page")?.textContent?.includes("camera_b")))break;await pause();}
   await pause();
   const mobile=innerWidth<=760;
   check(Boolean(document.querySelector(".primary-rail .rail-toggle")) && Boolean(document.querySelector(".secondary-rail .rail-toggle")),"Accessible responsive navigation toggles missing");
@@ -243,13 +243,13 @@ async function main(){
     document.querySelector(".native-lab-workspace")?.scrollIntoView({block:"start"});
   }
   if(page==="dashboard"){
-    check(document.body.textContent?.includes("No verified checks"),"Missing validation must not appear as zero");
+    check(document.querySelector(".workspace-page")?.textContent?.includes("No verified checks"),"Missing validation must not appear as zero");
     const counts=()=>Array.from(document.querySelectorAll('[aria-label="Saved ESP camera health"] strong')).map(el=>el.textContent).join(",");
     await waitFor(()=>counts()==="2,1,1","Dashboard saved camera health unavailable");
     failCameraStatus=true;
-    await waitFor(()=>counts()==="—,—,—"&&document.body.textContent?.includes("Saved camera status unavailable"),"Dashboard retained stale device counts");
+    await waitFor(()=>counts()==="—,—,—"&&document.querySelector(".workspace-page")?.textContent?.includes("Saved camera status unavailable"),"Dashboard retained stale device counts");
     failCameraStatus=false;
-    await waitFor(()=>counts()==="2,1,1"&&!document.body.textContent?.includes("Saved camera status unavailable"),"Dashboard camera health recovery failed");
+    await waitFor(()=>counts()==="2,1,1"&&!document.querySelector(".workspace-page")?.textContent?.includes("Saved camera status unavailable"),"Dashboard camera health recovery failed");
     findButton("Open cameras")!.click();check(selected==="camera_settings","Dashboard action");
   }
   if(page==="cameras"){
@@ -260,7 +260,7 @@ async function main(){
     [...document.querySelectorAll<HTMLButtonElement>(".camera-status-entry")].find(b=>b.textContent?.includes("camera_b"))!.click();
     await waitFor(()=>document.querySelector(".camera-status-entry.is-selected")?.textContent?.includes("camera_b")&&Boolean(findButton("Connect")&&!findButton("Connect")!.disabled),"Camera selection failed");
     findButton("Connect")!.click();
-    await waitFor(()=>document.body.textContent?.includes("Saved profile retained"),"Failed probe did not retain profile");
+    await waitFor(()=>document.querySelector(".workspace-page")?.textContent?.includes("Saved profile retained"),"Failed probe did not retain profile");
     check(findButton("Start Stream")?.disabled,"Failed connection enabled stream");
     failProbe=false;
     await waitFor(()=>Boolean(findButton("Retry connection")&&!findButton("Retry connection")!.disabled),"Retry unavailable");
@@ -308,7 +308,7 @@ async function main(){
     findButton("Stop Simulation")!.click();
     await waitFor(()=>modeRequests===1&&!simulationEnabled&&Boolean(findButton("Start Simulation")&&!findButton("Start Simulation")!.disabled),"Stop simulation not confirmed");
     failModeChange=true;findButton("Start Simulation")!.click();
-    await waitFor(()=>modeRequests===2&&document.body.textContent?.includes("Simulation mode unavailable")&&findButton("Start Simulation")?.disabled,"Failed mode change displayed confirmed mode");
+    await waitFor(()=>modeRequests===2&&document.querySelector(".workspace-page")?.textContent?.includes("Simulation mode unavailable")&&findButton("Start Simulation")?.disabled,"Failed mode change displayed confirmed mode");
     failModeChange=false;
     const selectSource=(id:string)=>[...document.querySelectorAll<HTMLButtonElement>(".camera-status-entry")].find(button=>button.querySelector("strong")?.textContent===id);
     selectSource("simulation_camera_b")!.click();
@@ -321,16 +321,16 @@ async function main(){
     const enabled=()=>Boolean(findButton("Diagnose camera")&&!findButton("Diagnose camera")!.disabled);
     check(findButton("Diagnose camera")?.disabled,"No camera must prevent diagnostics");
     diagnosticSelectionAvailable=true;
-    await waitFor(()=>enabled()&&document.body.textContent?.includes("camera_a"),"Diagnostic selection not loaded");
+    await waitFor(()=>enabled()&&document.querySelector(".workspace-page")?.textContent?.includes("camera_a"),"Diagnostic selection not loaded");
     failCameraStatus=true;
-    await waitFor(()=>findButton("Diagnose camera")?.disabled&&document.body.textContent?.includes("Camera status unavailable"),"Diagnostic registry failure retained permission");
+    await waitFor(()=>findButton("Diagnose camera")?.disabled&&document.querySelector(".workspace-page")?.textContent?.includes("Camera status unavailable"),"Diagnostic registry failure retained permission");
     check(!document.querySelector(".settings-list")?.textContent?.includes("camera_a"),"Stale diagnostic source retained");
     selectedCamera="camera_b";failCameraStatus=false;
     await waitFor(()=>enabled()&&document.querySelector(".settings-list")?.textContent?.includes("camera_b"),"Diagnostic selection did not recover");
     // Fixture returns the wrong source; no diagnostic metrics may be published.
     findButton("Diagnose camera")!.click();
-    await waitFor(()=>diagnosticRuns===1&&enabled()&&document.body.textContent?.includes("Diagnostic report belongs to a different camera"),"Mismatched diagnostic report not rejected");
-    check(!document.body.textContent?.includes("Completed report for"),"Wrong diagnostic report displayed");
+    await waitFor(()=>diagnosticRuns===1&&enabled()&&document.querySelector(".workspace-page")?.textContent?.includes("Diagnostic report belongs to a different camera"),"Mismatched diagnostic report not rejected");
+    check(!document.querySelector(".workspace-page")?.textContent?.includes("Completed report for"),"Wrong diagnostic report displayed");
   }
   if(page==="network"){const s=document.querySelector<HTMLSelectElement>(".workspace-network-controls select")!;s.value="crossing_1";s.dispatchEvent(new Event("change",{bubbles:true}));await pause();check(document.querySelector(".crossing-network-node.is-selected")?.textContent?.includes("South crossing"),"Crossing selection");const scroll=document.querySelector<HTMLElement>(".crossing-network-scroll")!;if(scroll.scrollWidth>scroll.clientWidth)check(scroll.scrollLeft>0,"Selected crossing not revealed");for(const [id,edge] of [["crossing_0","2"],["crossing_1","4"]]){document.querySelector(`[data-crosswalk-id="${id}"][data-crosswalk-edge="${edge}"]`)!.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));await pause();}const save=[...document.querySelectorAll("button")].find(b=>b.textContent==="Save network")!;check(!save.disabled,"Keyboard link did not mark draft dirty");save.click();for(let i=0;i<20&&savedCount===0;i++)await pause();check(savedCount===1&&savedNetwork.network?.links.length===1&&savedNetwork.network.links[0].source_edge==="2"&&savedNetwork.crosswalks.length===2,"Network save contract");await waitFor(()=>document.querySelectorAll(".crossing-network-link-row").length===1&&document.querySelectorAll(".crossing-network-links line").length===1&&save.disabled,"Saved link vanished from parent-rendered UI");const readsBeforeReload=readCount;findButton("Reload")!.click();await waitFor(()=>readCount>readsBeforeReload&&document.querySelectorAll(".crossing-network-link-row").length===1,"Reload did not retain connection");check(savedNetwork.network?.links[0].destination_edge==="4","Destination edge lost");
     const conflict=document.querySelector<HTMLInputElement>(".crossing-movement-conflicts input")!;
@@ -355,12 +355,12 @@ async function main(){
     await waitFor(()=>document.querySelector(".junction-live-grid")?.textContent?.includes("9 total")&&document.querySelectorAll(".junction-camera-row input").length===2,"Live fixture observation missing");
     const other=()=>document.querySelectorAll<HTMLInputElement>(".junction-camera-row input")[1];confirmationChoice=false;other().click();await pause();check(!other().checked,"Cancelled camera transfer changed draft");
     confirmationChoice=true;other().click();await waitFor(()=>other().checked&&findButton("Save junction configuration")&&!findButton("Save junction configuration")!.disabled,"Camera transfer draft missing");
-    junctionFailure=true;await waitFor(()=>document.body.textContent?.includes("Live junction status unavailable")&&!document.querySelector(".junction-live-grid"),"Old observation remained current after poll failure");
+    junctionFailure=true;await waitFor(()=>document.querySelector(".workspace-page")?.textContent?.includes("Live junction status unavailable")&&!document.querySelector(".junction-live-grid"),"Old observation remained current after poll failure");
     check(other().checked&&!findButton("Save junction configuration")!.disabled&&document.querySelector(".junction-camera-fps")?.textContent==="Unavailable","Failed poll erased draft or retained live camera status");
-    check(document.body.textContent?.includes("Not currently observed"),"Crosswalk retained failed observation");
+    check(document.querySelector(".workspace-page")?.textContent?.includes("Not currently observed"),"Crosswalk retained failed observation");
     junctionFailure=false;await waitFor(()=>document.querySelector(".junction-live-grid")?.textContent?.includes("9 total"),"Junction observation did not recover");
     check(other().checked,"Recovered poll erased draft");findButton("Save junction configuration")!.click();await waitFor(()=>junctionSaves===1&&findButton("Save junction configuration")?.disabled,"Junction assignment save failed");
-    junctionFailure=true;await waitFor(()=>document.body.textContent?.includes("Live junction status unavailable")&&!document.querySelector(".junction-live-grid"),"Post-save stale observation remained");
+    junctionFailure=true;await waitFor(()=>document.querySelector(".workspace-page")?.textContent?.includes("Live junction status unavailable")&&!document.querySelector(".junction-live-grid"),"Post-save stale observation remained");
     check(junctionConfig.intersections[0].source_ids.length===2&&junctionConfig.intersections[1].primary_source_id===null,"Saved source ownership lost");
   }
   if(page==="crosswalks"){
@@ -369,10 +369,10 @@ async function main(){
     choose(0,"camera_a");await pause();choose(1,"camera_b");await pause();findButton("Save changes")!.click();
     await waitFor(()=>savedCount===1&&findButton("Save changes")?.disabled,"Camera assignment save failed");
     check(savedNetwork.crosswalks[0].camera_side_a_id==="camera_a"&&savedNetwork.crosswalks[0].camera_side_b_id==="camera_b","Wrong side assignment");
-    findButton("Reload saved")!.click();await waitFor(()=>document.body.textContent?.includes("Saved crosswalks reloaded."),"Camera assignment reload failed");
+    findButton("Reload saved")!.click();await waitFor(()=>document.querySelector(".workspace-page")?.textContent?.includes("Saved crosswalks reloaded."),"Camera assignment reload failed");
     check([...document.querySelectorAll<HTMLSelectElement>(".crosswalk-camera-select select")].map(s=>s.value).join(",")==="camera_a,camera_b","Camera side assignments lost");
     findButton("Edit regions (0)")!.click();await waitFor(()=>document.querySelector(".crosswalk-region-overlay"),"Region editor missing");
-    check(document.body.textContent?.includes("Preview unavailable")&&!document.querySelector("img.crosswalk-region-camera"),"No verified frame shown as live");
+    check(document.querySelector(".workspace-page")?.textContent?.includes("Preview unavailable")&&!document.querySelector("img.crosswalk-region-camera"),"No verified frame shown as live");
     findButton("Add region")!.click();await waitFor(()=>document.querySelectorAll(".crosswalk-region-vertex").length===4,"New region missing");
     await dragImagePoint(".crosswalk-region-overlay",[390,220],[320,180],()=>vertexNear(320,180));
     findButton("Side B")!.click();await waitFor(()=>vertexNear(390,220),"Side A geometry leaked into Side B");
@@ -387,11 +387,11 @@ async function main(){
     },"Side B vertex DOM attributes changed without repainting pointer hit geometry");
     await dragImagePoint(".crosswalk-region-overlay",[390,220],[450,180],()=>vertexNear(450,180));
     failRegionSave=true;findButton("Save regions")!.click();await waitFor(()=>findButton("Saving…")&&findButton("Add region")?.disabled&&findButton("Back to crosswalks")?.disabled,"Region edits not locked during save");
-    await waitFor(()=>document.body.textContent?.includes("Fixture region save rejected"),"Editor save error not visible");
+    await waitFor(()=>document.querySelector(".workspace-page")?.textContent?.includes("Fixture region save rejected"),"Editor save error not visible");
     check(savedNetwork.crosswalks[0].regions.length===0&&vertexNear(450,180),"Failed save lost draft or changed saved data");
     failRegionSave=false;findButton("Save regions")!.click();await waitFor(()=>savedCount===2&&findButton("Save regions")?.disabled,"Region save retry failed");
     const saved=savedNetwork.crosswalks[0].regions[0];check(saved.vertices_by_side?.a&&saved.vertices_by_side?.b&&[320,180].every((value,i)=>Math.abs(saved.vertices_by_side!.a![0][i]-value)<=1)&&[450,180].every((value,i)=>Math.abs(saved.vertices_by_side!.b![0][i]-value)<=1),"Independent side geometry not persisted");
-    findButton("Back to crosswalks")!.click();await waitFor(()=>findButton("Reload saved")&&!findButton("Reload saved")!.disabled,"Crosswalk page did not return");findButton("Reload saved")!.click();await waitFor(()=>document.body.textContent?.includes("Saved crosswalks reloaded.")&&findButton("Edit regions (1)"),"Region reload failed");
+    findButton("Back to crosswalks")!.click();await waitFor(()=>findButton("Reload saved")&&!findButton("Reload saved")!.disabled,"Crosswalk page did not return");findButton("Reload saved")!.click();await waitFor(()=>document.querySelector(".workspace-page")?.textContent?.includes("Saved crosswalks reloaded.")&&findButton("Edit regions (1)")&&!findButton("Edit regions (1)")!.disabled,"Region reload failed");
     findButton("Edit regions (1)")!.click();await waitFor(()=>vertexNear(320,180),"Side A reload failed");
     findButton("Side B")!.click();await waitFor(()=>vertexNear(450,180),"Side B reload failed");
   }
@@ -402,18 +402,18 @@ async function main(){
     const imageFor=(id:string,count:number)=>activeCapture()===id&&Boolean(document.querySelector(".label-canvas"))&&document.querySelectorAll(".manual-label-box:not(.draft)").length===count;
     await waitFor(()=>imageFor("cap_a",1),"Initial capture labels missing");
     await clickCapture("cap_b");
-    await waitFor(()=>document.body.textContent?.includes("Fixture labels unavailable"),"Capture failure missing");
+    await waitFor(()=>document.querySelector(".workspace-page")?.textContent?.includes("Fixture labels unavailable"),"Capture failure missing");
     check(!findButton("Save review")&&!document.querySelector(".label-canvas"),"Previous labels editable after capture switch failure");
     check(captureBImageRequests===0,"Image requested before matching labels");
     const retry=()=>clickReady("Refresh list",()=>activeCapture()==="cap_b");
     labelFailure=false;await retry();
-    await waitFor(()=>document.body.textContent?.includes("Captured image unavailable."),"Missing image failure state");
+    await waitFor(()=>document.querySelector(".workspace-page")?.textContent?.includes("Captured image unavailable."),"Missing image failure state");
     check(findButton("Save review")?.disabled&&!document.querySelector(".label-canvas"),"Unreadable capture can be marked negative");
     imageFailure=false;imageVariant="wrong-size";await retry();
-    await waitFor(()=>document.body.textContent?.includes("Captured image dimensions differ from labels."),"Wrong-size image was not rejected");
+    await waitFor(()=>document.querySelector(".workspace-page")?.textContent?.includes("Captured image dimensions differ from labels."),"Wrong-size image was not rejected");
     check(findButton("Save review")?.disabled&&!document.querySelector(".label-canvas"),"Wrong-size image enabled save");
     imageVariant="invalid";await retry();
-    await waitFor(()=>document.body.textContent?.includes("Captured image could not be decoded."),"Invalid PNG was not rejected");
+    await waitFor(()=>document.querySelector(".workspace-page")?.textContent?.includes("Captured image could not be decoded."),"Invalid PNG was not rejected");
     check(findButton("Save review")?.disabled&&!document.querySelector(".label-canvas"),"Invalid PNG enabled save");
     imageVariant="valid";await retry();
     try { await waitFor(()=>Boolean(findButton("Save review")&&!findButton("Save review")!.disabled),"Image and label retry failed"); }
@@ -421,18 +421,18 @@ async function main(){
     check(captureBImageRequests===4,"Refresh issued duplicate or missing image requests");
     check(document.querySelectorAll(".manual-label-box").length===0,"Old labels survived retry");
     await clickReady("Save review",()=>imageFor("cap_b",0));
-    await waitFor(()=>labelSaves===1&&document.body.textContent?.includes("reviewed negative example"),"Negative review save failed");
+    await waitFor(()=>labelSaves===1&&document.querySelector(".workspace-page")?.textContent?.includes("reviewed negative example"),"Negative review save failed");
     await waitFor(()=>document.querySelector(".capture-browser-item.active")?.textContent?.includes("0 boxes · reviewed")&&document.querySelector(".managed-dataset-metrics strong")?.textContent==="1","Saved review list or summary inconsistent");
     await clickCapture("cap_a");await waitFor(()=>imageFor("cap_a",1)&&findButton("Save review")&&!findButton("Save review")!.disabled,"Positive review unavailable");
     await dragImagePoint(".label-canvas",[160,200],[400,360],()=>document.querySelectorAll(".manual-label-box:not(.draft)").length===2);
     check(findButton("Refresh list")?.disabled&&findButton("Build managed dataset")?.disabled,"Unsaved annotations did not block refresh/build");
     await clickReady("Save review",()=>imageFor("cap_a",2));await waitFor(()=>labelSaves===2&&document.querySelector(".capture-browser-item.active")?.textContent?.includes("2 boxes · reviewed")&&document.querySelector(".managed-dataset-metrics strong")?.textContent==="2","Positive review save/summary failed");
     await clickReady("Build managed dataset",()=>activeCapture()==="cap_a");
-    await waitFor(()=>datasetBuilds===1&&document.body.textContent?.includes("Managed dataset ready: 1 train / 1 validation frames."),"Managed export build failed");
+    await waitFor(()=>datasetBuilds===1&&document.querySelector(".workspace-page")?.textContent?.includes("Managed dataset ready: 1 train / 1 validation frames."),"Managed export build failed");
     await clickCapture("cap_b");
     // Await the new decoded image and matching identity, not the still-mounted previous toolbar.
     confirmationChoice=false;await clickReady("Delete capture",()=>imageFor("cap_b",0));await pause();check(captureDeletes===0&&captureList.length===2,"Cancelled deletion changed data");
-    confirmationChoice=true;await clickReady("Delete capture",()=>imageFor("cap_b",0));await waitFor(()=>captureDeletes===1&&document.querySelectorAll(".capture-browser-item").length===1&&document.body.textContent?.includes("rebuild required"),"Delete did not invalidate managed dataset");
+    confirmationChoice=true;await clickReady("Delete capture",()=>imageFor("cap_b",0));await waitFor(()=>captureDeletes===1&&document.querySelectorAll(".capture-browser-item").length===1&&document.querySelector(".workspace-page")?.textContent?.includes("rebuild required"),"Delete did not invalidate managed dataset");
     await waitFor(()=>imageFor("cap_a",2)&&findButton("Save review")&&!findButton("Save review")!.disabled,"Remaining positive capture did not reload");
     check(findButton("Build managed dataset")?.disabled&&captureList[0].capture_id==="cap_a"&&labelDocs.cap_a.labels.length===2,"Deletion corrupted remaining capture or rebuild gate");
   }
@@ -446,41 +446,41 @@ async function main(){
     document.querySelector<HTMLButtonElement>("#fixture-source-stale")!.click();
     await waitFor(()=>findButton("Capture frame")&&!findButton("Capture frame")!.disabled,"Fresh frame did not recover");
     findButton("Capture frame")!.click();
-    await waitFor(()=>capturePostCount===1&&document.body.textContent?.includes("Camera source changed before capture"),"Cross-source capture was not rejected");
+    await waitFor(()=>capturePostCount===1&&document.querySelector(".workspace-page")?.textContent?.includes("Camera source changed before capture"),"Cross-source capture was not rejected");
     check(captureSavedCount===0,"Cross-source capture wrote a frame");
     receiverSource="camera_a";
     await waitFor(()=>!findButton("Capture frame")!.disabled,"Capture recovery unavailable");
     findButton("Capture frame")!.click();
-    await waitFor(()=>capturePostCount===2&&captureSavedCount===1&&document.body.textContent?.includes("Captured captures/default/saved_capture_1.png")&&document.body.textContent?.includes("Dataset storage status unavailable"),"Capture acknowledgement was lost on refresh failure");
+    await waitFor(()=>capturePostCount===2&&captureSavedCount===1&&document.querySelector(".workspace-page")?.textContent?.includes("Captured captures/default/saved_capture_1.png")&&document.querySelector(".workspace-page")?.textContent?.includes("Dataset storage status unavailable"),"Capture acknowledgement was lost on refresh failure");
     check(!findButton("Delete last capture"),"Unverified capture status allowed deletion");
     captureStatusFailure=false;
     await waitFor(()=>findButton("Delete last capture")&&!findButton("Delete last capture")!.disabled,"Capture storage did not recover");
     confirmationChoice=true;
     findButton("Delete last capture")!.click();
-    await waitFor(()=>captureSavedCount===0&&document.body.textContent?.includes("Deleted saved_capture_1.")&&document.body.textContent?.includes("Dataset storage status unavailable"),"Confirmed deletion was lost on refresh failure");
+    await waitFor(()=>captureSavedCount===0&&document.querySelector(".workspace-page")?.textContent?.includes("Deleted saved_capture_1.")&&document.querySelector(".workspace-page")?.textContent?.includes("Dataset storage status unavailable"),"Confirmed deletion was lost on refresh failure");
     check(!findButton("Delete last capture"),"Deleted capture stayed actionable");
     captureStatusFailure=false;
     await waitFor(()=>findButton("Capture frame")&&!findButton("Capture frame")!.disabled,"Capture status did not recover after deletion");
   }
   if(page==="training"){
-    await waitFor(()=>trainingPollCount>0&&findButton("Start training")?.disabled&&document.body.textContent?.includes("rebuild required"),"Stale dataset did not block training");
+    await waitFor(()=>trainingPollCount>0&&findButton("Start training")?.disabled&&document.querySelector(".workspace-page")?.textContent?.includes("rebuild required"),"Stale dataset did not block training");
     check(trainingStartCount===0,"Stale training started");
     datasetStale=false;
     await waitFor(()=>findButton("Start training")&&!findButton("Start training")!.disabled,"Ready dataset did not unblock training");
     trainingStatusFailure=true;
-    await waitFor(()=>findButton("Start training")?.disabled&&document.body.textContent?.includes("Training status unavailable"),"Failed training poll retained ready permission");
+    await waitFor(()=>findButton("Start training")?.disabled&&document.querySelector(".workspace-page")?.textContent?.includes("Training status unavailable"),"Failed training poll retained ready permission");
     check(trainingStartCount===0,"Unavailable status allowed training");
     trainingStatusFailure=false;
     await waitFor(()=>findButton("Start training")&&!findButton("Start training")!.disabled,"Training polling did not recover");
     findButton("Start training")!.click();
-    await waitFor(()=>trainingStartCount===1&&document.body.textContent?.includes("Training in progress"),"Training fresh readiness preflight or launch failed");
-    check(document.body.textContent?.includes("fixture_run"),"Training run identity not displayed");
-    check(document.body.textContent?.includes("aaaaaaaaaaaa")&&document.body.textContent?.includes("Verified dataset"),"Training dataset digest not displayed");
+    await waitFor(()=>trainingStartCount===1&&document.querySelector(".workspace-page")?.textContent?.includes("Training in progress"),"Training fresh readiness preflight or launch failed");
+    check(document.querySelector(".workspace-page")?.textContent?.includes("fixture_run"),"Training run identity not displayed");
+    check(document.querySelector(".workspace-page")?.textContent?.includes("aaaaaaaaaaaa")&&document.querySelector(".workspace-page")?.textContent?.includes("Verified dataset"),"Training dataset digest not displayed");
     datasetOnlyFailure=true;
-    await waitFor(()=>document.body.textContent?.includes("Managed dataset status unavailable"),"Dataset-only failure not displayed");
-    check(document.body.textContent?.includes("fixture_run")&&findButton("Training in progress...")?.disabled,"Dataset-only failure withdrew verified running trainer");
+    await waitFor(()=>document.querySelector(".workspace-page")?.textContent?.includes("Managed dataset status unavailable"),"Dataset-only failure not displayed");
+    check(document.querySelector(".workspace-page")?.textContent?.includes("fixture_run")&&findButton("Training in progress...")?.disabled,"Dataset-only failure withdrew verified running trainer");
     datasetOnlyFailure=false;
-    await waitFor(()=>!document.body.textContent?.includes("Managed dataset status unavailable"),"Dataset status recovery failed");
+    await waitFor(()=>!document.querySelector(".workspace-page")?.textContent?.includes("Managed dataset status unavailable"),"Dataset status recovery failed");
   }
   if(page==="experiments"){
     const select=()=>document.querySelector<HTMLSelectElement>(".experiment-saved-row select")!;
@@ -505,11 +505,11 @@ async function main(){
     await waitFor(()=>document.querySelector("#experiment-tab-samples")?.getAttribute("aria-selected")==="true"&&provenanceText().includes("Seed 11"),"Provenance missing from raw samples tab");
     select().value="run_b";select().dispatchEvent(new Event("change",{bubbles:true}));
     await waitFor(()=>select().value==="run_b"&&findButton("Export samples CSV")?.disabled&&findButton("Export evidence ZIP")?.disabled&&findButton("Delete run")?.disabled,"Stale result remained actionable during selection");
-    await waitFor(()=>document.body.textContent?.includes("Stored experiment unavailable")&&enabled("Refresh stored runs"),"Selection failure not displayed");
+    await waitFor(()=>document.querySelector(".workspace-page")?.textContent?.includes("Stored experiment unavailable")&&enabled("Refresh stored runs"),"Selection failure not displayed");
     check(!provenance()&&!card("vehicle_wait_average"),"Failed selection retained another run's provenance or chart");
     check(findButton("Export samples CSV")?.disabled&&findButton("Delete run")?.disabled,"Failed selection restored stale actions");
     experimentDetailFailure=false;experimentProfileFailure=true;findButton("Refresh stored runs")!.click();
-    await waitFor(()=>enabled("Export samples CSV")&&select().value==="run_b"&&document.body.textContent?.includes("Signal profile unavailable"),"Stored result recovery blocked by missing profile");
+    await waitFor(()=>enabled("Export samples CSV")&&select().value==="run_b"&&document.querySelector(".workspace-page")?.textContent?.includes("Signal profile unavailable"),"Stored result recovery blocked by missing profile");
     check(findButton("Run comparison")?.disabled,"Unverified profile allowed a new comparison");
     check(provenanceText().includes("Seed 22")&&provenanceText().includes("Sample interval 5 s")&&provenanceText().includes("Demand: Protected crosswalk slots")&&!provenanceText().includes("Seed 11"),"Protected run provenance was not bound to selected run");
     const details=provenance()!.querySelector("details")!;
@@ -528,23 +528,23 @@ async function main(){
     await waitFor(()=>enabled("Run comparison"),"Valid seed did not recover");
     check(provenanceText().includes("Seed 22")&&!provenanceText().includes("Seed 25025"),"Next-run draft overwrote stored provenance");
     findButton("Run comparison")!.click();
-    await waitFor(()=>experimentCreates===1&&select().value==="run_c"&&enabled("Export samples CSV")&&document.body.textContent?.includes("Experiment saved; the stored-run list could not be refreshed."),"Acknowledged experiment creation lost after list failure");
+    await waitFor(()=>experimentCreates===1&&select().value==="run_c"&&enabled("Export samples CSV")&&document.querySelector(".workspace-page")?.textContent?.includes("Experiment saved; the stored-run list could not be refreshed."),"Acknowledged experiment creation lost after list failure");
     confirmationChoice=true;findButton("Delete run")!.click();
-    await waitFor(()=>experimentDeletes===1&&select().value===""&&document.body.textContent?.includes("Experiment deleted; the stored-run list could not be refreshed."),"Acknowledged experiment deletion lost");
+    await waitFor(()=>experimentDeletes===1&&select().value===""&&document.querySelector(".workspace-page")?.textContent?.includes("Experiment deleted; the stored-run list could not be refreshed."),"Acknowledged experiment deletion lost");
     check(findButton("Delete run")?.disabled&&findButton("Export samples CSV")?.disabled&&findButton("Export evidence ZIP")?.disabled&&!provenance(),"Deleted experiment remained actionable or visible");
     experimentListFailure=false;findButton("Refresh stored runs")!.click();
     await waitFor(()=>enabled("Export samples CSV")&&select().value==="run_a","Stored experiment list recovery failed");
     findButton("Simulated demonstration")!.click();
     await waitFor(()=>enabled("Run synthetic demo"),"Demo workspace missing");
     findButton("Run synthetic demo")!.click();
-    await waitFor(()=>demoRequests===1&&document.body.textContent?.includes("Synthetic demonstration unavailable"),"Demo failure not surfaced");
+    await waitFor(()=>demoRequests===1&&document.querySelector(".workspace-page")?.textContent?.includes("Synthetic demonstration unavailable"),"Demo failure not surfaced");
     check(!document.querySelector('a[download^="mesh-fake-demo"]'),"Failed demo exposed export");
     const demoSelect=document.querySelector<HTMLSelectElement>('select[aria-label="Demo scenario"]')!;
     demoSelect.value="missing_ack";demoSelect.dispatchEvent(new Event("change",{bubbles:true}));
     document.querySelector<HTMLInputElement>('input[aria-label="Authorize fake leases"]')!.click();
     await pause();
     demoFailure=false;findButton("Run synthetic demo")!.click();
-    await waitFor(()=>demoRequests===2&&document.body.textContent?.includes("7/7 synthetic checks passed")&&document.body.textContent?.includes("fault stop"),"Demo result missing");
+    await waitFor(()=>demoRequests===2&&document.querySelector(".workspace-page")?.textContent?.includes("7/7 synthetic checks passed")&&document.querySelector(".workspace-page")?.textContent?.includes("fault stop"),"Demo result missing");
     const link=document.querySelector<HTMLAnchorElement>('a[download="mesh-fake-demo-missing_ack.json"]');
     check(link?.href.startsWith("blob:"),"Demo JSON export missing");
     check(!document.querySelector<HTMLInputElement>('input[aria-label="Authorize fake leases"]')!.checked,"Fake authorization was retained after the request");
@@ -561,20 +561,20 @@ async function main(){
     const search=document.querySelector<HTMLInputElement>("input[type=search]")!;
     const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!;
     setter.call(search,"not_present");search.dispatchEvent(new Event("input",{bubbles:true}));
-    await waitFor(()=>document.body.textContent?.includes("No matching models."),"Model filtering");
+    await waitFor(()=>document.querySelector(".workspace-page")?.textContent?.includes("No matching models."),"Model filtering");
     setter.call(search,"");search.dispatchEvent(new Event("input",{bubbles:true}));
     await waitFor(()=>document.querySelector(".model-list-grid")?.textContent?.includes("fixture_model"),"Filter restoration");
     const beforeLoad=modelRegistryReads;
     failModelRefreshAfterLoad=true;
     await waitFor(()=>{const button=findButton("Load model");if(!button||button.disabled)return false;flushSync(()=>button.click());return true;},"Load model button not actionable");
-    await waitFor(()=>modelRegistryReads>beforeLoad&&ready()&&activeModel&&document.body.textContent?.includes("Loaded model fixture_model.")&&
-      document.body.textContent?.includes("Model registry unavailable or loading."),"Model activation acknowledgment lost during registry failure");
+    await waitFor(()=>modelRegistryReads>beforeLoad&&ready()&&activeModel&&document.querySelector(".workspace-page")?.textContent?.includes("Loaded model fixture_model.")&&
+      document.querySelector(".workspace-page")?.textContent?.includes("Model registry unavailable or loading."),"Model activation acknowledgment lost during registry failure");
     check(document.querySelector(".inference-status-list")?.textContent?.includes("fixture_model"),"Independent active inference status withdrawn");
     const beforeFailedRefresh=modelRegistryReads;
     modelFailure=true;
     await waitFor(()=>{const button=findButton("Refresh");if(!button||button.disabled)return false;flushSync(()=>button.click());return true;},"Failed refresh button not actionable");
     await waitFor(()=>modelRegistryReads>beforeFailedRefresh&&ready()&&document.querySelector(".error-message")?.textContent?.includes("Model registry unavailable"),"New failed registry refresh did not finish");
-    check(document.body.textContent?.includes("Model registry unavailable or loading.")&&!document.body.textContent?.includes("No trained models were found"),"Registry error rendered as empty");
+    check(document.querySelector(".workspace-page")?.textContent?.includes("Model registry unavailable or loading.")&&!document.querySelector(".workspace-page")?.textContent?.includes("No trained models were found"),"Registry error rendered as empty");
     const beforeRecovery=modelRegistryReads;
     modelFailure=false;
     await waitFor(()=>{const button=findButton("Refresh");if(!button||button.disabled)return false;flushSync(()=>button.click());return true;},"Recovery refresh button not actionable");

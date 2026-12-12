@@ -1,4 +1,4 @@
-import { confirmAction } from "../components/Overlays";
+import { confirmAction, useNotifications } from "../components/Overlays";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   clearSignalDecisionHistory,
@@ -158,6 +158,7 @@ export function TrafficLogicPage() {
   });
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  useNotifications(error, notice);
   const [saving, setSaving] = useState(false);
 
   const loadConfiguration = useCallback(async () => {

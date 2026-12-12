@@ -1,4 +1,4 @@
-import { confirmAction } from "../components/Overlays";
+import { confirmAction, useNotifications } from "../components/Overlays";
 import { useCallback, useMemo, useState } from "react";
 import {
   clearTrafficFlow,
@@ -52,6 +52,7 @@ export function TrafficAnalyticsPage() {
   const [flowScope, setFlowScope] = useState("");
   const [className, setClassName] = useState("");
   const [error, setError] = useState<string | null>(null);
+  useNotifications(error, null);
   const [refreshing, setRefreshing] = useState(false);
   const [clearing, setClearing] = useState(false);
 

@@ -1,4 +1,4 @@
-import { confirmAction } from "../components/Overlays";
+import { confirmAction, useNotifications } from "../components/Overlays";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchCrosswalks, saveCrosswalks } from "../lib/crosswalksApi";
 import { fetchRemoteCameraStatus, refreshCameraAfterRemoteChange, saveSimulationCamera, type RemoteCameraProfile } from "../lib/remoteCameraApi";
@@ -45,6 +45,7 @@ export function CrosswalksPage({ cameraStatus, showSimulationTools, changingMode
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  useNotifications(error, notice);
   const [regionEditorOpen, setRegionEditorOpen] = useState(false);
 
   const load = useCallback(async () => {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   fallbackRuntimeSettings,
   fetchActiveZones,
@@ -16,23 +16,8 @@ import { AppStatusBar } from "./components/AppStatusBar";
 import { AppShell } from "./layout/AppShell";
 import { useSerialPolling } from "./lib/useSerialPolling";
 import type { PollingContext } from "./lib/pollingScope";
-import { CameraDiagnosticsPage } from "./pages/CameraDiagnosticsPage";
-import { CameraSettingsPage, CameraSourcesPage } from "./pages/CameraSourcesPage";
-import { CrosswalksPage } from "./pages/CrosswalksPage";
 import { DashboardPage } from "./pages/DashboardPage";
-import { DatasetCapturePage } from "./pages/DatasetCapturePage";
-import { DatasetReviewPage } from "./pages/DatasetReviewPage";
-import { JunctionNetworkPage } from "./pages/JunctionNetworkPage";
-import { LiveAiPage } from "./pages/LiveAiPage";
 import { LogsPage } from "./pages/LogsPage";
-import { ModelRegistryPage } from "./pages/ModelRegistryPage";
-import { SimulationLabPage } from "./pages/SimulationLabPage";
-import { TrafficAnalyticsPage } from "./pages/TrafficAnalyticsPage";
-import { SignalTimingPage } from "./pages/SignalTimingPage";
-import { LiveSignalAdjustmentsPage } from "./pages/LiveSignalAdjustmentsPage";
-import { TrafficLogicPage } from "./pages/TrafficLogicPage";
-import { TrainExportPage } from "./pages/TrainExportPage";
-import { ZoneEditorPage } from "./pages/ZoneEditorPage";
 import type { AppPageId } from "./types/app";
 import type {
   ApiConnectionState,
@@ -45,6 +30,23 @@ import type {
   TrafficState,
   Zone,
 } from "./types";
+
+const CameraDiagnosticsPage = lazy(() => import("./pages/CameraDiagnosticsPage").then(module => ({ default: module.CameraDiagnosticsPage })));
+const CameraSettingsPage = lazy(() => import("./pages/CameraSourcesPage").then(module => ({ default: module.CameraSettingsPage })));
+const CameraSourcesPage = lazy(() => import("./pages/CameraSourcesPage").then(module => ({ default: module.CameraSourcesPage })));
+const CrosswalksPage = lazy(() => import("./pages/CrosswalksPage").then(module => ({ default: module.CrosswalksPage })));
+const DatasetCapturePage = lazy(() => import("./pages/DatasetCapturePage").then(module => ({ default: module.DatasetCapturePage })));
+const DatasetReviewPage = lazy(() => import("./pages/DatasetReviewPage").then(module => ({ default: module.DatasetReviewPage })));
+const JunctionNetworkPage = lazy(() => import("./pages/JunctionNetworkPage").then(module => ({ default: module.JunctionNetworkPage })));
+const LiveAiPage = lazy(() => import("./pages/LiveAiPage").then(module => ({ default: module.LiveAiPage })));
+const ModelRegistryPage = lazy(() => import("./pages/ModelRegistryPage").then(module => ({ default: module.ModelRegistryPage })));
+const SimulationLabPage = lazy(() => import("./pages/SimulationLabPage").then(module => ({ default: module.SimulationLabPage })));
+const TrafficAnalyticsPage = lazy(() => import("./pages/TrafficAnalyticsPage").then(module => ({ default: module.TrafficAnalyticsPage })));
+const SignalTimingPage = lazy(() => import("./pages/SignalTimingPage").then(module => ({ default: module.SignalTimingPage })));
+const LiveSignalAdjustmentsPage = lazy(() => import("./pages/LiveSignalAdjustmentsPage").then(module => ({ default: module.LiveSignalAdjustmentsPage })));
+const TrafficLogicPage = lazy(() => import("./pages/TrafficLogicPage").then(module => ({ default: module.TrafficLogicPage })));
+const TrainExportPage = lazy(() => import("./pages/TrainExportPage").then(module => ({ default: module.TrainExportPage })));
+const ZoneEditorPage = lazy(() => import("./pages/ZoneEditorPage").then(module => ({ default: module.ZoneEditorPage })));
 
 const CAMERA_POLL_PAGES: AppPageId[] = ["dashboard", "camera_sources", "camera_settings", "crosswalks", "junction_network", "dataset_capture", "zone_editor", "live_ai"];
 
@@ -301,7 +303,7 @@ export default function App() {
 
   return (
     <>
-      <AppShell apiState={apiState} cameraStatus={cameraStatus} activePage={activePage} onPageChange={setActivePage} showSimulationTools={showSimulationTools} onSimulationToolsToggle={toggleSimulationTools}>{cameraModeError && <p className="error-message" role="alert">Camera mode: {cameraModeError} <button type="button" onClick={() => setCameraModeError(null)}>Dismiss</button></p>}{renderPage()}</AppShell>
+      <AppShell apiState={apiState} cameraStatus={cameraStatus} activePage={activePage} onPageChange={setActivePage} showSimulationTools={showSimulationTools} onSimulationToolsToggle={toggleSimulationTools}>{cameraModeError && <p className="error-message" role="alert">Camera mode: {cameraModeError} <button type="button" onClick={() => setCameraModeError(null)}>Dismiss</button></p>}<Suspense fallback={<section className="panel" role="status">Loading workspace…</section>}>{renderPage()}</Suspense></AppShell>
       <AppStatusBar cameraStatus={cameraStatus} recentLogs={recentLogs} apiState={apiState} detectionCount={statusBarDetectionCount} preview={activePage === "live_ai"} />
     </>
   );

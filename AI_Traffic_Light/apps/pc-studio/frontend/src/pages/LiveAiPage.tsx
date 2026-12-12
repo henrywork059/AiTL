@@ -1,3 +1,4 @@
+import { useNotifications } from "../components/Overlays";
 import { useEffect, useMemo, useState } from "react";
 import { cameraPreviewUrl, fetchCameraInference, fetchInferenceStatus, inferredFrameUrl, type CameraInferenceDiagnostics } from "../api";
 import { CameraDetectionView } from "../components/CameraDetectionView";
@@ -30,6 +31,7 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
   const [frame, setFrame] = useState<DetectionFrame | null>(null);
   const [diagnostics, setDiagnostics] = useState<CameraInferenceDiagnostics | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useNotifications(error, null);
   const [showBoxes, setShowBoxes] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
   const [showRegions, setShowRegions] = useState(true);

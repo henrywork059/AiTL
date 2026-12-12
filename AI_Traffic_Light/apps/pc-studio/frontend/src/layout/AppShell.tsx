@@ -48,7 +48,7 @@ export function AppShell({ activePage, onPageChange, showSimulationTools, onSimu
       {(primaryOpen || secondaryOpen) && <button type="button" className="rail-backdrop" aria-label="Close navigation" onClick={() => { setPrimaryOpen(false); setSecondaryOpen(false); }} />}
       <main className="content-frame" id="workspace-content" tabIndex={-1}>
         <header className="page-header"><h1>{page.label}</h1></header>
-        {children}
+        <div className="workspace-page" data-workspace={activePage}>{children}</div>
       </main>
     </div>
   );

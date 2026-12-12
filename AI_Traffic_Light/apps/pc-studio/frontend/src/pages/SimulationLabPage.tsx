@@ -1,4 +1,4 @@
-import { confirmAction } from "../components/Overlays";
+import { confirmAction, useNotifications } from "../components/Overlays";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, ReactNode } from "react";
 import { fetchSignalRules } from "../api";
@@ -96,6 +96,7 @@ export function SimulationLabPage() {
   const [busy, setBusy] = useState(true);
   const operationGate = useRef(createExperimentOperationGate()).current;
   const [error, setError] = useState<string | null>(null);
+  useNotifications(error, null);
   const [pageSize, setPageSize] = useState(25);
   const [samplePage, setSamplePage] = useState(0);
 

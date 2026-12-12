@@ -228,3 +228,55 @@
   .primary-rail .side-nav { display: grid; }
 }
 .primary-rail .side-nav { overflow: visible; min-width: 0; }
+/* UI05: consistent workspace density and intrinsic page fallbacks. */
+.workspace-page { min-width: 0; container-type: inline-size; }
+.workspace-page > * { min-width: 0; }
+.workspace-page .panel { padding: clamp(14px, 1.5vw, 24px); }
+.workspace-page .panel-header h2::before { content: ''; display: inline-block; width: 18px; height: 18px; margin-right: 8px; vertical-align: -3px; background: var(--color-primary); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3' y='3' width='18' height='18' rx='3'/%3E%3Cpath d='M8 8h8m-8 4h8m-8 4h4'/%3E%3C/svg%3E") center / contain no-repeat; }
+.workspace-page .button-row { gap: 8px; flex-wrap: wrap; }
+.workspace-page :is(.form-grid, .workspace-split, .two-column-grid, .live-layout, .camera-layout, .capture-layout) { gap: clamp(16px, 1.5vw, 24px); }
+.workspace-page :is(.panel, .metric-card, .scenario-editor, .capture-browser-panel, .labeling-workspace) { min-width: 0; }
+.workspace-page :is(.metric-card, .smoke-card) { border-radius: 14px; }
+[data-workspace="dashboard"] .workspace-device-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+[data-workspace="logs"] .log-list { max-height: 65dvh; overflow: auto; }
+[data-workspace="logs"] .log-row:nth-child(even) { background: var(--color-surface-muted); }
+[data-workspace="camera_diagnostics"] .form-grid { align-items: start; }
+[data-workspace="simulation_lab"] :is(.experiment-workspace, .experiment-page) { height: auto; min-height: 0; overflow: visible; }
+[data-workspace="simulation_lab"] .experiment-control-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr)); }
+[data-workspace="simulation_lab"] :is(.experiment-tab-panel, .experiment-data-table-wrap, .experiment-sample-table-wrap) { max-height: none; overflow: visible; }
+[data-workspace="simulation_lab"] :is(.experiment-data-table-wrap, .experiment-sample-table-wrap) { overflow: auto; max-height: 60dvh; }
+.workspace-page :is(.experiment-tabs button, .signal-tab, .traffic-mode-tabs button, .experiment-toggle button) { border-radius: 999px; }
+@container (max-width: 860px) {
+  .workspace-page :is(.dataset-review-layout, .scenario-workspace, .crosswalks-layout, .workspace-split, .two-column-grid, .camera-layout, .capture-layout, .live-layout) { grid-template-columns: minmax(0, 1fr); }
+  .workspace-page :is(.experiment-summary-grid, .experiment-table-grid, .signal-live-metrics, .form-grid) { grid-template-columns: minmax(0, 1fr); }
+  .workspace-page .experiment-summary-note { grid-column: auto; }
+  .workspace-page .experiment-saved-row { grid-template-columns: minmax(0, 1fr); }
+  [data-workspace="dashboard"] .workspace-device-facts { grid-template-columns: minmax(0, 1fr); }
+}
+/* Fit review actions without affecting the image or SVG coordinate plane. */
+.workspace-page .label-toolbar { flex-wrap: wrap; align-items: flex-start; }
+.workspace-page .label-toolbar label { min-width: min(220px, 100%); max-width: 100%; flex: 1 1 220px; }
+.workspace-page .label-toolbar-actions { flex-wrap: wrap; }
+.workspace-page .capture-browser-item { border-radius: 14px; justify-items: start; }
+[data-workspace="simulation_lab"] .experiment-control-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
+[data-workspace="simulation_lab"] .experiment-control-grid label:has(select option[value="protected_slots"]) { grid-column: span 2; }
+[data-workspace="simulation_lab"] .experiment-control-grid select { width: 100%; }
+@container (max-width: 500px) {
+  .workspace-page .capture-browser-list { grid-template-columns: minmax(0, 1fr); }
+  [data-workspace="simulation_lab"] .experiment-control-grid { grid-template-columns: minmax(0, 1fr); }
+  [data-workspace="simulation_lab"] .experiment-control-grid label:has(select option[value="protected_slots"]) { grid-column: auto; }
+}
+.workspace-page :is(.crosswalk-list-item, .scenario-list-item, .camera-status-entry, .capture-browser-item) { border-radius: 14px; }
+@container (max-width: 860px) {
+  .workspace-page .log-row { grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: start; }
+  .workspace-page .log-row > * { min-width: 0; }
+  .workspace-page .experiment-header { flex-direction: column; }
+  .workspace-page .experiment-scenario-strip { justify-content: flex-start; }
+}
+.workspace-page .signal-timing-table { min-width: 560px; }
+.workspace-page .traffic-mode-tabs { flex-wrap: wrap; max-width: 100%; }
+.workspace-page .traffic-mode-tabs button { white-space: nowrap; }
+@container (max-width: 500px) {
+  .workspace-page .settings-list div { grid-template-columns: minmax(0, 1fr); }
+  .workspace-page .settings-list code { overflow-wrap: anywhere; }
+}
