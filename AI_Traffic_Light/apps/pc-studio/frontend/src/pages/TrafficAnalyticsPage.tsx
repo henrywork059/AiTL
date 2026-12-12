@@ -1,3 +1,4 @@
+import { confirmAction } from "../components/Overlays";
 import { useCallback, useMemo, useState } from "react";
 import {
   clearTrafficFlow,
@@ -107,7 +108,7 @@ export function TrafficAnalyticsPage() {
     const prompt = occupancy
       ? "Clear all stored occupancy samples? Flow events, captures, labels, regions, and models will not be changed."
       : "Clear all stored tracked flow events? Occupancy history, captures, labels, regions, and models will not be changed.";
-    if (!window.confirm(prompt)) return;
+    if (!(await confirmAction(prompt))) return;
     setClearing(true);
     try {
       await waitForAnalyticsIdle();

@@ -1,3 +1,4 @@
+import { confirmAction } from "../components/Overlays";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, ReactNode } from "react";
 import { fetchSignalRules } from "../api";
@@ -219,7 +220,7 @@ export function SimulationLabPage() {
   }
 
   async function deleteRun() {
-    if (busy || !result || !window.confirm("Delete this stored simulation experiment? This only removes its experiment result JSON.")) return;
+    if (busy || !result || !(await confirmAction("Delete this stored simulation experiment? This only removes its experiment result JSON."))) return;
     const runId = result.run_id;
     await performOperation(async (isCurrent) => {
       // A failed or uncertain deletion must not leave stale export/delete actions.

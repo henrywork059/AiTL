@@ -85,6 +85,35 @@ async function main() {
       const shot=await b.call('Page.captureScreenshot',{format:'png'});writeFileSync(resolve(output,'ui03-controls.png'),Buffer.from(shot.data,'base64'));
       console.log('[PASS] numeric ascending/descending sort, row keyboard selection and native Space toggle');
     }
+    if(process.env.MESH_PHASE === 'overlays') {
+      await b.call('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+      await b.call('Page.navigate',{url:(process.env.MESH_URL || 'http://127.0.0.1:5174')+'/trials/redesign.html'});await delay(500);
+      await b.evaluate(`document.querySelector('#confirm-trigger').focus();document.querySelector('#confirm-trigger').click()`);await delay(100);
+      assert.equal(await b.evaluate(`document.activeElement.textContent`),'Cancel');
+      await b.call('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',shiftKey:true,modifiers:8,windowsVirtualKeyCode:9});
+      assert(await b.evaluate(`Boolean(document.activeElement.closest('dialog'))`));
+      await b.call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await delay(100);
+      assert.equal(await b.evaluate(`document.querySelector('#changes').textContent`),'0');
+      assert.equal(await b.evaluate(`document.activeElement.id`),'confirm-trigger');
+      await b.evaluate(`document.querySelector('#confirm-trigger').click()`);await delay(100);
+      await b.evaluate(`document.querySelector('dialog footer .danger').click()`);await delay(100);
+      assert.equal(await b.evaluate(`document.querySelector('#changes').textContent`),'1');
+      await b.evaluate(`document.querySelector('#success-trigger').click();document.querySelector('#warning-trigger').click()`);await delay(100);
+      assert.equal(await b.evaluate(`document.querySelectorAll('.toast.success').length`),1);
+      await b.evaluate(`document.querySelector('.toast.success button').focus()`);await delay(10500);
+      assert.equal(await b.evaluate(`document.querySelectorAll('.toast.success').length`),1,'Focused success must pause');
+      await b.evaluate(`document.querySelector('#tooltip-trigger').focus()`);await delay(100);
+      assert.equal(await b.evaluate(`document.querySelector('[role="tooltip"]').textContent`),'Contextual fixture explanation');
+      await b.evaluate(`document.activeElement.blur()`);await b.call('Input.dispatchMouseEvent',{type:'mouseMoved',x:1200,y:800});
+      const rect=await b.evaluate(`document.querySelector('#tooltip-trigger').getBoundingClientRect().toJSON()`);
+      await b.call('Input.dispatchMouseEvent',{type:'mouseMoved',x:rect.x+10,y:rect.y+10});await delay(1000);
+      assert.equal(await b.evaluate(`document.querySelectorAll('[role="tooltip"]').length`),0);
+      await delay(600);assert.equal(await b.evaluate(`document.querySelectorAll('[role="tooltip"]').length`),1);
+      await delay(8500);
+      assert.equal(await b.evaluate(`document.querySelectorAll('.toast.success').length`),0);
+      assert.equal(await b.evaluate(`document.querySelectorAll('.toast.warning').length`),1);
+      console.log('[PASS] dialog safe default, focus containment/restoration, Escape cancellation, approved mutation, toast dedupe/pause/expiry/persistent warning, keyboard tooltip and 1500ms hover delay');
+    }
     await b.call('Network.enable');await b.call('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:-1,uploadThroughput:-1});
     assert(await b.evaluate(`document.fonts.check('500 14px Lato') && document.fonts.check('600 14px Lato')`));
     assert.equal(b.errors.length,0,JSON.stringify(b.errors));

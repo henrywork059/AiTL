@@ -113,8 +113,11 @@ async function run(){
     check(host.querySelector("main")?.id==="workspace-content"&&Boolean(host.querySelector("a[href=\"#workspace-content\"]")),"Workspace landmark missing");
     check(host.querySelector("button[aria-current=page]")?.textContent==="Overview","Active page missing");
     check(host.textContent?.includes("Source unknown")&&!host.textContent?.includes("Simulation Experiments"),"Fallback or simulation navigation incorrect");
-    button("Cameras")?.click();check(selected==="camera_settings","Desktop navigation failed");
-    const picker=host.querySelector("select")!;picker.value="model_registry";picker.dispatchEvent(new Event("change",{bubbles:true}));check(String(selected)==="model_registry","Mobile navigation failed");
+    host.querySelector<HTMLButtonElement>('.primary-rail button[aria-label="Devices"]')?.click();check(selected==="camera_settings","Primary group navigation failed");
+    flushSync(()=>root.render(<AppShell activePage="camera_settings" apiState={{status:"fallback",message:"fixture"}} cameraStatus={null} onPageChange={page=>{selected=page;}} showSimulationTools={false} onSimulationToolsToggle={()=>{}}><p>Workspace body</p></AppShell>));
+    host.querySelector<HTMLButtonElement>('.secondary-rail button[aria-label="Camera Diagnostics"]')?.click();check(String(selected)==="camera_diagnostics","Secondary page navigation failed");
+    const toggle=host.querySelector<HTMLButtonElement>('.primary-rail .rail-toggle')!;flushSync(()=>toggle.click());check(toggle.getAttribute('aria-expanded')==='true',"Touch/keyboard navigation toggle failed");
+    host.querySelector<HTMLButtonElement>('.primary-rail button[aria-label="AI Lab"]')?.click();check(String(selected)==="model_registry","AI group navigation failed");
     flushSync(()=>root.render(<><DashboardPage cameraStatus={null} health={null} smokeStatus={null} apiState={{status:"fallback",message:"fixture"}} onNavigate={page=>{selected=page;}} onRefresh={()=>{}} refreshing={false}/><AppStatusBar apiState={{status:"connected",message:"fixture"}} detectionCount={3} preview={true}/></>));
     check(host.querySelector("[aria-label=\"Device overview\"]")?.textContent?.includes("Unavailable"),"Unknown camera must be unavailable");
     button("Diagnostics")?.click();check(String(selected)==="camera_diagnostics","Dashboard diagnostics shortcut failed");

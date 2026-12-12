@@ -7,6 +7,7 @@ const syntheticFrame = '<svg xmlns="http://www.w3.org/2000/svg" width="1280" hei
 
 export default defineConfig({
   root:resolve(process.cwd(),'trials'),
+  publicDir:resolve(process.cwd(),'public'),
   plugins:[{
     name:'mesh-synthetic-frame-preview-trial-only',
     configurePreviewServer(server){

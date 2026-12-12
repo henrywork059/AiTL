@@ -1,3 +1,4 @@
+import { confirmAction } from "../components/Overlays";
 import { useEffect, useMemo, useState } from "react";
 import type { ChangeEvent } from "react";
 import {
@@ -74,7 +75,7 @@ export function DatasetReviewPage() {
 
   async function refreshCaptureList() {
     if (busy || (dirty && listAvailable)) return;
-    if (dirty && !window.confirm("The capture state is unverified. Discard unsaved edits and reload?")) return;
+    if (dirty && !(await confirmAction("The capture state is unverified. Discard unsaved edits and reload?"))) return;
     setRefreshing(true);
     try {
       await refreshCaptures(selectedCaptureId);
@@ -203,8 +204,8 @@ export function DatasetReviewPage() {
 
   async function deleteSelectedCapture() {
     if (!selectedCapture || !currentDocument || busy || labelLoading || !listAvailable) return;
-    if (dirty && !window.confirm("This image has unsaved label changes. Delete the capture and discard those edits?")) return;
-    if (!window.confirm(`Permanently delete capture ${selectedCapture.capture_id}? The image, metadata, and saved manual labels will be removed.`)) return;
+    if (dirty && !(await confirmAction("This image has unsaved label changes. Delete the capture and discard those edits?"))) return;
+    if (!(await confirmAction(`Permanently delete capture ${selectedCapture.capture_id}? The image, metadata, and saved manual labels will be removed.`))) return;
     setDeleting(true);
     setError(null);
     setMessage(null);
@@ -269,9 +270,9 @@ export function DatasetReviewPage() {
                 className={`capture-browser-item ${capture.capture_id === selectedCaptureId ? "active" : ""}`}
                 aria-pressed={capture.capture_id === selectedCaptureId}
                 disabled={busy || !listAvailable}
-                onClick={() => {
+                onClick={async () => {
                   if (capture.capture_id === selectedCaptureId) return;
-                  if (dirty && !window.confirm("Discard unsaved label changes and switch images?")) return;
+                  if (dirty && !(await confirmAction("Discard unsaved label changes and switch images?"))) return;
                   setDecodedImage(null);
                   setLabelDocument(null);
                   setLoadedLabelRevision(null);

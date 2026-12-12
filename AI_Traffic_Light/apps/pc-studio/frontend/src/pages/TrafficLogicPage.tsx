@@ -1,3 +1,4 @@
+import { confirmAction } from "../components/Overlays";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   clearSignalDecisionHistory,
@@ -275,8 +276,8 @@ export function TrafficLogicPage() {
     setSelectedScenarioId(duplicate.id);
   }
 
-  function deleteScenario(scenario: SignalScenario) {
-    if (!window.confirm(`Delete scenario “${scenario.label}”? This removes only this draft scenario after you Save Rules.`)) return;
+  async function deleteScenario(scenario: SignalScenario) {
+    if (!(await confirmAction(`Delete scenario “${scenario.label}”? This removes only this draft scenario after you Save Rules.`))) return;
     mutateConfig((next) => {
       const profile = next.profiles[next.active_profile];
       profile.scenarios = profile.scenarios.filter((item) => item.id !== scenario.id);
@@ -334,7 +335,7 @@ export function TrafficLogicPage() {
   }
 
   async function resetDefaults() {
-    if (!window.confirm("Reset signal timing and scenario rules to source defaults? Runtime datasets, models, regions, analytics and experiment results are not deleted.")) return;
+    if (!(await confirmAction("Reset signal timing and scenario rules to source defaults? Runtime datasets, models, regions, analytics and experiment results are not deleted."))) return;
     setSaving(true);
     try {
       const config = await resetSignalRules() as unknown as ScenarioSignalRulesConfig;
@@ -655,7 +656,7 @@ export function TrafficLogicPage() {
       {tab === "history" && (
         <div className="signal-tab-body">
           <section className="panel">
-            <div className="panel-header"><div><h2>Scenario decision history</h2><p className="placeholder-copy">Phase changes, configuration saves, incident state and executed scenario adjustments.</p></div><div className="button-row wrap-row"><button type="button" onClick={() => void refreshHistory()}>Refresh</button><button className="danger" type="button" onClick={async () => { if (!window.confirm("Clear signal decision history only? Saved rules, regions, datasets, analytics, models and experiments are unchanged.")) return; await clearSignalDecisionHistory(); await refreshHistory(); }}>Clear history</button></div></div>
+            <div className="panel-header"><div><h2>Scenario decision history</h2><p className="placeholder-copy">Phase changes, configuration saves, incident state and executed scenario adjustments.</p></div><div className="button-row wrap-row"><button type="button" onClick={() => void refreshHistory()}>Refresh</button><button className="danger" type="button" onClick={async () => { if (!(await confirmAction("Clear signal decision history only? Saved rules, regions, datasets, analytics, models and experiments are unchanged."))) return; await clearSignalDecisionHistory(); await refreshHistory(); }}>Clear history</button></div></div>
             <div className="scenario-history-wrap">
               <table className="scenario-history-table">
                 <thead><tr><th>Time</th><th>Event</th><th>Scenario / phase</th><th>Details</th></tr></thead>

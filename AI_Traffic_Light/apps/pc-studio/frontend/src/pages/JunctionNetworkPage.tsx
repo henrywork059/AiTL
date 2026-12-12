@@ -1,3 +1,4 @@
+import { confirmAction } from "../components/Overlays";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { JunctionNodeCard } from "../components/junctions/JunctionNodeCard";
@@ -220,7 +221,7 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
   }
 
   async function reset() {
-    if (saving || !window.confirm("Reset the junction network to the default single-junction configuration?")) return;
+    if (saving || !(await confirmAction("Reset the junction network to the default single-junction configuration?"))) return;
     setSaving(true);
     setError(null);
     try {
@@ -262,9 +263,9 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
     setSelectedId(id);
   }
 
-  function removeSelected() {
+  async function removeSelected() {
     if (!draft || !selectedConfig || draft.intersections.length <= 1) return;
-    if (!window.confirm(`Remove ${selectedConfig.label} and all connected lines from this draft?`)) return;
+    if (!(await confirmAction(`Remove ${selectedConfig.label} and all connected lines from this draft?`))) return;
     const removedId = selectedConfig.id;
     const replacement = draft.intersections.find((item) => item.id !== removedId)?.id ?? null;
     mutateConfig((next) => {
@@ -279,11 +280,11 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
     return cameraOwnerBySource.get(sourceId) ?? null;
   }
 
-  function toggleCamera(sourceId: string, checked: boolean) {
+  async function toggleCamera(sourceId: string, checked: boolean) {
     if (!selectedConfig) return;
     const owner = cameraOwner(sourceId);
     if (checked && owner && owner.id !== selectedConfig.id) {
-      if (!window.confirm(`Reassign ${sourceId} from ${owner.label} to ${selectedConfig.label}?`)) return;
+      if (!(await confirmAction(`Reassign ${sourceId} from ${owner.label} to ${selectedConfig.label}?`))) return;
     }
     mutateConfig((next) => {
       for (const junction of next.intersections) {

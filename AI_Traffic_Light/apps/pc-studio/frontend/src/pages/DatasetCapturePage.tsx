@@ -1,3 +1,4 @@
+import { confirmAction } from "../components/Overlays";
 import { useLayoutEffect, useRef, useState } from "react";
 import { API_BASE, captureLatestFrame, deleteDatasetCapture, fetchDatasetStatusStrict } from "../api";
 import { FunctionChecklist } from "../components/FunctionChecklist";
@@ -88,7 +89,7 @@ export function DatasetCapturePage({ cameraStatus }: Props) {
   async function deleteLastCapture() {
     if (mutationRef.current || !lastCapture || !datasetStatus) return;
     const id = lastCapture.capture_id;
-    if (!window.confirm(`Permanently delete capture ${id}? Its metadata and saved manual labels will also be removed.`)) return;
+    if (!(await confirmAction(`Permanently delete capture ${id}? Its metadata and saved manual labels will also be removed.`))) return;
     const scope = scopeRef.current;
     mutationRef.current = true;
     setDeleting(true);

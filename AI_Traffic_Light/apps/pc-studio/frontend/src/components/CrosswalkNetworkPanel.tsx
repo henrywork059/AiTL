@@ -1,3 +1,4 @@
+import { confirmAction } from "./Overlays";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { fetchCrosswalks, saveCrosswalks } from "../lib/crosswalksApi";
@@ -327,8 +328,8 @@ export function CrosswalkNetworkPanel({ config, overview, onSaved, onRefresh }: 
     }
   }
 
-  function reload() {
-    if (dirty && !window.confirm("Discard unsaved Network edits?")) return;
+  async function reload() {
+    if (dirty && !(await confirmAction("Discard unsaved Network edits?"))) return;
     setDraft(cloneNetwork(config.network));
     setSavedKey(incomingKey);
     setNotice(null);

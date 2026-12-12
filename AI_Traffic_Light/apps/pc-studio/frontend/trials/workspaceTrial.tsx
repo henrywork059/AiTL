@@ -198,7 +198,7 @@ async function main(){
   for(let i=0;i<20;i++){if((page!=="models"||document.body.textContent?.includes("fixture_model"))&&(page!=="cameras"||document.body.textContent?.includes("camera_b")))break;await pause();}
   await pause();
   const mobile=innerWidth<=760;
-  check(getComputedStyle(document.querySelector(".workspace-mobile-picker")!).display!=="none"===mobile,"Responsive navigation mismatch");
+  check(Boolean(document.querySelector(".primary-rail .rail-toggle")) && Boolean(document.querySelector(".secondary-rail .rail-toggle")),"Accessible responsive navigation toggles missing");
   check(document.documentElement.scrollWidth<=innerWidth+1,"Page-level horizontal overflow");
   if(nativeWorkspacePage){
     const enabled=(label:string)=>Boolean(findButton(label)&&!findButton(label)!.disabled);
@@ -282,13 +282,13 @@ async function main(){
     findButton("Disconnect")!.click();
     await waitFor(()=>Boolean(findButton("Connect")&&!findButton("Connect")!.disabled)&&findButton("Disconnect")?.disabled,"Disconnect did not recover saved idle profile");
     check(profiles.length===2&&!profiles[1].connected&&profiles[1].host==="192.168.1.81","Disconnect removed saved configuration");
-    window.confirm=()=>false;findButton("Remove saved")!.click();await pause();
+    confirmationChoice=false;findButton("Remove saved")!.click();await pause();
     check(profiles.length===2,"Cancelled removal changed saved profiles");
     failCameraStatus=true;
     await waitFor(()=>findButton("Remove saved")?.disabled,"Unverified registry allowed removal");
     failCameraStatus=false;
     await waitFor(()=>Boolean(findButton("Remove saved")&&!findButton("Remove saved")!.disabled),"Removal did not recover");
-    window.confirm=()=>true;findButton("Remove saved")!.click();
+    confirmationChoice=true;findButton("Remove saved")!.click();
     await waitFor(()=>document.querySelectorAll(".camera-status-entry").length===1&&document.querySelector(".camera-status-entry.is-selected")?.textContent?.includes("camera_a"),"Removal failed to restore remaining source");
     check(profiles.length===1&&profiles[0].host==="192.168.1.80","Removal corrupted other camera");
     findButton("Fixture simulation tools")!.click();
@@ -353,8 +353,8 @@ async function main(){
   if(page==="junctions"){
     await waitFor(()=>document.querySelector<HTMLDetailsElement>(".junction-advanced-config"),"Junction config not loaded");document.querySelector<HTMLDetailsElement>(".junction-advanced-config")!.open=true;
     await waitFor(()=>document.querySelector(".junction-live-grid")?.textContent?.includes("9 total")&&document.querySelectorAll(".junction-camera-row input").length===2,"Live fixture observation missing");
-    const other=()=>document.querySelectorAll<HTMLInputElement>(".junction-camera-row input")[1];window.confirm=()=>false;other().click();await pause();check(!other().checked,"Cancelled camera transfer changed draft");
-    window.confirm=()=>true;other().click();await waitFor(()=>other().checked&&findButton("Save junction configuration")&&!findButton("Save junction configuration")!.disabled,"Camera transfer draft missing");
+    const other=()=>document.querySelectorAll<HTMLInputElement>(".junction-camera-row input")[1];confirmationChoice=false;other().click();await pause();check(!other().checked,"Cancelled camera transfer changed draft");
+    confirmationChoice=true;other().click();await waitFor(()=>other().checked&&findButton("Save junction configuration")&&!findButton("Save junction configuration")!.disabled,"Camera transfer draft missing");
     junctionFailure=true;await waitFor(()=>document.body.textContent?.includes("Live junction status unavailable")&&!document.querySelector(".junction-live-grid"),"Old observation remained current after poll failure");
     check(other().checked&&!findButton("Save junction configuration")!.disabled&&document.querySelector(".junction-camera-fps")?.textContent==="Unavailable","Failed poll erased draft or retained live camera status");
     check(document.body.textContent?.includes("Not currently observed"),"Crosswalk retained failed observation");
@@ -431,8 +431,8 @@ async function main(){
     await waitFor(()=>datasetBuilds===1&&document.body.textContent?.includes("Managed dataset ready: 1 train / 1 validation frames."),"Managed export build failed");
     await clickCapture("cap_b");
     // Await the new decoded image and matching identity, not the still-mounted previous toolbar.
-    window.confirm=()=>false;await clickReady("Delete capture",()=>imageFor("cap_b",0));await pause();check(captureDeletes===0&&captureList.length===2,"Cancelled deletion changed data");
-    window.confirm=()=>true;await clickReady("Delete capture",()=>imageFor("cap_b",0));await waitFor(()=>captureDeletes===1&&document.querySelectorAll(".capture-browser-item").length===1&&document.body.textContent?.includes("rebuild required"),"Delete did not invalidate managed dataset");
+    confirmationChoice=false;await clickReady("Delete capture",()=>imageFor("cap_b",0));await pause();check(captureDeletes===0&&captureList.length===2,"Cancelled deletion changed data");
+    confirmationChoice=true;await clickReady("Delete capture",()=>imageFor("cap_b",0));await waitFor(()=>captureDeletes===1&&document.querySelectorAll(".capture-browser-item").length===1&&document.body.textContent?.includes("rebuild required"),"Delete did not invalidate managed dataset");
     await waitFor(()=>imageFor("cap_a",2)&&findButton("Save review")&&!findButton("Save review")!.disabled,"Remaining positive capture did not reload");
     check(findButton("Build managed dataset")?.disabled&&captureList[0].capture_id==="cap_a"&&labelDocs.cap_a.labels.length===2,"Deletion corrupted remaining capture or rebuild gate");
   }
@@ -455,7 +455,7 @@ async function main(){
     check(!findButton("Delete last capture"),"Unverified capture status allowed deletion");
     captureStatusFailure=false;
     await waitFor(()=>findButton("Delete last capture")&&!findButton("Delete last capture")!.disabled,"Capture storage did not recover");
-    window.confirm=()=>true;
+    confirmationChoice=true;
     findButton("Delete last capture")!.click();
     await waitFor(()=>captureSavedCount===0&&document.body.textContent?.includes("Deleted saved_capture_1.")&&document.body.textContent?.includes("Dataset storage status unavailable"),"Confirmed deletion was lost on refresh failure");
     check(!findButton("Delete last capture"),"Deleted capture stayed actionable");
@@ -529,7 +529,7 @@ async function main(){
     check(provenanceText().includes("Seed 22")&&!provenanceText().includes("Seed 25025"),"Next-run draft overwrote stored provenance");
     findButton("Run comparison")!.click();
     await waitFor(()=>experimentCreates===1&&select().value==="run_c"&&enabled("Export samples CSV")&&document.body.textContent?.includes("Experiment saved; the stored-run list could not be refreshed."),"Acknowledged experiment creation lost after list failure");
-    window.confirm=()=>true;findButton("Delete run")!.click();
+    confirmationChoice=true;findButton("Delete run")!.click();
     await waitFor(()=>experimentDeletes===1&&select().value===""&&document.body.textContent?.includes("Experiment deleted; the stored-run list could not be refreshed."),"Acknowledged experiment deletion lost");
     check(findButton("Delete run")?.disabled&&findButton("Export samples CSV")?.disabled&&findButton("Export evidence ZIP")?.disabled&&!provenance(),"Deleted experiment remained actionable or visible");
     experimentListFailure=false;findButton("Refresh stored runs")!.click();
@@ -584,3 +584,10 @@ async function main(){
   result.textContent="MESH_WORKSPACE_PASS · synthetic API fixture";
 }
 void main().catch(error=>{result.textContent="MESH_WORKSPACE_FAIL: "+String(error);});
+
+// Exercise the production asynchronous dialog instead of stubbing window.confirm.
+let confirmationChoice: boolean | null = null;
+new MutationObserver(() => {
+  const dialog = document.querySelector<HTMLDialogElement>('.mesh-dialog[open]');
+  if (dialog && confirmationChoice !== null) dialog.querySelectorAll<HTMLButtonElement>('footer button')[confirmationChoice ? 1 : 0]?.click();
+}).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'] });
