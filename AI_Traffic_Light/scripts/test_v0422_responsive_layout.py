@@ -23,8 +23,9 @@ def main() -> None:
     experiments = read("pages/simulationLab.css")
     signals = read("pages/signalRules.css")
 
-    for heading in ("h1", "h2", "h3"):
-        assert "font-size: clamp(" in rule(base, heading)
+    assert "font-size: 1.3125rem;" in rule(base, "h1")
+    assert "font-size: 1.00625rem;" in rule(base, "h2")
+    assert "font-size: clamp(" in rule(base, "h3")
     assert "overflow-wrap: anywhere;" in rule(
         base, ":where(h1, h2, h3, p, span, small, strong, code, label, button)"
     )

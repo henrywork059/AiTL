@@ -67,7 +67,23 @@ async function main() {
         console.log('[PASS] four-edge overlay/push dimensions, group/page navigation and persistent safety at '+width);
       }
       const screenshot=await b.call('Page.captureScreenshot',{format:'png'});writeFileSync(resolve(output,(process.env.MESH_PHASE || 'shell')+'-'+width+'.png'),Buffer.from(screenshot.data,'base64'));
-      console.log('[PASS] actual local Lato 400/500/600/700, dark under light preference, '+width+'×'+height,JSON.stringify(fonts));
+      console.log('[PASS] actual local Lato 400/500/600/700, dark under light preference, '+width+'x'+height,JSON.stringify(fonts));
+    }
+    if(process.env.MESH_PHASE === 'controls') {
+      await b.call('Page.navigate',{url:(process.env.MESH_URL || 'http://127.0.0.1:5174')+'/trials/redesign.html'});await delay(500);
+      await b.evaluate(`document.querySelectorAll('thead button')[1].click()`);
+      assert.equal(await b.evaluate(`document.querySelector('tbody tr td').textContent`),'b','Numeric sorting must use numbers');
+      await b.evaluate(`document.querySelectorAll('thead button')[1].click()`);
+      assert.equal(await b.evaluate(`document.querySelector('tbody tr td').textContent`),'a');
+      await b.evaluate(`document.querySelector('tbody tr').focus()`);
+      await b.call('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+      assert.equal(await b.evaluate(`document.querySelector('tbody tr.is-selected td').textContent`),'a');
+      await b.evaluate(`document.querySelector('input[type="checkbox"]').focus()`);
+      await b.call('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});
+      await b.call('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
+      assert(await b.evaluate(`document.querySelector('input[type="checkbox"]').checked`));
+      const shot=await b.call('Page.captureScreenshot',{format:'png'});writeFileSync(resolve(output,'ui03-controls.png'),Buffer.from(shot.data,'base64'));
+      console.log('[PASS] numeric ascending/descending sort, row keyboard selection and native Space toggle');
     }
     await b.call('Network.enable');await b.call('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:-1,uploadThroughput:-1});
     assert(await b.evaluate(`document.fonts.check('500 14px Lato') && document.fonts.check('600 14px Lato')`));
