@@ -36,6 +36,16 @@ Future qualification must include competing incident/emergency, active clearance
 
 ## WL02 — Adaptive signal timing
 
-Pending owner review; no policy selected and no runtime change authorized. Subsequent working-logic elements remain pending.
+**APPROVED — Option C (Hybrid adaptive timing), 13 December 2026.**
+
+Retain ranked rules with bounded demand-severity-based adjustments and stability checks. WL01 Balanced fairness and all mandatory safety constraints remain controlling. Determine eligible policy authority first; compute bounded timing adjustments from supported, fresh demand; validate protected phase minima, clearance, conflicts and downstream capacity before applying permitted virtual timing. Record reasons and observations. Avoid repeated additive adjustments or oscillation from transient/noisy inputs.
+
+Numerical thresholds, adjustment formulas, update frequency and phase durations remain subject to separate validation. Illustrative preview values are not approved controller parameters. Existing controller defaults, saved configuration, interfaces, and runtime behavior remain unchanged.
+
+Future qualification: compare fixed-step baseline and hybrid candidates under identical seeded workloads; test stable/oscillating demand, repeated observations, stale data, unavailable metrics, competing priority requests, protected phase limits, fairness, and safe transitions. No performance improvement is assumed.
+
+## WL03 — Pedestrian protection
+
+Pending owner review; no new policy selected and no runtime change authorized. Subsequent working-logic elements remain pending.
 
 This approval changes documentation only; VERSION and passed_baseline remain 0_6_4 at the recorded checkpoint.
