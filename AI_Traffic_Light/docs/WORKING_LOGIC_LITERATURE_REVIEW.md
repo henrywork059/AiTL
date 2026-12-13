@@ -6,6 +6,10 @@
 **Scope:** Owner-approved working logic WL01–WL12. WL13–WL15 are outside this review.  
 **Status:** Literature-grounded design analysis and candidate mathematical formulations. **Not an implementation specification, numerical parameter approval, experiment result, safety case, or authorization to change runtime behaviour.**
 
+## Supersession and source currency
+
+The official Transport Department publication page now identifies the **August 2026 edition** of TPDM Volume 4 as current. This revision updates the earlier March 2026 citation and cross-checks the signal-cycle, pedestrian-timing, pedestrian-capacity, coordination and traffic-control passages against the August edition. The TPDM itself says it is a working guidance document and calls for professional judgement and reference to applicable legislation and other guidance; it is not a substitute for site-specific engineering approval.
+
 ## 1. Executive assessment
 
 The twelve approved decisions form a coherent direction for a modular, locally safe, multi-intersection traffic-management system. Their strongest academic foundations are:
@@ -879,13 +883,13 @@ These require local geometry, measured data, source contracts, fault analysis an
 
 ## 9. Current M.E.S.H. implementation boundary
 
-The repository's current project-scope record describes multiple camera streams and per-camera preview detections, but explicitly states that it does not yet establish independent live controller pipelines for all cameras, multi-camera fusion, automatic cross-camera identity matching, live emergency recognition or public-road signal authority [25]. Existing tracking is selected-source based; preview detections are not validated fused occupancy. The literature review does not change those implementation facts.
+The repository's current project-scope record describes multiple camera streams and per-camera preview detections, but explicitly states that it does not yet establish independent live controller pipelines for all cameras, multi-camera fusion, automatic cross-camera identity matching, live emergency recognition or public-road signal authority [25]. The current TPDM edition also states that signal equipment used in Hong Kong requires Transport Department type approval and identifies the Commissioner for Transport's authority over traffic signals [1]. Existing tracking is selected-source based; preview detections are not validated fused occupancy. The literature review does not change those implementation facts.
 
 This report therefore records **academic justification and candidate estimation models only**. It does not qualify WL01–WL12, complete the OT workstream, alter the runtime, activate physical outputs, promote a version or change the accepted baseline.
 
 ## 10. References
 
-1. Hong Kong Transport Department. (2026). *Transport Planning and Design Manual, Volume 4: Road Traffic Signals*, March 2026 edition. Particularly §§2.3–2.6, 3.2.5, 5.6 and 6.3. [Official PDF](https://www.td.gov.hk/filemanager/en/content_5055/V4_03_2026.pdf).
+1. Hong Kong Transport Department. (2026). *Transport Planning and Design Manual, Volume 4: Road Traffic Signals*, August 2026 edition. Particularly §§2.3–2.6, 3.2.5, 5.6 and 6.3. [Official PDF](https://www.td.gov.hk/filemanager/en/content_5055/V4_08_2026.pdf).
 2. Federal Highway Administration. (2008). *Traffic Signal Timing Manual*, FHWA-HOP-08-024. [Chapter 2: Policy and priorities](https://ops.fhwa.dot.gov/publications/fhwahop08024/chapter2.htm); [Chapter 3: User characteristics and demand](https://ops.fhwa.dot.gov/publications/fhwahop08024/chapter3.htm); [Chapter 5: Phase intervals](https://ops.fhwa.dot.gov/publications/fhwahop08024/chapter5.htm); [Chapter 9: Pre-emption and priority](https://ops.fhwa.dot.gov/publications/fhwahop08024/chapter9.htm).
 3. Federal Highway Administration. (2023). *Traffic Signal Program Handbook*, FHWA-HOP-23-041. [Official handbook](https://ops.fhwa.dot.gov/publications/fhwahop23041/fhwahop23041.pdf).
 4. Eom, M., & Kim, B.-I. (2020). The traffic signal control problem for intersections: a review. *European Transport Research Review*, 12, 50. [https://doi.org/10.1186/s12544-020-00440-8](https://doi.org/10.1186/s12544-020-00440-8).
@@ -910,6 +914,9 @@ This report therefore records **academic justification and candidate estimation 
 23. Zhang, Y., Sun, P., Jiang, Y., Yu, D., Weng, F., Yuan, Z., Luo, P., Liu, W., & Wang, X. (2022). ByteTrack: Multi-Object Tracking by Associating Every Detection Box. *European Conference on Computer Vision (ECCV)*. [https://doi.org/10.1007/978-3-031-20047-2_1](https://doi.org/10.1007/978-3-031-20047-2_1).
 24. Amosa, T. I., Sebastian, P., Izhar, L. I., Ibrahim, O., Ayinla, L. S., Bahashwan, A. A., Bala, A., & Samaila, Y. A. (2023). Multi-camera multi-object tracking: A review of current trends and future advances. *Neurocomputing*, 126558. [https://doi.org/10.1016/j.neucom.2023.126558](https://doi.org/10.1016/j.neucom.2023.126558).
 25. M.E.S.H. project repository. *PROJECT_SCOPE.md*, reviewed at commit `e90d7e4826c8b481cd63ac6152a07221d7e801fc`. [Project scope record](PROJECT_SCOPE.md).
+26. Zoabi, R., & Haddad, J. (2026). Enhanced queue-based Max-Pressure traffic signal control. *Transportation Research Part C: Emerging Technologies*, 186, 105538. [https://doi.org/10.1016/j.trc.2026.105538](https://doi.org/10.1016/j.trc.2026.105538). Recent work addressing turning-ratio estimation, movement saturation flow and shared lanes; its reported simulation findings are not M.E.S.H. results.
+27. Balke, K., Sunkari, S., Florence, D., Tantillo, M. J., & Lawrence, C. (2023). *Traffic Signal Program Handbook*. FHWA-HOP-23-041. [Official handbook](https://ops.fhwa.dot.gov/publications/fhwahop23041/fhwahop23041.pdf).
+28. Federal Highway Administration. (2013). *Measures of Effectiveness and Validation Guidance for Adaptive Signal Control Technologies*. FHWA-HOP-13-031. [Official report](https://ops.fhwa.dot.gov/publications/fhwahop13031/index.htm).
 
 ## 11. Document status and next research gate
 

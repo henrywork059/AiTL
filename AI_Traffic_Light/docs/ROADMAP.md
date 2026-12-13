@@ -35,6 +35,12 @@ The owner-approved policy register is [WORKING_LOGIC.md](WORKING_LOGIC.md). Its 
 
 The approved policy register remains [WORKING_LOGIC.md](WORKING_LOGIC.md), with the dependency-aware implementation plan in [WORKING_LOGIC_IMPLEMENTATION_PLAN.md](WORKING_LOGIC_IMPLEMENTATION_PLAN.md). The targeted academic and Hong Kong engineering literature review, candidate estimation equations, parameter-estimation requirements and design caveats are recorded in [WORKING_LOGIC_LITERATURE_REVIEW.md](WORKING_LOGIC_LITERATURE_REVIEW.md). This is research/planning evidence only: it does not change approved policy, implementation status, the 39-objective count, VERSION/passed_baseline 0_6_4, UI/OT sequencing, safety or migration gates, or authorize runtime/physical-output changes.
 
+
+
+### Integrated working-logic design synthesis — WL01–WL12 (13 December 2026)
+
+The integrated architecture, safety/priority semantics, shared observation model, candidate equations, pedestrian and signal-timing calculations, emergency/network/prediction/fusion/tracking interfaces, parameter-identification plan and matched evaluation protocol are consolidated in [WORKING_LOGIC_DESIGN_SYNTHESIS.md](WORKING_LOGIC_DESIGN_SYNTHESIS.md). The synthesis uses the August 2026 edition of Hong Kong TPDM Volume 4 and supplements the targeted review. It clarifies that hard safety admissibility precedes the WL01 lexicographic ranking; this preserves the approved priority order while ensuring incident protection cannot interrupt active pedestrian clearance. It remains documentation-only and does not change WL decisions, runtime status, implementation gates, objective counts, VERSION/passed_baseline 0_6_4 or physical-output restrictions.
+
 ## 2. Operating and release rules
 
 Work only on `feature/interactive-3d-simulation` unless the owner explicitly authorizes another branch. Never push to or merge into main, change the passed baseline, or activate physical signal control without the required owner approval. Public-road signal control remains out of scope; any physical outputs are limited to explicitly authorized controlled model demonstrations.
