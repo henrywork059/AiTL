@@ -127,3 +127,22 @@ Do not automatically contact emergency services or infer injury severity from ca
 Future qualification: test suspected/validated/unavailable evidence, false positives and false negatives, stationary/fallen-person and vehicle-obstruction scenarios, near-miss-only events, stale/occluded/contradictory sensors, hazards spanning movements or neighbouring intersections, communication loss, pedestrian clearance, emergency priority, safe recovery authorization and WL08 deferred-demand recovery. Verify movement-specific protection, safe transitions, local autonomy, traceable operator notification and no automatic emergency-service contact or injury inference. Report detection limits, uncertainty, false alarms, missed events, delay and recovery behaviour; no field efficacy or certification claim.
 
 This approval changes documentation only; VERSION and passed_baseline remain 0_6_4 at the recorded checkpoint.
+
+
+## WL10 — Sensor failure and degraded operation
+
+**APPROVED — Option C (Coverage-aware graceful degradation), 13 December 2026.**
+
+Preserve WL01–WL09 and all mandatory safety constraints. Classify sensor and observation failures by source, scope, safety relevance, freshness and validated coverage. Isolate failed sources and invalidate stale, corrupted or unsupported observations. Continue unaffected functions only when their required evidence remains independently valid. Remaining sensors may substitute only where their coverage, synchronization, calibration and reliability have been separately established for the particular movement; camera count alone does not establish redundancy or complete coverage.
+
+When safety-critical evidence is insufficient or unavailable, retain protection for affected movements. Unknown occupancy is not proof of clearance. Neither a timeout, return to normal timing, camera reconnection nor loss of a failure alert may establish that a crossing is clear or authorize a conflicting movement. Disable only the functions dependent on failed evidence, but never preserve availability at the expense of local safety. Fixed-time operation may continue only for movements whose safe operation is independently established under validated rules.
+
+Maintain independent local operation when network communication is unavailable; reject network recommendations whose required evidence is stale or unavailable. If prediction is unavailable, withdraw forecasts and use fresh, valid local observations only where sufficient. A controller software failure requires a separately validated protected fault response; software-level fallback is not proof of a hardware fail-safe.
+
+Recovery is staged: verify source health; obtain new observations (never reuse pre-failure samples); validate timestamps, calibration, synchronization, coverage and inference health; restore only dependent functions whose evidence is sufficient; retain protection while uncertainty remains. Recovery authorization and hardware fail-safe behaviour remain subject to separate validation. Numerical thresholds, redundancy requirements, health criteria, degraded timing and recovery parameters are not approved by this policy record.
+
+Future qualification: test single and multiple camera loss, partial and overlapping coverage, stale/replayed/corrupted frames, model and inference failure, timestamp drift, synchronization failure, network partition, prediction unavailability, controller failure, reconnect with stale buffers, and staged recovery. Verify failed-source isolation, per-movement coverage assessment, safe local autonomy, no release based on unknown occupancy, and no automatic restoration before fresh evidence validation. Measure availability only alongside safety interlock outcomes; report failure detection latency, false availability, recovery time and unresolved conditions. No hardware fail-safe or field-safety claim without corresponding tests.
+
+## WL11 — Multi-camera interpretation
+
+Pending owner review; no new policy selected and no runtime change authorized. Subsequent working-logic elements remain pending.
