@@ -178,3 +178,44 @@ All packages below are PLANNED; the owner has authorized documentation only. No 
 Use existing real-clock browser harnesses and deterministic fixtures, with actual screenshot artifacts at desktop 1440×1000 and narrow 600×900 (also 420 px narrow canvas where applicable), additional zoom/touch/keyboard cases and meaningful state transitions. Retain evidence of actual executed assertions and screenshots, including failures; do not claim synthetic UI fixtures as hardware tests. Validate navigation IDs and visibility, overlay vs push dimensions, camera transform round trips, source/lease/generation ownership, protected signal states, destructive actions, accessible focus, stale/error display, and no new polling or unsupported metrics. Inspect browser console/network errors and regressions in existing screenshot workflows. Use standard project acceptance runner and preserve all mandatory gates.
 
 Planning commit only: no new candidate, no version change, no main merge, no physical actuation, no CI05B or release-gate activation. Future PC candidate increments Z exactly once under owner authorization, follows PATCH_PLAYBOOK and atomic release bundle rules, and is accepted only by explicit owner PASS. No implementation or hardware qualification claimed here.
+
+
+## 14. Unified current-UI migration — 13 December 2026
+
+**Status: planning revision, not implementation or acceptance.** Owner direction: unify the current UI; use interactive owner decisions only where needed. Retain approved elements 01–15 and Lato direction. This section refines UI00–UI06 without creating a separate roadmap, reserving versions, or approving unresolved settings.
+
+### 14.1 Source audit and gaps
+
+Inspection at feature HEAD `0c40c30b454a15f8d6020d79436045843fbb45d0`, VERSION/passed_baseline 0_6_4. Main was two commits ahead at `6105e8f13222ba377619923058e696d0ca7494f9` with no files changed in the comparison; push CI 48949549252 at the inspected feature HEAD reported success. This is a source-level partial audit, not a rendered/browser or complete component inventory. Do not infer that newer local Codex changes have been pushed.
+
+- `src/styles.css` imports tokens/base/layout/components; reuse these owners. `tokens.css` still has system-adaptive light/dark slate/mint, Segoe UI, 252px sidebar, 40px control minimum and 4px spacing ramp. Preserve independent chart/scene and semantic roles.
+- `src/layout/AppShell.tsx` (correct path) currently renders a labelled left sidebar, brand/simulation toggle, native mobile picker, title/description/context header; `components/AppStatusBar.tsx` separately displays version/API/detection count/physical-authority boundary. Consolidate repeated context rather than duplicate new polling or lose warning text.
+- `constants/appNavigation.ts` owns six existing section groups, 16 normal page IDs (simulation gated), and two legacy page IDs. Reuse the authoritative order, visibility and IDs.
+- Dashboard, Crosswalks, Live AI and Simulation Lab use a mixture of shared panel/header/form classes and page-specific layout/CSS. Live AI repeats its page title in a panel; experiment workspace has its own header, tabs, controls and table classes. Treat these as migration candidates; retain meaningful panel labels and specialized functional layout. Inventory remaining pages, stateful overlays and actual browser behavior before claiming all inconsistencies found.
+
+### 14.2 One UI system, multiple workflow templates
+
+Use the existing shared CSS role/token architecture and reusable React components where useful; do not replace the stack or introduce a second parallel design system. Keep page modules responsible for business/state/API behavior. Introduce or extend a single reusable primitive per role: page toolbar, panel/header, action/icon button, field/select/toggle, tab strip, data table/list, status, empty/loading/error display, notification, dialog and tooltip. Prefer native accessible elements and the existing components where suitable. Centralize SVG icon definitions and sizing (not emoji or font glyphs); consistent action verbs, selection, disabled/busy, keyboard focus, validation, scroll and destructive confirmation. No page-specific chrome colours, duplicate generic control rules, or ad-hoc header styles unless a documented necessary exception. Avoid replacing specialized camera/SVG/canvas interaction controls merely for appearance. Distinguish UI chrome from traffic/detection/graph geometry and chart semantics.
+
+| Existing workflow | Proposed shared template | Preserve |
+| --- | --- | --- |
+| Dashboard, System Logs | Overview / searchable data list | health, actual diagnostics, request IDs |
+| Camera Settings, Diagnostics | List/detail + visual preview | source identity, connections, preview aspect ratio and lifecycle |
+| Crosswalks, Network | List/detail + spatial editor | edge geometry, region transforms, drag/selection, saved drafts |
+| Default Timing, Live Adjustments, Signal Control | Configuration / rule editor | all validation, safety/clearance, action semantics |
+| AI Models, Dataset Review, Model Training | Registry/list/detail | model selection, labels, dataset and training lifecycle |
+| AI Preview, Dataset Capture | Visual inspection / capture | overlay alignment, counts, source provenance, capture actions |
+| Simulation Experiments, Traffic Analytics | Experiment / analysis | native and legacy workspaces, provenance, units, evidence exports and charts |
+| Legacy Sources, Legacy Regions | Compatibility presentation | existing access and working behavior |
+
+Templates are proposed layout conventions, not approval to move/delete controls or combine pages. For each page record current actions and states, before/after screenshot, adopted shared primitives, justified page-specific exceptions, regression coverage and result. Use the same visual treatment across legacy routes without exposing hidden routes or changing their semantics.
+
+### 14.3 Implementation and closure sequencing
+
+Keep UI00–UI06 IDs and dependency gates in §13.4. UI00: complete all-page inventory and current-HEAD baseline screenshots; map each page to a template and resolve only material owner design choices. UI01–UI04: implement shared roles and shell/primitives once, migrate existing consumers incrementally rather than fork classes. UI05: adopt templates across every existing page, one workflow group at a time, with existing control/action/state parity; consolidate duplicate page-level chrome and use a documented exception list. UI06: verify global consistency, no orphaned legacy visual styles, actual screenshots of all accessible pages and both legacy routes as applicable, desktop/narrow/zoom/touch/keyboard/error/stale states; compare against baseline, preserve required full checks and explicit owner Windows PASS. Do not mark complete on a build or screenshot alone. For all pages, track not reviewed / inventoried / migrated / tested / owner accepted independently. No functionality removal, data/API migration, new telemetry, or engine change as part of visual unification. Do not apply styling to simulated scene/road geometry as if it were UI chrome.
+
+### 14.4 Interactive owner decisions — only material choices
+
+Reuse all approved decisions without asking again. Open decisions remain: (A) element 03 collapsed status-bar height/overlay versus reserved space; (B) element 16 Lato typography scale and available font weights; (C) whether the right secondary rail represents pages in the active existing section or contextual page-local tools (do not change navigation grouping/order without approval); (D) exact spacing/radius denominators and accessibility clamps when they materially change appearance. Present interactive previews with actual chosen font where available, otherwise explicitly label font fallback. Approve one decision at a time; record exact selected values in this file before implementing. If no consequential choice is involved, use the shared approved standard rather than asking the owner to review individual ordinary buttons. Escalate only changes that alter navigation, visual hierarchy, safety visibility, or working interactions. No pending choice is approved by this planning revision.
+
+Documentation only: no runtime edits, candidate increment, baseline change, branch consolidation, or physical authority. Existing implementation/qualification and owner acceptance gates remain in force.
