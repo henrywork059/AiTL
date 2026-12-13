@@ -31,6 +31,10 @@ Global design elements 01–16 and their recorded sizing/purpose decisions were 
 
 The owner-approved policy register is [WORKING_LOGIC.md](WORKING_LOGIC.md). Its dependency-aware, planning-only implementation sequence and qualification requirements are consolidated in [WORKING_LOGIC_IMPLEMENTATION_PLAN.md](WORKING_LOGIC_IMPLEMENTATION_PLAN.md). WL01–WL12 are policy approvals, not claims of implementation or qualification. WL13–WL15 remain deferred. The plan does not change the existing 39-objective count, UI00–UI06 sequence, OT workstream gates, functional-first ordering, version/baseline 0_6_4, migration/research restrictions or release authority. No runtime, firmware, API, saved-data, hardware or physical-output change is authorized by these documents.
 
+### Working-logic academic review — WL01–WL12 (13 December 2026)
+
+The approved policy register remains [WORKING_LOGIC.md](WORKING_LOGIC.md), with the dependency-aware implementation plan in [WORKING_LOGIC_IMPLEMENTATION_PLAN.md](WORKING_LOGIC_IMPLEMENTATION_PLAN.md). The targeted academic and Hong Kong engineering literature review, candidate estimation equations, parameter-estimation requirements and design caveats are recorded in [WORKING_LOGIC_LITERATURE_REVIEW.md](WORKING_LOGIC_LITERATURE_REVIEW.md). This is research/planning evidence only: it does not change approved policy, implementation status, the 39-objective count, VERSION/passed_baseline 0_6_4, UI/OT sequencing, safety or migration gates, or authorize runtime/physical-output changes.
+
 ## 2. Operating and release rules
 
 Work only on `feature/interactive-3d-simulation` unless the owner explicitly authorizes another branch. Never push to or merge into main, change the passed baseline, or activate physical signal control without the required owner approval. Public-road signal control remains out of scope; any physical outputs are limited to explicitly authorized controlled model demonstrations.

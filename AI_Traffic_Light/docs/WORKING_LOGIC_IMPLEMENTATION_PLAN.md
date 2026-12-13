@@ -2,6 +2,7 @@
 
 **Status:** Planning-only consolidation of owner-approved working logic, 13 December 2026.  
 **Policy authority:** [WORKING_LOGIC.md](WORKING_LOGIC.md).  
+**Academic basis:** [WORKING_LOGIC_LITERATURE_REVIEW.md](WORKING_LOGIC_LITERATURE_REVIEW.md).  
 **Roadmap authority:** [ROADMAP.md](ROADMAP.md).  
 **Scope:** WL01–WL12 only. WL13–WL15 remain deferred and are not approved by this plan.
 
