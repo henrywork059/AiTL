@@ -124,7 +124,7 @@ Signal graphics, phase labels, network links, emergency test events, and decisio
 
 ## 13. Owner-selected interface redesign — 12 December 2026 (U01/U02)
 
-**Status: GLOBAL DESIGN APPROVED — all elements 01–16 and recorded global sizing/purpose decisions resolved as of 13 December 2026. UI00–UI06 remain PLANNED; implementation NOT STARTED for this new redesign.** This section specifies the future Carbon & Orange redesign, not the currently implemented V0422 visual system. It supersedes conflicting earlier visual *targets* in this document when U02 is authorized, but does not change the current runtime design system or release. See [ROADMAP](ROADMAP.md) for sequencing and [PC_STUDIO_DESIGN_SYSTEM](PC_STUDIO_DESIGN_SYSTEM.md) for the current implemented design reference. Review and reconcile both guides when the corresponding implementation is accepted.
+**Status: GLOBAL DESIGN APPROVED — all elements 01–16 and recorded global sizing/purpose decisions resolved as of 13 December 2026. Owner authorized UI00–UI06 execution on 13 December 2026; UI00 IN PROGRESS (source inventory and feasibility checks performed; browser baseline pending); UI01–UI06 PLANNED. No runtime implementation yet.** This section specifies the future Carbon & Orange redesign, not the currently implemented V0422 visual system. It supersedes conflicting earlier visual *targets* in this document when U02 is authorized, but does not change the current runtime design system or release. See [ROADMAP](ROADMAP.md) for sequencing and [PC_STUDIO_DESIGN_SYSTEM](PC_STUDIO_DESIGN_SYSTEM.md) for the current implemented design reference. Review and reconcile both guides when the corresponding implementation is accepted.
 
 ### 13.1 Design decision register
 
@@ -161,7 +161,7 @@ Owner-approved: Lato; base body 14 px equivalent in scalable rem; page title 150
 
 ### 13.4 Consolidated implementation plan (under existing U01/U02, P4)
 
-All packages below are PLANNED; global design is approved, but the owner has authorized documentation only in this planning sequence. UI00 is the next ready planning/audit package after explicit execution authorization and preflight; UI01–UI06 retain their dependencies. No automatic execution or version reservation. Preserve the existing numbered 01–39 queue and functional-first/hardware priorities. Start one bounded package after explicit authorization and current-HEAD preflight; coordinate with active tracking work and stop on unexpected branch movement.
+Owner authorized execution of UI00–UI06 on 13 December 2026, subject to current-HEAD audit, incremental implementation, existing version/test/Git rules and material-exception review only. UI00 is IN PROGRESS; UI01–UI06 remain PLANNED until dependencies are satisfied. See §14.5 for the exact audit checkpoint. No automatic background execution or version reservation. Preserve the existing numbered 01–39 queue and functional-first/hardware priorities. Proceed through bounded packages under the recorded authorization after current-HEAD preflight; coordinate with active tracking work and stop on unexpected branch movement.
 
 | Package | Dependencies | Scope | Focused acceptance |
 | --- | --- | --- | --- |
@@ -182,7 +182,7 @@ Planning commit only: no new candidate, no version change, no main merge, no phy
 
 ## 14. Unified current-UI migration — 13 December 2026
 
-**Status: global design approved; migration and verification not started.** Owner direction: unify the current UI; use interactive owner decisions only where needed. §13 is the controlling global specification and implementation sequence; this section supplies the source audit, page adoption map and execution records, not a second roadmap.
+**Status: global design approved; UI00 source audit in progress; runtime migration and browser verification not started.** Owner direction: unify the current UI; use interactive owner decisions only where needed. §13 is the controlling global specification and implementation sequence; this section supplies the source audit, page adoption map and execution records, not a second roadmap.
 
 ### 14.1 Source audit and gaps
 
@@ -212,7 +212,7 @@ Templates are proposed layout conventions, not approval to move/delete controls 
 
 ### 14.3 Migration tracking and closure
 
-Use the single UI00–UI06 sequence in §13.4. Maintain a per-page evidence record during UI00/UI05 with: existing page ID; template; current action/state inventory; approved elements adopted; retained specialized geometry; before/after screenshot and test references; exceptions; status (not reviewed / inventoried / migrated / tested / owner accepted). Record each package's exact commit, tests, CI references, unresolved issues and rollback path. All seven packages start PLANNED for this redesign; earlier P4/29–34 evidence remains valid only for its original scope, and no existing roadmap delivery or dependency status changes here. UI06 requires all applicable routes and states to be checked; no closure on build or screenshots alone. No functionality removal, data/API migration, new telemetry or engine change as part of visual unification.
+Use the single UI00–UI06 sequence in §13.4. Maintain a per-page evidence record during UI00/UI05 with: existing page ID; template; current action/state inventory; approved elements adopted; retained specialized geometry; before/after screenshot and test references; exceptions; status (not reviewed / inventoried / migrated / tested / owner accepted). Record each package's exact commit, tests, CI references, unresolved issues and rollback path. UI00 is IN PROGRESS and the remaining six packages are PLANNED for this redesign; earlier P4/29–34 evidence remains valid only for its original scope, and no existing roadmap delivery or dependency status changes here. UI06 requires all applicable routes and states to be checked; no closure on build or screenshots alone. No functionality removal, data/API migration, new telemetry or engine change as part of visual unification.
 
 ### 14.4 Global decision closure and remaining implementation checks
 
@@ -220,4 +220,41 @@ All known global owner decisions in §13 are resolved as of 13 December 2026, in
 
 Remaining checks are implementation evidence, not design votes: actual Lato weight availability/licensing/offline rendering; accessible activation and warning visibility; stable intrinsic sizing and responsive fallback; actual contextual action inventory and parity; full page inventory and baseline screenshots; derived semantic contrast; existing API and safety behavior. Use approved global rules directly for ordinary styling and preserve current workflow controls. Seek owner approval only if a material substitute, navigation change, workflow/layout rearrangement, safety-visibility change or conflicting requirement is identified during the audit. Do not infer approval of illustrative tools, new functionality or page-specific layouts. Record exact deviations and their approval before implementing them; no repeated approval for already agreed global choices.
 
-Documentation only: no runtime edits, candidate increment, baseline change, branch consolidation, or physical authority. Existing implementation/qualification and owner acceptance gates remain in force.
+Documentation only at this checkpoint: no runtime edits, candidate increment, baseline change, branch consolidation, or physical authority. Existing implementation/qualification and owner acceptance gates remain in force.
+
+### 14.5 UI00 execution checkpoint — 13 December 2026
+
+**IN PROGRESS, not complete.** Owner authorization covers UI00–UI06, not release promotion, public-road outputs, gate changes, or branch merging. Source inspected at exact feature HEAD `380dcceb43078e1c113a325b4d45efa2f0370779`; VERSION and passed_baseline both 0_6_4. Main independently advanced and is not the authorized working branch; comparison reported diverged (feature two behind/ahead counts in the tool response's base-to-head orientation: main ahead by 2 and behind by 10). No merge/rebase/force update. Recheck feature HEAD before each write. Previous source observations in §14.1 remain historical.
+
+**Executed source inventory:** inspected App.tsx, AppShell.tsx, AppStatusBar.tsx, appNavigation.ts, four shared style owners (tokens/base/layout/components), all 18 registered page IDs (16 normal, including gated Simulation Experiments; two legacy), and three specialized workspace modules. The table records primary interactions/states seen in source, not exhaustive DOM action discovery, verified screenshots, or completed parity tests.
+
+| Existing page ID | Source owner(s), interaction/state baseline | Migration/regression focus |
+| --- | --- | --- |
+| dashboard | DashboardPage: refresh health/status, camera/device error, navigation shortcuts | Preserve diagnostics and shortcuts |
+| logs | LogsPage: refresh and backend event log | Preserve request IDs, errors |
+| camera_settings | CameraSourcesPage: selected camera, saved profiles, create/save/connect/disconnect/remove/start/stop, simulation/native preview and sensor settings | Preserve selected source, busy and stale guards, preview geometry |
+| camera_diagnostics | CameraDiagnosticsPage: diagnostic run, progress/report/error and transport evidence | Preserve diagnostic lifecycle and results |
+| crosswalks | CrosswalksPage: select/add/remove, edit regions, assign cameras/pair, save/reload and simulation toggle | Preserve draft, region transforms and paired source |
+| junction_network | JunctionNetworkPage: select junction/edge, add/remove, configure, connect links, save/reset, refresh, warnings | Preserve topology, drag/selection, stale observation |
+| signal_timing | SignalTimingPage: timing values, reload/save, error/notice | Preserve protected timing validation |
+| live_signal_adjustments | LiveSignalAdjustmentsPage: enable rules, thresholds, adjustment/cooldown, reload/save | Preserve safety constraints and rule identity |
+| traffic_logic | TrafficLogicPage: tabs, mode/profile/dry run, save/reset, preview, phase ranges, scenario/condition editing, history/manual test | Preserve arbitration, protected phase bounds and provenance |
+| simulation_lab | SimulationLabPage: scenario parameters, stored-run selection, execute/export/delete, tabs and pagination; NativeSimulationWorkspace/FakeJunctionDemoPage | Preserve independent engine/workspace, isolated demo authorization, experiment provenance |
+| model_registry | ModelRegistryPage: filter, load/unload/default/delete/upload models, confidence and inference interval, status | Preserve managed model identity and validation |
+| live_ai | LiveAiPage: source selection, refresh, boxes/labels/regions toggles, diagnostic/model/count states | Preserve source identity, frame freshness and overlay alignment |
+| dataset_capture | DatasetCapturePage: session/tag/note, save/delete capture, preview/status | Preserve captured file identity and provenance |
+| dataset_review | DatasetReviewPage: capture list/select, label class/edit/save/delete, build dataset; dirty/revision/image decode states | Preserve image/label identity, draft and destructive confirmation |
+| train_export | TrainExportPage: training config, launch, review/models links and run state | Preserve admission, managed dataset and job state |
+| traffic_analytics | TrafficAnalyticsPage: occupancy/flow tabs, time/region/class/scope filters, refresh/export/clear | Preserve units, provenance, destructive confirmation and chart semantics |
+| camera_sources | CameraSourcesPage legacy composition | Preserve compatibility access, selected source and simulation controls |
+| zone_editor | ZoneEditorPage legacy: geometry edit/new/select/undo/clear/apply/delete/save/restore | Preserve canonical coordinates and saved config |
+| nested workspaces | CrosswalkRegionEditor: select/add/remove region, side/perspective/source/simulation controls, vertex drag, save/close; NativeSimulationWorkspace: isolated source selection; FakeJunctionDemoPage: scenario/explicit authorization/run/report/download | Keep specialized geometry and current authority boundary |
+
+CSS owners: shared tokens/base/layout/components plus page-local crosswalksPage, junctionNetworkPage, signalRules, simulationLab, liveInference, datasetReview, trafficAnalytics, zoneEditor and crosswalkRegionEditor CSS imports. Additional nested component/CSS and actual DOM inventory are still required. Current app-level state owns health/API/camera/mode/detection/refresh and navigation; do not add polling for unavailable status metrics. Existing shell uses labelled fixed-width sidebar, mobile picker, header context and separate footer. Keep active page and source state stable during overlay expansion. No right-rail contextual action is authorized merely by this inventory: each candidate must delegate to the original action and preserve guards.
+
+**Executed feasibility checks (local tools, not app/browser tests):** calculated WCAG relative luminance contrast for the approved three foregrounds against the three base surfaces: orange 7.38–9.42:1, primary text 12.52–15.99:1, secondary text 6.72–8.57:1. This does not qualify derived semantic, disabled, selected, border or focus colours. Inspected locally installed Lato Regular/Medium/Semibold TTF OS/2 weight classes 400/500/600 and GSUB tnum feature; all three present. Local package copyright lists OFL-1.1. These findings support feasibility, not verification of the eventual bundled assets, exact license attribution or offline browser font loading. No fonts copied into repository.
+
+**Test mapping and blocker:** existing frontend package exposes `npm run test:data-access` (tests/frontendDataAccess.cjs; actual polling scope, API error, camera preview and experiment-run helpers), `npm run typecheck` and `npm run build`. Reuse existing offline regressions, seeded network evidence verification and real-clock Windows browser harnesses; locate exact page-level tests and extend them for §13.4 acceptance. Push CI [49076516891](https://github.com/henrywork059/AiTL/actions/runs/49076516891) on inspected HEAD had successful compile/structure and seeded-network job (producer and verifier), with backend/frontend job still running offline regressions when inspected; npm/typecheck/build were pending. No browser screenshot artifact was returned at that check. Do not infer full CI or browser PASS. Direct Git clone/ls-remote in current execution environment failed DNS resolution for github.com; no runnable repository checkout or installed app dependency tree is available. Thus no current-HEAD rendered baseline, DOM checks, build or app regression was executed locally. Complete these on a runnable checkout before closing UI00 or editing runtime UI. Do not skip the baseline to advance UI01. Review the current source revision and capture 1440x1000 and 600x900 (420px where applicable), ultrawide, keyboard/zoom/touch and critical/stale/error states. Record actual test paths, results, screenshots and parity exceptions. No material design exception identified from source review yet; no new owner design choice needed at this checkpoint.
+
+Rollback: documentation checkpoint only; reverse the documentation change if needed, preserve runtime and accepted baseline. Subsequent application candidates must follow existing version and release-bundle rules, exact-SHA tests, owner PASS and safety gates.
+
