@@ -46,6 +46,18 @@ Future qualification: compare fixed-step baseline and hybrid candidates under id
 
 ## WL03 — Pedestrian protection
 
+**APPROVED — Option C (Comprehensive pedestrian protection), 13 December 2026.**
+
+Preserve WL01 Balanced fairness, WL02 Hybrid adaptive timing and all mandatory safety constraints. Combine crossing occupancy, calibrated movement (position, direction and speed), crowd demand, waiting time and explicit accessibility assistance. Use supported, fresh, appropriately calibrated observations; movement estimates are advisory and cannot substitute for independently established safe clearance. No inferred disability or medical classification.
+
+Protect existing crossing pedestrians during required clearance. Never release a conflicting movement merely because a clearance timer expires or ordinary phase/cycle limits are reached. Unknown occupancy is not proof of clearance. Persistent occupancy or uncertainty requires retained conflicting-movement protection and a separately validated protected fault/incident and recovery policy. Do not extend entry permission merely to protect pedestrians already crossing. Crowd-responsive and accessibility service remain subject to the WL01 hierarchy and protected phase sequence.
+
+Numerical parameters, calibration acceptance, observation reliability, assistance interface and fault recovery remain subject to separate validation. Preview values are illustrative only. No runtime changes or physical signal authority are approved.
+
+Future qualification: exercise slow/stopped pedestrians, late entry, crowds, explicit assistance requests, occupied crossing at timing cap, missing/occluded/stale/contradictory observations, calibration invalidation, emergency conflict, overdue vehicle demand, and protected recovery. Verify no conflicting grants in all executed cases, record abstention and uncertainty, and compare service/waiting metrics on matched scenarios. No field safety or accuracy claim.
+
+## WL04 — Emergency vehicle priority
+
 Pending owner review; no new policy selected and no runtime change authorized. Subsequent working-logic elements remain pending.
 
 This approval changes documentation only; VERSION and passed_baseline remain 0_6_4 at the recorded checkpoint.
