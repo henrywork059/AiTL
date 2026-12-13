@@ -78,6 +78,17 @@ For routine coding work, read the mandatory authority files and then use `PATCH_
 
 These are planning-only; source/tests/contracts govern implemented behavior. Numerical parameter and runtime approval are separate.
 
+### Practical development aids (non-authoritative)
+
+| Document | Responsibility |
+| --- | --- |
+| [DEVELOPMENT_ENTRYPOINT.md](DEVELOPMENT_ENTRYPOINT.md) | Task-to-owner navigation, scope and verification selection |
+| [POLICY_VERIFICATION_MATRIX.md](POLICY_VERIFICATION_MATRIX.md) | Proposed WL/LC-to-test assertions and coverage record |
+| [EVIDENCE_RECORD_TEMPLATE.md](EVIDENCE_RECORD_TEMPLATE.md) | Reusable evidence, reproducibility and claim template |
+| [DEVELOPMENT_TRIAGE.md](DEVELOPMENT_TRIAGE.md) | Failure isolation and dated CI01 blocker evidence |
+
+These supplement existing authorities; they create no new feature approvals, mandatory gates or parallel roadmap. Apply them only when relevant to the task.
+
 ## 4. Historical documents
 
 Older `docs/PATCH_*.md`, one-off validation notes, and previous changelog sections are historical evidence. Preserve their original release context. Do not edit old version numbers just because a repository-wide text search finds them.
