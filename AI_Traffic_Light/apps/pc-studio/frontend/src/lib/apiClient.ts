@@ -90,3 +90,28 @@ export async function requestJson<T>(
     return fallback;
   }
 }
+
+/** Binary exports retain the same envelope errors, request IDs and abort contract. */
+export async function requestBlobStrict(endpoint: string, options?: RequestInit, expectedType = "application/zip"): Promise<Blob> {
+  try {
+    options?.signal?.throwIfAborted();
+    const response = await fetch(endpoint, options);
+    const requestId = response.headers.get("X-Request-ID") ?? undefined;
+    const mediaType = response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
+    if (!response.ok || mediaType !== expectedType) {
+      let payload: unknown;
+      try { payload = await response.json(); }
+      catch (error) { if (isRequestCancelled(error, options?.signal)) throw error; }
+      options?.signal?.throwIfAborted();
+      if (isApiEnvelope<never>(payload)) throw new ApiRequestError(payload.error?.message ?? `Expected ${expectedType}; API returned HTTP ${response.status}.`, payload.error?.code, payload.meta?.request_id ?? requestId);
+      throw new ApiRequestError(`Expected ${expectedType}; API returned HTTP ${response.status}.`, undefined, requestId);
+    }
+    const blob = await response.blob();
+    options?.signal?.throwIfAborted();
+    logInfo("api", "Binary API export received", { endpoint, request_id: requestId });
+    return blob;
+  } catch (error) {
+    if (!isRequestCancelled(error, options?.signal)) logError("api", FrontendErrorCodes.API_FETCH_FAILED, error, { endpoint });
+    throw error;
+  }
+}

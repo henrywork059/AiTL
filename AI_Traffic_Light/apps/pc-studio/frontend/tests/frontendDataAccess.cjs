@@ -39,7 +39,7 @@ function loadModules() {
   }
 }
 
-const { createPollingScope, runScopedSerialTask, requestJson, requestJsonStrict, ApiRequestError, matchesSelectedCameraFrame, createExperimentOperationGate, chooseStoredRunId, verifiedExperimentResult } = loadModules();
+const { createPollingScope, runScopedSerialTask, requestJson, requestJsonStrict, requestBlobStrict, ApiRequestError, matchesSelectedCameraFrame, createExperimentOperationGate, chooseStoredRunId, verifiedExperimentResult } = loadModules();
 
 async function main() {
   const experimentGate = createExperimentOperationGate();
@@ -150,6 +150,32 @@ async function main() {
     global.fetch = async () => ({ ok: true, status: 200, json: async () => { late.abort(); return { ok: true, data: 3 }; } });
     await assert.rejects(requestJsonStrict('/late', { signal: late.signal }), { name: 'AbortError' });
     assert.equal(logs.length, baselineLogs);
+    const binaryBytes = new Uint8Array([80, 75, 3, 4, 1, 2]);
+    global.fetch = async () => new Response(binaryBytes, { headers: { 'Content-Type': 'application/zip', 'X-Request-ID': 'binary-success' } });
+    assert.deepEqual(new Uint8Array(await (await requestBlobStrict('/binary')).arrayBuffer()), binaryBytes);
+    global.fetch = async () => new Response(JSON.stringify({ok:false,error:{code:'EXPORT_REJECTED',message:'Invalid stored run'},meta:{request_id:'binary-error'}}), {status:409,headers:{'Content-Type':'application/json'}});
+    await assert.rejects(requestBlobStrict('/binary-error'), error => error instanceof ApiRequestError && error.code === 'EXPORT_REJECTED' && error.requestId === 'binary-error');
+    global.fetch = async () => new Response(JSON.stringify({ok:false,error:{code:'EXPORT_REJECTED',message:'Header identity'}}), {status:409,headers:{'Content-Type':'application/json','X-Request-ID':'binary-fallback'}});
+    await assert.rejects(requestBlobStrict('/binary-header-fallback'), error => error instanceof ApiRequestError && error.code === 'EXPORT_REJECTED' && error.requestId === 'binary-fallback');
+    global.fetch = async () => new Response('bad gateway', {status:502,headers:{'Content-Type':'text/plain','X-Request-ID':'binary-header'}});
+    await assert.rejects(requestBlobStrict('/binary-invalid'), error => error instanceof ApiRequestError && error.requestId === 'binary-header');
+    global.fetch = async () => new Response('{}', {headers:{'Content-Type':'application/json'}});
+    await assert.rejects(requestBlobStrict('/binary-wrong-type'), /Expected application\/zip/);
+    const binaryLogs = logs.length;
+    const binaryAbort = new AbortController(); let beginBinaryBody;
+    const binaryBodyGate = new Promise(resolve=>{beginBinaryBody=resolve;});
+    global.fetch = async (_url,options) => ({ok:true,status:200,headers:new Headers({'Content-Type':'application/zip'}),blob:()=>new Promise((_resolve,reject)=>{options.signal.addEventListener('abort',()=>reject(options.signal.reason),{once:true});beginBinaryBody();})});
+    const binaryPending=requestBlobStrict('/binary-body-abort',{signal:binaryAbort.signal});await binaryBodyGate;binaryAbort.abort();await assert.rejects(binaryPending,{name:'AbortError'});
+
+    await assert.rejects(requestBlobStrict('/binary-pre-abort', {signal:controller.signal}), {name:'AbortError'});
+    const binaryLate = new AbortController();
+    global.fetch = async () => ({ok:true,status:200,headers:new Headers({'Content-Type':'application/zip'}),blob:async()=>{binaryLate.abort();return new Blob([binaryBytes]);}});
+    await assert.rejects(requestBlobStrict('/binary-late-abort',{signal:binaryLate.signal}),{name:'AbortError'});
+    const binaryErrorAbort = new AbortController();
+    global.fetch = async () => ({ok:false,status:409,headers:new Headers({'Content-Type':'application/json'}),json:async()=>{binaryErrorAbort.abort();return {ok:false,error:{code:'EXPORT_REJECTED',message:'Retired error'}};}});
+    await assert.rejects(requestBlobStrict('/binary-error-abort',{signal:binaryErrorAbort.signal}),{name:'AbortError'});
+    assert.equal(logs.length,binaryLogs);
+    console.log('[PASS] binary export bytes, envelope/header request IDs, wrong media type and abort semantics');
   } finally {
     global.fetch = originalFetch;
     console.error = originalError;

@@ -15,6 +15,7 @@ import { createExperimentOperationGate, chooseStoredRunId, verifiedExperimentRes
 import "./simulationLab.css";
 import {NativeSimulationWorkspace} from "./NativeSimulationWorkspace";
 import {FakeJunctionDemoPage} from "./FakeJunctionDemoPage";
+import { NetworkExperimentsPage } from "./NetworkExperimentsPage";
 
 type TabId = "summary" | "waiting" | "throughput" | "signal" | "samples";
 type SampleMode = "fixed" | "adaptive";
@@ -79,6 +80,7 @@ function metricRow(label: string, fixed: number, adaptive: number, unit = "") {
 export function SimulationLabPage() {
   const [nativeWorkspace,setNativeWorkspace]=useState(false);
   const [demoWorkspace,setDemoWorkspace]=useState(false);
+  const [networkWorkspace, setNetworkWorkspace] = useState(false);
   const [tab, setTab] = useState<TabId>("summary");
   const [sampleMode, setSampleMode] = useState<SampleMode>("adaptive");
   const [duration, setDuration] = useState(300);
@@ -247,6 +249,7 @@ export function SimulationLabPage() {
     [sampleSource, clampedSamplePage, pageSize],
   );
 
+  if(networkWorkspace)return <div className="experiment-page"><button type="button" onClick={()=>setNetworkWorkspace(false)}>Back to single-junction experiments</button><NetworkExperimentsPage/></div>;
   if(demoWorkspace)return <div className="experiment-page"><button type="button" onClick={()=>setDemoWorkspace(false)}>Back to legacy experiments</button><FakeJunctionDemoPage/></div>;
   if(nativeWorkspace)return <div className="experiment-page native-lab-page"><button type="button" onClick={()=>setNativeWorkspace(false)}>Back to legacy experiments</button><NativeSimulationWorkspace profile={profile||undefined}/></div>;
 
@@ -258,7 +261,7 @@ export function SimulationLabPage() {
             <h2>Fixed vs Adaptive Simulation Lab</h2>
             <p className="placeholder-copy">Run the same seeded prototype junction in Fixed and Adaptive modes, then compare waiting, queues, throughput, signal use, scenario activity, and conflict diagnostics.</p>
           </div>
-          <div className="button-row"><span className="status-pill muted">isolated benchmark</span><button type="button" disabled={busy} onClick={()=>setNativeWorkspace(true)}>Native evaluation workspace</button><button type="button" disabled={busy} onClick={()=>setDemoWorkspace(true)}>Simulated demonstration</button></div>
+          <div className="button-row"><span className="status-pill muted">isolated benchmark</span><button type="button" disabled={busy} onClick={()=>setNetworkWorkspace(true)}>Network comparisons</button><button type="button" disabled={busy} onClick={()=>setNativeWorkspace(true)}>Native evaluation workspace</button><button type="button" disabled={busy} onClick={()=>setDemoWorkspace(true)}>Simulated demonstration</button></div>
         </div>
 
         <div className="experiment-control-grid">
