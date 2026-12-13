@@ -21,7 +21,7 @@ STATIC_BINARY = {
     "AI_Traffic_Light/apps/pc-studio/frontend/public/fonts/lato/Lato-Regular.woff2",
     "AI_Traffic_Light/apps/pc-studio/frontend/public/fonts/lato/Lato-Semibold.woff2",
 }
-# Current tree is entirely source/config text. Unknown data inputs are blocked,
+# Inputs are source/config text plus four explicitly approved bundled font assets. Unknown data inputs are blocked,
 # not silently omitted. Never retrieve external evidence or reserved captures.
 MAX_BLOB = 2 * 1024 * 1024
 MAX_TOTAL = 32 * 1024 * 1024
