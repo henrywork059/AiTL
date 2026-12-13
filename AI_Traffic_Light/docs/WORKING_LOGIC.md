@@ -1,6 +1,6 @@
 # M.E.S.H. — Working logic decisions
 
-Status: owner-approved policy record, planning only. This document supplements [ROADMAP.md](ROADMAP.md) and does not replace its implementation sequence or gates. Existing source and tests define current runtime behavior. No implementation, release promotion, physical output, or public-road authority is authorized by recording decisions here.
+Status: owner-approved policy record, planning only. This document supplements [ROADMAP.md](ROADMAP.md) and [WORKING_LOGIC_IMPLEMENTATION_PLAN.md](WORKING_LOGIC_IMPLEMENTATION_PLAN.md); it does not replace existing implementation sequence or gates. Existing source and tests define current runtime behavior. No implementation, release promotion, physical output, or public-road authority is authorized by recording decisions here.
 
 ## WL01 — Traffic priority hierarchy
 
