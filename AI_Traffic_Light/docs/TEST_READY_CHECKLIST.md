@@ -12,8 +12,8 @@ UI00–UI06 software redesign, OT02 shared-worker registry integration, OT03–O
 
 Run on the feature branch with committed tracked files. Default runner refreshes dependencies, runs all offline regressions, typecheck/build and live smoke. Frontend data-access/preview guards and the Windows browser trial are separate required checks. Seeded network producer/verifier and applicable native trials remain required. No source-to-main update is requested.
 
-- [ ] Exact candidate full Windows runner and live smoke evidence recorded.
-- [ ] Exact candidate seeded producer/verifier and browser/native results recorded.
+- [x] f6a05617 full Windows runner: 163 regressions plus preflight, typecheck/build and live smoke passed.
+- [x] f6a05617 seeded producer/verifier and complete browser suite passed; native renderer used an illustrative fixture, actual native engine qualification remains separate.
 - [ ] Owner GUI workflow acceptance.
 - [ ] OT00–OT09 representative labelled accuracy, reference-PC performance, 60-minute stress/eight-hour endurance and authorized hardware qualification.
 

@@ -121,3 +121,8 @@ The opt-in Three.js preview uses distinct procedural car, SUV, van and bus meshe
 ### Pedestrian presentation
 
 The optional Three.js preview replaces pedestrian box proxies with persistent volumetric figures (head, torso, separate arms, legs, shoes). PedestrianMotion follows canonical observed positions, bounds interpolation to 450 ms, derives gait from observed displacement, stops gait when stationary/paused, and resets on backwards/large jumps, source/density/clock changes or gaps. RoadRenderer retains mesh groups by existing pedestrian slot ID and color; removes absent groups and disposes owned materials. Shared geometry, mirrored heading, curb elevation and existing animation scheduling are retained. No extrapolation, new crossing authorization, simulator speed or controller change. Legacy CSS remains default and retains the source-coordinate editor and overlays. No API, dependency or physical-output changes.
+
+
+### 0_6_5 optional tracking / experiment evidence
+
+Camera AI Preview optionally presents observed trails, distinctly dashed expiring predictions and ID/class/speed/waiting visibility controls. Traffic Analytics adds a read-only Experimental tracking tab using existing serial polling; no tracking settings/history page or signal authority. Explicit valid calibration is required for physical measurements; default-off and unknown values remain visible as unavailable. Network comparisons under Simulation Experiments reuses stored seven-policy experiment results, table/charts/provenance, CSV/ZIP and combined metadata-only evidence export. Combined endurance supplied by a caller remains unverified. All physical, accuracy and owner acceptance gates remain open.

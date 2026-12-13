@@ -23,3 +23,14 @@ Updates 13/14 physical lighting/speaker contracts, 28/32 migration/resource acce
 ## Owner workflow
 
 Run scripts/update_test_run.ps1 -SkipUpdate from the committed feature branch; inspect normal/default and explicit opt-in preview, camera/model switching, network comparison/export, keyboard/narrow layouts and error/unknown measurements. Optional calibration requires deliberately supplied reference points and bounds; do not invent physical values. Revert individual feature commits or leave optional tracking off for rollback. Owner alone accepts/promotes; passed baseline stays `0_6_4`.
+
+
+### Executed local candidate qualification — 13 December 2026
+
+Exact implementation/release HEAD `f6a05617` passed the full owner Windows runner with `-SkipUpdate`: compile, structure/version and runner preflight, all 163 discovered regressions, frontend typecheck/build, clean tracked tree and live backend smoke reporting 0_6_5. Unchanged installed dependencies were reused with both dependency hints set to 0; no refresh/install was performed. Frontend data-access/preview admission guards and trial TypeScript/build passed separately. Complete Windows browser trial passed existing workspaces, real pointer/form workflows, actual WebGL context/lifecycle, production integration/rollback, native illustrative fixture, and new network/tracking workflows at 1440/600/420 px. This is software/synthetic evidence, not actual native-engine/field or owner acceptance.
+
+Final genuine Windows ByteTrack registry/scheduler trial also passed with synthetic detector inputs; no accuracy/performance qualification.
+
+Seeded producer and independent verifier passed: 12 matched cases, 36 primary metric rows, 96 fairness rows, 732 timeline samples and 43 hashed archive members. Evidence retains higher synthetic pedestrian waits in every busy/light case and three of four normal cases; it makes no efficacy claim. Logs: local repository-root outputs/candidate-0_6_5-{runner,browser,seeded}.log. Runtime artifacts are preserved locally and excluded from source commits.
+
+Push/remote CI pending: pre-push fetch revealed unexpected feature movement to dee72cc0 (two GUI_PLAN-only commits). No overwrite, force push or automatic branch consolidation. Explicit user decision requested under the pasted brief's stop-on-unexpected-remote-movement rule. Owner acceptance, main merge, baseline promotion and all unqualified OT/native/resource/endurance/hardware gates remain open.
