@@ -1,3 +1,7 @@
+import { TrackingOverlay, TrackingDetails, type TrackingVisibility } from "../components/TrackingPresentation";
+import { currentTracking } from "../lib/trackingPreviewState";
+import type { ExperimentalTracking } from "../types/experimentalTracking";
+import { useNotifications } from "../components/Overlays";
 import { useEffect, useMemo, useState } from "react";
 import { cameraPreviewUrl, fetchCameraInference, fetchInferenceStatus, inferredFrameUrl, type CameraInferenceDiagnostics } from "../api";
 import { CameraDetectionView } from "../components/CameraDetectionView";
@@ -28,8 +32,11 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
   const [model, setModel] = useState<InferenceStatus | null>(null);
   const [sourceId, setSourceId] = useState("");
   const [frame, setFrame] = useState<DetectionFrame | null>(null);
+  const [tracking, setTracking] = useState<ExperimentalTracking | null>(null);
+  const [trackingVisibility, setTrackingVisibility] = useState<TrackingVisibility>({trails:true,predictions:true,id:true,className:true,speed:false,waiting:false});
   const [diagnostics, setDiagnostics] = useState<CameraInferenceDiagnostics | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useNotifications(error, null);
   const [showBoxes, setShowBoxes] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
   const [showRegions, setShowRegions] = useState(true);
@@ -50,6 +57,7 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
   useEffect(() => {
     setFrame(null);
     setDiagnostics(null);
+    setTracking(null);
     setImageTick(0);
     setError(null);
   }, [sourceId, model?.active_model_id]);
@@ -60,16 +68,19 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
     if (!context.isCurrent() || next.source_id !== sourceId) return;
     setFrame(next.frame);
     setDiagnostics(next.diagnostics ?? null);
+    setTracking(next.experimental_tracking ?? null);
     setError(next.error);
     setImageTick(Date.now());
   }, 500, { enabled: sourceId.length > 0, restartKey: JSON.stringify([sourceId, model?.active_model_id ?? null]),
-    onError: (reason) => { setFrame(null); setDiagnostics(null); setError(errorMessage(reason)); } });
+    onError: (reason) => { setFrame(null); setDiagnostics(null); setTracking(null); setError(errorMessage(reason)); } });
 
   const camera = cameras?.cameras.find((item) => item.source_id === sourceId);
   const hasFeed = Boolean(camera?.stream_connected) || Boolean(
     cameraStatus?.active_source_id === sourceId && cameraStatus.frame_available && !cameraStatus.stale,
   );
   const displayedFrame = model?.model_loaded && frame?.source_id === sourceId && hasFeed ? frame : null;
+  const visibleTracking = currentTracking(tracking, displayedFrame, sourceId, model?.active_model_id ?? null);
+  const trackingOverlay = visibleTracking ? <TrackingOverlay data={visibleTracking} visibility={trackingVisibility} /> : null;
   const detections = useMemo(() => displayedFrame?.detections ?? [], [displayedFrame]);
   const regions = useMemo(() => cameraRegions(crosswalks, sourceId), [crosswalks, sourceId]);
   const counts = useMemo(() => displayedFrame
@@ -122,7 +133,7 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
               showZones={showRegions}
               imageUrlOverride={imageUrl}
               isAvailable={true}
-            />
+            >{trackingOverlay}</CameraDetectionView>
           ) : (
             <div className="live-camera-empty">
               <strong>No current camera feed</strong>
@@ -130,6 +141,7 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
             </div>
           )}
         </div>
+        {visibleTracking && camera?.kind === "simulation" && cameraStatus?.simulation_enabled && <div className="tracking-plane"><p className="small-note">Tracking image plane (original coordinates; separate from the 3D view)</p><CameraDetectionView cameraStatus={cameraStatus} frame={displayedFrame} detections={detections} zones={regions} showBoxes={showBoxes} showLabels={showLabels} showZones={showRegions} imageUrlOverride={imageUrl} isAvailable={hasFeed}>{trackingOverlay}</CameraDetectionView></div>}
         {camera?.kind === "simulation" && cameraStatus?.simulation_enabled && <p className="small-note">3D projection shows live simulated positions; detector boxes and regions are mapped from the camera image plane, not independently measured in 3D.</p>}
         <div className="live-inference-meta wrap-row">
           <span>Camera <strong>{sourceId || "none"}</strong></span>
@@ -148,6 +160,7 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
             <label className="inline-toggle"><input type="checkbox" checked={showRegions} onChange={(event) => setShowRegions(event.target.checked)} /> Regions</label>
           </div>
         </div>
+        {tracking?.enabled && <fieldset className="tracking-visibility"><legend>Experimental tracking display</legend>{([['trails','Observed trails'],['predictions','Predicted paths'],['id','Track ID'],['className','Track class'],['speed','Speed'],['waiting','Waiting time']] as const).map(([key,label]) => <label key={key} className="inline-toggle"><input type="checkbox" checked={trackingVisibility[key]} onChange={event => setTrackingVisibility(current => ({...current,[key]:event.target.checked}))} />{label}</label>)}</fieldset>}
         {error && <p className="error-message" role="alert">{error}</p>}
       </section>
       <aside className="side-column">
@@ -177,6 +190,7 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
           {regions.length > 0 && labels.length === 0 && <p className="small-note">No current detections.</p>}
         </section>
       </aside>
+      {tracking?.enabled && <div className="full-span"><TrackingDetails data={tracking} available={visibleTracking} /></div>}
       <section className="panel bottom-panel full-span">
         <div className="panel-header"><h2>Detected objects</h2></div>
         <DetectionTable detections={detections} />

@@ -11,6 +11,7 @@ from app.services.camera_frames import camera_frame_service
 from app.services.crosswalk_signals import crosswalk_signal_service
 from app.services.remote_camera_manager import remote_camera_manager
 from app.services.runtime_settings import runtime_settings_service
+from app.services.experimental_tracking import ExperimentalTrackingService
 
 logger = get_logger(__name__)
 STALE_RESULT_MS = 5000
@@ -26,13 +27,25 @@ def _is_new_source_frame(previous: tuple[Any, ...] | None, current: tuple[Any, .
 
 
 class MultiCameraInferenceService:
-    def __init__(self) -> None:
+    def __init__(self, *, tracking_service=None) -> None:
+        self._experimental = tracking_service or ExperimentalTrackingService(remote_camera_manager)
         self._stop = Event()
         self._lock = Lock()
         self._thread: Thread | None = None
         self._results: dict[str, dict[str, Any]] = {}
         self._keys: dict[str, tuple[Any, ...]] = {}
         self._tokens: dict[str, tuple[tuple[bool, int], int]] = {}
+
+    def _tracking_call(self, method, *args):
+        try:
+            return getattr(self._experimental, method)(*args)
+        except Exception as exc:
+            logger.warning("Experimental tracking unavailable", extra={"error":str(exc)[:200]})
+            self._experimental.clear()
+            return None
+
+    def reset_experimental_tracking(self):
+        self._tracking_call("clear")
 
     def start(self) -> None:
         with self._lock:
@@ -44,6 +57,7 @@ class MultiCameraInferenceService:
 
     def stop(self) -> None:
         self._stop.set()
+        self.reset_experimental_tracking()
         thread = self._thread
         if thread and thread.is_alive():
             thread.join(timeout=2.0)
@@ -84,6 +98,10 @@ class MultiCameraInferenceService:
             "frame_age_ms": round(age) if age is not None and age >= 0 else None,
             "fresh": payload.get("frame") is not None and payload.get("error") is None,
         }
+        if self._experimental.enabled:
+            payload["experimental_tracking"] = self._tracking_call("result", source_id) or {
+                "enabled":True,"state":"unavailable","experimental":True,
+                "authoritative":False,"physical_output_allowed":False,"tracks":[]}
         return payload
 
     def _run(self) -> None:
@@ -93,12 +111,15 @@ class MultiCameraInferenceService:
                 settings = runtime_settings_service.get()
                 model_id = inference_service.status()["active_model_id"]
                 if model_id is None:
+                    self.reset_experimental_tracking()
                     with self._lock:
                         self._results.clear()
                         self._keys.clear()
                         self._tokens.clear()
                 else:
                     inputs = remote_camera_manager.inference_inputs()
+                    tracking_model = (model_id, settings["default_confidence"])
+                    self._tracking_call("prepare", inputs, tracking_model)
                     seen = {frame.source_id for frame, _ in inputs}
                     with self._lock:
                         for source_id in list(self._results):
@@ -125,6 +146,7 @@ class MultiCameraInferenceService:
                         except Exception as exc:  # One failed camera must not stop others.
                             logger.warning("Camera AI inference failed", extra={"source_id": frame.source_id, "error": str(exc)})
                             item = {"source_id": frame.source_id, "frame": None, "error": str(exc)[:200], "model_id": model_id}
+                            self._tracking_call("fail", frame.source_id, exc)
                         item["diagnostics"] = {
                             "inference_latency_ms": round((time.perf_counter() - started_inference) * 1000, 2),
                             "source_timestamp_ms": frame.received_at_ms,
@@ -141,6 +163,10 @@ class MultiCameraInferenceService:
                             self._results[frame.source_id] = item
                             self._keys[frame.source_id] = key
                             self._tokens[frame.source_id] = token
+                        if item["error"] is None:
+                            self._tracking_call("submit", frame, token, result, tracking_model)
+                    if not self._stop.is_set():
+                        self._tracking_call("drain")
                 # Publish per-camera detections to the correct simulated crossing
                 # irrespective of whether the Network page is currently open.
                 with self._lock:

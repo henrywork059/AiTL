@@ -1,3 +1,4 @@
+import { confirmAction, useNotifications } from "../components/Overlays";
 import { useEffect, useRef, useState } from "react";
 import { createExperimentOperationGate as createOperationGate } from "../lib/experimentRunState";
 import { deleteModel, fetchInferenceStatusStrict, fetchModelRegistryStrict, loadInferenceModel, saveRuntimeSettings, uploadInferenceModel, setDefaultModel, unloadInferenceModel } from "../api";
@@ -24,6 +25,7 @@ export function ModelRegistryPage({ runtimeSettings, onSettingsChange }: Props) 
   const [busyModelId, setBusyModelId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  useNotifications(error, notice);
   const [defaultConfidence, setDefaultConfidence] = useState(runtimeSettings.default_confidence);
   const [savingConfidence, setSavingConfidence] = useState(false);
   const [inferenceInterval, setInferenceInterval] = useState(runtimeSettings.inference_interval_ms);
@@ -115,7 +117,7 @@ export function ModelRegistryPage({ runtimeSettings, onSettingsChange }: Props) 
   async function handleDelete(modelId: string) {
     if (busy || !modelReady || !registry?.models.some(model => model.model_id === modelId && !model.is_active) ||
         inferenceStatus?.active_model_id === modelId) return;
-    if (!window.confirm(`Permanently delete trained run ${modelId}? This removes its run directory under outputs/training and cannot be undone.`)) return;
+    if (!(await confirmAction(`Permanently delete trained run ${modelId}? This removes its run directory under outputs/training and cannot be undone.`))) return;
     await modelAction(modelId, async () => {
       const saved = await deleteModel(modelId);
       if (saved.models.some(model => model.model_id === modelId)) throw new Error("Model deletion was not confirmed.");

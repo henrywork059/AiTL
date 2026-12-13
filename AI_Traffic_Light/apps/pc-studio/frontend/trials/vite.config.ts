@@ -7,6 +7,7 @@ const syntheticFrame = '<svg xmlns="http://www.w3.org/2000/svg" width="1280" hei
 
 export default defineConfig({
   root:resolve(process.cwd(),'trials'),
+  publicDir:resolve(process.cwd(),'public'),
   plugins:[{
     name:'mesh-synthetic-frame-preview-trial-only',
     configurePreviewServer(server){
@@ -23,6 +24,8 @@ export default defineConfig({
     renderer:resolve(process.cwd(),'trials/renderer.html'),
     integration:resolve(process.cwd(),'trials/integration.html'),
     native:resolve(process.cwd(),'trials/native.html'),
-    workspace:resolve(process.cwd(),'trials/workspace.html')
+    workspace:resolve(process.cwd(),'trials/workspace.html'),
+    networkExperiments:resolve(process.cwd(),'trials/network-experiments.html'),
+    tracking:resolve(process.cwd(),'trials/tracking.html')
   }}}
 });

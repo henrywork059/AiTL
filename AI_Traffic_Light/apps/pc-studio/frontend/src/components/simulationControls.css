@@ -3,9 +3,9 @@
   gap: 9px;
   margin-top: 12px;
   padding: 12px;
-  border: 1px solid #30363d;
+  border: 1px solid var(--color-control-stroke);
   border-radius: 12px;
-  background: rgba(13, 17, 23, 0.5);
+  background: var(--color-surface-muted);
 }
 
 .simulation-control-grid {
@@ -19,17 +19,17 @@
   display: grid;
   gap: 6px;
   min-width: 0;
-  color: #c9d1d9;
+  color: var(--color-text-secondary);
   font-size: 13px;
 }
 
 .simulation-control-grid select {
   width: 100%;
   min-width: 0;
-  border: 1px solid #30363d;
-  border-radius: 9px;
-  background: #0d1117;
-  color: #e6edf3;
+  border: 1px solid var(--color-control-stroke);
+  border-radius: var(--radius-pill);
+  background: var(--color-field);
+  color: var(--color-text-primary);
   padding: 9px 10px;
 }
 

@@ -17,19 +17,17 @@ def main() -> None:
     app = read("App.tsx")
     status = read("components/AppStatusBar.tsx")
 
-    brand = shell.split('<div className="brand-block">', 1)[1].split("</div>", 1)[0]
-    assert "<h1>M.E.S.H.</h1>" in brand
-    assert brand.count("<button") == 1
-    assert 'type="button"' in brand
-    assert 'className="simulation-tools-toggle"' in brand
-    assert 'aria-pressed={showSimulationTools}' in brand
-    assert 'onClick={onSimulationToolsToggle}' in brand
-    assert "onKeyDown=" not in brand and 'role="button"' not in brand
+    assert "<h1>M.E.S.H.</h1>" in shell
+    assert 'className="simulation-tools-toggle"' in shell
+    assert 'aria-pressed={showSimulationTools}' in shell
+    assert 'onClick={onSimulationToolsToggle}' in shell
     assert "APP_VERSION_LABEL" in shell and 'className="workspace-context"' in shell
     assert "APP_VERSION_LABEL" in status
-    assert '<div className="eyebrow">Legacy</div>' not in shell
-    assert "<p>{page.description}</p>" in shell
+    assert "<p>{page.description}</p>" not in shell
     assert 'aria-current={activePage === navPage.id ? "page" : undefined}' in shell
+    assert 'aria-label="PC Studio groups"' in shell and 'aria-label="PC Studio pages"' in shell
+    assert 'aria-expanded={primaryOpen}' in shell and 'aria-expanded={secondaryOpen}' in shell
+    assert "critical-status" in status and "Unavailable" in status
 
     assert "onSimulationToolsToggle={toggleSimulationTools}" in app
     assert 'if (showSimulationTools && activePage === "simulation_lab") setActivePage("dashboard");' in app

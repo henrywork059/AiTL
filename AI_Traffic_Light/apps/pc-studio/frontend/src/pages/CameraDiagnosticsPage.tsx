@@ -1,3 +1,4 @@
+import { useNotifications } from "../components/Overlays";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createExperimentOperationGate } from "../lib/experimentRunState";
 import {
@@ -62,6 +63,7 @@ export function CameraDiagnosticsPage() {
   const [progress, setProgress] = useState<CameraDiagnosticProgress | null>(null);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useNotifications(error, null);
 
   const [statusError, setStatusError] = useState<string | null>(null);
   const gate = useRef(createExperimentOperationGate()).current;

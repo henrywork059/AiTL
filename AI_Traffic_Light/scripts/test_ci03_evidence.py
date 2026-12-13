@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
-from ci03_evidence import ROOT, fingerprint, git, inventory_check, research_decision
+from ci03_evidence import ROOT, digest, fingerprint, git, inventory_check, research_decision
 
 
 def commit(repo, name):
@@ -43,6 +43,38 @@ def main():
         (repo / "extra.json").write_text("{}", encoding="utf-8")
         e = commit(repo, "new input")
         assert fingerprint(repo, e)["input_sha256"] != fingerprint(repo, d)["input_sha256"]
+        (repo / "favicon.svg").write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h1v1z"/></svg>\n',
+            encoding="utf-8",
+        )
+        g = commit(repo, "allow UTF-8 SVG source")
+        svg_report = fingerprint(repo, g)
+        assert any(item["path"] == "favicon.svg" for item in svg_report["inputs"])
+        assert svg_report["input_sha256"] != fingerprint(repo, e)["input_sha256"]
+        font_path = repo / "AI_Traffic_Light/apps/pc-studio/frontend/public/fonts/lato/Lato-Bold.woff2"
+        font_path.parent.mkdir(parents=True, exist_ok=True)
+        font_bytes = bytes((119, 79, 70, 50, 0, 1, 2, 3))
+        font_path.write_bytes(font_bytes)
+        i = commit(repo, "allow approved opaque Lato font asset")
+        font_report = fingerprint(repo, i)
+        font_entry = next(item for item in font_report["inputs"] if item["path"] == font_path.relative_to(repo).as_posix())
+        assert font_entry["sha256"] == digest(font_bytes)
+        assert font_entry["size"] == len(font_bytes)
+        legacy_path = repo / "legacy.md"
+        legacy_bytes = b"legacy \x96 text\n"
+        legacy_path.write_bytes(legacy_bytes)
+        j = commit(repo, "allow legacy Windows text encoding")
+        legacy_report = fingerprint(repo, j)
+        legacy_entry = next(item for item in legacy_report["inputs"] if item["path"] == "legacy.md")
+        assert legacy_entry["sha256"] == digest(legacy_bytes)
+        (repo / "binary.svg").write_bytes(b"<svg>\x00</svg>")
+        h = commit(repo, "reject binary SVG")
+        try:
+            fingerprint(repo, h)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("binary SVG accepted")
         (repo / "reserved-holdout.zip").write_bytes(b"synthetic fixture, not real evidence")
         f = commit(repo, "blocked data")
         for invalid in (f, "HEAD", "0"*40):

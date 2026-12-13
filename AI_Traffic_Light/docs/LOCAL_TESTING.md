@@ -1,3 +1,28 @@
+# 0_6_5 — Experimental UI/tracking/evidence candidate
+
+Candidate `0_6_5`; previous version `0_6_4`; passed baseline `0_6_4`. Owner acceptance pending. Feature branch `feature/interactive-3d-simulation` only; no main merge or promotion.
+
+UI00–UI06 software redesign, OT02 shared-worker registry integration, OT03–OT07 bounded motion/association/advisory foundations and OT08 existing-page presentation are implemented. Updates 34/38 add existing network comparison workflows and bounded combined evidence export. Legacy tracking and simulator remain defaults; optional tracking requires `MESH_EXPERIMENTAL_TRACKING=1`. No physical output authority or reserved holdout use. See [PATCH_0_6_5](PATCH_0_6_5.md) and [ROADMAP](ROADMAP.md).
+
+## Candidate validation
+
+```powershell
+& ".\AI_Traffic_Light\scripts\update_test_run.ps1" -SkipUpdate
+```
+
+Run on the feature branch with committed tracked files. Default runner refreshes dependencies, runs all offline regressions, typecheck/build and live smoke. Frontend data-access/preview guards and the Windows browser trial are separate required checks. Seeded network producer/verifier and applicable native trials remain required. No source-to-main update is requested.
+
+- [x] f6a05617 full Windows runner: 163 regressions plus preflight, typecheck/build and live smoke passed.
+- [x] f6a05617 seeded producer/verifier and complete browser suite passed; native renderer used an illustrative fixture, actual native engine qualification remains separate.
+- [ ] Owner GUI workflow acceptance.
+- [ ] OT00–OT09 representative labelled accuracy, reference-PC performance, 60-minute stress/eight-hour endurance and authorized hardware qualification.
+
+Movement/backend restart requires operator revalidation of explicit calibration. Physical queue length remains unavailable; association/conflict outputs remain experimental advisories. Full migration and trained-model acceptance are still gated.
+
+---
+
+## Historical accepted baseline and earlier evidence
+
 # 0_6_4 — Owner-accepted stable release
 
 Stable release `0_6_4`; previous version `0_6_3`; passed baseline `0_6_4`.

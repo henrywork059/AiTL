@@ -1,226 +1,71 @@
-# AiTL PC Studio Design System — V0422
+# M.E.S.H. PC Studio — Carbon & Orange design system
 
-This is the authoritative presentation and interface-copy reference for PC Studio. Page/layout documents define information architecture; this document defines visual roles, color semantics, hierarchy, controls, states, and writing style.
+Current interface reference for the owner-approved redesign, implemented locally on `feature/interactive-3d-simulation` during 12–13 December 2026. [GUI_PLAN §13](GUI_PLAN.md#13-owner-selected-interface-redesign--12-december-2026-u01u02) owns the approved specification. This reference supersedes the former V0422 light/slate/mint presentation targets; scene geometry and semantic safety colours retain their independent meanings. Release authority remains [VERSION](../VERSION), unchanged at accepted `0_6_4`.
 
-## Design intent
-
-PC Studio is a desktop engineering workbench for a local traffic-simulation and computer-vision prototype. It should look deliberate, quiet, and operational—not like a promotional AI dashboard. Information should be scannable before it is decorative.
-
-## Current benchmark and decisions (V0422)
-
-AiTL is a Windows-focused engineering console. Its desktop layout and interactions are informed by:
-
-- [Fluent 2 color](https://fluent2.microsoft.design/color/) — neutral/brand/semantic role separation; functional emphasis rather than broad accent fills.
-- [Fluent 2 layout](https://fluent2.microsoft.design/layout) — 4px spacing ramp and visual grouping.
-- [Fluent 2 button](https://fluent2.microsoft.design/components/web/react/core/button/usage/) — one dominant primary action; neutral secondary and destructive actions.
-- [Fluent 2 tablist](https://fluent2.microsoft.design/components/web/react/core/tablist/usage) — clear selected states and concise tab labels.
-- [Material 3 surfaces](https://developer.android.com/develop/ui/compose/designsystems/material3) — layered tonal surface hierarchy rather than deep drop shadows.
-- [WCAG 2.2](https://www.w3.org/TR/WCAG22/) — 4.5:1 small text, 3:1 interactive graphics and meaningful visible keyboard focus.
-
-### V0422 implementation parameters
-
-| Element | Light | Dark | Decision |
-| --- | --- | --- | --- |
-| Main canvas | `#F3F6FA` | `#444557` | User-selected slate backdrop |
-| Main panel | `#FFFFFF` | `#55576A` | Opaque content surface |
-| Primary text | `#172B45` | `#F9FAFF` | High-contrast hierarchy |
-| Muted text | `#52677D` | `#D6D9E8` | Legible secondary data |
-| Primary control | `#006F66` | `#57FFED` | Teal theme, readable on each background |
-| Input/interactive border | `#7B8FA7` | `#AEB2C6` | 3:1+ contrast against light/dark fields |
-| Controls | 40px minimum height | same | Consistent pointer/keyboard target |
-| Page/panel spacing | 4px increments; 20–32px sections | same | Deliberate proximity hierarchy |
-| Radius | 6/9/12px | same | Compact Windows-style geometry |
-| Tab selection | underline/segmented active surface | same | Distinguishes selected state from action |
-| Focus | 3px outline, 2px offset | same | Strong keyboard focus without changed tab order |
-
-Interactive control selection (tabs, toggles, camera rows) uses teal emphasis plus a dot, underline or ring. Sidebar page navigation is intentionally quieter: solid neutral selected row with brighter text and no mint strip or dot. Mint filled buttons use a dark foreground, while light-mode dark-teal buttons use white. Hover must remain distinct from selected state. Status green/amber/red remains semantic; the camera and traffic visualization palette is independent of light/dark application chrome. Dataset, Analytics, Live AI and Settings forms now use shared roles rather than always-dark literal hex values.
-
-## Color-role model
-
-Most of the interface remains neutral. Color has a job.
-
-### Primary
-
-Primary identifies links, focus, and the dominant action in a workflow. Sidebar navigation deliberately uses neutral slate selection to avoid repeated accent decoration.
-
-Light appearance:
+## Visual roles and typography
 
 | Role | Value |
 | --- | --- |
-| Primary | `#006F66` |
-| Primary hover | `#00594F` |
-| Primary active | `#00473F` |
-| Primary surface | `#E1F5F1` |
-| On primary | `#FFFFFF` |
+| Workspace | `#191919` |
+| Navigation | `#232323` |
+| Panel | `#2D2D2D` |
+| Primary accent | `#FFAB63` |
+| Primary text | `#F4F4F4` |
+| Secondary text | `#B5B5B5` |
+| Raised surface | `#343434` |
+| Input/control boundary | `#939393` |
+| Focus | Primary accent, 3px outline with 2px offset |
 
-Dark appearance:
+Dark-only appearance applies regardless of OS light/dark preference. No appearance preference is overwritten in saved runtime settings. Success, warning, danger and information roles remain separate from the accent; neutral metadata is neutral. Green never serves as an implied health default. Traffic lamps, camera overlays, charts and region-selection tints retain their own semantic palette.
 
-| Role | Value |
+Use locally hosted Lato, normal style, genuine weights 400/500/600/700. Body: `0.875rem` (14px at the browser's standard 16px root), weight 400, line-height 1.4. Page title: `1.3125rem`, weight 600. Panel title: `1.00625rem`, weight 500. Status/tooltips: `0.7875rem`. Tabular numerals are requested where supported. `font-synthesis: none` prevents fake weights. Segoe UI/system sans handles missing glyphs or failed fonts. Preserve browser text scaling and zoom; do not force a 14px root and then reduce the body a second time.
+
+Fonts are retained under `frontend/public/fonts/lato/`, with SIL OFL 1.1 and source/conversion attribution. The author's font metadata verifies each actual weight and embedded licence. WOFF2 conversion preserves glyphs; there is no external font request at runtime. Edge platform-font inspection verified actual Lato Semibold rendering, and Segoe UI Semibold when WOFF2 requests were deliberately blocked. Font loading, offline use, light-system preference, real browser 110% zoom/restoration, 200% text scaling and fallback were executed; see [validation](UI_REDESIGN_VALIDATION.md).
+
+## Shell and dimension rules
+
+| Element | Implementation/ownership |
 | --- | --- |
-| Primary | `#57FFED` |
-| Primary hover | `#87FFF2` |
-| Primary active | `#2BE6D2` |
-| Primary surface | `#2F585A` |
-| On primary | `#08312C` |
+| 01 Primary navigation | `AppShell.tsx`, `appNavigation.ts`, `layout.css`: 5vw collapsed, 16vw hover overlay, with 48px collapsed/196px expanded usability floors; group icons and complete expanded labels; explicit keyboard/touch toggle. |
+| 02 Application header | Same shell: .5dvh preferred collapsed, 6dvh expanded; 40px/72px intrinsic activation/content floors. Expansion pushes content. Branding, source/API context and Simulation tools remain available. |
+| 03 Status bar | `AppStatusBar.tsx`: .5dvh/3.5dvh preferred, minimum 44px activation/warning area; overlays content. Physical-output restriction and disconnected API state remain visible. |
+| 04 Secondary navigation | Active group's existing pages only; 5vw collapsed, content-width expansion, preferred 30vw maximum with narrow-label fallback. Overlay, full single-line labels, explicit toggle. |
+| 05 Workspace | `layout.css`: 2vw outer spacing, 1.5vw panel gaps/radius with intrinsic floors, container-based reflow and document scrolling. |
+| 06 Page heading | Centred title, preferred 5dvh/minimum 44px, no shell breadcrumb/description. Workflow actions remain labelled in their owning workspace. |
 
-Use primary for:
+Percentages are preferences, not grounds for inaccessible hit targets. Navigation overlays reserve only collapsed footprints. Header expansion changes the workspace's vertical position; status expansion does not. Shell styling and expansion never key/remount a camera, editor or simulation owner. `APP_SECTIONS` order, all page IDs, hidden simulation gating and legacy cases remain intact. Supported source/context data comes from existing owners; CPU/RAM/model telemetry unavailable to the shell is explicitly Unavailable. Last-reported source/frame labels distinguish snapshots; stale frames are labelled Stale and simulation faults remain visible while collapsed. Recent-error count denotes the bounded recent-log snapshot, not a fabricated total. No telemetry polling was added.
 
-- selected functional controls and keyboard focus;
-- the main action in a panel, such as **Save**, **Start**, **Refresh**, or **Apply**;
-- focus indication and links;
-- informational emphasis where a brand/interaction role is appropriate.
+## Shared presentation and overlays
 
-Do not use primary merely to make a panel more interesting.
-
-### Secondary
-
-Secondary is deliberately sparse. It distinguishes selected/active secondary controls and continuous progress without competing with the main action.
-
-Light: `#006F66` with `#FFFFFF` on-secondary.
-Dark: `#57FFED` with `#08312C` on-secondary.
-
-Use secondary for:
-
-- checkbox/radio/range accent;
-- progress bars;
-- selected secondary states;
-- current-observation or active-rule emphasis where “success” would be misleading.
-
-Do not use secondary as a second general brand color across large surfaces.
-
-### Neutral surfaces
-
-The light appearance retains its established cool-neutral canvas (`#F3F6FA`) and white panels. The dark appearance uses user-selected slate roles instead of navy or glass.
-
-| Role | Dark solid surface |
+| Elements | Current behavior |
 | --- | --- |
-| Application canvas | `#444557` |
-| Sidebar | `#414354` |
-| Sidebar brand box | `#333648` |
-| Panel | `#55576A` |
-| Raised panel/control | `#5A5C70` |
-| Inset input | `#47495B` |
-| Muted panel | `#505266` |
-| Hover | `#616375` |
-| Pressed | `#5B5D70` |
-| Selected functional control | `#2F585A` |
-| Selected sidebar page | `#5A5C70` |
+| 07 Panel headers | Centred divider treatment, SVG title mark, 6% preferred height with intrinsic floor; descriptions/actions can reflow. |
+| 08 Actions | Pill controls; dominant primary fill, secondary outline, labelled SVG/mask icons, explicit destructive styling and visible focus. Long controls reflow when necessary. |
+| 09 Inputs | Label above outlined pill field; native checkbox behavior styled as a toggle, with forced-colour native fallback. Validation, bounds and callbacks remain with the page. |
+| 10 Tables/lists | Striped rows, sticky column headers, selected fill, contained scrolling. `DataTable.tsx` provides numeric/text sorting of a copy and keyboard selection with stable domain IDs; detection table adopts it. Semantically ordered phase/metric tables keep their intentional order. Phase table scrolls rather than reducing labels to single letters. |
+| 11 Status | Full text and SVG status mark; neutral by default, explicit semantic tint. Safety never depends on colour alone. |
+| 12 Notifications | `Overlays.tsx`: bottom-right, preferred 35vw, oldest nearest edge; duplicate suppression, 10s info/success timeout with countdown and hover/focus pause; explicit dismissal for warnings/errors. Existing inline context is preserved. Persistent safety is independent of toasts. |
+| 13 Dialogs | Native modal `dialog`, preferred 55vw width, adaptive scroll, 55% backdrop; named/described, safe Cancel initial focus, focus trap/restoration, Escape/close cancels. Destructive/unsaved prompts require explicit approval and do not dismiss via accidental backdrop click. |
+| 14 Tooltips | Shared delegated contextual layer for title/data-tooltip owners; 1500ms hover, immediate keyboard/touch alternative, viewport-aware top/bottom placement and arrow. Essential information remains visible outside the tooltip. |
+| 15–16 Appearance/type | Shared tokens/base styles and self-hosted Lato described above. |
 
-A separate brand panel and muted uppercase section headings with subtle dividers distinguish sections from page buttons. Active navigation rows use neutral slate (`#5A5C70`), not mint. Hover uses `#505266`; keyboard focus remains mint. Junction cards have a full-width draggable title bar above a separate 3×3 layout: observation/status information is centered, while edge labels 1–4 occupy the north/east/south/west sides of that content area. Their responsive text wraps and card height adapts to content. Use solid surfaces for panel hierarchy; retain translucent fills only for image overlays and text selection.
+All 19 synchronous confirmation calls were replaced with awaited `confirmAction` calls. No backend mutation occurs before approval; prompt text retains the affected object and consequence. Confirmations queue within one overlay owner. Browser fixtures now interact with the real dialogs and scope readiness to workspace content, excluding retained toast history.
 
-### Semantic colors
+## Workspace adoption and ownership
 
-Semantic colors communicate outcomes only:
+| Group | Existing owners preserved | Layout treatment |
+| --- | --- | --- |
+| Overview | DashboardPage, LogsPage | Device facts, status cards, grouped system checks; bounded scrolling logs stack on narrow screens. |
+| Devices | CameraSourcesPage/CameraSettingsPage, CameraDiagnosticsPage | Status/source strip, undistorted media region, setup beside preview where space permits; diagnostic facts stack. |
+| Network | CrosswalksPage, CrosswalkRegionEditor, JunctionNetworkPage | Saved lists, editable schematic/network and source facts; narrow reflow, separate coordinate plane, unchanged pointer transforms. |
+| Signal | SignalTimingPage, LiveSignalAdjustmentsPage, TrafficLogicPage | Protected timing table scroll, labelled forms/toggles, preserved scenario tabs, decision/status hierarchy. |
+| AI Lab | ModelRegistryPage, LiveAiPage, DatasetCapturePage, DatasetReviewPage, TrainExportPage | Full model identities, original-ratio preview/annotation, intrinsic toolbar wrapping, saved capture list, training forms and independent run status. |
+| Simulation/analytics | SimulationLabPage, NativeSimulationWorkspace, TrafficAnalyticsPage | Intrinsic experiment form, wide demand-model field, stacked narrow header, retained charts/tables/exports and simulation lifecycle. |
 
-- success/healthy/confirmed: green;
-- warning/pending/fallback/unsaved: amber;
-- error/destructive: red;
-- neutral metadata/counts/context: neutral;
-- informational emphasis: primary/info role.
+`App.tsx` lazily imports workspaces, with a Suspense loading state. Source IDs, polling ownership, API/error/request-ID contracts, saved data, legacy simulation default and engine lifecycles are unchanged. Static production and trial exports build successfully. Heavy scene code is deferred from the entry bundle; no runtime FPS/latency improvement is claimed.
 
-A generic `.status-pill` is neutral. It must never default to green. Green is only applied by an explicit success/implemented state.
+## Accessibility, review and rollback
 
-Traffic-light red/amber/green remain separate scene tokens because they encode the simulated signal, not application health.
+Preserve high contrast, reduced motion and Windows forced-colour rules. Text contrast targets 4.5:1 and meaningful control boundaries 3:1; deterministic checks cover text, accent/on-accent, semantic states and chart colours. Colour is never the sole state indicator. Use safe wrapping and contained table scrolling; preserve camera/image aspect ratio and canonical region coordinates. Current selected region interiors retain their existing low-opacity tints and selected outline/handles; live detection/simulation overlays remain independent.
 
-## “On” colors and contrast
-
-Every saturated primary/secondary/error surface must use a corresponding readable foreground. Do not assume ordinary body text will remain readable when moved onto a colored background.
-
-Normal text targets WCAG AA contrast (at least 4.5:1). Color is never the only signal: text labels, state names, borders, and explanations remain visible.
-
-## Presentation hierarchy
-
-1. **Page title** — identifies the work area.
-2. **One-sentence page description** — describes current purpose, not release history.
-3. **Panel title** — names one task or data group.
-4. **Primary action** — one dominant action per immediate workflow where practical.
-5. **Secondary controls** — neutral or secondary-role styling.
-6. **Status** — semantic only when the status has semantic meaning.
-
-Panels remain neutral and compact. Avoid gradients, glass effects, neon glows, decorative purple/cyan AI styling, excessive pills, and unnecessary large-radius cards.
-
-## Control hierarchy
-
-Keep navigation and title regions non-interactive. A control that changes available views needs its own labeled native button, a visible pressed state and keyboard focus. Show version once in the persistent status bar; avoid repeating a legacy label already carried by a page title.
-
-- Default button: neutral action.
-- `.primary`: dominant workflow action.
-- `.secondary`: secondary emphasis/selective action.
-- `.danger`: destructive action and explicit destructive confirmation context.
-- Disabled controls reduce emphasis but remain readable.
-- `:focus-visible` must remain clearly visible in light and dark modes.
-
-Do not make every button primary. A panel with three equally saturated buttons has no hierarchy.
-
-## Status hierarchy
-
-Use status styling according to meaning:
-
-| Meaning | Treatment |
-| --- | --- |
-| Neutral metadata, count, local/runtime context | neutral pill |
-| Current selection/observation emphasis | secondary/info pill |
-| Healthy, available, completed | success pill |
-| Pending, fallback, stale, unsaved | warning pill |
-| Failed/error | error pill |
-
-A status word should be understandable without its color.
-
-## Interface writing standard
-
-V024 removes much of the historical/placeholder wording from the working UI. Visible product copy should follow these rules:
-
-1. **Describe the current task, not development history.** Avoid “V021/V022/V023” in normal page descriptions unless version history is genuinely the subject.
-2. **Lead with user meaning.** “Traffic measurements” is preferable to “Compare V021 sampled occupancy with V022…”
-3. **Use sentence case.** Reserve ALL CAPS for real identifiers/log levels.
-4. **Buttons use concise verbs.** Examples: `Refresh status`, `Save policy`, `Capture frame`, `Build dataset`, `Start training`.
-5. **Destructive actions name what is deleted.** Confirmation text states the affected files/state and whether the action is permanent.
-6. **Status text reports outcome/state.** Prefer `model running`, `rebuild required`, `observations current`, `fallback timing` over vague labels.
-7. **Explain technical distinctions where users can act on them.** Occupancy versus flow, active versus default model, and fixed versus adaptive timing should be stated near the relevant controls.
-8. **Remove obsolete setup language once a surface is working.** Do not show phrases such as “Confirm layout first” on test-ready working pages.
-9. **Keep the safety boundary precise, not noisy.** The app must clearly state that signal outputs are simulation-only and not connected to physical/public-road infrastructure, but this does not require repeating a long disclaimer in every card.
-10. **Do not overclaim perception.** Mobility assistance and fallen-person conditions remain explicit test inputs unless a compatible detector is actually implemented.
-
-## Source ownership
-
-```text
-src/styles.css                 stable shared CSS entrypoint
-src/styles/tokens.css          color/spacing/type/elevation roles
-src/styles/base.css            document, controls, action hierarchy, focus
-src/styles/layout.css          shell and layout grids
-src/styles/components.css      reusable panels/status/forms/tables/overlays
-src/pages/*.css                page-specific layout only
-```
-
-Page CSS consumes shared tokens and must not create independent palettes.
-
-## System adaptation and accessibility
-
-- Follow `prefers-color-scheme` for light/dark appearance.
-- Follow `prefers-contrast: more` where available.
-- Follow `prefers-reduced-motion: reduce`.
-- Preserve Windows/browser forced-color behavior.
-- Never lower normal-text contrast just to make the interface look softer.
-- Do not rely on red/green distinction alone.
-
-## Review checklist for future patches
-
-Before adding or changing UI:
-
-- Is there exactly one clear primary action for the immediate task?
-- Is secondary color used selectively rather than decoratively?
-- Are neutral badges neutral?
-- Are success/warning/error colors semantically accurate?
-- Does every colored surface have a readable foreground?
-- Does the copy describe the current capability instead of its development history?
-- Are destructive effects explicit?
-- Are light and dark appearances both usable?
-- Does the page remain clearly a simulation/engineering tool rather than a promotional AI dashboard?
-
-## Responsive typography and content visibility (V0422)
-
-The existing shared CSS owns alignment defaults; do not create per-page copies of these rules. `styles/base.css` owns fluid heading sizes and safe word wrapping. `styles/layout.css` owns page containers and flexible headers. `styles/components.css` owns growing panels, badge alignment, camera/status cards and metric typography. Page CSS should override only genuinely unique structures.
-
-Prefer `clamp(...)`, `minmax(0, 1fr)`, `min-width: 0`, `flex-wrap: wrap`, `white-space: normal` and `overflow-wrap: anywhere` over fixed-font, truncation or hidden-overflow text layouts. Allow page/panel height to grow or provide scrolling to expose every label. Wide numeric tables retain explicit horizontal scrolling when necessary. Keep camera imagery aspect ratio and editing coordinates unchanged.
-
-**Region selection:** both normal and selected polygon interiors are fully transparent. A selected polygon is indicated only by a pale, opaque, thicker dashed outline and editable vertices; do not overlay color on the camera image.
+Implementation is divided into reversible local UI01–UI06 commits recorded in [validation](UI_REDESIGN_VALIDATION.md). Revert dependent packages in reverse order if rollback is required, preserving untracked/runtime files. Do not reset/clean the repository, change VERSION/baseline, or include runtime data in source commits. No physical-output, research/holdout or S04 migration authority is granted by this redesign.

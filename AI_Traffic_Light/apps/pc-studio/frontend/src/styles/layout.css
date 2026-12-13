@@ -180,3 +180,103 @@
   .brand-block .simulation-tools-toggle { width: auto; margin-top: 0; }
   .page-header { gap: var(--space-2); padding-bottom: var(--space-3); }
 }
+/* UI02: four edges reserve only their collapsed footprints. */
+:root { --rail-width: max(5vw, 48px); --shell-top: max(.5dvh, 40px); --shell-bottom: max(.5dvh, 44px); }
+.app-frame { display: block; min-height: 100dvh; padding-top: var(--shell-top); padding-bottom: var(--shell-bottom); }
+.app-frame:has(.application-header:hover, .application-header:focus-within, .application-header.is-open) { padding-top: max(6dvh, 72px); }
+.application-header { position: absolute; top: 0; left: var(--rail-width); right: var(--rail-width); min-height: var(--shell-top); height: var(--shell-top); background: var(--color-shell); display: flex; align-items: center; gap: 12px; padding-inline: 12px; z-index: 40; overflow: hidden; border-bottom: 1px solid var(--color-border-subtle); }
+.application-header:is(:hover, :focus-within, .is-open) { height: auto; min-height: max(6dvh, 72px); flex-wrap: wrap; padding-block: 8px; }
+.application-header .brand-block { display: none; margin: 0; padding: 0; border: 0; background: var(--color-brand-surface); align-items: center; gap: 16px; border-radius: var(--radius-lg); }
+.application-header:is(:hover, :focus-within, .is-open) .brand-block { display: flex; }
+.application-header .brand-block h1 { font-size: 1.3125rem; white-space: nowrap; }
+.application-header .simulation-tools-toggle { width: auto; margin: 0; }
+.application-header .workspace-context { margin-left: auto; width: auto; font-size: .7875rem; }
+.edge-toggle, .rail-toggle { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px; min-width: 40px; min-height: 40px; flex-shrink: 0; background: transparent; border-color: transparent; }
+.ui-icon { flex: 0 0 20px; vertical-align: middle; }
+.sidebar.primary-rail { position: fixed; inset: 0 auto var(--shell-bottom) 0; width: var(--rail-width); height: auto; padding: 8px 0; overflow-x: hidden; overflow-y: auto; z-index: 60; background: var(--color-shell); }
+.primary-rail:is(:hover, :focus-within, .is-open) { width: max(16vw, 196px); max-width: calc(100vw - var(--rail-width)); box-shadow: 12px 0 28px #0005; }
+.primary-rail .side-nav { display: grid; gap: 8px; padding: 24px 0; }
+.primary-rail .nav-button, .primary-rail .rail-toggle { width: 100%; min-height: 48px; display: flex; justify-content: flex-start; padding: 12px 0; gap: 0; border-radius: 0; margin: 0; }
+.primary-rail .ui-icon { margin-inline: calc((var(--rail-width) - 20px) / 2); }
+.rail-label { display: none; white-space: nowrap; overflow-wrap: normal; }
+:is(.primary-rail, .secondary-rail):is(:hover, :focus-within, .is-open) .rail-label { display: inline; }
+.rail-monogram { display: block; text-align: center; font-size: 1.5rem; color: var(--color-primary); margin-top: 24px; }
+.secondary-rail { position: fixed; inset: 0 0 var(--shell-bottom) auto; width: var(--rail-width); background: var(--color-shell); padding-block: 8px; z-index: 60; border-left: 1px solid var(--color-border-subtle); overflow: auto; }
+.secondary-rail:is(:hover, :focus-within, .is-open) { width: max-content; min-width: var(--rail-width); max-width: min(100vw, max(30vw, 260px)); box-shadow: -12px 0 28px #0005; }
+.secondary-rail .nav-button, .secondary-rail .rail-toggle { width: 100%; padding: 12px max(10%, 12px); justify-content: flex-start; min-height: 48px; border-radius: 999px; gap: 12px; margin-bottom: 8px; }
+.secondary-rail .nav-button { border: 1px solid transparent; }
+.secondary-rail .nav-button.active { border-color: var(--color-primary); }
+.secondary-rail:not(:hover):not(:focus-within):not(.is-open) :is(.nav-button, .rail-toggle) { padding-inline: 0; justify-content: center; }
+.rail-backdrop { position: fixed; inset: 0; z-index: 45; border: 0; border-radius: 0; background: #0005; }
+.content-frame { margin-inline: var(--rail-width); padding: 2vw; min-width: 0; }
+.page-header { display: flex; justify-content: center; align-items: center; min-height: max(5dvh, 44px); text-align: center; margin-bottom: max(1.5vw, 16px); padding: 0 0 12px; }
+.page-stack { gap: max(1.5vw, 16px); }
+.status-bar { position: fixed; inset: auto 0 0; height: auto; min-height: var(--shell-bottom); padding: 2px 12px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; z-index: 90; background: var(--color-shell); border-top: 1px solid var(--color-border-subtle); font-size: .7875rem; }
+.status-bar:is(:hover, :focus-within, .is-open) { min-height: max(3.5dvh, 44px); }
+.status-details { display: none; flex-wrap: wrap; gap: 8px 20px; flex: 1 1 100%; padding: 8px 0; }
+.status-bar:is(:hover, :focus-within, .is-open) .status-details { display: flex; }
+.critical-status { color: var(--color-warning); }
+@media (max-width: 760px) {
+  .content-frame { padding: 16px 12px; }
+  .application-header .workspace-context { display: none; }
+  .application-header:is(:hover, :focus-within, .is-open) { position: relative; left: auto; right: auto; margin: calc(-1 * var(--shell-top)) var(--rail-width) 0; }
+  .app-frame:has(.application-header:hover, .application-header:focus-within, .application-header.is-open) { padding-top: var(--shell-top); }
+  .application-header .brand-block { flex-wrap: wrap; gap: 8px; }
+  .status-bar { font-size: .75rem; gap: 4px; padding-inline: 4px; }
+  .status-bar .critical-status { flex: 1; }
+  .status-bar > .status-pill { flex-basis: auto; }
+  .primary-rail .side-nav { display: grid; }
+}
+.primary-rail .side-nav { overflow: visible; min-width: 0; }
+/* UI05: consistent workspace density and intrinsic page fallbacks. */
+.workspace-page { min-width: 0; container-type: inline-size; }
+.workspace-page > * { min-width: 0; }
+.workspace-page .panel { padding: clamp(14px, 1.5vw, 24px); }
+.workspace-page .panel-header h2::before { content: ''; display: inline-block; width: 18px; height: 18px; margin-right: 8px; vertical-align: -3px; background: var(--color-primary); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3' y='3' width='18' height='18' rx='3'/%3E%3Cpath d='M8 8h8m-8 4h8m-8 4h4'/%3E%3C/svg%3E") center / contain no-repeat; }
+.workspace-page .button-row { gap: 8px; flex-wrap: wrap; }
+.workspace-page :is(.form-grid, .workspace-split, .two-column-grid, .live-layout, .camera-layout, .capture-layout) { gap: clamp(16px, 1.5vw, 24px); }
+.workspace-page :is(.panel, .metric-card, .scenario-editor, .capture-browser-panel, .labeling-workspace) { min-width: 0; }
+.workspace-page :is(.metric-card, .smoke-card) { border-radius: 14px; }
+[data-workspace="dashboard"] .workspace-device-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+[data-workspace="logs"] .log-list { max-height: 65dvh; overflow: auto; }
+[data-workspace="logs"] .log-row:nth-child(even) { background: var(--color-surface-muted); }
+[data-workspace="camera_diagnostics"] .form-grid { align-items: start; }
+[data-workspace="simulation_lab"] :is(.experiment-workspace, .experiment-page) { height: auto; min-height: 0; overflow: visible; }
+[data-workspace="simulation_lab"] .experiment-control-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr)); }
+[data-workspace="simulation_lab"] :is(.experiment-tab-panel, .experiment-data-table-wrap, .experiment-sample-table-wrap) { max-height: none; overflow: visible; }
+[data-workspace="simulation_lab"] :is(.experiment-data-table-wrap, .experiment-sample-table-wrap) { overflow: auto; max-height: 60dvh; }
+.workspace-page :is(.experiment-tabs button, .signal-tab, .traffic-mode-tabs button, .experiment-toggle button) { border-radius: 999px; }
+@container (max-width: 860px) {
+  .workspace-page :is(.dataset-review-layout, .scenario-workspace, .crosswalks-layout, .workspace-split, .two-column-grid, .camera-layout, .capture-layout, .live-layout) { grid-template-columns: minmax(0, 1fr); }
+  .workspace-page :is(.experiment-summary-grid, .experiment-table-grid, .signal-live-metrics, .form-grid) { grid-template-columns: minmax(0, 1fr); }
+  .workspace-page .experiment-summary-note { grid-column: auto; }
+  .workspace-page .experiment-saved-row { grid-template-columns: minmax(0, 1fr); }
+  [data-workspace="dashboard"] .workspace-device-facts { grid-template-columns: minmax(0, 1fr); }
+}
+/* Fit review actions without affecting the image or SVG coordinate plane. */
+.workspace-page .label-toolbar { flex-wrap: wrap; align-items: flex-start; }
+.workspace-page .label-toolbar label { min-width: min(220px, 100%); max-width: 100%; flex: 1 1 220px; }
+.workspace-page .label-toolbar-actions { flex-wrap: wrap; }
+.workspace-page .capture-browser-item { border-radius: 14px; justify-items: start; }
+[data-workspace="simulation_lab"] .experiment-control-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
+[data-workspace="simulation_lab"] .experiment-control-grid label:has(select option[value="protected_slots"]) { grid-column: span 2; }
+[data-workspace="simulation_lab"] .experiment-control-grid select { width: 100%; }
+@container (max-width: 500px) {
+  .workspace-page .capture-browser-list { grid-template-columns: minmax(0, 1fr); }
+  [data-workspace="simulation_lab"] .experiment-control-grid { grid-template-columns: minmax(0, 1fr); }
+  [data-workspace="simulation_lab"] .experiment-control-grid label:has(select option[value="protected_slots"]) { grid-column: auto; }
+}
+.workspace-page :is(.crosswalk-list-item, .scenario-list-item, .camera-status-entry, .capture-browser-item) { border-radius: 14px; }
+@container (max-width: 860px) {
+  .workspace-page .log-row { grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: start; }
+  .workspace-page .log-row > * { min-width: 0; }
+  .workspace-page .experiment-header { flex-direction: column; }
+  .workspace-page .experiment-scenario-strip { justify-content: flex-start; }
+}
+.workspace-page .signal-timing-table { min-width: 560px; }
+.workspace-page .traffic-mode-tabs { flex-wrap: wrap; max-width: 100%; }
+.workspace-page .traffic-mode-tabs button { white-space: nowrap; }
+@container (max-width: 500px) {
+  .workspace-page .settings-list div { grid-template-columns: minmax(0, 1fr); }
+  .workspace-page .settings-list code { overflow-wrap: anywhere; }
+}

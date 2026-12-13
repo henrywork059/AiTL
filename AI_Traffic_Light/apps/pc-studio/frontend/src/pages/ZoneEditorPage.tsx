@@ -1,3 +1,4 @@
+import { confirmAction, useNotifications } from "../components/Overlays";
 import { useEffect, useMemo, useState } from "react";
 import type { MouseEvent } from "react";
 import { API_BASE, fetchActiveZones, resetActiveZones, saveActiveZones } from "../api";
@@ -27,6 +28,7 @@ export function ZoneEditorPage({ cameraStatus }: Props) {
   const [points, setPoints] = useState<[number, number][]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useNotifications(error, message);
   const [saving, setSaving] = useState(false);
 
   async function loadZones() {
@@ -130,7 +132,7 @@ export function ZoneEditorPage({ cameraStatus }: Props) {
   }
 
   async function restoreDefaults() {
-    if (!window.confirm("Replace the current region configuration with the built-in reference regions?")) return;
+    if (!(await confirmAction("Replace the current region configuration with the built-in reference regions?"))) return;
     setSaving(true);
     setError(null);
     try {

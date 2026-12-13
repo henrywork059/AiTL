@@ -1,3 +1,4 @@
+import { confirmAction } from "../components/Overlays";
 import { useRef, useState } from "react";
 import { API_BASE } from "../api";
 import { FunctionChecklist } from "../components/FunctionChecklist";
@@ -482,7 +483,7 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
   async function deleteEspProfile() {
     if (!registryCurrent || !selectedProfile) return;
     const label = selectedSimulation ? "the saved simulation camera pair" : `saved camera ${selectedId}`;
-    if (!window.confirm(`Remove ${label}? The saved profile will be removed.`)) return;
+    if (!(await confirmAction(`Remove ${label}? The saved profile will be removed.`))) return;
     if (!beginAction()) return;
     setRemoteError(null);
     setRemoteMessage(null);

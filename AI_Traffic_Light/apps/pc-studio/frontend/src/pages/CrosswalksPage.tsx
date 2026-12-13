@@ -1,3 +1,4 @@
+import { confirmAction, useNotifications } from "../components/Overlays";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchCrosswalks, saveCrosswalks } from "../lib/crosswalksApi";
 import { fetchRemoteCameraStatus, refreshCameraAfterRemoteChange, saveSimulationCamera, type RemoteCameraProfile } from "../lib/remoteCameraApi";
@@ -44,6 +45,7 @@ export function CrosswalksPage({ cameraStatus, showSimulationTools, changingMode
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  useNotifications(error, notice);
   const [regionEditorOpen, setRegionEditorOpen] = useState(false);
 
   const load = useCallback(async () => {
@@ -89,8 +91,8 @@ export function CrosswalksPage({ cameraStatus, showSimulationTools, changingMode
     setNotice(null);
   }
 
-  function remove() {
-    if (!selected || !draft || !window.confirm("Remove this crosswalk? Save to confirm deletion.")) return;
+  async function remove() {
+    if (!selected || !draft || !(await confirmAction("Remove this crosswalk? Save to confirm deletion."))) return;
     const others = draft.crosswalks.filter((item) => item.id !== selected.id);
     // Removing a crossing also removes its visual Network connections.
     const network = draft.network ? {
@@ -138,7 +140,7 @@ export function CrosswalksPage({ cameraStatus, showSimulationTools, changingMode
   }
 
   async function reload() {
-    if (dirty && !window.confirm("Discard unsaved edits?")) return;
+    if (dirty && !(await confirmAction("Discard unsaved edits?"))) return;
     setBusy(true);
     setError(null);
     try {

@@ -33,19 +33,18 @@ def contrast(first: str, second: str) -> float:
 
 def main() -> None:
     tokens = read("styles/tokens.css")
-    light, dark = tokens.split("@media (prefers-color-scheme: dark)", 1)
-    dark = dark.split("@media (prefers-contrast: more)", 1)[0]
+    dark = tokens.split("@media (prefers-contrast: more)", 1)[0]
     cases = [
-        (light, "color-text-primary", "color-surface", 4.5),
-        (light, "color-text-secondary", "color-surface", 4.5),
-        (light, "color-text-muted", "color-surface", 4.5),
-        (light, "color-on-primary", "color-primary", 4.5),
-        (light, "color-control-stroke", "color-field", 3.0),
-        (dark, "color-text-primary", "color-dark-surface-1", 4.5),
-        (dark, "color-text-secondary", "color-dark-surface-1", 4.5),
-        (dark, "color-text-muted", "color-dark-surface-1", 4.5),
+        (dark, "color-text-primary", "color-surface", 4.5),
+        (dark, "color-text-secondary", "color-surface", 4.5),
+        (dark, "color-text-muted", "color-surface", 4.5),
         (dark, "color-on-primary", "color-primary", 4.5),
-        (dark, "color-control-stroke", "color-dark-surface-1", 3.0),
+        (dark, "color-control-stroke", "color-field", 3.0),
+        (dark, "color-text-primary", "color-surface-raised", 4.5),
+        (dark, "color-text-secondary", "color-surface-raised", 4.5),
+        (dark, "color-text-muted", "color-surface-raised", 4.5),
+        (dark, "color-on-primary", "color-primary", 4.5),
+        (dark, "color-control-stroke", "color-surface-raised", 3.0),
     ]
     for section, foreground, background, minimum in cases:
         # Dark theme retains inherited color-field from its dark-surface role; check
@@ -90,12 +89,12 @@ def main() -> None:
         validate_frontend_style_system(project, errors)
         assert not errors, errors
 
-        invalid = tokens.replace("--color-dark-surface-0: #444557;", "--color-dark-surface-0: invalid;")
+        invalid = tokens.replace("--color-canvas: #191919;", "--color-canvas: invalid;")
         assert invalid != tokens
         token_file.write_text(invalid, encoding="utf-8")
         errors.clear()
         validate_frontend_style_system(project, errors)
-        assert any("dark theme" in error for error in errors), errors
+        assert any("approved colour" in error for error in errors), errors
 
     print("[PASS] dark-palette structure guard accepts valid themes and rejects invalid base tokens")
     print(f"[PASS] {len(cases)} color contrast checks (WCAG 4.5:1 text, 3:1 boundaries)")

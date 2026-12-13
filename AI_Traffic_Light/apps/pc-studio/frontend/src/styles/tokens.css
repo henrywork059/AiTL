@@ -1,44 +1,44 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
 
-  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "Lato", "Segoe UI", system-ui, sans-serif;
   --font-mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 
-  /* Shared Fluent-inspired role tokens. */
+  /* Carbon & Orange roles; scene and semantic colours remain independent. */
   --control-height: 40px;
   --sidebar-width: 252px;
   --color-crosswalk-guide: #006f66;
-  --color-brand-surface: #ffffff;
-  --color-nav-heading-text: #52677d;
-  --color-nav-divider: #c9d4e2;
-  --color-nav-hover: #e3eaf2;
-  --color-nav-selected: #c9d4e2;
-  --color-chart-vehicle: #a85120;
-  --color-chart-pedestrian: #6b4ea3;
+  --color-brand-surface: #232323;
+  --color-nav-heading-text: #b5b5b5;
+  --color-nav-divider: #505050;
+  --color-nav-hover: #343434;
+  --color-nav-selected: #454545;
+  --color-chart-vehicle: #ffd3b7;
+  --color-chart-pedestrian: #e1d5ff;
 
   /* Neutral application layers. */
-  --color-canvas: #f3f6fa;
-  --color-shell: #edf2f8;
-  --color-surface: #ffffff;
-  --color-surface-raised: #fbfcfe;
-  --color-surface-muted: #f6f8fb;
-  --color-surface-overlay: #eaf0f7;
-  --color-field: #ffffff;
-  --color-media: #0b0d10;
-  --color-control-hover: #eaf1f9;
-  --color-control-pressed: #dfe9f5;
+  --color-canvas: #191919;
+  --color-shell: #232323;
+  --color-surface: #2d2d2d;
+  --color-surface-raised: #343434;
+  --color-surface-muted: #262626;
+  --color-surface-overlay: #343434;
+  --color-field: #232323;
+  --color-media: #0b1019;
+  --color-control-hover: #3d3d3d;
+  --color-control-pressed: #454545;
 
-  --color-border-subtle: #e2e8f0;
-  --color-border-default: #c9d4e2;
-  --color-control-stroke: #7b8fa7;
-  --color-border-strong: #7890a8;
+  --color-border-subtle: #505050;
+  --color-border-default: #737373;
+  --color-control-stroke: #939393;
+  --color-border-strong: #b5b5b5;
 
-  /* Material-style "on surface" hierarchy. */
-  --color-text-primary: #172b45;
-  --color-text-secondary: #40566f;
-  --color-text-muted: #52677d;
-  --color-text-disabled: #8594a6;
-  --color-text-inverse: #ffffff;
+  /* Readable text hierarchy. */
+  --color-text-primary: #f4f4f4;
+  --color-text-secondary: #b5b5b5;
+  --color-text-muted: #b5b5b5;
+  --color-text-disabled: #b5b5b5;
+  --color-text-inverse: #121212;
 
   /*
    * Product colors:
@@ -46,17 +46,17 @@
    * secondary = selective controls/progress;
    * neither is used as a generic status color.
    */
-  --color-primary: #006f66;
-  --color-primary-hover: #00594f;
-  --color-primary-active: #00473f;
-  --color-primary-surface: #e1f5f1;
-  --color-on-primary: #ffffff;
+  --color-primary: #ffab63;
+  --color-primary-hover: #ffc18c;
+  --color-primary-active: #f4994f;
+  --color-primary-surface: #493321;
+  --color-on-primary: #191919;
 
   --color-secondary: var(--color-primary);
   --color-secondary-hover: var(--color-primary-hover);
   --color-secondary-active: var(--color-primary-active);
   --color-secondary-surface: var(--color-primary-surface);
-  --color-on-secondary: #ffffff;
+  --color-on-secondary: var(--color-on-primary);
 
   /* Compatibility aliases for existing components. */
   --color-accent: var(--color-primary);
@@ -64,17 +64,17 @@
   --color-accent-active: var(--color-primary-active);
   --color-accent-surface: var(--color-primary-surface);
   --color-focus: var(--color-primary);
-  --color-selection: #b6e9e0;
+  --color-selection: rgba(255, 171, 99, 0.28);
 
   /* Semantic state colors are reserved for meaning. */
-  --color-success: #216a3c;
-  --color-success-surface: #e6f4eb;
-  --color-warning: #98620f;
-  --color-warning-surface: #fff4d8;
-  --color-danger: #a32929;
-  --color-danger-surface: #ffeceb;
-  --color-info: #225fa8;
-  --color-info-surface: #e9f1fc;
+  --color-success: #d2f6da;
+  --color-success-surface: #385a55;
+  --color-warning: #ffe6a8;
+  --color-warning-surface: #5e5447;
+  --color-danger: #ffd0d5;
+  --color-danger-surface: #624d5b;
+  --color-info: #cee3ff;
+  --color-info-surface: #45566c;
 
   /* Camera / SVG scene colors remain independent of the application theme. */
   --color-scene-sky: #1b1f1d;
@@ -110,78 +110,7 @@
   --radius-pill: 999px;
   --border-width: 1px;
 
-  --shadow-panel: 0 2px 9px rgba(29, 50, 75, 0.035);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    /* Owner-approved opaque slate surfaces with mint interactive states. */
-    --color-dark-surface-0: #444557;
-    --color-dark-surface-1: #55576a;
-    --color-dark-surface-2: #5a5c70;
-    --color-dark-surface-4: #616375;
-    --color-dark-surface-8: #5b5d70;
-
-    --color-chart-vehicle: #ffd3b7;
-    --color-chart-pedestrian: #e1d5ff;
-    --color-canvas: var(--color-dark-surface-0);
-    --color-shell: #414354;
-    --color-brand-surface: #333648;
-    --color-nav-heading-text: #bec2d1;
-    --color-nav-divider: #696c80;
-    --color-nav-hover: #505266;
-    --color-nav-selected: #5a5c70;
-    --color-surface: var(--color-dark-surface-1);
-    --color-surface-raised: var(--color-dark-surface-2);
-    --color-surface-muted: #505266;
-    --color-surface-overlay: var(--color-dark-surface-2);
-    --color-field: #47495b;
-    --color-media: #0b1019;
-    --color-control-hover: var(--color-dark-surface-4);
-    --color-control-pressed: var(--color-dark-surface-8);
-
-    --color-text-primary: #f9faff;
-    --color-text-secondary: #e8eaf5;
-    --color-text-muted: #d6d9e8;
-    --color-text-disabled: #b9bed0;
-    --color-text-inverse: #121212;
-
-    --color-border-subtle: #797c90;
-    --color-border-default: #9093a7;
-    --color-control-stroke: #aeb2c6;
-    --color-border-strong: #aeb2c6;
-
-    --color-primary: #57ffed;
-    --color-primary-hover: #87fff2;
-    --color-primary-active: #2be6d2;
-    --color-primary-surface: #2f585a;
-    --color-on-primary: #08312c;
-
-    --color-secondary: var(--color-primary);
-    --color-secondary-hover: var(--color-primary-hover);
-    --color-secondary-active: var(--color-primary-active);
-    --color-secondary-surface: var(--color-primary-surface);
-    --color-on-secondary: var(--color-on-primary);
-
-    --color-accent: var(--color-primary);
-    --color-accent-hover: var(--color-primary-hover);
-    --color-accent-active: var(--color-primary-active);
-    --color-accent-surface: var(--color-primary-surface);
-    --color-focus: var(--color-primary);
-    --color-selection: rgba(87, 255, 237, 0.28);
-
-    /* Meaningful colors remain independent of selection/mint. */
-    --color-success: #d2f6da;
-    --color-success-surface: #385a55;
-    --color-warning: #ffe6a8;
-    --color-warning-surface: #5e5447;
-    --color-danger: #ffd0d5;
-    --color-danger-surface: #624d5b;
-    --color-info: #cee3ff;
-    --color-info-surface: #45566c;
-
-    --shadow-panel: none;
-  }
+  --shadow-panel: none;
 }
 
 @media (prefers-contrast: more) {

@@ -361,23 +361,20 @@ def validate_frontend_style_system(root: Path, errors: list[str]) -> None:
             "--color-success",
             "--color-warning",
             "--color-danger",
-            "--color-dark-surface-0",
-            "--color-dark-surface-1",
-            "--color-dark-surface-2",
-            "--color-dark-surface-4",
-            "--color-dark-surface-8",
+            "--color-shell",
+            "--color-text-secondary",
+            "--color-control-stroke",
         )
         for token in required_tokens:
             if token not in token_text:
                 add_error(errors, f"Frontend design tokens are missing required role: {token}")
-        if "color-scheme: light dark" not in token_text or "prefers-color-scheme: dark" not in token_text:
-            add_error(errors, "Frontend design tokens must preserve system-adaptive light/dark appearance support.")
-        dark_section = token_text.split("@media (prefers-color-scheme: dark)", 1)[-1]
-        if (
-            not re.search(r"--color-dark-surface-0:\s*#[0-9a-fA-F]{6}\s*;", dark_section)
-            or "--color-canvas: var(--color-dark-surface-0);" not in dark_section
-        ):
-            add_error(errors, "Frontend dark theme must define a valid base color and apply it to the canvas.")
+        if "color-scheme: dark;" not in token_text or "prefers-color-scheme" in token_text:
+            add_error(errors, "Frontend must use the approved Carbon & Orange dark-only appearance.")
+        for role, value in {"color-canvas": "191919", "color-shell": "232323", "color-surface": "2d2d2d", "color-primary": "ffab63", "color-text-primary": "f4f4f4", "color-text-secondary": "b5b5b5"}.items():
+            if not re.search(r"--" + role + r":\s*#" + value + r"\s*;", token_text, re.I):
+                add_error(errors, f"Frontend approved colour missing: {role}")
+        if "prefers-contrast: more" not in token_text:
+            add_error(errors, "Frontend must preserve high contrast adaptation.")
 
     signal_css = root / "apps/pc-studio/frontend/src/pages/signalRules.css"
     if signal_css.exists():

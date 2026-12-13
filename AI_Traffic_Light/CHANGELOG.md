@@ -1,3 +1,7 @@
+## 0_6_5 — Candidate (owner acceptance pending)
+
+Previous version and passed baseline `0_6_4`. Carbon & Orange UI00–UI06 redesign; optional registry-owned per-camera tracking and bounded calibration/motion/advisory foundations; source-correct preview/analytics presentation; network comparison subworkspace and metadata-only combined evidence archives. Legacy defaults and all acceptance/migration/research/safety gates remain unchanged. See [PATCH_0_6_5](docs/PATCH_0_6_5.md).
+
 ## 0_6_4 — Stable owner-accepted baseline
 
 Stable release `0_6_4`; previous version `0_6_3`; passed baseline `0_6_4`.

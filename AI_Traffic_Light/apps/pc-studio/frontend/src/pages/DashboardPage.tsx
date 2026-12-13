@@ -64,9 +64,9 @@ export function DashboardPage({ health, smokeStatus, apiState, onRefresh, refres
       <MetricStrip
         metrics={[
           { label: "Release", value: version, note: "installed version" },
-          { label: "Backend", value: apiState.status, note: verifiedHealth?.mode ?? "unavailable" },
+          { label: "Backend", value: apiState.status, note: verifiedHealth ? "local API" : "unavailable" },
           { label: "Validation", value: verifiedSmoke ? `${passCount} passed` : "Unavailable", note: verifiedSmoke ? (warnCount ? `${warnCount} warning${warnCount === 1 ? "" : "s"}` : "no smoke warnings") : "No verified checks" },
-          { label: "Mode", value: verifiedHealth?.mode ?? "unavailable", note: "PC Studio" },
+          { label: "Mode", value: verifiedHealth ? (verifiedHealth.safe_mode ? "Safe mode" : "Prototype") : "Unavailable", note: "Simulation only" },
         ]}
       />
 

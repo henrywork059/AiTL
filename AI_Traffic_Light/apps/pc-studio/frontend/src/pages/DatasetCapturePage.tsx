@@ -1,3 +1,4 @@
+import { confirmAction, notify } from "../components/Overlays";
 import { useLayoutEffect, useRef, useState } from "react";
 import { API_BASE, captureLatestFrame, deleteDatasetCapture, fetchDatasetStatusStrict } from "../api";
 import { FunctionChecklist } from "../components/FunctionChecklist";
@@ -72,6 +73,7 @@ export function DatasetCapturePage({ cameraStatus }: Props) {
       }
       setLastCapture(record);
       setMessage(`Captured ${record.image_path}`);
+      notify(`Captured ${record.image_path}`, "success");
       // The poll has separate error state. An acknowledged write remains acknowledged.
       await refreshDatasetStatus();
     } catch (error) {
@@ -79,6 +81,7 @@ export function DatasetCapturePage({ cameraStatus }: Props) {
       setDatasetStatus(null);
       setLastCapture(null);
       setMessage(error instanceof Error ? error.message : "Capture failed; refresh dataset status before retrying.");
+      notify(error instanceof Error ? error.message : "Capture failed; refresh dataset status before retrying.", "error");
     } finally {
       mutationRef.current = false;
       if (scope.isCurrent()) setSaving(false);
@@ -88,7 +91,7 @@ export function DatasetCapturePage({ cameraStatus }: Props) {
   async function deleteLastCapture() {
     if (mutationRef.current || !lastCapture || !datasetStatus) return;
     const id = lastCapture.capture_id;
-    if (!window.confirm(`Permanently delete capture ${id}? Its metadata and saved manual labels will also be removed.`)) return;
+    if (!(await confirmAction(`Permanently delete capture ${id}? Its metadata and saved manual labels will also be removed.`))) return;
     const scope = scopeRef.current;
     mutationRef.current = true;
     setDeleting(true);
@@ -103,12 +106,14 @@ export function DatasetCapturePage({ cameraStatus }: Props) {
         throw new Error("Deletion was not confirmed for the selected capture; refresh dataset status.");
       }
       setMessage(`Deleted ${result.capture_id}.${result.cleanup_pending ? " File cleanup pending." : ""}`);
+      notify(`Deleted ${result.capture_id}.${result.cleanup_pending ? " File cleanup pending." : ""}`, "success");
       await refreshDatasetStatus();
     } catch (error) {
       if (!scope.isCurrent()) return;
       setDatasetStatus(null);
       setLastCapture(null);
       setMessage(error instanceof Error ? error.message : "Capture deletion could not be confirmed.");
+      notify(error instanceof Error ? error.message : "Capture deletion could not be confirmed.", "error");
     } finally {
       mutationRef.current = false;
       if (scope.isCurrent()) setDeleting(false);

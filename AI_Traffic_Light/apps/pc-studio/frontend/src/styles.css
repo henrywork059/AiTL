@@ -1,7 +1,7 @@
 /*
  * PC Studio shared visual entrypoint.
  *
- * Role tokens include system-adaptive light/dark appearances. Keep shared
+ * Role tokens implement the approved Carbon & Orange dark-only appearance. Keep shared
  * appearance in src/styles/ and page-only layout beside the page.
  * See docs/PC_STUDIO_DESIGN_SYSTEM.md before introducing visual values.
  */

@@ -44,5 +44,18 @@ def main():
  for i in range(1000):
   active.add(str(i));assert race.submit(o(str(i),1,990),[]);race.disconnect(str(i));active.remove(str(i))
  assert len(race._epochs)<=race.max_cameras
+ # Failed engines cannot block a healthy peer; idle expiry closes resources.
+ class Broken(Tracker):
+  def update(self,obs,detections):raise RuntimeError('synthetic tracker failure')
+ guarded=ExperimentalScheduler(lambda c:Broken(c) if c=='a' else Tracker(c),valid,lambda:now[0],enabled=True,max_age_ms=500)
+ assert guarded.submit(o('a',1,900),[]) and guarded.submit(o('b',1,900),[])
+ assert guarded.process_next() is None
+ assert guarded.process_next()[0].source_id=='b'
+ assert guarded.diagnostics()['errors']['a']=='synthetic tracker failure'
+ idle=guarded._trackers['b'];now[0]=2000;guarded.prune(active)
+ assert idle.closed and guarded.diagnostics()['active_cameras']==0
+ for i in range(1000):
+  guarded._record_error(str(i),RuntimeError('fixture'))
+ assert len(guarded.diagnostics()['errors'])<=guarded.max_cameras
  print('[PASS] experimental latest-frame fairness, isolation, stale rejection and reconnect')
 if __name__=='__main__':main()

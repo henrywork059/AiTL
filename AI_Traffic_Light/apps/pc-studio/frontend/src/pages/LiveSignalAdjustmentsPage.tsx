@@ -1,3 +1,4 @@
+import { useNotifications } from "../components/Overlays";
 import { useEffect, useState } from "react";
 import {
   fetchActiveZones, fetchCrosswalkSignalNetwork, fetchSignalRules, fetchSignalStatus, saveSignalRules,
@@ -62,6 +63,7 @@ export function LiveSignalAdjustmentsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  useNotifications(error, notice);
 
   async function load() {
     const [raw, active, crosswalks] = await Promise.all([fetchSignalRules(), fetchActiveZones(), fetchCrosswalks()]);
