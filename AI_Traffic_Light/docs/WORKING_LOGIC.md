@@ -58,6 +58,18 @@ Future qualification: exercise slow/stopped pedestrians, late entry, crowds, exp
 
 ## WL04 — Emergency vehicle priority
 
+**APPROVED — Option C (Dynamic emergency corridor), 13 December 2026.**
+
+Preserve WL01–WL03 and all mandatory safety constraints. Use staged corridor preparation along explicitly authorized routes with independent local safety validation at each intersection. Support ambulance, fire engine and police emergency requests subject to verification. Vehicle classification alone is insufficient; emergency mission/request authenticity, authorization and freshness must be established before priority. Do not use cross-intersection object tracking or persistent cross-intersection vehicle identities; route-level requests and independently validated local observations are the proposed coordination mechanism.
+
+Incident protection and active pedestrian clearance take precedence. Reject unsafe, stale, unsupported or unauthorized requests; check downstream capacity, movement conflicts and protected transitions locally. Preparation is advisory, not a green-light grant. Use bounded priority, confirm passage or withdraw on completion, cancellation, expiry or loss of validity, and recover deferred traffic under WL01 Balanced fairness and WL02 Hybrid adaptive timing. Unknown occupancy is not proof of clearance.
+
+Authentication, numerical parameters (including lookahead, arrival estimates and duration), communication and failure handling, and arbitration between multiple emergency requests remain subject to separate validation. No implementation or physical signal authority is approved.
+
+Future qualification: compare local, one-hop and staged corridor operation in matched virtual scenarios, including valid/invalid mission requests, stale/replayed/cancelled requests, route changes, blocked receiving roads, occupied or uncertain crossings, incidents, simultaneous competing emergencies, lost communications, expiry, passage completion and ordinary traffic recovery. Verify independent safety authority, no conflicting grants in executed cases, and no cross-intersection object identity association. Report emergency delay, ordinary traffic delay, fairness, uncertainty and failures; no field efficacy or certification claim.
+
+## WL05 — Vehicle class priority
+
 Pending owner review; no new policy selected and no runtime change authorized. Subsequent working-logic elements remain pending.
 
 This approval changes documentation only; VERSION and passed_baseline remain 0_6_4 at the recorded checkpoint.
