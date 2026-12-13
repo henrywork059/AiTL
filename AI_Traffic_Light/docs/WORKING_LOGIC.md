@@ -94,6 +94,16 @@ Future qualification: compare local-only, neighbour-only, centralized advisory a
 
 ## WL07 — Traffic prediction
 
+**APPROVED — Option C (Multi-horizon adaptive prediction), 13 December 2026.**
+
+Preserve WL01–WL06 and all mandatory safety constraints. Combine real-time observations, short-term and medium-term forecasts, and learned aggregate historical traffic patterns with continuous forecast correction. Use authorized, non-identifying aggregate data; no cross-intersection object tracking. Keep predicted values, observed values, data provenance and uncertainty distinguishable. Evaluate predictive reliability, reject unreliable or stale forecasts, and preserve independently safe local fallback. Historical patterns cannot override contradictory fresh observations. Predicted departures do not establish confirmed receiving capacity. Predictions and resulting recommendations remain subordinate to WL01 priority and independent local safety validation.
+
+Prohibit uncontrolled modification of safety rules, priority hierarchy and protected transitions. Prediction horizons, algorithms, data retention and numerical parameters remain subject to separate validation; illustrative preview values are not approved settings. Forecast correction is not authorization for uncontrolled online deployment of updated models. No runtime change or physical signal authority is approved.
+
+Future qualification: compare reactive, short-term and multi-horizon approaches against simple forecast baselines using matched scenarios and temporally separated evaluation data; test missing/stale/contradictory observations, unusual events, distribution shifts, uncertainty, unavailable history and blocked downstream roads. Measure forecast error, uncertainty calibration, coverage/abstention, waiting times, throughput and fairness. Preserve observed-versus-predicted provenance and report negative results. Scheduled synthetic arrivals do not establish field forecasting accuracy.
+
+## WL08 — Fairness and starvation prevention
+
 Pending owner review; no new policy selected and no runtime change authorized. Subsequent working-logic elements remain pending.
 
 This approval changes documentation only; VERSION and passed_baseline remain 0_6_4 at the recorded checkpoint.
