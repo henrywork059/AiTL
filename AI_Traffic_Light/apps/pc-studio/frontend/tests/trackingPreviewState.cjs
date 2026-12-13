@@ -27,4 +27,3 @@ try {
   if(!temporary.startsWith(path.join(os.tmpdir(),'mesh-tracking-preview-')))throw Error('Unexpected temporary path');
   fs.rmSync(temporary,{recursive:true,force:true});
 }
-

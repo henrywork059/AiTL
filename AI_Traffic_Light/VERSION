@@ -1,5 +1,5 @@
-version: 0_6_4
-status: Stable - owner accepted
-previous_version: 0_6_3
+version: 0_6_5
+status: Candidate - owner acceptance pending
+previous_version: 0_6_4
 passed_baseline: 0_6_4
-notes: Owner explicitly accepted 0_6_4; candidate closure CI 46170543624 and PR CI 46171206625 passed; PR #12 merged with identical tree. Metadata-only promotion; legacy default and all migration/safety gates unchanged; exact promotion CI pending.
+notes: UI00-UI06 software redesign; opt-in OT02-OT08 foundations and network/evidence workflows. Exact full candidate qualification pending; accuracy, endurance, migration, hardware and owner gates remain open. Legacy defaults and physical-output restrictions unchanged.
