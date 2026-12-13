@@ -104,6 +104,18 @@ Future qualification: compare reactive, short-term and multi-horizon approaches 
 
 ## WL08 — Fairness and starvation prevention
 
+**APPROVED — Option C (Adaptive fairness with service debt), 13 December 2026.**
+
+Preserve WL01–WL07 and all mandatory safety constraints. Within the WL01 overdue-demand tier, combine relative waiting urgency with bounded movement-level service debt for repeated deferrals. Retain appropriate debt after partial service, reduce it according to actual service delivered, and recover deferred demand after higher-priority events. Use deterministic, non-starving tie-breaking among eligible competing movements. Preserve independent local safety authority; no fairness score can override incident protection, required pedestrian clearance, verified bounded emergency priority, protected transitions, movement conflicts or receiving-road safety. Overdue demand outranks discretionary vehicle-class priority and network optimization.
+
+Associate service debt with local movements or demand groups, not persistent personal or cross-intersection vehicle identities. Persistent blockage or unavailable observations must not authorize unsafe release; record unresolved excessive delays and handle them under separately validated protection and recovery policies. Waiting thresholds are service targets/triggers, not unconditional guarantees.
+
+Waiting thresholds, scoring formulas, credit limits and recovery parameters remain subject to separate validation. Preview values are illustrative only. No runtime change or physical signal authority is approved.
+
+Future qualification: compare absolute wait, relative urgency and bounded service-debt policies in matched virtual scenarios; test equal urgency, repeated deferrals, partial service, emergency recovery, persistent blocked movements, stale/unknown demand, changing queues and competing priorities. Verify deterministic tie-breaking, bounded credit, no unsafe grants and starvation prevention under explicitly stated feasible service conditions. Report mean, percentile and maximum waits, overdue-demand rates, deferrals, movement-level fairness, throughput, uncertainty and negative results.
+
+## WL09 — Incident response
+
 Pending owner review; no new policy selected and no runtime change authorized. Subsequent working-logic elements remain pending.
 
 This approval changes documentation only; VERSION and passed_baseline remain 0_6_4 at the recorded checkpoint.
