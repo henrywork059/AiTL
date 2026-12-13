@@ -60,6 +60,13 @@ def main():
         font_entry = next(item for item in font_report["inputs"] if item["path"] == font_path.relative_to(repo).as_posix())
         assert font_entry["sha256"] == digest(font_bytes)
         assert font_entry["size"] == len(font_bytes)
+        legacy_path = repo / "legacy.md"
+        legacy_bytes = b"legacy \x96 text\n"
+        legacy_path.write_bytes(legacy_bytes)
+        j = commit(repo, "allow legacy Windows text encoding")
+        legacy_report = fingerprint(repo, j)
+        legacy_entry = next(item for item in legacy_report["inputs"] if item["path"] == "legacy.md")
+        assert legacy_entry["sha256"] == digest(legacy_bytes)
         (repo / "binary.svg").write_bytes(b"<svg>\x00</svg>")
         h = commit(repo, "reject binary SVG")
         try:
