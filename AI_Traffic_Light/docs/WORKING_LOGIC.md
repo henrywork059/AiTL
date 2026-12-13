@@ -159,6 +159,18 @@ Calibration methods, synchronization tolerances, confidence thresholds, overlap 
 
 Future qualification: test calibrated and uncalibrated views, overlapping and non-overlapping fields, duplicate and missed detections, contradictory class labels, occlusion, partial coverage, camera movement, timestamp skew, stale/replayed frames, model changes and source loss. Compare independent observations, simple aggregation and coverage-aware fusion against ground-truth annotations in controlled/synthetic scenarios clearly labelled by evidence type. Measure duplicate/missed counts, agreement, coverage error, uncertainty, abstention and downstream safety-interlock behaviour. Verify that disagreement is visible, missing evidence never becomes zero occupancy, and no cross-intersection identity is created. Report limitations and negative results; no field accuracy or safety claim without corresponding evidence.
 
-## WL12 — Pending working-logic review
+## WL12 — Object tracking and movement interpretation
+
+**APPROVED — Option C (Intersection-local intelligent tracking), 13 December 2026.**
+
+Preserve WL01–WL11 and all mandatory safety and privacy constraints. Implement independent camera-local tracking first, followed by validated, short-lived same-intersection association for deduplication and movement interpretation. Preserve source-qualified observation lifetimes and independent camera tracking; cross-view association must remain bounded by validated physical coverage, calibration, synchronization and reliable matching under WL11. Retire invalid or expired tracks; abstain from unsupported association and retain separate camera observations when necessary.
+
+Distinguish observed and predicted movement. Calibrated speed, direction, dwell and trajectory estimates require separately established measurement validity; image-coordinate movement is not a calibrated physical trajectory. Tracking failure, occlusion, timeout or disappearance of a detection must not establish clearance. No persistent personal identities, facial recognition, cross-intersection tracking or identity-based priority decisions. Keep temporary local tracking separate from retained aggregate analytics, subject to the subsequent privacy and retention review. Preserve WL03 and WL10 protections and independent local safety authority.
+
+Numerical parameters, tracking and association algorithms, confidence requirements, calibration and retention periods remain subject to separate validation. Follow the existing OT roadmap and gates; this decision records policy only and does not authorize runtime changes, physical outputs, migration or promotion.
+
+Future qualification: compare camera-local tracking with bounded same-intersection association against annotated controlled or explicitly synthetic scenarios. Test occlusion, missed detections, false matches, identity switches, duplicate/replayed frames, source retirement, reconnect, calibration invalidation, contradictory views and cross-intersection boundary isolation. Measure detection and association errors, track continuity, deduplicated counts, calibrated movement error, latency, uncertainty and abstention. Verify that predicted movement cannot establish clearance or bypass safety interlocks, and no persistent or cross-intersection identity is created. Report negative results and limitations; no field accuracy or safety claim without corresponding evidence.
+
+## WL13 — Roadside assistance (lighting and audio guidance)
 
 Pending owner review; no new policy selected and no runtime change authorized. Subsequent working-logic elements remain pending.
