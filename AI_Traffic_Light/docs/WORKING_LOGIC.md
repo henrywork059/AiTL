@@ -82,6 +82,18 @@ Future qualification: compare class-neutral, fixed-weight and context-aware poli
 
 ## WL06 — Intersection cooperation
 
+**APPROVED — Option C (Hybrid cooperative network), 13 December 2026.**
+
+Preserve WL01–WL05 and all mandatory safety constraints. Use independent local controllers, direct neighbour cooperation and advisory network-level optimization. Local controllers retain independent safety validation and authority to accept, modify or reject recommendations. Share aggregate traffic state (including supported queue, occupancy/capacity, flow, arrival, phase, demand and freshness information), not cross-intersection object identities. Verified emergency route requests remain subject to WL04.
+
+Prevent downstream spillback; reject stale, unsupported or unsafe recommendations. Do not treat predicted departures as confirmed receiving capacity. Preserve overdue-demand protection and protected transitions. Maintain independently available safe local operation when coordination is unavailable; loss of coordination does not establish clearance or receiving capacity. No recommendation can override local safety constraints or the WL01 hierarchy.
+
+Numerical parameters, communication protocols and optimization algorithms remain subject to separate validation, including capacity estimation, reservation mechanisms, coordination intervals, expiry and fault recovery. No runtime change or physical signal authority is approved.
+
+Future qualification: compare local-only, neighbour-only, centralized advisory and hybrid approaches under matched virtual scenarios, including competing demands, blocked/full/unknown receiving roads, simultaneous upstream releases, stale/reordered/duplicate recommendations, communication loss/recovery, conflicting schedules, pedestrian clearance, emergency priority and fairness. Verify local rejection of unsafe recommendations and no cross-intersection object identity association; report throughput, waits, spillback, uncertainty and negative results. No field efficacy or certification claim.
+
+## WL07 — Traffic prediction
+
 Pending owner review; no new policy selected and no runtime change authorized. Subsequent working-logic elements remain pending.
 
 This approval changes documentation only; VERSION and passed_baseline remain 0_6_4 at the recorded checkpoint.
