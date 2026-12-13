@@ -15,6 +15,12 @@ INVENTORY = "AI_Traffic_Light/docs/CI03_NATIVE_INVENTORY.json"
 SHA = re.compile(r"[0-9a-f]{40}")
 TEXT = {".py", ".md", ".yml", ".yaml", ".ino", ".h", ".ini", ".cpp",
         ".json", ".txt", ".html", ".tsx", ".ts", ".css", ".cjs", ".mjs", ".ps1", ".svg"}
+STATIC_BINARY = {
+    "AI_Traffic_Light/apps/pc-studio/frontend/public/fonts/lato/Lato-Bold.woff2",
+    "AI_Traffic_Light/apps/pc-studio/frontend/public/fonts/lato/Lato-Medium.woff2",
+    "AI_Traffic_Light/apps/pc-studio/frontend/public/fonts/lato/Lato-Regular.woff2",
+    "AI_Traffic_Light/apps/pc-studio/frontend/public/fonts/lato/Lato-Semibold.woff2",
+}
 # Current tree is entirely source/config text. Unknown data inputs are blocked,
 # not silently omitted. Never retrieve external evidence or reserved captures.
 MAX_BLOB = 2 * 1024 * 1024
@@ -45,7 +51,7 @@ def source_path(path: str) -> bool:
     if any(word in low for word in ("holdout", "reserved", "cohort")):
         if p.suffix.lower() not in {".py", ".md", ".yml", ".yaml"}:
             return False
-    return p.suffix.lower() in TEXT or p.name in ("VERSION", ".gitignore")
+    return p.suffix.lower() in TEXT or path in STATIC_BINARY or p.name in ("VERSION", ".gitignore")
 
 
 def tree_entries(repo: Path, commit: str) -> tuple[str, list[dict]]:
@@ -89,14 +95,15 @@ def fingerprint(repo: Path, commit: str) -> dict:
         data = raw[start:end]
         if len(data) != entry["size"] or raw[end:end+1] != b"\n":
             raise ValueError("truncated Git blob")
-        data.decode("utf-8", errors="strict")
-        if b"\0" in data:
-            raise ValueError("binary input unsupported")
+        if entry["path"] not in STATIC_BINARY:
+            data.decode("utf-8", errors="strict")
+            if b"\0" in data:
+                raise ValueError("binary input unsupported")
         entry["sha256"] = digest(data)
         offset = end + 1
     if offset != len(raw):
         raise ValueError("unexpected Git batch output")
-    return {"commit": commit, "tree": tree, "scope": "all-tracked-source-config-text",
+    return {"commit": commit, "tree": tree, "scope": "all-tracked-source-config-text-and-approved-static-fonts",
             "input_count": len(entries), "input_sha256": digest(canonical(entries)), "inputs": entries}
 
 
