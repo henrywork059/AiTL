@@ -116,6 +116,14 @@ Future qualification: compare absolute wait, relative urgency and bounded servic
 
 ## WL09 — Incident response
 
-Pending owner review; no new policy selected and no runtime change authorized. Subsequent working-logic elements remain pending.
+**APPROVED — Option C (Context-aware cooperative incident response), 13 December 2026.**
+
+Preserve WL01–WL08 and all mandatory safety constraints. Use context-aware hazard assessment, movement-specific protection, operator notification and cooperative network incident advisories. Distinguish suspected, validated and unavailable evidence in both decisions and records; absence or loss of evidence is not proof that a hazard has cleared. Local controllers retain independent safety authority. Network advisories are informational/recommendatory and cannot directly grant signal movements or override local protection.
+
+Preserve safe signal transitions and active pedestrian clearance. Near-miss predictions are advisory evidence, not automatic incident holds. Retain applicable protection until safe recovery is independently established under a separately validated process and authorized by the appropriate operator/authority. Recover deferred demand under WL08 adaptive fairness with service debt after the hazard is resolved and safe operation is re-established. Reject stale, contradictory or unsupported incident evidence; represent uncertainty explicitly rather than silently treating it as normal operation.
+
+Do not automatically contact emergency services or infer injury severity from camera observations. Incident classifications, severity thresholds, evidence criteria, protective actions, notification rules and recovery authorization remain subject to separate validation. No runtime change or physical signal authority is approved.
+
+Future qualification: test suspected/validated/unavailable evidence, false positives and false negatives, stationary/fallen-person and vehicle-obstruction scenarios, near-miss-only events, stale/occluded/contradictory sensors, hazards spanning movements or neighbouring intersections, communication loss, pedestrian clearance, emergency priority, safe recovery authorization and WL08 deferred-demand recovery. Verify movement-specific protection, safe transitions, local autonomy, traceable operator notification and no automatic emergency-service contact or injury inference. Report detection limits, uncertainty, false alarms, missed events, delay and recovery behaviour; no field efficacy or certification claim.
 
 This approval changes documentation only; VERSION and passed_baseline remain 0_6_4 at the recorded checkpoint.
