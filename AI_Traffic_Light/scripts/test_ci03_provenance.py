@@ -16,7 +16,7 @@ def fixture():
     entries = [{"path": WORKFLOW, "mode": "100644", "git_blob": BLOB, "size": 3,
                 "sha256": digest(b"abc")}]
     source = {"commit": SHA, "tree": "c"*40, "input_count": 1,
-              "scope": "all-tracked-source-config-text", "inputs": entries,
+              "scope": "all-tracked-source-config-text-and-approved-static-fonts", "inputs": entries,
               "input_sha256": digest(canonical(entries))}
     suite = {"state": "not_run_by_observer", "source_input_sha256": source["input_sha256"],
              "reuse_allowed": False, "outputs": [], "external_inputs": "unverified", "runtime_identity": "unverified"}
