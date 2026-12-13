@@ -70,6 +70,18 @@ Future qualification: compare local, one-hop and staged corridor operation in ma
 
 ## WL05 — Vehicle class priority
 
+**APPROVED — Option C (Context-aware class priority), 13 December 2026.**
+
+Preserve WL01–WL04 and all mandatory safety constraints. Use conditional public transport preference based on verified service context, demand, waiting time and downstream conditions. Distinguish physical vehicle movement requirements (dimensions, acceleration, discharge and clearance) from preferential service; neither vehicle size nor class alone establishes a preferential entitlement. Do not infer passenger occupancy from vehicle class alone.
+
+Overdue pedestrian/vehicle demand outranks discretionary class preference under WL01. Unreliable, unsupported or stale classifications must not authorize class priority. Use class-neutral service when class preference is not justified, subject to existing observation and safety constraints. Verified emergency requests remain governed by WL04. Never bypass movement conflicts, pedestrian clearance, protected transitions or receiving-road capacity.
+
+Numerical weights, supported classes and eligibility criteria remain subject to separate validation. Illustrative preview values are not approved operational parameters. No runtime change or physical signal authority is approved.
+
+Future qualification: compare class-neutral, fixed-weight and context-aware policies in matched virtual scenarios; include verified/unverified public transport delays, competing overdue demand, classification errors and unknown classes, mixed vehicle dimensions, repeated priority requests, blocked downstream links, and active pedestrian/emergency protection. Measure class-specific waiting, fairness, throughput and uncertainty; report negative results and do not claim passenger occupancy or field efficacy without evidence.
+
+## WL06 — Intersection cooperation
+
 Pending owner review; no new policy selected and no runtime change authorized. Subsequent working-logic elements remain pending.
 
 This approval changes documentation only; VERSION and passed_baseline remain 0_6_4 at the recorded checkpoint.
