@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 INVENTORY = "AI_Traffic_Light/docs/CI03_NATIVE_INVENTORY.json"
 SHA = re.compile(r"[0-9a-f]{40}")
 TEXT = {".py", ".md", ".yml", ".yaml", ".ino", ".h", ".ini", ".cpp",
-        ".json", ".txt", ".html", ".tsx", ".ts", ".css", ".cjs", ".mjs", ".ps1"}
+        ".json", ".txt", ".html", ".tsx", ".ts", ".css", ".cjs", ".mjs", ".ps1", ".svg"}
 # Current tree is entirely source/config text. Unknown data inputs are blocked,
 # not silently omitted. Never retrieve external evidence or reserved captures.
 MAX_BLOB = 2 * 1024 * 1024
