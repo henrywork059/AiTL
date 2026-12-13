@@ -44,14 +44,14 @@ def main():
         e = commit(repo, "new input")
         assert fingerprint(repo, e)["input_sha256"] != fingerprint(repo, d)["input_sha256"]
         (repo / "favicon.svg").write_text(
-            '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h1v1z"/></svg>\\n',
+            '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h1v1z"/></svg>\n',
             encoding="utf-8",
         )
         g = commit(repo, "allow UTF-8 SVG source")
         svg_report = fingerprint(repo, g)
         assert any(item["path"] == "favicon.svg" for item in svg_report["inputs"])
         assert svg_report["input_sha256"] != fingerprint(repo, e)["input_sha256"]
-        (repo / "binary.svg").write_bytes(b"<svg>\\x00</svg>")
+        (repo / "binary.svg").write_bytes(b"<svg>\x00</svg>")
         h = commit(repo, "reject binary SVG")
         try:
             fingerprint(repo, h)
