@@ -1,5 +1,5 @@
 version: 0_6_5
-status: Candidate - owner acceptance pending
+status: Stable - owner accepted
 previous_version: 0_6_4
-passed_baseline: 0_6_4
-notes: UI00-UI06 software redesign; opt-in OT02-OT08 foundations and network/evidence workflows. Exact full candidate qualification pending; accuracy, endurance, migration, hardware and owner gates remain open. Legacy defaults and physical-output restrictions unchanged.
+passed_baseline: 0_6_5
+notes: Owner explicitly authorized stable promotion on 13 December 2026; merged candidate CI 49099683536 and PR CI 49099326776 passed. Metadata-only promotion; exact promotion CI pending. Experimental qualification, legacy defaults, migration, research and physical-output restrictions unchanged.

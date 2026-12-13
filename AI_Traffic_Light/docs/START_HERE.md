@@ -1,23 +1,22 @@
-# 0_6_5 — Experimental UI/tracking/evidence candidate
+# 0_6_5 — Owner-accepted stable release
 
-Candidate `0_6_5`; previous version `0_6_4`; passed baseline `0_6_4`. Owner acceptance pending. Feature branch `feature/interactive-3d-simulation` only; no main merge or promotion.
+Stable release `0_6_5`; previous version `0_6_4`; passed baseline `0_6_5`.
 
-UI00–UI06 software redesign, OT02 shared-worker registry integration, OT03–OT07 bounded motion/association/advisory foundations and OT08 existing-page presentation are implemented. Updates 34/38 add existing network comparison workflows and bounded combined evidence export. Legacy tracking and simulator remain defaults; optional tracking requires `MESH_EXPERIMENTAL_TRACKING=1`. No physical output authority or reserved holdout use. See [PATCH_0_6_5](PATCH_0_6_5.md) and [ROADMAP](ROADMAP.md).
+On 13 December 2026 the owner explicitly authorized stable promotion of `0_6_5`. The accepted main candidate HEAD `84e66909817a86fae37f18afb963d49891edf291` passed [post-merge CI 49099683536](https://github.com/henrywork059/AiTL/actions/runs/49099683536); [PR #15](https://github.com/henrywork059/AiTL/pull/15) passed [PR CI 49099326776](https://github.com/henrywork059/AiTL/actions/runs/49099326776), and PR #16 integrated the approved working-logic documentation. The post-merge run passed backend/frontend, seeded-network producer and independent verifier, aggregate checks and CI01/CI03 advisory checks.
 
-## Candidate validation
+This is a release-metadata promotion only. Owner acceptance is explicit authorization, not an independently observed owner Windows/ESP test. Prior Windows software/browser trials remain evidence at their recorded implementation revisions. OT00–OT09 accuracy, reference-PC performance, stress/endurance, native migration, physical qualification, research freeze and all safety gates remain open or unchanged as applicable. Legacy simulator/tracker defaults and opt-in experimental tracking are preserved; no physical-output authority, field-performance claim, or public-road actuation is granted. Exact promotion-commit CI is separate and must be checked.
+
+## Run the accepted baseline
 
 ```powershell
+git switch main
+git pull --ff-only origin main
 & ".\AI_Traffic_Light\scripts\update_test_run.ps1" -SkipUpdate
 ```
 
-Run on the feature branch with committed tracked files. Default runner refreshes dependencies, runs all offline regressions, typecheck/build and live smoke. Frontend data-access/preview guards and the Windows browser trial are separate required checks. Seeded network producer/verifier and applicable native trials remain required. No source-to-main update is requested.
+Expected label: `0_6_5 Stable`. The runner provides fresh software validation; previous local Windows trials are documented in the patch record. Optional tracking requires `MESH_EXPERIMENTAL_TRACKING=1`. Preserve default operation and keep physical outputs disabled.
 
-- [ ] Exact candidate full Windows runner and live smoke evidence recorded.
-- [ ] Exact candidate seeded producer/verifier and browser/native results recorded.
-- [ ] Owner GUI workflow acceptance.
-- [ ] OT00–OT09 representative labelled accuracy, reference-PC performance, 60-minute stress/eight-hour endurance and authorized hardware qualification.
-
-Movement/backend restart requires operator revalidation of explicit calibration. Physical queue length remains unavailable; association/conflict outputs remain experimental advisories. Full migration and trained-model acceptance are still gated.
+See [PATCH_0_6_5](PATCH_0_6_5.md) and [ROADMAP](ROADMAP.md). Calibration must be revalidated after camera movement or backend restart. Physical queue length remains unavailable; association/conflict outputs are experimental advisories.
 
 ---
 

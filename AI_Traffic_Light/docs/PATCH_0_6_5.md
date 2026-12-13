@@ -1,4 +1,28 @@
-# 0_6_5 — UI, experimental tracking and evidence candidate
+# 0_6_5 — Owner-accepted stable release
+
+Stable release `0_6_5`; previous version `0_6_4`; passed baseline `0_6_5`.
+
+On 13 December 2026 the owner explicitly authorized stable promotion of `0_6_5`. The accepted main candidate HEAD `84e66909817a86fae37f18afb963d49891edf291` passed [post-merge CI 49099683536](https://github.com/henrywork059/AiTL/actions/runs/49099683536); [PR #15](https://github.com/henrywork059/AiTL/pull/15) passed [PR CI 49099326776](https://github.com/henrywork059/AiTL/actions/runs/49099326776), and PR #16 integrated the approved working-logic documentation. The post-merge run passed backend/frontend, seeded-network producer and independent verifier, aggregate checks and CI01/CI03 advisory checks.
+
+This is a release-metadata promotion only. Owner acceptance is explicit authorization, not an independently observed owner Windows/ESP test. Prior Windows software/browser trials remain evidence at their recorded implementation revisions. OT00–OT09 accuracy, reference-PC performance, stress/endurance, native migration, physical qualification, research freeze and all safety gates remain open or unchanged as applicable. Legacy simulator/tracker defaults and opt-in experimental tracking are preserved; no physical-output authority, field-performance claim, or public-road actuation is granted. Exact promotion-commit CI is separate and must be checked.
+
+## Run the accepted baseline
+
+```powershell
+git switch main
+git pull --ff-only origin main
+& ".\AI_Traffic_Light\scripts\update_test_run.ps1" -SkipUpdate
+```
+
+Expected label: `0_6_5 Stable`. Check default and explicitly opt-in preview, camera/model switching, network comparison/export, keyboard and narrow layouts. Keep physical outputs disabled.
+
+---
+
+## Historical candidate record (before consolidation and promotion)
+
+The following preserves the original candidate evidence and interim blockers as recorded before merge. Its pending release/branch statements are superseded by the stable status above; its experimental and hardware limits remain in force.
+
+### 0_6_5 — UI, experimental tracking and evidence candidate
 
 Candidate `0_6_5`; previous version `0_6_4`; passed baseline `0_6_4`. Explicitly authorized next publishable PC candidate; owner PASS pending. Feature branch only, no main merge or promotion.
 
