@@ -144,6 +144,10 @@ try {
     const shot=spawnSync(edge,[...workspaceArgs,'--user-data-dir='+profile+'-workspace-shot-'+page,'--screenshot='+target,workspaceUrl],{encoding:'utf8',timeout:45000,windowsHide:true});
     if(shot.status!==0||!existsSync(target)||readFileSync(target).length<1000)throw Error('Workspace screenshot missing: '+page);
   }
+  const network=spawnSync(process.execPath,['tests/networkExperimentsBrowser.mjs'],{stdio:'inherit',timeout:90000,windowsHide:true,env:{...process.env,MESH_NETWORK_FIXTURE_URL:'http://127.0.0.1:4179/network-experiments.html'}});
+  if(network.status!==0)throw Error('Network comparison workflow browser trial failed');
+  const tracking=spawnSync(process.execPath,['tests/trackingBrowser.mjs'],{stdio:'inherit',timeout:120000,windowsHide:true,env:{...process.env,MESH_TRACKING_FIXTURE_URL:'http://127.0.0.1:4179/tracking.html'}});
+  if(tracking.status!==0)throw Error('Tracking workflow browser trial failed');
   console.log('[PASS] desktop/mobile production workspace components with synthetic API fixtures and screenshot evidence');
   console.log('[PASS] actual headless WebGL draw, top view, context loss callback, repeated disposal and screenshot');
   const integration=spawnSync(edge,[...args,'--user-data-dir='+profile+'-integration','--dump-dom','http://127.0.0.1:4179/integration.html'],{encoding:'utf8',timeout:45000,windowsHide:true});

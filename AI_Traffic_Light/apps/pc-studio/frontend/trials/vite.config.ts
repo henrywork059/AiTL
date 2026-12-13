@@ -24,6 +24,8 @@ export default defineConfig({
     renderer:resolve(process.cwd(),'trials/renderer.html'),
     integration:resolve(process.cwd(),'trials/integration.html'),
     native:resolve(process.cwd(),'trials/native.html'),
-    workspace:resolve(process.cwd(),'trials/workspace.html')
+    workspace:resolve(process.cwd(),'trials/workspace.html'),
+    networkExperiments:resolve(process.cwd(),'trials/network-experiments.html'),
+    tracking:resolve(process.cwd(),'trials/tracking.html')
   }}}
 });

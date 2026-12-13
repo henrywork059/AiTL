@@ -5,6 +5,8 @@
     "nativeRendererTrial.ts",
     "integrationTrial.tsx",
     "workspaceTrial.tsx",
-    "RoadRenderer.ts"
+    "RoadRenderer.ts",
+    "trackingTrial.tsx",
+    "networkExperimentsTrial.tsx"
   ]
 }

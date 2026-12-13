@@ -12,11 +12,13 @@ import time
 
 from app.services.experimental_tracking_scheduler import ExperimentalScheduler
 from app.services.observation_identity import ObservationIdentity
+from app.services.tracking_motion_analytics import CalibrationCatalog, MotionAnalytics
 
 
 class ExperimentalTrackingService:
     def __init__(self, registry, *, enabled=None, clock_ms=None, engine_factory=None,
-                 intersection_resolver=None, max_cameras=16, max_age_ms=5000):
+                 intersection_resolver=None, max_cameras=16, max_age_ms=5000,
+                 calibration_path=None):
         self.enabled = (os.environ.get("MESH_EXPERIMENTAL_TRACKING") == "1") if enabled is None else bool(enabled)
         self.registry = registry
         self.clock = clock_ms or (lambda: int(time.time() * 1000))
@@ -30,6 +32,9 @@ class ExperimentalTrackingService:
         self._errors = {}
         self._model = None
         self._revision = 0
+        self._analytics = MotionAnalytics(CalibrationCatalog(
+            (calibration_path or os.environ.get("MESH_TRACKING_CALIBRATIONS")) if self.enabled else None),
+            self._valid, self.clock, max_age_ms)
         self._scheduler = ExperimentalScheduler(self._tracker, self._valid, self.clock,
             enabled=self.enabled, max_cameras=max_cameras, max_age_ms=max_age_ms)
 
@@ -70,6 +75,7 @@ class ExperimentalTrackingService:
             self._errors.clear()
             self._model = None
             self._revision += 1
+            self._analytics.clear()
         self._scheduler.clear()
 
     def prepare(self, inputs, model_key):
@@ -100,6 +106,7 @@ class ExperimentalTrackingService:
             for source in retired:
                 self._results.pop(source, None)
                 self._errors.pop(source, None)
+                self._analytics.retire(source)
         for source in retired:
             self._scheduler.disconnect(source)
         self._scheduler.prune(set(contexts))
@@ -139,6 +146,7 @@ class ExperimentalTrackingService:
         self._scheduler.disconnect(source)
         with self._lock:
             self._results.pop(source, None)
+            self._analytics.retire(source)
             if source in self._contexts:
                 self._errors[source] = str(error)[:200]
 
@@ -160,11 +168,17 @@ class ExperimentalTrackingService:
                     continue
                 self._results[observation.source_id] = (observation, context.copy(), tuple(tracks))
                 self._errors.pop(observation.source_id, None)
+                try:
+                    self._analytics.update(observation, tracks, context["junction"])
+                except (ValueError, TypeError, ArithmeticError):
+                    # Optional analytics cannot revoke a valid tracker result.
+                    self._analytics.retire(observation.source_id)
         errors = self._scheduler.diagnostics()["errors"]
         with self._lock:
             for source, error in errors.items():
                 if source in self._contexts:
                     self._results.pop(source, None)
+                    self._analytics.retire(source)
                     self._errors[source] = error
 
     def result(self, source):
@@ -185,11 +199,14 @@ class ExperimentalTrackingService:
             self._scheduler.disconnect(source)
             with self._lock:
                 self._results.pop(source, None)
+                self._analytics.retire(source)
             return {**payload, "state": "expired"}
         with self._lock:
             if context != self._contexts.get(source) or model != self._model:
                 return {**payload, "state": "unavailable"}
+            analytics = self._analytics.result(source)
         return {**payload, "state": "current", "model_id": model[0],
             "source_id": source, "observation": asdict(observation),
             "frame_age_ms": self.clock() - observation.received_at_ms,
-            "intersection_id": context["junction"], "tracks": [asdict(track) for track in tracks]}
+            "intersection_id": context["junction"], "tracks": [asdict(track) for track in tracks],
+            "analytics": analytics}

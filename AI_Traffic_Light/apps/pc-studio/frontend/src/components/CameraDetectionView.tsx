@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { API_BASE, inferredFrameUrl } from "../api";
 import type { CameraStatus, Detection, DetectionFrame, Zone } from "../types";
 
@@ -11,6 +12,7 @@ type Props = {
   showZones: boolean;
   imageUrlOverride?: string;
   isAvailable?: boolean;
+  children?: ReactNode;
 };
 
 const ZONE_REFERENCE_WIDTH = 1280;
@@ -36,6 +38,7 @@ export function CameraDetectionView({
   showZones,
   imageUrlOverride,
   isAvailable,
+  children,
 }: Props) {
   if (!(isAvailable ?? cameraStatus?.frame_available)) {
     return (
@@ -133,6 +136,7 @@ export function CameraDetectionView({
           })}
         </svg>
       )}
+      {children}
     </div>
   );
 }

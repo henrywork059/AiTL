@@ -1,3 +1,4 @@
+import type { ExperimentalTracking } from "./types/experimentalTracking";
 import type {
   BackendHealth,
   CameraStatus,
@@ -340,10 +341,12 @@ export type CameraInferenceDiagnostics = {
   fresh: boolean;
 };
 export type CameraInferenceResult = {
+  model_id?: string | null;
   source_id: string;
   frame: DetectionFrame | null;
   error: string | null;
   diagnostics?: CameraInferenceDiagnostics;
+  experimental_tracking?: ExperimentalTracking;
 };
 export async function fetchCameraInference(sourceId: string, signal?: AbortSignal): Promise<CameraInferenceResult> {
   return requestJsonStrict<CameraInferenceResult>(`${API_BASE}/api/inference/cameras/${encodeURIComponent(sourceId)}`, { signal });

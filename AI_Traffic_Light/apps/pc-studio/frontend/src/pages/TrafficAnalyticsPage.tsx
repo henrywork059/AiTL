@@ -1,3 +1,7 @@
+import { fetchCameraInference, type CameraInferenceResult } from "../api";
+import { fetchRemoteCameraStatus, type RemoteCameraStatus } from "../lib/remoteCameraApi";
+import { currentTracking } from "../lib/trackingPreviewState";
+import { TrackingDetails } from "../components/TrackingPresentation";
 import { confirmAction, useNotifications } from "../components/Overlays";
 import { useCallback, useMemo, useState } from "react";
 import {
@@ -27,7 +31,7 @@ const WINDOWS = [
 
 const FLOW_CLASSES = ["", "person", "car", "bus", "truck", "motorcycle", "bicycle"];
 
-type AnalyticsMode = "occupancy" | "flow";
+type AnalyticsMode = "occupancy" | "flow" | "experimental";
 
 function timestampLabel(timestampMs: number | null): string {
   if (!timestampMs) return "none";
@@ -44,6 +48,9 @@ function eventLabel(eventType: string): string {
 }
 
 export function TrafficAnalyticsPage() {
+  const [trackingCameras, setTrackingCameras] = useState<RemoteCameraStatus | null>(null);
+  const [trackingSource, setTrackingSource] = useState("");
+  const [trackingSnapshot, setTrackingSnapshot] = useState<CameraInferenceResult | null>(null);
   const [mode, setMode] = useState<AnalyticsMode>("occupancy");
   const [historyResult, setHistory] = useState<{ key: string; data: TrafficHistory } | null>(null);
   const [flowResult, setFlow] = useState<{ key: string; data: TrafficFlow } | null>(null);
@@ -59,13 +66,24 @@ export function TrafficAnalyticsPage() {
   const flowLineId = flowScope.startsWith("line:") ? flowScope.slice(5) : null;
   const flowRegionId = flowScope.startsWith("region:") ? flowScope.slice(7) : null;
 
-  const requestKey = JSON.stringify([mode, minutes, regionId, flowLineId, flowRegionId, className]);
+  const requestKey = JSON.stringify([mode, minutes, regionId, flowLineId, flowRegionId, className, trackingSource]);
   const history = historyResult?.key === requestKey ? historyResult.data : null;
   const flow = flowResult?.key === requestKey ? flowResult.data : null;
 
   const refresh = useCallback(async (context: PollingContext) => {
     setRefreshing(true);
     try {
+      if (mode === "experimental") {
+        const cameras = await fetchRemoteCameraStatus();
+        if (!context.isCurrent()) return;
+        setTrackingCameras(cameras);
+        const source = cameras.cameras.some(camera => camera.source_id === trackingSource) ? trackingSource : cameras.active_source_id ?? cameras.cameras[0]?.source_id ?? "";
+        const next = source ? await fetchCameraInference(source, context.signal) : null;
+        if (!context.isCurrent()) return;
+        setTrackingSnapshot(next?.source_id === source ? next : null);
+        setError(null);
+        return;
+      }
       if (mode === "occupancy") {
         const data = await fetchTrafficHistory(minutes, regionId, context.signal);
         if (!context.isCurrent()) return;
@@ -78,13 +96,14 @@ export function TrafficAnalyticsPage() {
       setError(null);
     } catch (nextError) {
       if (!context.isCurrent()) return;
-      if (mode === "occupancy") setHistory(null);
+      if (mode === "experimental") setTrackingSnapshot(null);
+      else if (mode === "occupancy") setHistory(null);
       else setFlow(null);
       setError(nextError instanceof Error ? nextError.message : "Traffic analytics could not be loaded.");
     } finally {
       if (context.isCurrent()) setRefreshing(false);
     }
-  }, [mode, minutes, regionId, flowLineId, flowRegionId, className, requestKey]);
+  }, [mode, minutes, regionId, flowLineId, flowRegionId, className, requestKey, trackingSource]);
 
   const { runNow: refreshAnalytics, waitForIdle: waitForAnalyticsIdle } = useSerialPolling(refresh, 2000, {
     enabled: !clearing,
@@ -105,6 +124,7 @@ export function TrafficAnalyticsPage() {
   const recentFlowEvents = [...(flow?.events ?? [])].slice(-12).reverse();
 
   async function clearCurrent() {
+    if (mode === "experimental") return;
     const occupancy = mode === "occupancy";
     const prompt = occupancy
       ? "Clear all stored occupancy samples? Flow events, captures, labels, regions, and models will not be changed."
@@ -123,6 +143,16 @@ export function TrafficAnalyticsPage() {
     }
   }
 
+  const modeButtons = (<div className="traffic-mode-tabs" role="group" aria-label="Traffic analytics mode">
+            <button type="button" aria-pressed={mode === "occupancy"} className={mode === "occupancy" ? "active" : ""} onClick={() => setMode("occupancy")}>Occupancy</button>
+            <button type="button" aria-pressed={mode === "flow"} className={mode === "flow" ? "active" : ""} onClick={() => setMode("flow")}>Flow / Tracks</button>
+            <button type="button" aria-pressed={mode === "experimental"} className={mode === "experimental" ? "active" : ""} onClick={() => setMode("experimental")}>Experimental tracking</button>
+          </div>);
+  if (mode === "experimental") {
+    const selected = trackingCameras?.cameras.some(camera => camera.source_id === trackingSource) ? trackingSource : trackingCameras?.active_source_id ?? trackingCameras?.cameras[0]?.source_id ?? "";
+    const available = currentTracking(trackingSnapshot?.experimental_tracking, trackingSnapshot?.frame ?? null, selected, trackingSnapshot?.model_id ?? null);
+    return <div className="page-stack"><section className="panel"><div className="panel-header"><h2>Traffic measurements</h2>{modeButtons}</div><label>Tracking camera<select aria-label="Tracking camera" value={selected} onChange={event => setTrackingSource(event.target.value)}><option value="" disabled>No camera selected</option>{trackingCameras?.cameras.map(camera => <option key={camera.source_id} value={camera.source_id}>{camera.source_id}</option>)}</select></label><p className="small-note">Read-only experimental snapshot; occupancy and legacy flow remain separate. No tracking history or signal commands.</p><button className="primary" type="button" onClick={() => void refreshAnalytics()} disabled={refreshing}>Refresh tracking</button>{error && <p className="error-message" role="alert">{error}</p>}</section><TrackingDetails data={trackingSnapshot?.experimental_tracking} available={available}/></div>;
+  }
   return (
     <div className="page-stack">
       <section className="panel">
@@ -131,10 +161,7 @@ export function TrafficAnalyticsPage() {
             <h2>Traffic measurements</h2>
             <p className="placeholder-copy">Occupancy samples how many detected objects are present. Flow / Tracks records track-derived crossings and region events. Keep the two metrics separate when interpreting results.</p>
           </div>
-          <div className="traffic-mode-tabs" role="group" aria-label="Traffic analytics mode">
-            <button type="button" aria-pressed={mode === "occupancy"} className={mode === "occupancy" ? "active" : ""} onClick={() => setMode("occupancy")}>Occupancy</button>
-            <button type="button" aria-pressed={mode === "flow"} className={mode === "flow" ? "active" : ""} onClick={() => setMode("flow")}>Flow / Tracks</button>
-          </div>
+          {modeButtons}
         </div>
 
         <div className="traffic-analytics-controls">
