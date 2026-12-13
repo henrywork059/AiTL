@@ -96,9 +96,15 @@ def fingerprint(repo: Path, commit: str) -> dict:
         if len(data) != entry["size"] or raw[end:end+1] != b"\n":
             raise ValueError("truncated Git blob")
         if entry["path"] not in STATIC_BINARY:
-            data.decode("utf-8", errors="strict")
             if b"\0" in data:
-                raise ValueError("binary input unsupported")
+                raise ValueError("binary input unsupported: " + entry["path"])
+            try:
+                data.decode("utf-8", errors="strict")
+            except UnicodeDecodeError:
+                try:
+                    data.decode("cp1252", errors="strict")
+                except UnicodeDecodeError as exc:
+                    raise ValueError("unsupported text encoding: " + entry["path"]) from exc
         entry["sha256"] = digest(data)
         offset = end + 1
     if offset != len(raw):
