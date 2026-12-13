@@ -143,6 +143,22 @@ Recovery is staged: verify source health; obtain new observations (never reuse p
 
 Future qualification: test single and multiple camera loss, partial and overlapping coverage, stale/replayed/corrupted frames, model and inference failure, timestamp drift, synchronization failure, network partition, prediction unavailability, controller failure, reconnect with stale buffers, and staged recovery. Verify failed-source isolation, per-movement coverage assessment, safe local autonomy, no release based on unknown occupancy, and no automatic restoration before fresh evidence validation. Measure availability only alongside safety interlock outcomes; report failure detection latency, false availability, recovery time and unresolved conditions. No hardware fail-safe or field-safety claim without corresponding tests.
 
+
+
 ## WL11 — Multi-camera interpretation
+
+**APPROVED — Option C (Coverage-aware multi-camera fusion), 13 December 2026.**
+
+Preserve WL01–WL10 and all mandatory safety constraints. Interpret observations according to verified physical coverage, calibration, synchronization, provenance and source reliability. Preserve original per-camera observations and their timestamps, model/source identifiers, coverage and uncertainty. Fuse only evidence that is sufficiently valid and compatible for the relevant physical region and decision.
+
+Do not treat arithmetic averaging or a "complete" configured-camera status as proof of actual physical occupancy or complete physical coverage. Explicitly distinguish configured-source availability from validated physical coverage. Detect and flag material disagreement; do not conceal disagreement through averaging. Handle overlapping camera views without double-counting the same physical observation. Any cross-view association must be short-lived, local to the same intersection/crossing, necessary for deduplication, and must not create persistent personal identities or cross-intersection object tracking. Where reliable deduplication, calibration, overlap mapping or synchronization is unavailable, preserve separate observations and abstain from unsupported fusion.
+
+Missing or stale observations are not zero occupancy. Unknown occupancy is not proof of clearance. Reject invalid, stale or incompatible evidence; report partial coverage and uncertainty. Do not infer pedestrian direction, walking speed, waiting status or accessibility/medical classification from class counts alone. Fused output remains subordinate to WL03 comprehensive pedestrian protection and WL10 coverage-aware degradation; it cannot independently authorize a conflicting movement or remove protection.
+
+Calibration methods, synchronization tolerances, confidence thresholds, overlap handling, local association policy, fusion algorithms and physical coverage qualification remain subject to separate validation. No runtime change or physical signal authority is approved.
+
+Future qualification: test calibrated and uncalibrated views, overlapping and non-overlapping fields, duplicate and missed detections, contradictory class labels, occlusion, partial coverage, camera movement, timestamp skew, stale/replayed frames, model changes and source loss. Compare independent observations, simple aggregation and coverage-aware fusion against ground-truth annotations in controlled/synthetic scenarios clearly labelled by evidence type. Measure duplicate/missed counts, agreement, coverage error, uncertainty, abstention and downstream safety-interlock behaviour. Verify that disagreement is visible, missing evidence never becomes zero occupancy, and no cross-intersection identity is created. Report limitations and negative results; no field accuracy or safety claim without corresponding evidence.
+
+## WL12 — Pending working-logic review
 
 Pending owner review; no new policy selected and no runtime change authorized. Subsequent working-logic elements remain pending.
