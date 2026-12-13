@@ -43,7 +43,7 @@ The review prioritises sources that explain a design mechanism, provide a mathem
 - **Candidate M.E.S.H. formulation:** a mathematical structure proposed here from the literature and approved policy.
 - **Unresolved design parameter:** requires local measurements, safety analysis or owner approval.
 
-The literature supports the *reasonableness of the design principles*. It does not prove that M.E.S.H. already implements them or that the combined WL01–WL12 system has been experimentally validated.
+The literature supports the *reasonableness of the design principles*. It does not prove that M.E.S.H. already implements them or that the combined WL01–WL12 system has been experimentally validated. The FHWA 2023 Traffic Signal Program Handbook frames detection, communications, control and performance monitoring within a systems-engineering process [27]; FHWA's adaptive-signal validation guidance recommends mapping measures of effectiveness to operational objectives such as throughput, queue management and access equity [28].
 
 ## 3. Recommended control architecture
 
@@ -843,7 +843,7 @@ Every future WL qualification should use matched scenario seeds and identical de
 - **B2 — Cooperative advisory:** local adaptive control with validated neighbour information.
 - **B3 — Full policy candidate:** only after its individual dependencies are qualified.
 
-For each run record code SHA, configuration, simulator/version, seed, number of replications, demand profile, vehicle/pedestrian mix, weather/visibility assumptions, measurement units and data provenance. Use multiple independent seeds and report confidence intervals. Preserve negative and null results.
+For each run record code SHA, configuration, simulator/version, seed, number of replications, demand profile, vehicle/pedestrian mix, weather/visibility assumptions, measurement units and data provenance. Use multiple independent seeds and report confidence intervals. Map each metric to a stated operational objective, following the objective-to-measure approach in FHWA adaptive-signal validation guidance [28]. Preserve negative and null results.
 
 **Safety-critical outcome:** report any conflicting movement, false clearance, stale-request acceptance, unsafe receiving-road release, or failed degraded-mode response as a distinct failure—not something that can be averaged away by lower delay.
 

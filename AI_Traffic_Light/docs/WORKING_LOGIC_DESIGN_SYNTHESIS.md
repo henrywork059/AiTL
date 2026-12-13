@@ -30,6 +30,8 @@ The main architectural distinction is:
 
 > **Evidence estimates what is happening. Policy determines what should be served. The safety supervisor determines what must not happen.**
 
+The FHWA's 2023 Traffic Signal Program Handbook reinforces a systems-engineering approach: define operational objectives, detection and communications needs, control functions, performance monitoring and operating fallbacks as one managed system [3]. Its US context is supplementary; Hong Kong TPDM and local authority govern any Hong Kong installation.
+
 The approved working logic supplies the policy direction. Hong Kong Transport Department guidance supplies the local engineering reference. Peer-reviewed literature supplies candidate control and estimation methods. Site measurements, controlled experiments and separate engineering review are still required before selecting numerical parameters or claiming operational effectiveness.
 
 ## 2. Consolidated design principles
@@ -335,7 +337,7 @@ S_{ij}
 \tag{11}
 \]
 
-where \(r_{ij}\) is a turning proportion and \(\phi\) is a monotonic congestion transform. This is a M.E.S.H. candidate formulation, not a verbatim reproduction of one published controller. The exact model must be selected and tested against finite link storage and the actual network topology [7].
+where \(r_{ij}\) is a turning proportion and \(\phi\) is a monotonic congestion transform. This is a M.E.S.H. candidate formulation, not a verbatim reproduction of one published controller. The exact model must be selected and tested against finite link storage and the actual network topology [7]. A 2026 study on enhanced queue-based maximum-pressure control specifically examines turning-ratio estimation, movement saturation flow and shared-lane movements; these are important modelling issues for M.E.S.H., but its reported simulation results do not establish performance for this project [18].
 
 ---
 
@@ -704,7 +706,7 @@ where \(u_m\) is a consistently defined movement-level service ratio. Do not com
 
 ### 13.3 Statistical discipline
 
-For each experiment, record commit SHA, configuration, simulator/version, seed, replication count, scenario demand, units, methods and data provenance. Use multiple independent seeds, paired comparisons and confidence intervals. Report null, negative and inconclusive results.
+For each experiment, record commit SHA, configuration, simulator/version, seed, replication count, scenario demand, units, methods and data provenance. Use multiple independent seeds, paired comparisons and confidence intervals. Report null, negative and inconclusive results. FHWA's adaptive-signal validation guidance similarly recommends selecting measures of effectiveness that map directly to the stated operational objectives, including throughput, queues, access equity and route performance [28].
 
 Safety outcomes must be reported separately. A single conflicting permission, false clearance or stale emergency request acceptance cannot be averaged away by a lower mean delay.
 
