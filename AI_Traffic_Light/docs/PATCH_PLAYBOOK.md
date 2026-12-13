@@ -168,6 +168,8 @@ For frontend visual editors also check:
 
 ## 8. One owner validation command
 
+For documentation-only work, use the documentation map and update stale current statements while retaining historical evidence. No runtime changes, new candidate or baseline promotion are implied. Confirm the actual target branch and authorization before publishing; never assume a historical branch still exists.
+
 Routine owner validation should use the repository runner rather than an ad-hoc command list:
 
 ```powershell

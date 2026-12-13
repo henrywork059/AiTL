@@ -1,5 +1,9 @@
 # Project Scope
 
+## Scope orientation
+
+Current stable release status is owned by `VERSION`; see [START_HERE](START_HERE.md). Historical checkpoint descriptions below retain their original context. Optional tracking and experiment evidence are implemented foundations, not physically qualified or authorized traffic-control inputs. [WL01–WL12](WORKING_LOGIC.md) and [LC01–LC18](LOGIC_CONFLICT_AUDIT.md) describe future policy design only; WL13–WL15 remain deferred.
+
 ## V0553 read-only endurance recorder
 
 The standalone `scripts/camera_endurance_benchmark.py` polls the already-exposed multi-camera status API and exports per-source CSV samples and a JSON summary, including saved capture settings, receiver frame age/FPS, sequence diagnostics and observed reconnection timing. It does not initiate or control ESP streams, decode captured image payloads, infer traffic behavior or actuate any signal. Optional process CPU/memory requires an explicitly identified backend PID and optional psutil. Status-poll and synthetic fixture evidence are not equivalent to a validated hardware endurance run. Only individually keyed `cameras[]` observations are consumed; the existing selected-status concurrency race is not repaired by this benchmark.
@@ -226,4 +230,4 @@ Actually executed registry/scheduler/ByteTrack integration uses synthetic frame 
 
 ### Experimental tracking analytics / evidence checkpoint (0_6_5)
 
-Optional per-camera shadow tracking now has read-only calibrated motion, bounded prediction, role-based dwell/queue and same-junction association/conflict foundations plus existing preview/analytics presentation. All measurements abstain without explicit current calibration and declared bounds; no physical accuracy qualification or signal authority. Movement and backend restart require operator revalidation. Physical queue length remains unavailable. Network comparison presentation reuses isolated experiment storage; combined evidence archives project only bounded metadata with explicit missing/unverified measurements. Real accuracy/endurance/resource and owner acceptance remain open. See ROADMAP OT03–OT09 and API_CONTRACTS.
+Optional per-camera shadow tracking now has read-only calibrated motion, bounded prediction, role-based dwell/queue and same-junction association/conflict foundations plus existing preview/analytics presentation. All measurements abstain without explicit current calibration and declared bounds; no physical accuracy qualification or signal authority. Movement and backend restart require operator revalidation. Physical queue length remains unavailable. Network comparison presentation reuses isolated experiment storage; combined evidence archives project only bounded metadata with explicit missing/unverified measurements. Stable release acceptance is recorded separately in VERSION. Real accuracy/endurance/resource, migration, manual UI/hardware and physical qualification remain open. See ROADMAP OT03–OT09 and API_CONTRACTS.

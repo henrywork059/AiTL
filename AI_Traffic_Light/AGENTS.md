@@ -4,6 +4,8 @@ This is the mandatory repository instruction for any AI coding agent, assistant,
 
 ## 1. Fast read order
 
+Public project name: M.E.S.H. (Multi-intersection Ecosystem for Smart Harmony; 路有靈犀). Preserve existing AiTL repository paths, API contracts and identifiers. Check the actual remote branch inventory: the previous development branches were consolidated/deleted in December 2026. Do not recreate deleted branches merely because historical documentation mentions them. Follow the owner-authorized development target, and do not infer direct main write, runtime change or release promotion authorization from a documentation-only task.
+
 Do **not** reread the entire documentation set for every small patch.
 
 Start with:

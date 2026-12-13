@@ -1,3 +1,7 @@
+# API contracts — M.E.S.H.
+
+The entries below preserve additive historical contracts and their implementation context. For current optional tracking analytics and evidence export, consult the final 0_6_5 section; earlier selected-source tracking restrictions describe the legacy path, not an authorization to use experimental outputs as control evidence. No API or schema changes are introduced by this documentation reconciliation.
+
 ## V0558 synthetic speaker internal contract
 
 No HTTP/API changes. `FakeSpeakerDemo.play(prompt_id, volume_percent, duration_ms)` accepts only the two demo notice IDs, integer normalized volume 1–100 and the existing integer lease 1–2000 ms, delegating the request to the fake controller. Local status adds `capability: synthetic_speaker`, `speaker_state` (off or simulated_active), `prompt_id`, `prompt_text`, `volume_percent` (all null when off), maximum synthetic bounds, simulation-only `device_capability` (available means enabled and connected, not armed), `audio_playback: false`, and `physical_speaker_available: false`. Existing physical capability advertisement remains unavailable. Physical speaker integration is BLOCKED: hardware model, amplifier/driver, electrical specifications, acoustic limits, independent hardware fail-safe and controlled-bench authorization remain unconfirmed or unavailable. No acoustic or physical safety validation was performed. Physical lighting also remains blocked.

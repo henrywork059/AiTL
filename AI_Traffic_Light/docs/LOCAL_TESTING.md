@@ -4,7 +4,7 @@ Stable release `0_6_5`; previous version `0_6_4`; passed baseline `0_6_5`.
 
 On 13 December 2026 the owner explicitly authorized stable promotion of `0_6_5`. The accepted main candidate HEAD `84e66909817a86fae37f18afb963d49891edf291` passed [post-merge CI 49099683536](https://github.com/henrywork059/AiTL/actions/runs/49099683536); [PR #15](https://github.com/henrywork059/AiTL/pull/15) passed [PR CI 49099326776](https://github.com/henrywork059/AiTL/actions/runs/49099326776), and PR #16 integrated the approved working-logic documentation. The post-merge run passed backend/frontend, seeded-network producer and independent verifier, aggregate checks and CI01/CI03 advisory checks.
 
-This is a release-metadata promotion only. Owner acceptance is explicit authorization, not an independently observed owner Windows/ESP test. Prior Windows software/browser trials remain evidence at their recorded implementation revisions. OT00–OT09 accuracy, reference-PC performance, stress/endurance, native migration, physical qualification, research freeze and all safety gates remain open or unchanged as applicable. Legacy simulator/tracker defaults and opt-in experimental tracking are preserved; no physical-output authority, field-performance claim, or public-road actuation is granted. Exact promotion-commit CI is separate and must be checked.
+This is a release-metadata promotion only. Owner acceptance is explicit authorization, not an independently observed owner Windows/ESP test. Prior Windows software/browser trials remain evidence at their recorded implementation revisions. OT00–OT09 accuracy, reference-PC performance, stress/endurance, native migration, physical qualification, research freeze and all safety gates remain open or unchanged as applicable. Legacy simulator/tracker defaults and opt-in experimental tracking are preserved; no physical-output authority, field-performance claim, or public-road actuation is granted. Exact stable-promotion commit `27e10a838d592672e0a31c16f65db295fcf42cf6` passed [CI 49102695003](https://github.com/henrywork059/AiTL/actions/runs/49102695003).
 
 ## Run the accepted baseline
 
@@ -25,6 +25,8 @@ The owner-supplied standard Windows runner transcript passed all requested non-l
 ---
 
 ## Historical accepted baseline and earlier evidence
+
+Archived commands and candidate branches below describe their original dates; do not execute them as current checkout instructions. Use the current section above and verify actual remote branches.
 
 # 0_6_4 — Owner-accepted stable release
 

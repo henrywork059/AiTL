@@ -7,6 +7,10 @@
 **Roadmap authority:** [ROADMAP.md](ROADMAP.md).  
 **Scope:** WL01–WL12 only. WL13–WL15 remain deferred and are not approved by this plan.
 
+## Consolidated conflict-resolution dependency
+
+Apply [LC01–LC18](LOGIC_CONFLICT_AUDIT.md) alongside this plan: ten owner-approved decisions and eight policy-derived resolutions. WL01–WL12 remain controlling. Map each affected implementation package and regression to applicable LC constraints, including strict eligible emergency priority, bounded debt, local safety authority, independently verified incident recovery and safe fixed-time degradation with persistent application warning. Fixed-time fallback cannot override conflict checks, required clearance or protection where safety evidence is insufficient. No numerical parameters or runtime changes are approved here.
+
 ## 1. Purpose and authority
 
 This document converts the twelve approved policy decisions into a dependency-aware engineering sequence and qualification plan. It is an implementation plan, not evidence that the policies are implemented, tested, certified or suitable for public-road deployment.

@@ -2,6 +2,10 @@
 
 Executed 12–13 December 2026 (Asia/Shanghai). Local-only work on `feature/interactive-3d-simulation`. Runtime implementation SHA: `f8f51a25684c7a5e1ad1814702684bc035b73341`; UI06 adds documentation, source-comment reconciliation, an evidence utility and a final status review correction: stale frames are labelled Stale, context is labelled last-reported, and simulation faults remain visible while collapsed. The integration trial verifies stale/fault/disconnected snapshots. Final edge testing also preserves a keyboard-focused tooltip across pointer departures and internal child transitions. The final UI06 commit is reported in the handoff / `git log -1`. No push, merge, new candidate or baseline promotion.
 
+## Subsequent release context (14 December 2026)
+
+The local evidence below is retained at its original revision. UI00–UI06 were subsequently consolidated in PR #15 and included in owner-accepted stable 0_6_5. See [PATCH_0_6_5](PATCH_0_6_5.md) for exact CI and owner-reported Windows startup evidence. No additional manual interaction, hardware, resource/endurance or field qualification is established by this update.
+
 ## Recovery and package completion
 
 Preflight found HEAD `25528b91098105ddf3fd292be0dcfab9f2b3a2a3` (Antigravity's UI00 specification commit), no tracked/staged code edits, and preserved untracked datasets, model/configuration files, outputs, caches, dependencies and builds. A successful `git fetch origin` confirmed remote development HEAD `0c40c30b454a15f8d6020d79436045843fbb45d0`, with exactly the expected unpushed UI00 commit and no divergence. Fetched main HEAD was `6397eabf2148526a176e925c90420e9054b3aae5`; its VERSION remained accepted `0_6_4`. No fast-forward was needed. Existing component/page/polling ownership was reused.

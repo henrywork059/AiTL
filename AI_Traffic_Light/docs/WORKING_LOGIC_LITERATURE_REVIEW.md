@@ -6,6 +6,10 @@
 **Scope:** Owner-approved working logic WL01–WL12. WL13–WL15 are outside this review.  
 **Status:** Literature-grounded design analysis and candidate mathematical formulations. **Not an implementation specification, numerical parameter approval, experiment result, safety case, or authorization to change runtime behaviour.**
 
+## Subsequent design record (14 December 2026)
+
+The original literature review date, reviewed repository revision and accepted baseline above are retained. The later [LC01–LC18 audit](LOGIC_CONFLICT_AUDIT.md) refines how WL01–WL12 interact; consult it alongside the mathematical design. This cross-reference does not represent a new literature search, selected parameters or implemented behavior.
+
 ## Supersession and source currency
 
 The official Transport Department publication page now identifies the **August 2026 edition** of TPDM Volume 4 as current. This revision updates the earlier March 2026 citation and cross-checks the signal-cycle, pedestrian-timing, pedestrian-capacity, coordination and traffic-control passages against the August edition. The TPDM itself says it is a working guidance document and calls for professional judgement and reference to applicable legislation and other guidance; it is not a substitute for site-specific engineering approval.

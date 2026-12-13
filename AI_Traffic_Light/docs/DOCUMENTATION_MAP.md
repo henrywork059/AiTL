@@ -1,6 +1,6 @@
 # Documentation Map and Authority
 
-This document explains what each AiTL document is for and prevents stale historical text from being mistaken for current project state.
+This document explains what each M.E.S.H. document is for and prevents stale historical text from being mistaken for current project state.
 
 ## 1. Authority order
 
@@ -36,6 +36,8 @@ Do not duplicate current version numbers into unrelated durable guides unless th
 
 ## 3. Durable instruction/guidance documents
 
+The public name is M.E.S.H. (Multi-intersection Ecosystem for Smart Harmony; 路有靈犀); retain AiTL in existing paths, APIs and code identifiers. The current remote branch inventory must be checked rather than inferred from historical records. Documentation-only updates preserve the release bundle's version metadata.
+
 These should stay useful across version changes:
 
 | Document | Responsibility |
@@ -63,6 +65,18 @@ These should stay useful across version changes:
 The [CI improvement plan](CI_IMPROVEMENT_PLAN.md) records the owner-approved Balanced CI01–CI05 infrastructure milestones, proposed qualification policy and exit gates. Planning only until implementation and rollout are separately authorized; current AGENTS and PATCH_PLAYBOOK remain controlling.
 
 For routine coding work, read the mandatory authority files and then use `PATCH_PLAYBOOK.md` as the short execution path. Open the longer guides only for the parts of the task that need them.
+
+### Working-logic and policy documents
+
+| Document | Responsibility |
+| --- | --- |
+| [WORKING_LOGIC.md](WORKING_LOGIC.md) | Owner-approved WL01–WL12, controlling policy; WL13–WL15 deferred |
+| [LOGIC_CONFLICT_AUDIT.md](LOGIC_CONFLICT_AUDIT.md) | Ten owner-approved and eight policy-derived LC resolutions; supplements WL policy |
+| [WORKING_LOGIC_DESIGN_SYNTHESIS.md](WORKING_LOGIC_DESIGN_SYNTHESIS.md) | Candidate integrated design and equations |
+| [WORKING_LOGIC_IMPLEMENTATION_PLAN.md](WORKING_LOGIC_IMPLEMENTATION_PLAN.md) | Dependency-aware implementation and verification plan |
+| [WORKING_LOGIC_LITERATURE_REVIEW.md](WORKING_LOGIC_LITERATURE_REVIEW.md) | Dated external literature and design rationale |
+
+These are planning-only; source/tests/contracts govern implemented behavior. Numerical parameter and runtime approval are separate.
 
 ## 4. Historical documents
 

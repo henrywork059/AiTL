@@ -49,7 +49,7 @@ The owner may explicitly request a new version even if the current candidate is 
 
 ## 5. Normal increment rule
 
-After explicit acceptance, normal development proceeds from the accepted candidate to the next agreed version. Small increments usually advance the final component; larger milestone increments are allowed when deliberately chosen.
+After explicit acceptance, normal development proceeds from the accepted candidate to the next agreed version. Each publishable candidate patch increments the final component (Z) by exactly one; X/Y changes require explicit owner approval. Documentation-only reconciliation of an existing release does not create a candidate or change VERSION.
 
 Version numbers describe project releases, not semantic compatibility guarantees.
 

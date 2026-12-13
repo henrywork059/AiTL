@@ -2,6 +2,10 @@
 
 This document describes important data semantics and representative runtime/API shapes. Root `VERSION` defines the active candidate; API request/response envelopes belong in `API_CONTRACTS.md`.
 
+## Experimental observation semantics
+
+For optional tracking, keep observed and predicted paths distinct. Calibrated estimates require explicit valid source/session/mode-scoped calibration and declared uncertainty; receive timestamps are not capture timestamps. Unavailable measurements remain null, not zero. Physical queue length remains null; observed contact span is distinct. Same-junction association is ephemeral and advisory; never infer persistent identity or cross-intersection tracking. Combined experiment evidence is bounded metadata, with supplied endurance unverified. See [the current API contract](API_CONTRACTS.md#0_6_5-experimental-analytics-and-combined-evidence) for exact fields. No persisted schema change is implied.
+
 ## Detection result
 
 Bounding boxes remain in original image coordinates, not display coordinates.

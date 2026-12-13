@@ -30,3 +30,7 @@ The current render's BGR canvas is also reused for alternate synthetic camera PN
 
 `CameraDiagnosticService` owns the one-click diagnostic workflow exposed through `POST /api/camera/diagnostics/run`. It measures the selected saved ESP through direct control probes, direct ATL1/JPEG receiving, direct receiving with concurrent status polling, and the normal manager/service stream path. It returns measured checks plus an evidence-based likely-failure classification and restores the prior selected-camera/simulation state where possible. The diagnostics service does not own traffic-signal logic or physical/public-road authority.
 V038 R2 Camera Diagnostics also measures per-phase stream deltas, throughput/FPS headroom, frame timing/jitter, reconnect behavior, and bottleneck attribution while restoring the previous camera state.
+
+## Experimental tracking and evidence
+
+The default-off `ExperimentalTrackingService` uses `MESH_EXPERIMENTAL_TRACKING=1` for bounded per-source observations; optional `MESH_TRACKING_CALIBRATIONS` identifies an explicit read-only calibration snapshot. It is separate from legacy selected-source controller/flow data. Unavailable estimates remain null, association/conflict outputs are advisory, and physical queue length is unavailable. See the repository `docs/API_CONTRACTS.md` and `docs/PROJECT_SCOPE.md`. No physical output is enabled.

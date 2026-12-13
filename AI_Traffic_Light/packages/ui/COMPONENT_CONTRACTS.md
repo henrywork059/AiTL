@@ -1,4 +1,6 @@
-# Component Contracts
+# Component Contracts — historical package proposal
+
+These are early design sketches, not current exported component signatures. Production components remain in `apps/pc-studio/frontend/src/components`; follow the actual TypeScript types, `docs/GUI_PLAN.md` and API contracts. Preserve original-image coordinate semantics.
 
 ## DetectionViewer
 

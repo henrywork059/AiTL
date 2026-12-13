@@ -2,6 +2,10 @@
 
 AiTL keeps one clear owner for each behavior. Routes translate HTTP; services own behavior; pages coordinate UI behavior; reusable mechanics stay in components/helpers.
 
+## Experimental and evidence ownership
+
+`app/services/experimental_tracking.py` owns the opt-in observation bridge; `experimental_tracking_scheduler.py` owns bounded scheduling; `tracking_calibration.py` and `tracking_motion_analytics.py` own calibrated estimates and advisories. Frontend `TrackingPresentation.tsx` presents tracking, `trackingPreviewState.ts` guards preview state and `NetworkExperimentsPage.tsx` uses centralized `networkExperimentsApi.ts` for stored experiment comparison/export. Keep these paths separate from the legacy selected-source controller and preserve default-off behavior.
+
 ## Backend
 
 ```text

@@ -10,6 +10,10 @@
 
 ---
 
+## Subsequent conflict-resolution supplement
+
+The [consolidated LC01–LC18 audit](LOGIC_CONFLICT_AUDIT.md) supplements this dated synthesis. The original reviewed HEAD and candidate equations remain historical design context. Use the later ten owner-approved and eight policy-derived resolutions when refining the candidate equations, arbitration and fallback. WL01–WL12 remain controlling; no parameter selection, runtime implementation, safety qualification or physical authorization follows from the audit.
+
 ## 1. Executive design statement
 
 M.E.S.H. should be designed as a **modular, evidence-aware, locally safe traffic-management system with advisory multi-intersection cooperation**.

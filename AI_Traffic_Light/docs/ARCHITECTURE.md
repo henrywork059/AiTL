@@ -1,5 +1,9 @@
 # Architecture
 
+## Current capability boundary
+
+The selected-source legacy camera/traffic/controller path remains authoritative; the multi-camera background preview and opt-in experimental tracking are separate read-only observations. `ExperimentalTrackingService` and `ExperimentalScheduler` own bounded source-scoped processing; `tracking_calibration.py` and `tracking_motion_analytics.py` own experimental calibrated/advisory measurements. Explicit `MESH_EXPERIMENTAL_TRACKING=1` enables this path; it does not become signal authority or establish physical clearance. `NetworkExperimentsPage` presents stored isolated comparison/evidence runs; those runs do not establish live cooperative control. See [API_CONTRACTS](API_CONTRACTS.md), [function list](PC_STUDIO_FUNCTION_LIST.md) and [working-logic plan](WORKING_LOGIC_IMPLEMENTATION_PLAN.md). Dated legacy sections below describe the scope of their original implementations.
+
 ## Physical ESP camera path
 
 ```text

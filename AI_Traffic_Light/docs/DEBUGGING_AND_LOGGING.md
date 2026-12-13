@@ -2,6 +2,10 @@
 
 Durable debugging guidance for AiTL. This document does not own release state; read root `VERSION` for the current candidate.
 
+## Windows startup and recovery
+
+Run the standard updater from the expected checkout before interpreting live smoke output. A visible frontend does not prove backend readiness; connection refusal means the endpoint was not reachable at that moment. Diagnose listener ownership and process ancestry before stopping anything; never kill all Python/Node processes or clean untracked runtime data. For locked Rolldown dependencies, stop verified project servers normally before refreshing dependencies. The [14 December 2026 Windows validation record](PATCH_0_6_5.md#post-consolidation-owner-windows-validation--14-december-2026-hkt) documents the actual recovery and proposed (not implemented) fixes.
+
 ## 1. Debugging goals
 
 A useful diagnostic trail should answer:

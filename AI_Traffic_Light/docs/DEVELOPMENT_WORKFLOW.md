@@ -71,6 +71,8 @@ Then update root `VERSION` last, or commit the whole release bundle atomically i
 
 ## 3. Inspect only affected ownership/contracts
 
+For documentation-only work, preserve runtime, VERSION, frontend version mirror and acceptance state. Verify actual branch inventory and owner authorization; no direct main push or stable promotion is inferred from a request to update documentation. Historical candidate instructions are context, not current checkout commands.
+
 Use the smallest relevant set:
 
 - backend route/service/model/core owner;

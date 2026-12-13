@@ -1,6 +1,6 @@
 # AI Agent Guide
 
-Detailed operating guide for AI coding agents working on **AI Traffic Light (AiTL)**. `../AGENTS.md` is mandatory and takes priority. For routine patch execution, use `PATCH_PLAYBOOK.md`; this guide explains the architecture/decision rules behind it.
+Detailed operating guide for AI coding agents working on **M.E.S.H. (legacy repository/code: AiTL)**. `../AGENTS.md` is mandatory and takes priority. For routine patch execution, use `PATCH_PLAYBOOK.md`; this guide explains the architecture/decision rules behind it.
 
 ## 1. Mental model
 
@@ -66,6 +66,8 @@ Use `DOCUMENTATION_MAP.md`. When repository state matters:
 Do not let a historical patch note or stale durable sentence override current code/`VERSION`.
 
 ## 3. Start with the short playbook
+
+Resolve the actual remote branches; the December 2026 consolidation deleted the former feature branch. Do not pull an assumed branch, recreate deleted branches without need, push directly to main without explicit owner authorization, or interpret a documentation-only request as a runtime or version change.
 
 Before broad reading, use `PATCH_PLAYBOOK.md` to record:
 

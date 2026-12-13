@@ -1,6 +1,6 @@
 # Human Guide
 
-This guide is for the project owner, students, teachers, and reviewers using **AI Traffic Light (AiTL)**. It is intentionally version-agnostic; read root `VERSION` and `START_HERE.md` for the current candidate.
+This guide is for the project owner, students, teachers, and reviewers using **M.E.S.H. (Multi-intersection Ecosystem for Smart Harmony; legacy code: AiTL)**. It is intentionally version-agnostic; read root `VERSION` and `START_HERE.md` for the current candidate.
 
 ## 1. What AiTL is
 
@@ -106,6 +106,8 @@ If the local Python/Node environment was manually damaged or you suspect a depen
 Use individual commands from `LOCAL_TESTING.md` only when diagnosing the stage that failed.
 
 ## 8. Git/runtime-data safety
+
+Following owner-authorized consolidation in December 2026, only `main` remained on GitHub; check the actual branch list before following any historical candidate checkout instructions. Future branch creation and direct main updates must follow owner authorization. For the recorded dependency-lock/orphan-worker recovery, see [the current stable patch record](PATCH_0_6_5.md#post-consolidation-owner-windows-validation--14-december-2026-hkt).
 
 Do **not** use `git clean -fd` as a routine fix. Do not delete datasets, outputs, models, labels, configs or caches merely to make an update run.
 

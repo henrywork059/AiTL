@@ -1,6 +1,6 @@
-# AI Traffic Light (AiTL)
+# M.E.S.H. — Multi-intersection Ecosystem for Smart Harmony (路有靈犀)
 
-AiTL is a local/student-scale computer-vision and adaptive traffic-light simulation prototype. It combines a Windows PC Studio application with ESP32-CAM camera nodes, simulation, dataset/training tools, traffic analytics, configurable signal logic, and multi-junction visualization.
+M.E.S.H. (legacy repository and code name: AiTL) is a local/student-scale computer-vision and adaptive traffic-light simulation prototype. It combines a Windows PC Studio application with ESP32-CAM camera nodes, simulation, dataset/training tools, traffic analytics, configurable signal logic, and multi-junction visualization.
 
 The authoritative release state is always in [`VERSION`](VERSION). Current-candidate details belong in `docs/PATCH_<version>.md`; durable architecture and workflow rules belong in the `docs/` guides.
 
@@ -18,6 +18,8 @@ The authoritative release state is always in [`VERSION`](VERSION). Current-candi
 - opt-in Three.js synthetic road preview with procedural vehicle and articulated pedestrian meshes, bounded visual interpolation and legacy editor/overlay fallback
 - Junction Network configuration and visualization
 - decision/explainability evidence for simulation/network experiments
+
+Optional tracking is default-off and experimental; calibrated movement/association and conflict advisories do not establish clearance or physical accuracy. Approved future policy is recorded in [WL01–WL12](docs/WORKING_LOGIC.md) and [LC01–LC18](docs/LOGIC_CONFLICT_AUDIT.md), not a statement of implemented behavior.
 
 Exactly one selected physical or simulation source currently feeds the shared live inference/traffic pipeline. Junction Network may represent and configure multiple junctions/cameras, but it does not claim simultaneous live inference at every junction.
 
@@ -49,18 +51,18 @@ First-time backend environment setup/recovery:
 & "W:\Code Project\AiTL Ptoject\AiTL\AI_Traffic_Light\scripts\setup_backend_windows.ps1"
 ```
 
-## Testing an unaccepted feature branch
+## Testing a separately authorized candidate branch
 
-The normal Windows runner updates `main` and refuses to run with automatic update from a different branch. To test candidate `feature/interactive-3d-simulation`, first ensure the working tree is clean, then execute from the repository root:
+The normal Windows runner updates `main` and refuses automatic updates from another branch. After the owner-authorized December 2026 consolidation, the former feature branch was deleted; do not assume it exists. For a separately authorized future candidate branch, use its actual remote name and a clean tracked working tree. From the repository root:
 
 ```powershell
 git fetch origin
-git switch feature/interactive-3d-simulation
-git pull --ff-only origin feature/interactive-3d-simulation
+git switch <authorized-candidate-branch>
+git pull --ff-only origin <authorized-candidate-branch>
 & ".\AI_Traffic_Light\scripts\update_test_run.ps1" -SkipUpdate
 ```
 
-If the branch is not yet present locally, use `git switch --track origin/feature/interactive-3d-simulation`. Read `VERSION` and `docs/PATCH_<version>.md` for the current candidate and its acceptance tests. The `-SkipUpdate` flag avoids pulling `main`; it does not constitute owner PASS.
+Replace the placeholder with the actual branch; create a tracking checkout only if that remote branch exists. Read `VERSION` and its patch record for acceptance checks. `-SkipUpdate` does not constitute owner PASS. For startup recovery, see [the stable release record](docs/PATCH_0_6_5.md#post-consolidation-owner-windows-validation--14-december-2026-hkt).
 
 ## Documentation
 

@@ -1,5 +1,7 @@
 # Simulator migration readiness — Update 28 / S04
 
+The opening candidate/baseline statement and successive gate audits below are dated historical evidence. Current release status is in [VERSION](../VERSION); current migration schedule and limitations are in [ROADMAP](ROADMAP.md). Stable release acceptance does not close S04, authorize a default engine switch or qualify physical outputs.
+
 Current candidate 0_5_72; accepted baseline 0_5_0. Target 0_5_73 only when justified. Exact previous release CI [45766563112](https://github.com/henrywork059/AiTL/actions/runs/45766563112) passed.
 
 ## Gate audit (28a)

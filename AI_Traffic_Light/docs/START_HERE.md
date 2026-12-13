@@ -4,7 +4,13 @@ Stable release `0_6_5`; previous version `0_6_4`; passed baseline `0_6_5`.
 
 On 13 December 2026 the owner explicitly authorized stable promotion of `0_6_5`. The accepted main candidate HEAD `84e66909817a86fae37f18afb963d49891edf291` passed [post-merge CI 49099683536](https://github.com/henrywork059/AiTL/actions/runs/49099683536); [PR #15](https://github.com/henrywork059/AiTL/pull/15) passed [PR CI 49099326776](https://github.com/henrywork059/AiTL/actions/runs/49099326776), and PR #16 integrated the approved working-logic documentation. The post-merge run passed backend/frontend, seeded-network producer and independent verifier, aggregate checks and CI01/CI03 advisory checks.
 
-This is a release-metadata promotion only. Owner acceptance is explicit authorization, not an independently observed owner Windows/ESP test. Prior Windows software/browser trials remain evidence at their recorded implementation revisions. OT00–OT09 accuracy, reference-PC performance, stress/endurance, native migration, physical qualification, research freeze and all safety gates remain open or unchanged as applicable. Legacy simulator/tracker defaults and opt-in experimental tracking are preserved; no physical-output authority, field-performance claim, or public-road actuation is granted. Exact promotion-commit CI is separate and must be checked.
+This is a release-metadata promotion only. Owner acceptance is explicit authorization, not an independently observed owner Windows/ESP test. Prior Windows software/browser trials remain evidence at their recorded implementation revisions. OT00–OT09 accuracy, reference-PC performance, stress/endurance, native migration, physical qualification, research freeze and all safety gates remain open or unchanged as applicable. Legacy simulator/tracker defaults and opt-in experimental tracking are preserved; no physical-output authority, field-performance claim, or public-road actuation is granted. Exact stable-promotion commit `27e10a838d592672e0a31c16f65db295fcf42cf6` passed [CI 49102695003](https://github.com/henrywork059/AiTL/actions/runs/49102695003).
+
+## Latest validation and policy records
+
+On 14 December 2026 (HKT), the owner-supplied standard Windows runner transcript recorded successful automated checks, frontend build, 22/22 live smoke checks and service startup after targeted manual startup recovery. See [PATCH_0_6_5](PATCH_0_6_5.md#post-consolidation-owner-windows-validation--14-december-2026-hkt). This is owner-reported executed software validation, not independent hardware, manual browser, resource/endurance or field qualification.
+
+Only `main` remained after owner-authorized consolidation; historical branch commands below are archival. [WL01–WL12](WORKING_LOGIC.md) and [LC01–LC18](LOGIC_CONFLICT_AUDIT.md) are approved/derived design records, not implemented policy or new runtime authorization.
 
 ## Run the accepted baseline
 

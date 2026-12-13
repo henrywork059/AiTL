@@ -30,3 +30,7 @@ The opt-in Three.js preview uses distinct procedural car, SUV, van and bus meshe
 ### Pedestrian presentation
 
 The optional Three.js preview replaces pedestrian box proxies with persistent volumetric figures (head, torso, separate arms, legs, shoes). PedestrianMotion follows canonical observed positions, bounds interpolation to 450 ms, derives gait from observed displacement, stops gait when stationary/paused, and resets on backwards/large jumps, source/density/clock changes or gaps. RoadRenderer retains mesh groups by existing pedestrian slot ID and color; removes absent groups and disposes owned materials. Shared geometry, mirrored heading, curb elevation and existing animation scheduling are retained. No extrapolation, new crossing authorization, simulator speed or controller change. Legacy CSS remains default and retains the source-coordinate editor and overlays. No API, dependency or physical-output changes.
+
+## Current presentation and experiment boundaries
+
+The approved Carbon & Orange UI00–UI06 design uses the shared design system in `docs/PC_STUDIO_DESIGN_SYSTEM.md` (repository project root). Experimental tracking presentation distinguishes observed trails, predicted paths and unavailable measurements. The stored network comparison page uses centralized API helpers and metadata-only combined evidence export; it does not establish live cooperative traffic control. See `docs/PC_STUDIO_FUNCTION_LIST.md` and the current release record for validation limits.

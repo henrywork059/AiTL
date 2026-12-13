@@ -1,4 +1,6 @@
-# PC Studio GUI Layout — V023 candidate
+# PC Studio GUI Layout — V023 candidate (historical)
+
+**Historical layout record:** the current Carbon & Orange UI and approved layout rules are in [GUI_PLAN](GUI_PLAN.md) and [PC_STUDIO_DESIGN_SYSTEM](PC_STUDIO_DESIGN_SYSTEM.md). The V023 light/dark, typography and accent descriptions below are not current design instructions.
 
 The established sidebar + page-content layout is retained. V023 expands the existing **Traffic Logic** page instead of adding another top-level page.
 
