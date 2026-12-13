@@ -18,6 +18,10 @@ Expected label: `0_6_5 Stable`. The runner provides fresh software validation; p
 
 See [PATCH_0_6_5](PATCH_0_6_5.md) and [ROADMAP](ROADMAP.md). Calibration must be revalidated after camera movement or backend restart. Physical queue length remains unavailable; association/conflict outputs are experimental advisories.
 
+## Post-consolidation Windows run — 14 December 2026
+
+The owner-supplied standard Windows runner transcript passed all requested non-live checks, frontend build, 22/22 live backend smoke checks and service startup after manual recovery from a locked Rolldown dependency and an orphaned Python worker. See [the dated validation and safe recovery procedure](PATCH_0_6_5.md#post-consolidation-owner-windows-validation--14-december-2026-hkt) for evidence, limitations and proposed fixes. Manual UI/hardware and experimental qualification remain separate. No runtime changes or version promotion were made in this documentation record.
+
 ---
 
 ## Historical accepted baseline and earlier evidence

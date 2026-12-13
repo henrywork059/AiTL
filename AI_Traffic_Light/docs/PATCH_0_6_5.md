@@ -16,6 +16,71 @@ git pull --ff-only origin main
 
 Expected label: `0_6_5 Stable`. Check default and explicitly opt-in preview, camera/model switching, network comparison/export, keyboard and narrow layouts. Keep physical outputs disabled.
 
+## Post-consolidation owner Windows validation — 14 December 2026 (HKT)
+
+**Outcome: standard automated update/test/run PASS, after manual process recovery.** Evidence classification: actually executed local Windows software validation, as reported in owner-supplied PowerShell transcripts; not independently executed by the documentation author.
+
+- Consolidated checkout: `2454393589f69b63c9c2089f2fa5d4efda95a81b` (docs: consolidate 18 logic conflict resolutions), branch `main`. All three former remote branches were confirmed to have no unique commits relative to main before deletion; all redundant local branches, including the local Codex backup, were subsequently deleted. Owner terminal showed local main synchronized with origin/main and stable VERSION metadata `0_6_5`, previous `0_6_4`, passed baseline `0_6_5`. Untracked models, configurations, datasets and generated outputs were retained; no tracked edits reported at consolidation.
+- Standard push CI for that consolidated HEAD was separately observed completed successfully ([run 49129529295](https://github.com/henrywork059/AiTL/actions/runs/49129529295)). This is not verification of the distinct promotion SHA or specialized qualification gates.
+
+### Recovery chronology
+
+| Stage | Observation and outcome |
+| --- | --- |
+| Dependency refresh | Full runner with `-SkipUpdate -RefreshDependencies` passed offline regressions but `npm ci` failed with Windows EPERM / errno -4048 while unlinking `@rolldown/binding-win32-x64-msvc/rolldown-binding.win32-x64-msvc.node`. An in-use native dependency was suspected, not independently proven. Existing project Node processes were targeted for shutdown; subsequent dependency installation succeeded (32 packages added, 33 audited, npm reported zero vulnerabilities), typecheck and build passed. |
+| Port ownership | Runner refused to kill unidentified owner of port 8000 (PID 6316). This fail-closed behavior was appropriate. A Codex-runtime PowerShell session (PID 10512) was identified launching the project's Uvicorn backend with reload; terminating its process tree (including PID 30620) did not free the port. |
+| Orphan worker | Administrator diagnostics found no live PID 6316 but did find Python 3.13 multiprocessing worker PID 13064 with ParentProcessId 6316 and spawn_main(parent_pid=6316). This strongly supports an orphaned worker retaining an inherited socket; direct socket-handle ownership was not independently verified. Targeted termination of the identified orphan was advised. Owner reported the app running, but a subsequent standalone smoke run failed all 22 requests with WinError 10061 (connection refused); UI visibility alone was insufficient. |
+| Final full run | Owner ran the standard updater again, without test-skip switches. Final transcript at approximately 00:48 HKT on 14 December showed all requested non-live checks passed, 22/22 live smoke checks passed for version 0_6_5, and PC Studio running on ports 8000/5173. |
+
+### Repeatable Windows workflow and safe diagnostics
+
+From the repository root in ordinary VS Code PowerShell (keep the service terminals open):
+
+```powershell
+& ".\AI_Traffic_Light\scripts\update_test_run.ps1"
+```
+
+The updater fast-forwards main, checks tracked changes, performs the standard regression/build checks and starts the services. It reuses unchanged dependencies. Use `-RefreshDependencies` only when required and after stopping verified AiTL development servers normally (Ctrl+C in their own terminals). Never indiscriminately terminate every Python/Node process, disable security software, or clean untracked project data.
+
+If a port is occupied, inspect current listeners, the specific process and its ancestry; PIDs above are historical examples, not reusable termination targets:
+
+```powershell
+netstat -ano | findstr ":8000 :5173"
+Get-CimInstance Win32_Process |
+    Where-Object { $_.Name -like "python*" -or $_.CommandLine -match "uvicorn.*app.main:app" } |
+    Format-List Name, ProcessId, ParentProcessId, CommandLine
+```
+
+Use Administrator PowerShell for additional read-only ownership diagnostics if necessary. Only stop a process/tree after current evidence establishes it belongs to this project; do not terminate System or an unknown port owner. A missing recorded parent PID alone does not authorize termination. Verify that no listener remains before restarting. If necessary, use a normal Windows restart after saving work.
+
+For a running backend, a standalone live check is:
+
+```powershell
+& ".\AI_Traffic_Light\apps\pc-studio\backend\.venv\Scripts\python.exe" ".\AI_Traffic_Light\scripts\test_backend_smoke.py"
+```
+
+### Final results and limitations
+
+- Standard offline regression run passed; one optional OpenVINO unittest was skipped. Deliberately injected native-evaluation errors, fail-fast discovery fixtures and historical CI04 BLOCKED reports were expected negative-path tests, not failures of the final run.
+- Frontend TypeScript typecheck and Vite 8.3.8 production build passed (110 modules transformed, final build 192 ms as reported); `NativeProjectionView` chunk 590.33 kB minified / 149.96 kB gzip generated a non-blocking size warning. Git whitespace check passed.
+- All 22 live smoke checks passed, including health, version/status, occupancy, tracking, flow, signal rules, settings, camera, dataset, training/inference status, models and history/flow CSV exports. Runner reported backend http://127.0.0.1:8000 and frontend http://localhost:5173/.
+- No additional manual browser interaction, actual ESP hardware tests, experimental tracking accuracy, resource/endurance measurement, native migration or field qualification is established by these transcripts. Synthetic regression metrics do not establish efficacy; safety gates, research freeze, opt-in defaults and physical-output restrictions remain unchanged.
+- Raw terminal transcripts are owner-supplied in the troubleshooting conversation and are not checked into this public repository; local usernames, absolute paths and unrelated process details are intentionally omitted. The record is not independent attestation or fresh CI execution.
+
+### Proposed maintenance follow-up (not implemented)
+
+Candidate `0_6_6` planning only; no version increment, runtime edits or baseline promotion in this record.
+
+| ID | Proposed improvement | Priority |
+| --- | --- | --- |
+| FIX01 | Safely stop verified project-owned servers before refreshing locked dependencies, with failure diagnostics and focused tests. | High |
+| FIX02 | Extend verified Windows Python 3.13 launcher/worker identification without weakening unrelated-process protection. | High |
+| FIX03 | Detect orphaned Uvicorn workers and require sufficient project-specific provenance before any cleanup; fail closed when unknown. Consider non-reload normal startup and explicit owned process lifecycle. | High |
+| FIX04 | Provide actionable listener, ancestry and startup failure diagnostics; ensure live health and smoke remain mandatory in standard workflow. | Medium |
+| FIX05 | Investigate lazy loading/code splitting for the oversized native projection chunk; preserve runtime behavior. | Low |
+
+Acceptance for any future runner patch must include regression fixtures for unrelated processes, missing/reused PIDs and uncertain ownership, a Windows refresh with existing verified servers, full standard runner and live smoke; no hardware actuation. These are proposals, not completed fixes.
+
 ---
 
 ## Historical candidate record (before consolidation and promotion)
