@@ -43,9 +43,11 @@ The integrated architecture, safety/priority semantics, shared observation model
 
 ## 2. Operating and release rules
 
-Work only on `feature/interactive-3d-simulation` unless the owner explicitly authorizes another branch. Never push to or merge into main, change the passed baseline, or activate physical signal control without the required owner approval. Public-road signal control remains out of scope; any physical outputs are limited to explicitly authorized controlled model demonstrations.
+**Branch policy (owner instruction, 14 December 2026):** `main` is the sole default working and publishing branch for authorized development and documentation tasks. Do not create, recreate, switch to, or publish on any other branch unless the owner explicitly requests that exception. Existing non-main branches must be left untouched; do not merge or delete them without a separate explicit instruction. Verify `main` HEAD before editing and immediately before publishing; stop on unexpected movement, and never force-push or create a side branch to bypass a blocker. Task authorization, versioning, validation, owner PASS, promotion, research, migration and physical safety gates remain separate and unchanged.
 
-Read [AGENTS.md](../AGENTS.md), [PATCH_PLAYBOOK.md](PATCH_PLAYBOOK.md), [PROJECT_SCOPE.md](PROJECT_SCOPE.md) and [VERSION](../VERSION) for authority. The roadmap governs task selection, not release state. Before changes, inspect the current feature-branch HEAD, version, relevant source, tests and CI. Stop if the branch changes unexpectedly.
+Public-road signal control remains out of scope; physical outputs are limited to separately authorized controlled model demonstrations. Historical feature-branch execution records do not authorize new branches.
+
+Read [AGENTS.md](../AGENTS.md), [PATCH_PLAYBOOK.md](PATCH_PLAYBOOK.md), [PROJECT_SCOPE.md](PROJECT_SCOPE.md) and [VERSION](../VERSION) for authority. The roadmap governs task selection, not release state. Before changes, inspect the current `main` HEAD, version, relevant source, tests and CI. Stop if the branch changes unexpectedly.
 
 For each new PC candidate: reproduce or establish the problem, implement the smallest coherent fix (or justified staged refactor), add behavior-focused regressions, execute available checks, increment Z exactly once, synchronize release surfaces, commit atomically where possible, push with a verified parent, report SHA and actual test results, and provide the Windows acceptance command. X/Y changes and stable promotion require explicit owner approval. Planning-only documentation commits do not constitute a new PC candidate. CI success is not owner or hardware PASS.
 

@@ -4,7 +4,7 @@ This is the durable incremental workflow for AiTL. It intentionally does not har
 
 ## 1. Establish repository state
 
-When the task depends on repository state, inspect current GitHub `main`. Then read the minimum authority set:
+When the task depends on repository state, inspect current GitHub `main`, the sole default working branch. Follow the [branch policy](../AGENTS.md); do not create or switch to other branches, merge or delete existing branches, or bypass a blocked main update without explicit authorization. Then read the minimum authority set:
 
 ```text
 VERSION

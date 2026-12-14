@@ -6,6 +6,8 @@ On 13 December 2026 the owner explicitly authorized stable promotion of `0_6_5`.
 
 This is a release-metadata promotion only. Owner acceptance is explicit authorization, not an independently observed owner Windows/ESP test. Prior Windows software/browser trials remain evidence at their recorded implementation revisions. OT00–OT09 accuracy, reference-PC performance, stress/endurance, native migration, physical qualification, research freeze and all safety gates remain open or unchanged as applicable. Legacy simulator/tracker defaults and opt-in experimental tracking are preserved; no physical-output authority, field-performance claim, or public-road actuation is granted. Exact promotion-commit CI is separate and must be checked.
 
+**Current branch policy:** `main` only for authorized tasks; see [AGENTS.md](../AGENTS.md). Historical feature-branch commands and approvals are dated records, not current checkout instructions.
+
 - [x] Explicit owner stable-promotion authorization.
 - [x] PR #15 and #16 consolidated; exact main candidate CI passed.
 - [x] Stable version and frontend label synchronized in one metadata commit.

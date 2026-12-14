@@ -2,6 +2,8 @@
 
 This is the concise execution path for future AiTL patches. `../AGENTS.md` remains mandatory and `VERSION` remains the release-state authority.
 
+Follow the current [branch policy](../AGENTS.md): use `main` only for authorized work; do not create or use other branches, merge or delete existing branches, or force-push without the required authorization. If main cannot be updated safely, stop and report the blocker rather than using a side branch.
+
 ## 1. Five-minute preflight
 
 Before editing code, capture these facts:

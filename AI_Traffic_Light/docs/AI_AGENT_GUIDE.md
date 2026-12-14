@@ -2,6 +2,8 @@
 
 Detailed operating guide for AI coding agents working on **AI Traffic Light (AiTL)**. `../AGENTS.md` is mandatory and takes priority. For routine patch execution, use `PATCH_PLAYBOOK.md`; this guide explains the architecture/decision rules behind it.
 
+Use `main` as the sole default working branch for authorized tasks, as specified in [AGENTS.md](../AGENTS.md). Other branches are exceptions only when explicitly requested; leave existing non-main branches untouched. Historical branch examples are not current checkout instructions.
+
 ## 1. Mental model
 
 AiTL has several deliberately separate paths.

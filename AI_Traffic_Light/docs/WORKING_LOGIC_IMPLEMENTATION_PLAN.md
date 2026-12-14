@@ -59,7 +59,7 @@ The sequence below is a proposed engineering order derived from the approved pol
 
 **Covers:** all WL01–WL12.
 
-- Inspect the current feature-branch HEAD, VERSION, relevant services, tests, CI workflows, saved-data contracts and existing decision owners.
+- Inspect the current authorized `main` HEAD, VERSION, relevant services, tests, CI workflows, saved-data contracts and existing decision owners.
 - Map each approved policy to existing code and distinguish implemented behaviour, partial prototype, missing capability and unverified behaviour.
 - Identify the single authoritative owner for each observation, decision, phase transition, network advisory and output.
 - Reconcile the existing object-tracking workstream and its OT dependencies with WL11–WL12 before touching tracking code.
@@ -176,13 +176,13 @@ Any parameter proposed for implementation must include rationale, units, source 
 
 ## 7. Repository and release controls
 
-- Work on the authorized branch only: feature/interactive-3d-simulation.
+- Work on `main` only for authorized tasks, following [AGENTS.md](../AGENTS.md). Do not create or use another branch unless explicitly requested; do not merge or delete existing branches without separate authorization.
 - Inspect branch, HEAD, VERSION, relevant code, tests and CI before every implementation package. Stop if the branch advances unexpectedly.
 - Preserve existing APIs, response contracts, request IDs, errors, logs, saved data and authoritative service ownership.
 - For each PC runtime candidate, follow ROADMAP.md and PATCH_PLAYBOOK.md: minimal change, focused regressions, applicable validation, increment patch component Z by exactly one, commit/push to the correct branch and report exact SHA, tests and limitations.
 - Documentation-only commits do not increment VERSION.
 - Keep VERSION and passed_baseline at 0_6_4 unless the owner separately authorizes a valid candidate/acceptance/promotion sequence.
-- Do not merge/push to main, promote a baseline, activate physical signal control, change migration defaults or consume reserved research holdouts without the required separate authorization.
+- Publish authorized changes to main only under the current branch and task authorization rules. No baseline promotion, physical signal control, migration-default change or reserved holdout access without the required separate authorization.
 - CI success is not owner PASS, Windows acceptance, hardware qualification or field validation.
 
 ## 8. Explicit exclusions and current status

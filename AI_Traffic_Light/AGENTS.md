@@ -2,6 +2,10 @@
 
 This is the mandatory repository instruction for any AI coding agent, assistant, or automation working inside `AI_Traffic_Light/`.
 
+**Branch policy (owner instruction, 14 December 2026):** `main` is the sole default working and publishing branch for authorized development and documentation tasks. Do not create, recreate, switch to, or publish on any other branch unless the owner explicitly requests that exception. Existing non-main branches must be left untouched; do not merge or delete them without a separate explicit instruction. Verify `main` HEAD before editing and immediately before publishing; stop on unexpected movement, and never force-push or create a side branch to bypass a blocker. Task authorization, versioning, validation, owner PASS, promotion, research, migration and physical safety gates remain separate and unchanged.
+
+This replaces earlier instructions naming `feature/interactive-3d-simulation` as the default. Dated records retain their historical branch names.
+
 ## 1. Fast read order
 
 Do **not** reread the entire documentation set for every small patch.

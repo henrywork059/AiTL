@@ -6,6 +6,8 @@ On 13 December 2026 the owner explicitly authorized stable promotion of `0_6_5`.
 
 This is a release-metadata promotion only. Owner acceptance is explicit authorization, not an independently observed owner Windows/ESP test. Prior Windows software/browser trials remain evidence at their recorded implementation revisions. OT00–OT09 accuracy, reference-PC performance, stress/endurance, native migration, physical qualification, research freeze and all safety gates remain open or unchanged as applicable. Legacy simulator/tracker defaults and opt-in experimental tracking are preserved; no physical-output authority, field-performance claim, or public-road actuation is granted. Exact promotion-commit CI is separate and must be checked.
 
+**Current branch policy:** use `main` only for authorized development and validation; see [AGENTS.md](../AGENTS.md). Do not execute historical feature-branch commands below unless the owner explicitly requests an exception.
+
 ## Run the accepted baseline
 
 ```powershell

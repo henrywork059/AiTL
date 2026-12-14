@@ -15,7 +15,7 @@ When two sources disagree, use this order:
 7. **Durable guides** — explain workflow/architecture without owning current release state.
 8. **Historical patch/changelog docs** — history only.
 
-A historical patch note is never proof that a version passed.
+A historical patch note is never proof that a version passed. Current branch policy lives in [AGENTS.md](../AGENTS.md): authorized work uses `main` only unless the owner explicitly requests an exception. Older feature-branch instructions are historical and must not cause recreation, merge or deletion of branches.
 
 ## 2. Current-state documents
 
