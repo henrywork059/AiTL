@@ -37,7 +37,7 @@ React/Vite frontend + FastAPI backend. Prototype functions include camera receiv
 
 ### Device camera
 
-ESP32-CAM or similar nodes act as lightweight frame sources. Heavy AI, training, signal-policy logic and analytics belong on the PC side. Several ESP sessions may be saved/streamed, but only one selected source currently feeds the shared live AI/traffic pipeline.
+ESP32-CAM or similar nodes act as lightweight frame sources. Heavy AI, training, signal-policy logic and analytics belong on the PC side. Several ESP sessions may be saved/streamed. One selected source feeds legacy traffic analytics; the background worker separately supplies per-camera class observations to virtual crosswalk controllers. Neither is qualified physical signal authority.
 
 ### Junction Network
 

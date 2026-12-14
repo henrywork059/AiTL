@@ -2,7 +2,7 @@
 
 ## Project name
 
-**AI Vision-Based Adaptive Traffic Light System**
+**M.E.S.H. — Multi-intersection Ecosystem for Smart Harmony (路有靈犀)**. AiTL is the legacy repository/code identifier.
 
 ## Problem
 
@@ -14,7 +14,7 @@ Use a camera-based computer vision system to detect and count pedestrians and ve
 
 ## Student-scale goal
 
-This project is a prototype and demonstration system. It should simulate or control a model traffic light, not a real public road traffic signal.
+This project is a prototype and demonstration system. It simulates traffic control; physical outputs are limited to separately authorized controlled model demonstrations. No public-road actuation. See [PROJECT_SCOPE](PROJECT_SCOPE.md) for implemented versus proposed capability and [ROADMAP](ROADMAP.md) for development priorities.
 
 ## Core functions
 

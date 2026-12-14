@@ -1,6 +1,6 @@
 # M.E.S.H. PC Studio — Carbon & Orange design system
 
-Current interface reference for the owner-approved redesign, implemented locally on `feature/interactive-3d-simulation` during 12–13 December 2026. [GUI_PLAN §13](GUI_PLAN.md#13-owner-selected-interface-redesign--12-december-2026-u01u02) owns the approved specification. This reference supersedes the former V0422 light/slate/mint presentation targets; scene geometry and semantic safety colours retain their independent meanings. Release authority remains [VERSION](../VERSION), unchanged at accepted `0_6_4`.
+Current interface reference for the owner-approved redesign, implemented and software-validated during 12–13 December 2026, subsequently included in stable 0_6_5. [GUI_PLAN §13](GUI_PLAN.md#13-owner-selected-interface-redesign--12-december-2026-u01u02) owns the approved specification. This reference supersedes the former V0422 light/slate/mint presentation targets; scene geometry and semantic safety colours retain their independent meanings. Release authority remains [VERSION](../VERSION), which records the current accepted baseline.
 
 ## Visual roles and typography
 

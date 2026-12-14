@@ -101,7 +101,7 @@ Every source should show provenance where confusion between AI/simulation/manual
 
 ## 10. Design-system rules
 
-Use the shared design-system tokens/components. The existing runtime retains light/dark/system appearance until migration; the approved future dark-only Carbon & Orange target in §13 controls redesign work after authorization. Preserve semantic action states, readable contrast and bounded density.
+Use the shared design-system tokens/components. The implemented runtime uses the approved dark-only Carbon & Orange design in §13 with Lato typography; earlier light/dark/system targets are historical. Preserve semantic action states, readable contrast and bounded density.
 
 Avoid page-local neon/gradient styling, giant decorative cards, excessive rounded containers, or color used without semantic meaning.
 
@@ -124,7 +124,7 @@ Signal graphics, phase labels, network links, emergency test events, and decisio
 
 ## 13. Owner-selected interface redesign — 12 December 2026 (U01/U02)
 
-**Status: design elements 01–16 approved 12 December 2026; UI00–UI06 implemented and locally software-validated 12–13 December 2026 on `feature/interactive-3d-simulation`. `VERSION` and `passed_baseline` remain `0_6_4`; no push, merge or owner acceptance is implied.** This section specifies the Carbon & Orange redesign. It supersedes conflicting earlier visual *targets* in this document during `UI01–UI06` implementation while preserving existing functionality, API contracts, camera/region coordinates, safety boundaries, and release gates. See [ROADMAP](ROADMAP.md) for sequencing and [PC_STUDIO_DESIGN_SYSTEM](PC_STUDIO_DESIGN_SYSTEM.md) for the reconciled Carbon & Orange implementation reference; [UI_REDESIGN_VALIDATION](UI_REDESIGN_VALIDATION.md) records exact local commands, commits, screenshots and limitations.
+**Status: design elements 01–16 approved 12 December 2026; UI00–UI06 implemented and locally software-validated 12–13 December 2026, consolidated through PR #15 and included in owner-accepted stable 0_6_5. See [PATCH_0_6_5](PATCH_0_6_5.md) for evidence and remaining gates.** This section specifies the Carbon & Orange redesign. It supersedes conflicting earlier visual *targets* in this document during `UI01–UI06` implementation while preserving existing functionality, API contracts, camera/region coordinates, safety boundaries, and release gates. See [ROADMAP](ROADMAP.md) for sequencing and [PC_STUDIO_DESIGN_SYSTEM](PC_STUDIO_DESIGN_SYSTEM.md) for the reconciled Carbon & Orange implementation reference; [UI_REDESIGN_VALIDATION](UI_REDESIGN_VALIDATION.md) records exact local commands, commits, screenshots and limitations.
 
 ### 13.1 Design decision register
 
@@ -193,7 +193,7 @@ Rollback is package-based in reverse dependency order; runtime datasets/configur
 
 Inspection at feature HEAD `0c40c30b454a15f8d6020d79436045843fbb45d0`, VERSION/passed_baseline 0_6_4. Main was two commits ahead at `6105e8f13222ba377619923058e696d0ca7494f9` with no files changed in the comparison; push CI 48949549252 at the inspected feature HEAD reported success. This is a source-level partial audit, not a rendered/browser or complete component inventory. Do not infer that newer local Codex changes have been pushed.
 
-- `src/styles.css` imports tokens/base/layout/components; reuse these owners. `tokens.css` still has system-adaptive light/dark slate/mint, Segoe UI, 252px sidebar, 40px control minimum and 4px spacing ramp. Preserve independent chart/scene and semantic roles.
+- `src/styles.css` imports tokens/base/layout/components; reuse these owners. At the historical pre-redesign checkpoint, `tokens.css` had system-adaptive light/dark slate/mint, Segoe UI, 252px sidebar, 40px control minimum and 4px spacing ramp. Preserve independent chart/scene and semantic roles.
 - `src/layout/AppShell.tsx` (correct path) currently renders a labelled left sidebar, brand/simulation toggle, native mobile picker, title/description/context header; `components/AppStatusBar.tsx` separately displays version/API/detection count/physical-authority boundary. Consolidate repeated context rather than duplicate new polling or lose warning text.
 - `constants/appNavigation.ts` owns six existing section groups, 16 normal page IDs (simulation gated), and two legacy page IDs. Reuse the authoritative order, visibility and IDs.
 - Dashboard, Crosswalks, Live AI and Simulation Lab use a mixture of shared panel/header/form classes and page-specific layout/CSS. Live AI repeats its page title in a panel; experiment workspace has its own header, tabs, controls and table classes. Treat these as migration candidates; retain meaningful panel labels and specialized functional layout. Inventory remaining pages, stateful overlays and actual browser behavior before claiming all inconsistencies found.

@@ -1,4 +1,6 @@
-# PC Studio App Template — 0_0_4
+# PC Studio App Template — 0_0_4 (historical)
+
+Original template record, not current functionality. See [PC_STUDIO_FUNCTION_LIST](PC_STUDIO_FUNCTION_LIST.md).
 
 This patch creates the first structured template of the **PC Studio App**. It is not the final app and does not implement real AI, real camera input, training, or traffic control.
 

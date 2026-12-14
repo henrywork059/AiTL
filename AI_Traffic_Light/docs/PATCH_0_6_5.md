@@ -6,6 +6,8 @@ On 13 December 2026 the owner explicitly authorized stable promotion of `0_6_5`.
 
 This is a release-metadata promotion only. Owner acceptance is explicit authorization, not an independently observed owner Windows/ESP test. Prior Windows software/browser trials remain evidence at their recorded implementation revisions. OT00–OT09 accuracy, reference-PC performance, stress/endurance, native migration, physical qualification, research freeze and all safety gates remain open or unchanged as applicable. Legacy simulator/tracker defaults and opt-in experimental tracking are preserved; no physical-output authority, field-performance claim, or public-road actuation is granted. Exact promotion-commit CI is separate and must be checked.
 
+Exact stable-promotion commit `27e10a838d592672e0a31c16f65db295fcf42cf6` passed [CI 49102695003](https://github.com/henrywork059/AiTL/actions/runs/49102695003). The original promotion-time VERSION note is historical; no version metadata changes.
+
 ## Run the accepted baseline
 
 ```powershell

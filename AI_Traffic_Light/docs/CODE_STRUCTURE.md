@@ -85,7 +85,7 @@ Focused Junction Network coverage lives in:
 
 ## Data / safety rules
 
-`config/remote_cameras.json` and `config/intersections.json` are ignored runtime/user configuration and are not patch content. Camera registry data stores saved source IDs, private-LAN IPv4 addresses, target FPS, OV2640 settings and last-selected source. Intersection-network data stores junction/source mapping, layout and topology. Live sockets, JPEG bytes and live occupancy are not persisted into those configuration files.
+`config/remote_cameras.json` and `config/intersections.json` are local runtime/user configuration (verify actual ignore coverage) and are not patch content. Camera registry data stores saved source IDs, private-LAN IPv4 addresses, target FPS, OV2640 settings and last-selected source. Intersection-network data stores junction/source mapping, layout and topology. Live sockets, JPEG bytes and live occupancy are not persisted into those configuration files.
 
 Canonical image/zone coordinates remain unchanged. Junction `position` is presentation-only logical canvas metadata and must not be interpreted as GPS/geospatial truth.
 

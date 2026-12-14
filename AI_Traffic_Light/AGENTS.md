@@ -6,6 +6,8 @@ This is the mandatory repository instruction for any AI coding agent, assistant,
 
 This replaces earlier instructions naming `feature/interactive-3d-simulation` as the default. Dated records retain their historical branch names.
 
+Public project name: M.E.S.H. (Multi-intersection Ecosystem for Smart Harmony; 路有靈犀). Retain AiTL in existing paths, APIs and code identifiers.
+
 ## 1. Fast read order
 
 Do **not** reread the entire documentation set for every small patch.
@@ -20,6 +22,7 @@ Start with:
 Then open as needed:
 
 - `docs/DOCUMENTATION_MAP.md` — document authority/update ownership;
+- `docs/DEVELOPER_GUIDE.md` — source owners, integration checks and local-state isolation when relevant;
 - `docs/PROJECT_SCOPE.md` — capability/evidence boundaries;
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — required for open-ended maintenance/development task selection; follow the numbered update-by-update queue and dependency order, record update number and backlog ID and update material progress without bypassing safety or release gates;
 - `docs/AI_AGENT_GUIDE.md` — detailed architecture/development rationale;
@@ -90,7 +93,7 @@ Do not implement, document, or imply:
 
 Use exact status words: **implemented**, **foundation**, **simulation-only**, **planned**, **out of scope**.
 
-Multiple saved/streaming cameras and multiple junction assignments alone do **not** imply active multi-junction traffic observations. V059 separately enables one global background model to infer saved camera feeds for Camera AI Preview; the traffic/control pipeline remains selected-source-only. A configured topology link does **not** prove observed vehicle transfer or live cooperation. Synthetic/manual evidence must stay labeled synthetic/manual.
+Multiple saved/streaming cameras and multiple junction assignments alone do **not** imply active multi-junction traffic observations. The legacy traffic/analytics pipeline remains selected-source-only. One shared background inference worker also supplies fresh assigned-camera class observations to independent virtual crosswalk controllers; experimental tracking remains non-authoritative. A configured topology link does **not** prove observed vehicle transfer or live cooperation. Synthetic/manual evidence must stay labeled synthetic/manual.
 
 ## 4. Architecture ownership
 

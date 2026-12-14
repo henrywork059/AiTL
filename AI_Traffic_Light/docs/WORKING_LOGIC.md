@@ -2,6 +2,10 @@
 
 Status: owner-approved policy record, planning only. This document supplements [ROADMAP.md](ROADMAP.md) and [WORKING_LOGIC_IMPLEMENTATION_PLAN.md](WORKING_LOGIC_IMPLEMENTATION_PLAN.md); it does not replace existing implementation sequence or gates. Existing source and tests define current runtime behavior. No implementation, release promotion, physical output, or public-road authority is authorized by recording decisions here.
 
+## Consolidated logic conflicts
+
+Apply [LC01–LC18](LOGIC_CONFLICT_AUDIT.md) as supplementary resolutions: ten explicitly approved and eight policy-derived. WL01–WL12 remain controlling. No runtime change or new numerical parameters are authorized by this record.
+
 ## WL01 — Traffic priority hierarchy
 
 **APPROVED — Option B (Balanced fairness), 13 December 2026.**

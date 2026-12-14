@@ -126,12 +126,14 @@ Configured links currently describe topology only. If network context looks wron
 - verify source IDs resolve to only one intersection;
 - verify link endpoints exist and are distinct;
 - verify direction/approach fields;
-- inspect ignored runtime `config/intersections.json`;
+- inspect actual local intersection configuration (`config/intersections.json` by default);
 - confirm `cooperative_control_active` remains false unless a later implementation explicitly changes it.
 
 Do not expect configured travel time to generate a vehicle transfer in the current foundation.
 
 ## 10. Persistence debugging
+
+Resolve actual storage paths and inherited overrides before running a writing test. See [DEVELOPER_GUIDE](DEVELOPER_GUIDE.md). Preserve live data.
 
 Runtime JSON stores may be ignored by Git but remain important user data. When a persistence bug occurs:
 

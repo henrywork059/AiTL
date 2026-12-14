@@ -2,6 +2,10 @@
 
 Owner-approved direction: 24 November 2026. This is the living engineering plan, not a release record or evidence of completed work. Public project name: M.E.S.H. (Multi-intersection Ecosystem for Smart Harmony; 路有靈犀). Retain AiTL in existing repository paths, APIs and identifiers.
 
+## Current orientation — 14 December 2026
+
+Stable version/passed baseline 0_6_5. Exact stable-promotion commit `27e10a838d592672e0a31c16f65db295fcf42cf6` passed [CI 49102695003](https://github.com/henrywork059/AiTL/actions/runs/49102695003). The promotion-time pending statement in VERSION is historical; version metadata is unchanged. Owner-reported Windows validation passed 22/22 live smoke checks after recovery; see [PATCH_0_6_5](PATCH_0_6_5.md). UI00–UI06 included in stable; 29/39 numbered delivery accounting is preserved, with remaining specialized gates open. [LC01–LC18](LOGIC_CONFLICT_AUDIT.md) supplement approved WL policy; no implementation inferred. Authorized development uses main only. [DEVELOPER_GUIDE](DEVELOPER_GUIDE.md) supports this roadmap; it does not replace task selection. Dated version and branch statements below describe historical checkpoints.
+
 ## 1. Approved decisions
 
 - Major restructuring is permitted where a documented architectural problem justifies it; preserve working behavior, saved data and API contracts unless an approved migration requires otherwise.

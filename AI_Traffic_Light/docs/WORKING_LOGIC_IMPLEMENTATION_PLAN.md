@@ -7,6 +7,8 @@
 **Roadmap authority:** [ROADMAP.md](ROADMAP.md).  
 **Scope:** WL01–WL12 only. WL13–WL15 remain deferred and are not approved by this plan.
 
+Apply [LC01–LC18](LOGIC_CONFLICT_AUDIT.md) alongside the controlling WL01–WL12 policies. The ten explicit and eight derived resolutions preserve local safety, strict eligible emergency priority, bounded service debt, independently verified recovery and valid classic timing fallback with persistent warnings. Unsafe fallback is prohibited. See [DEVELOPER_GUIDE](DEVELOPER_GUIDE.md) for source/test navigation, not WP00 completion.
+
 ## 1. Purpose and authority
 
 This document converts the twelve approved policy decisions into a dependency-aware engineering sequence and qualification plan. It is an implementation plan, not evidence that the policies are implemented, tested, certified or suitable for public-road deployment.
@@ -100,7 +102,7 @@ The sequence below is a proposed engineering order derived from the approved pol
 - Separate vehicle physical movement requirements (dimensions, acceleration, discharge and clearance) from preferential service.
 - Allow class preference only for supported, fresh and reliable classifications with verified service context and downstream capacity.
 - Implement relative waiting urgency and bounded movement-level service debt for repeated deferrals. Retain appropriate debt after partial service and recover it after higher-priority events.
-- Keep overdue demand above class preference and network optimization. Use deterministic non-starving tie-breaking among eligible movements.
+- Keep overdue demand above class preference and network optimization. Use deterministic fairness-aware tie-breaking among eligible competing movements. LC03 strict verified emergency priority precludes a universal starvation-free guarantee.
 
 **Dependencies:** WP01–WP02 and validated local demand/wait observations.  
 **Exit evidence:** matched seeded comparisons against the unchanged baseline; tests for repeated deferral, partial service, class misclassification, blocked downstream links and priority recovery. Thresholds and scoring parameters require separate validation.
@@ -181,7 +183,7 @@ Any parameter proposed for implementation must include rationale, units, source 
 - Preserve existing APIs, response contracts, request IDs, errors, logs, saved data and authoritative service ownership.
 - For each PC runtime candidate, follow ROADMAP.md and PATCH_PLAYBOOK.md: minimal change, focused regressions, applicable validation, increment patch component Z by exactly one, commit/push to the correct branch and report exact SHA, tests and limitations.
 - Documentation-only commits do not increment VERSION.
-- Keep VERSION and passed_baseline at 0_6_4 unless the owner separately authorizes a valid candidate/acceptance/promotion sequence.
+- Use current VERSION as authority (0_6_5 accepted at this review); only valid candidate publication and explicit owner acceptance/promotion can change release state.
 - Publish authorized changes to main only under the current branch and task authorization rules. No baseline promotion, physical signal control, migration-default change or reserved holdout access without the required separate authorization.
 - CI success is not owner PASS, Windows acceptance, hardware qualification or field validation.
 

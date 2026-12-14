@@ -1,4 +1,6 @@
-# PC Studio GUI Layout — V023 candidate
+# PC Studio GUI Layout — V023 candidate (historical)
+
+Current interface guidance is [GUI_PLAN](GUI_PLAN.md) and [PC_STUDIO_DESIGN_SYSTEM](PC_STUDIO_DESIGN_SYSTEM.md); the following records the earlier layout.
 
 The established sidebar + page-content layout is retained. V023 expands the existing **Traffic Logic** page instead of adding another top-level page.
 

@@ -140,6 +140,8 @@ The structure/release/runner guards run before dependency installation, so repos
 
 ## 6. Preserve runtime data and state
 
+Use [DEVELOPER_GUIDE](DEVELOPER_GUIDE.md) for existing environment overrides, source owners and test isolation. Verify actual Git exclude coverage; stage only intended source paths.
+
 Never use `git clean -fd`. Preserve runtime/user data such as datasets, outputs, models, labels, zones/settings, signal/network configuration, camera profiles, traffic histories, and experiments.
 
 When changing stateful services/UI, review:

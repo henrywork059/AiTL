@@ -8,6 +8,8 @@ This is a release-metadata promotion only. Owner acceptance is explicit authoriz
 
 **Current branch policy:** use `main` only for authorized development and validation; see [AGENTS.md](../AGENTS.md). Do not execute historical feature-branch commands below unless the owner explicitly requests an exception.
 
+Exact stable-promotion commit `27e10a838d592672e0a31c16f65db295fcf42cf6` passed [CI 49102695003](https://github.com/henrywork059/AiTL/actions/runs/49102695003). The original promotion-time VERSION note is historical; no version metadata changes.
+
 ## Run the accepted baseline
 
 ```powershell

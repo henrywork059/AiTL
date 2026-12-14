@@ -25,7 +25,7 @@ This durable catalog describes implemented PC Studio capabilities without owning
 - legacy raw JPEG/PNG upload compatibility;
 - browser preview remains the backend MJPEG relay rather than opening additional browser→ESP streams.
 
-Several ESP streams may exist at once, but this is **multi-camera input/session support**, not independent traffic control for every camera. V059 adds one shared detector that processes the newest available frames from all saved sources for preview.
+Several ESP streams may exist at once, but this is **multi-camera input/session support**, not independent traffic control for every camera. V059 adds one shared detector that processes the newest available frames from all saved sources for preview and assigned-camera virtual crosswalk observations.
 
 ## Crosswalks
 
@@ -33,12 +33,12 @@ Several ESP streams may exist at once, but this is **multi-camera input/session 
 - optionally assign two distinct saved ESP camera source IDs to opposite pedestrian approaches and inspect camera status;
 - edit up to 24 logical counting regions per crosswalk, with one shared display name and separate convex four-vertex polygon coordinates for Side A and Side B (old side-scoped entries remain readable);
 - toggle the same one-camera simulation source from Crosswalks or Junction Network; physical camera input follows the shared simulation mode;
-- count detector classes per physical region and per selected-source traffic observation; V059 additionally displays background inference per saved camera in Camera AI Preview. No cross-camera deduplication, camera-view calibration or physical signal-control authority.
+- count detector classes per physical region and per selected-source traffic observation; V059 additionally displays background inference per saved camera in Camera AI Preview. Legacy region counting has no qualified physical fusion. Optional calibrated experimental tracking has bounded same-intersection association foundations; no validated physical accuracy or signal-control authority.
 
 ## Network — crossing-first monitoring
 
 - Render one crossing box automatically from each saved crosswalk; no separate Network node creation.
-- Monitor source assignments, camera connection/stream status, and per-region detector counts **only** for the selected inferred camera.
+- Monitor source assignments and camera connection/stream status; distinguish selected-source analytics from assigned-camera class observations and virtual crosswalk state.
 - Drag crossing boxes and connect numbered edges 1–4 to other crossings, with optional graph positions and links persisted in the existing Crosswalk config.
 - Deleting a crossing automatically removes its visual Network links and position.
 - Existing junction/source assignment and directed legacy topology tools remain under Advanced junction configuration.
@@ -59,7 +59,7 @@ Several ESP streams may exist at once, but this is **multi-camera input/session 
 - explicitly show unavailable traffic observations for junctions not currently observed by the shared live/simulation pipeline;
 - use `GET /api/traffic/network/overview` as a read-only projection rather than creating a parallel controller or camera registry.
 
-The Network page does not combine V059 background camera detections into live multi-junction control, cross-camera identity/transfer matching, live emergency recognition or physical/public-road signal control.
+The crossing-first view includes independent virtual controller states from fresh assigned-camera class observations and configured movement interlocks. This is not qualified physical fusion, independently aggregated live junction flow, verified emergency authorization or public-road signal control.
 
 ## Camera Diagnostics
 
@@ -108,7 +108,7 @@ Multiple ESP image streams, Junction Network configuration, simulated network ex
 - All available saved streaming ESP and simulation camera frames feed one background AI worker; results remain per-camera and latest-frame-only, without a queue.
 - Camera AI Preview: pick any registered camera, show its current frame with detection boxes and class/confidence labels, overlay saved Side A/B regions, and present counts per region/class outside the frame. Viewing a different camera does not alter global source selection.
 - Settings UI is removed; persistent backend settings API remains for compatibility.
-- Limits: YOLO/Ultralytics must be installed and valid weights activated. Model latency and number of cameras limit throughput. Other analytics, Network overview and signal logic remain selected-source-only, without cross-camera identity fusion.
+- Limits: YOLO/Ultralytics must be installed and valid weights activated. Model latency and number of cameras limit throughput. Legacy traffic analytics and advanced junction overview remain selected-source-qualified. Independent virtual crosswalk controllers separately consume assigned-camera class observations, not qualified physical fusion or clearance evidence. Optional tracking remains non-authoritative.
 
 ### Optional Three.js road preview
 

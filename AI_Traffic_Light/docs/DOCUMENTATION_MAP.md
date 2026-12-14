@@ -1,6 +1,6 @@
 # Documentation Map and Authority
 
-This document explains what each AiTL document is for and prevents stale historical text from being mistaken for current project state.
+This document explains what each M.E.S.H. document is for and prevents stale historical text from being mistaken for current project state.
 
 ## 1. Authority order
 
@@ -64,7 +64,13 @@ The [CI improvement plan](CI_IMPROVEMENT_PLAN.md) records the owner-approved Bal
 
 For routine coding work, read the mandatory authority files and then use `PATCH_PLAYBOOK.md` as the short execution path. Open the longer guides only for the parts of the task that need them.
 
+### Implementation and policy navigation
+
+[DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md) connects existing source owners, regression entrypoints and local-state isolation; it is not a second roadmap. [WORKING_LOGIC.md](WORKING_LOGIC.md) controls WL01–WL12, [LOGIC_CONFLICT_AUDIT.md](LOGIC_CONFLICT_AUDIT.md) supplements it, [WORKING_LOGIC_IMPLEMENTATION_PLAN.md](WORKING_LOGIC_IMPLEMENTATION_PLAN.md) sequences proposed packages, and the [design synthesis](WORKING_LOGIC_DESIGN_SYNTHESIS.md) and [literature review](WORKING_LOGIC_LITERATURE_REVIEW.md) record candidate design and academic rationale. Actual source and tests determine implementation; retain separate approval and validation gates.
+
 ## 4. Historical documents
+
+[START_HERE_HISTORY_0_6_5.md](START_HERE_HISTORY_0_6_5.md) preserves the exact prior START_HERE snapshot. Its branch commands and earlier pending statements are historical. Keep the new entry point short.
 
 Older `docs/PATCH_*.md`, one-off validation notes, and previous changelog sections are historical evidence. Preserve their original release context. Do not edit old version numbers just because a repository-wide text search finds them.
 

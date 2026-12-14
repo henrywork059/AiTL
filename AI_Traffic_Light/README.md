@@ -1,6 +1,6 @@
-# AI Traffic Light (AiTL)
+# M.E.S.H. — Multi-intersection Ecosystem for Smart Harmony (路有靈犀)
 
-AiTL is a local/student-scale computer-vision and adaptive traffic-light simulation prototype. It combines a Windows PC Studio application with ESP32-CAM camera nodes, simulation, dataset/training tools, traffic analytics, configurable signal logic, and multi-junction visualization.
+M.E.S.H. (legacy repository/code identifier AiTL) is a local/student-scale computer-vision and adaptive traffic-light simulation prototype. It combines a Windows PC Studio application with ESP32-CAM camera nodes, simulation, dataset/training tools, traffic analytics, configurable signal logic, and multi-junction visualization.
 
 The authoritative release state is always in [`VERSION`](VERSION). Current-candidate details belong in `docs/PATCH_<version>.md`; durable architecture and workflow rules belong in the `docs/` guides.
 
@@ -19,7 +19,7 @@ The authoritative release state is always in [`VERSION`](VERSION). Current-candi
 - Junction Network configuration and visualization
 - decision/explainability evidence for simulation/network experiments
 
-Exactly one selected physical or simulation source currently feeds the shared live inference/traffic pipeline. Junction Network may represent and configure multiple junctions/cameras, but it does not claim simultaneous live inference at every junction.
+One selected source feeds legacy traffic analytics. The shared background worker separately supplies assigned-camera class observations to independent virtual crosswalk controllers. Configured topology does not prove live multi-junction traffic analytics, calibrated fusion or physical signal authority.
 
 ## ESP32-CAM
 

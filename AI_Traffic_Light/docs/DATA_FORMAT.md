@@ -111,7 +111,7 @@ Provenance is descriptive evidence metadata. It must not be used to make an unsu
 
 ## Intersection/network configuration
 
-Runtime topology is stored in ignored `config/intersections.json` and is configuration/user data, not patch content.
+Runtime topology is stored in local `config/intersections.json` by default and is configuration/user data, not patch content.
 
 Representative normalized shape:
 
@@ -189,7 +189,7 @@ Exact fields may be extended by the API model, but semantics remain:
 
 ## V027 network experiment transfer and cooperation format
 
-Stored network experiments use `netexp_*.json` under ignored `outputs/simulation_experiments/`.
+Stored network experiments use `netexp_*.json` under local `outputs/simulation_experiments/`.
 
 A representative synthetic transfer event remains:
 
@@ -313,6 +313,8 @@ Always keep these coordinate spaces separate:
 Detection centres are scaled into zone-reference space for membership. Display scaling is presentation-only.
 
 ## Runtime-data rule
+
+Verify actual local paths, overrides and Git exclusions before staging or writing tests; untracked files are not necessarily ignored. See [DEVELOPER_GUIDE](DEVELOPER_GUIDE.md).
 
 Do not package runtime/user data such as `config/intersections.json`, zone/settings/signal config, histories, datasets, trained models, or experiment results in changed-files source patches.
 

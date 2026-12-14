@@ -11,8 +11,9 @@ This is a release-metadata promotion only. Owner acceptance is explicit authoriz
 - [x] Explicit owner stable-promotion authorization.
 - [x] PR #15 and #16 consolidated; exact main candidate CI passed.
 - [x] Stable version and frontend label synchronized in one metadata commit.
-- [ ] Exact stable-promotion CI verified.
-- [ ] Independent owner Windows/ESP and physical qualification evidence recorded.
+- [x] Exact stable-promotion CI [49102695003](https://github.com/henrywork059/AiTL/actions/runs/49102695003) verified at `27e10a838d592672e0a31c16f65db295fcf42cf6`.
+- [x] Owner-reported standard Windows software validation (22/22 live smoke checks after startup recovery; see PATCH_0_6_5).
+- [ ] Independent manual Windows UI, ESP and physical qualification evidence recorded.
 - [ ] Full OT00–OT09 representative accuracy, reference-PC performance, stress/endurance and authorized hardware qualification.
 
 See [PATCH_0_6_5](PATCH_0_6_5.md) and [ROADMAP](ROADMAP.md). Calibration must be revalidated after camera movement or backend restart. Physical queue length remains unavailable; association/conflict outputs are experimental advisories.

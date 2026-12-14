@@ -20,7 +20,7 @@ saved ESP sessions / built-in simulation
 → explanation / analytics / UI
 ```
 
-Several ESP sessions may run, but **one selected source** feeds the shared live AI/traffic pipeline.
+Several ESP sessions may run. One selected source feeds legacy traffic analytics; the background worker separately supplies assigned-camera class observations to virtual crosswalk controllers. Experimental tracking is non-authoritative. See [DEVELOPER_GUIDE](DEVELOPER_GUIDE.md).
 
 ### Junction topology/observability path
 

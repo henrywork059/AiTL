@@ -1,5 +1,9 @@
 # Architecture
 
+## Current capability boundary
+
+Legacy selected-source analytics, shared background per-camera detections used for virtual crosswalks, optional read-only experimental tracking, and isolated network/native experiments are distinct paths. No physical signal authority or qualified field fusion. See [DEVELOPER_GUIDE](DEVELOPER_GUIDE.md) for source and regression entrypoints. Dated architecture addenda below preserve earlier implementation context.
+
 ## Physical ESP camera path
 
 ```text
