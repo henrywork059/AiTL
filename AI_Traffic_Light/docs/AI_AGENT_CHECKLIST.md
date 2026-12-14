@@ -15,7 +15,7 @@ The sections below are conditional checks, not instructions to read all document
 
 ## 1. Preflight — record facts before editing
 
-- [ ] Inspect current GitHub `main` when repository state matters; verify actual branch inventory, intended target and owner authorization before writing. Historical deleted branches are not checkout instructions.
+- [ ] Inspect current GitHub `main` as the accepted reference and the exact authorized working HEAD when repository state matters; verify actual branch inventory, intended target and owner authorization before writing. Historical deleted branches are not checkout instructions.
 - [ ] Read root `VERSION`; write down `version`, `status`, `previous_version`, `passed_baseline`.
 - [ ] Confirm whether the owner explicitly requested a new patch/version or asked to continue/repair the current candidate.
 - [ ] If the candidate is unaccepted, keep the same candidate unless a new version was explicitly requested.

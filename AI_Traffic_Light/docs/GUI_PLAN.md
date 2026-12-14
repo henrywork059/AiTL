@@ -101,7 +101,7 @@ Every source should show provenance where confusion between AI/simulation/manual
 
 ## 10. Design-system rules
 
-Use the shared design-system tokens/components. The existing runtime retains light/dark/system appearance until migration; the approved future dark-only Carbon & Orange target in §13 controls redesign work after authorization. Preserve semantic action states, readable contrast and bounded density.
+Use the shared design-system tokens/components. The implemented runtime uses the approved dark-only Carbon & Orange design in §13, including local Lato typography; legacy light/dark/system appearance is historical. Preserve semantic action states, readable contrast and bounded density.
 
 Avoid page-local neon/gradient styling, giant decorative cards, excessive rounded containers, or color used without semantic meaning.
 
@@ -193,7 +193,7 @@ Rollback is package-based in reverse dependency order; runtime datasets/configur
 
 Inspection at feature HEAD `0c40c30b454a15f8d6020d79436045843fbb45d0`, VERSION/passed_baseline 0_6_4. Main was two commits ahead at `6105e8f13222ba377619923058e696d0ca7494f9` with no files changed in the comparison; push CI 48949549252 at the inspected feature HEAD reported success. This is a source-level partial audit, not a rendered/browser or complete component inventory. Do not infer that newer local Codex changes have been pushed.
 
-- `src/styles.css` imports tokens/base/layout/components; reuse these owners. `tokens.css` still has system-adaptive light/dark slate/mint, Segoe UI, 252px sidebar, 40px control minimum and 4px spacing ramp. Preserve independent chart/scene and semantic roles.
+- `src/styles.css` imports tokens/base/layout/components; reuse these owners. At this historical pre-redesign source-audit checkpoint, `tokens.css` had system-adaptive light/dark slate/mint, Segoe UI, 252px sidebar, 40px control minimum and 4px spacing ramp. This is not the current token specification. Preserve independent chart/scene and semantic roles.
 - `src/layout/AppShell.tsx` (correct path) currently renders a labelled left sidebar, brand/simulation toggle, native mobile picker, title/description/context header; `components/AppStatusBar.tsx` separately displays version/API/detection count/physical-authority boundary. Consolidate repeated context rather than duplicate new polling or lose warning text.
 - `constants/appNavigation.ts` owns six existing section groups, 16 normal page IDs (simulation gated), and two legacy page IDs. Reuse the authoritative order, visibility and IDs.
 - Dashboard, Crosswalks, Live AI and Simulation Lab use a mixture of shared panel/header/form classes and page-specific layout/CSS. Live AI repeats its page title in a panel; experiment workspace has its own header, tabs, controls and table classes. Treat these as migration candidates; retain meaningful panel labels and specialized functional layout. Inventory remaining pages, stateful overlays and actual browser behavior before claiming all inconsistencies found.

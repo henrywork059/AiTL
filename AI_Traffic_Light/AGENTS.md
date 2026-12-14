@@ -27,7 +27,7 @@ When repository state matters, inspect current GitHub `main`. Never substitute a
 
 ### Fast retrieval and edit rules
 
-- **One authority pass per task:** resolve GitHub `main` HEAD and `VERSION` once. Recheck HEAD immediately before a push; reread a file only if it changed or a concrete question remains.
+- **One authority pass per task:** resolve GitHub `main` (accepted reference) and the actual authorized working-branch HEAD and `VERSION` once. Inspect candidate implementation and tests at the authorized target SHA, not just main. Recheck HEAD immediately before a push; reread a file only if it changed or a concrete question remains.
 - **Locate before opening:** use paths, filename search and narrow symbol/text search; initially inspect the owning module, its closest regression and the affected contract. Do not list or fetch every source file.
 - **Read only necessary ranges:** inspect relevant definitions/callers and their local context. Expand to full files, related modules or longer guides only when dependencies, interfaces or failing tests justify it.
 - **Stop discovery at an evidence threshold:** once owner, contract, expected behavior and test are identified, edit. Do not perform a repository-wide audit for a small, well-localized request.

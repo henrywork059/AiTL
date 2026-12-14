@@ -7,7 +7,7 @@ This document explains what each M.E.S.H. document is for and prevents stale his
 When two sources disagree, use this order:
 
 1. **Owner's explicit current instruction** — decides intent and acceptance.
-2. **Current GitHub `main` source/tests/contracts** — decides what is actually implemented.
+2. **Exact GitHub source/tests/contracts at the stated SHA** — decides what is actually implemented. Use `main` for the accepted reference and the authorized target HEAD for candidate development; distinguish the two.
 3. **Root `VERSION`** — decides candidate/baseline release state.
 4. **`AGENTS.md` + `docs/PROJECT_SCOPE.md`** — mandatory development/scope boundaries.
 5. **API/error/data contracts** — decide stable interfaces and semantics.
@@ -62,7 +62,7 @@ These should stay useful across version changes:
 | `docs/PC_STUDIO_FUNCTION_LIST.md` | Current functional capability catalog |
 | [`docs/ROADMAP.md`](ROADMAP.md) | Owner-approved development schedule, numbered patch-by-patch queue, ordered backlog, progress and evidence gates; consult for open-ended future updates |
 
-The [CI improvement plan](CI_IMPROVEMENT_PLAN.md) records the owner-approved Balanced CI01–CI05 infrastructure milestones, proposed qualification policy and exit gates. Planning only until implementation and rollout are separately authorized; current AGENTS and PATCH_PLAYBOOK remain controlling.
+The [CI improvement plan](CI_IMPROVEMENT_PLAN.md) records the owner-approved Balanced CI01–CI05 infrastructure milestones, proposed qualification policy and exit gates. Distinguish separately authorized and bounded qualified CI01–CI05A work from unstarted CI05B–D and unauthorized rollout; consult the plan's current checkpoint. Current AGENTS and PATCH_PLAYBOOK remain controlling.
 
 For routine coding work, read the mandatory authority files and then use `PATCH_PLAYBOOK.md` as the short execution path. Open the longer guides only for the parts of the task that need them.
 
@@ -90,6 +90,8 @@ These are planning-only; source/tests/contracts govern implemented behavior. Num
 These supplement existing authorities; they create no new feature approvals, mandatory gates or parallel roadmap. Apply them only when relevant to the task.
 
 ## 4. Historical documents
+
+The large release and research documents contain both current orientation and dated records. Read their current section first; historical branch commands, status words and pending checks are not live instructions. Local-only evidence paths are references for the owner, not downloadable GitHub artifacts. Preserve these records and negative results.
 
 Older `docs/PATCH_*.md`, one-off validation notes, and previous changelog sections are historical evidence. Preserve their original release context. Do not edit old version numbers just because a repository-wide text search finds them.
 

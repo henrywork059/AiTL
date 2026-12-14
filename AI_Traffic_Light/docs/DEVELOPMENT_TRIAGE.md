@@ -37,6 +37,10 @@ The report records identity.verified=false, live_event_verified=false, mode=full
 
 Source inspection: scripts/ci_shadow_classifier.py event_report requires a verified checkout, non-shallow clean tree, and valid push before/after ancestry. The exception path intentionally returns an unverified full-scope report. Its main() returns nonzero if live_event_verified is false. scripts/test_ci_shadow_classifier.py already exercises an all-zero before SHA and expects full classification. The first-push/new-ref before SHA being all-zero is a plausible cause here, but the original event payload was not retrieved, so root cause remains unconfirmed.
 
+### Subsequent CI result — 14 December 2026
+
+Subsequent documentation commit `976732c0b12141c78bd01317066fefd387d7a9da` passed [push CI 49137756439](https://github.com/henrywork059/AiTL/actions/runs/49137756439): backend/frontend, seeded-network, aggregate checks and CI01 shadow all succeeded. The original branch-creation run remains failed; its precise event-identity cause is unconfirmed. This establishes a successful ordinary follow-up push, not repair or qualification of new-ref handling.
+
 ### Proposed follow-up (not implemented)
 
 1. Inspect the exact failed event's non-sensitive before/after/checkout identities if available; distinguish new-ref all-zero base from missing history, invalid identity or Git error. Retain the existing redaction policy.
@@ -44,4 +48,4 @@ Source inspection: scripts/ci_shadow_classifier.py event_report requires a verif
 3. If a fix is approved, test normal push, PR, branch creation, shallow/dirty/divergent/missing history and mandatory-inventory behavior; keep standard full qualification and release restrictions unchanged.
 4. Verify exact subsequent CI and separately preserve the original failed run. A later green run does not retroactively turn this run into PASS.
 
-No CI workflow, classifier, test, runtime, version or release gate is changed by this note. The current development task should prioritize resolving known CI blockers before the next runtime milestone, subject to the existing roadmap and owner authorization.
+No CI workflow, classifier, test, runtime, version or release gate is changed by this note. The normal subsequent push passed; retain the new-ref verification investigation as a maintenance item rather than treating the current branch as red. Any future unexplained mandatory CI failure remains a blocker subject to the existing roadmap and owner authorization.

@@ -10,7 +10,11 @@ This is a release-metadata promotion only. Owner acceptance is explicit authoriz
 
 On 14 December 2026 (HKT), the owner-supplied standard Windows runner transcript recorded successful automated checks, frontend build, 22/22 live smoke checks and service startup after targeted manual startup recovery. See [PATCH_0_6_5](PATCH_0_6_5.md#post-consolidation-owner-windows-validation--14-december-2026-hkt). This is owner-reported executed software validation, not independent hardware, manual browser, resource/endurance or field qualification.
 
-Only `main` remained after owner-authorized consolidation; historical branch commands below are archival. [WL01–WL12](WORKING_LOGIC.md) and [LC01–LC18](LOGIC_CONFLICT_AUDIT.md) are approved/derived design records, not implemented policy or new runtime authorization.
+The former feature branch was deleted during owner-authorized consolidation and subsequently recreated for documentation work; verify actual remote inventory and authorization before every write. Historical branch commands below are archival. [WL01–WL12](WORKING_LOGIC.md) and [LC01–LC18](LOGIC_CONFLICT_AUDIT.md) are approved/derived design records, not implemented policy or new runtime authorization.
+
+The release `VERSION` notes preserve the original promotion-time statement that exact promotion CI was pending; the subsequent exact promotion CI result above supersedes that dated note. `VERSION` and the frontend version mirror remain unchanged.
+
+See [DEVELOPMENT_TRIAGE](DEVELOPMENT_TRIAGE.md) for the dated documentation-branch CI failure and subsequent successful push.
 
 ## Run the accepted baseline
 

@@ -4,7 +4,7 @@ This is the durable incremental workflow for AiTL. It intentionally does not har
 
 ## 1. Establish repository state
 
-When the task depends on repository state, inspect current GitHub `main`. Then read the minimum authority set:
+When the task depends on repository state, inspect current GitHub `main` as the accepted reference and the exact authorized working-branch HEAD for candidate source, tests and contracts. Then read the minimum authority set:
 
 ```text
 VERSION

@@ -67,7 +67,7 @@ Do not let a historical patch note or stale durable sentence override current co
 
 ## 3. Start with the short playbook
 
-Resolve the actual remote branches; the December 2026 consolidation deleted the former feature branch. Do not pull an assumed branch, recreate deleted branches without need, push directly to main without explicit owner authorization, or interpret a documentation-only request as a runtime or version change.
+Resolve the actual remote branches; the December 2026 consolidation deleted the former feature branch, which was subsequently recreated for documentation work. Do not pull an assumed branch, recreate deleted branches without need, push directly to main without explicit owner authorization, or interpret a documentation-only request as a runtime or version change.
 
 Before broad reading, use `PATCH_PLAYBOOK.md` to record:
 

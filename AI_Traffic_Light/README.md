@@ -53,16 +53,17 @@ First-time backend environment setup/recovery:
 
 ## Testing a separately authorized candidate branch
 
-The normal Windows runner updates `main` and refuses automatic updates from another branch. After the owner-authorized December 2026 consolidation, the former feature branch was deleted; do not assume it exists. For a separately authorized future candidate branch, use its actual remote name and a clean tracked working tree. From the repository root:
+The normal Windows runner updates `main` and refuses automatic updates from another branch. The former feature branch was deleted during the owner-authorized December 2026 consolidation and subsequently recreated for documentation work; always check the actual remote branch inventory. For a separately authorized future candidate branch, use its actual remote name and a clean tracked working tree. From the repository root:
 
 ```powershell
 git fetch origin
-git switch <authorized-candidate-branch>
-git pull --ff-only origin <authorized-candidate-branch>
+$candidate = 'feature/interactive-3d-simulation' # example; verify the authorized branch first
+git switch $candidate
+git pull --ff-only origin $candidate
 & ".\AI_Traffic_Light\scripts\update_test_run.ps1" -SkipUpdate
 ```
 
-Replace the placeholder with the actual branch; create a tracking checkout only if that remote branch exists. Read `VERSION` and its patch record for acceptance checks. `-SkipUpdate` does not constitute owner PASS. For startup recovery, see [the stable release record](docs/PATCH_0_6_5.md#post-consolidation-owner-windows-validation--14-december-2026-hkt).
+Set `$candidate` to the actual authorized branch; create a tracking checkout only if that remote branch exists. Read `VERSION` and its patch record for acceptance checks. `-SkipUpdate` does not constitute owner PASS. For startup recovery, see [the stable release record](docs/PATCH_0_6_5.md#post-consolidation-owner-windows-validation--14-december-2026-hkt).
 
 ## Documentation
 
