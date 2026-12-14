@@ -22,6 +22,7 @@ Then open as needed:
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — required for open-ended maintenance/development task selection; follow the numbered update-by-update queue and dependency order, record update number and backlog ID and update material progress without bypassing safety or release gates;
 - `docs/AI_AGENT_GUIDE.md` — detailed architecture/development rationale;
 - `docs/MODULE_INTEGRATION_GUIDE.md` — source-checked module boundaries and integration regression entrypoints when changing more than one owner;
+- `docs/RUNTIME_STATE_GUIDE.md` — runtime storage/override owners, test isolation and Git data-protection checks when touching local state;
 - current `PATCH_*`, `LOCAL_TESTING`, `TEST_READY_CHECKLIST` — candidate-specific testing/acceptance.
 
 When repository state matters, inspect current GitHub `main`. Never substitute a conversation summary, old local snapshot, historical patch note, or remembered version for current repository evidence.

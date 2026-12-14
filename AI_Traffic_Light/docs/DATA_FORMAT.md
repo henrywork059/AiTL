@@ -115,7 +115,7 @@ Provenance is descriptive evidence metadata. It must not be used to make an unsu
 
 ## Intersection/network configuration
 
-Runtime topology is stored in ignored `config/intersections.json` and is configuration/user data, not patch content.
+Runtime topology is stored in local `config/intersections.json` (unless overridden) and is configuration/user data, not patch content. Verify actual Git exclude behavior; being untracked is not a guarantee of being ignored.
 
 Representative normalized shape:
 
@@ -318,7 +318,7 @@ Detection centres are scaled into zone-reference space for membership. Display s
 
 ## Runtime-data rule
 
-Do not package runtime/user data such as `config/intersections.json`, zone/settings/signal config, histories, datasets, trained models, or experiment results in changed-files source patches.
+Do not package runtime/user data such as `config/intersections.json`, zone/settings/signal config, histories, datasets, trained models, or experiment results in changed-files source patches. See [RUNTIME_STATE_GUIDE](RUNTIME_STATE_GUIDE.md) for verified path owners, environment precedence, test isolation and actual Git ignore limitations.
 
 ## V028 pedestrian-aware network evidence
 

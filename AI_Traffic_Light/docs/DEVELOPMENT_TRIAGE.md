@@ -4,6 +4,8 @@ Purpose: isolate common failure classes and route them to the existing owner bef
 
 ## First checks (repository root, PowerShell)
 
+For configuration mismatches, inaccessible state or test writes, first resolve the actual path and environment precedence using [RUNTIME_STATE_GUIDE](RUNTIME_STATE_GUIDE.md). Do not assume runtime paths are ignored by Git.
+
 ```powershell
 git status --short
 git branch --show-current

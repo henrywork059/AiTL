@@ -84,6 +84,7 @@ These are planning-only; source/tests/contracts govern implemented behavior. Num
 | --- | --- |
 | [DEVELOPMENT_ENTRYPOINT.md](DEVELOPMENT_ENTRYPOINT.md) | Task-to-owner navigation, scope and verification selection |
 | [MODULE_INTEGRATION_GUIDE.md](MODULE_INTEGRATION_GUIDE.md) | Source-checked producer/consumer boundaries, failure modes and cross-module regression entrypoints |
+| [RUNTIME_STATE_GUIDE.md](RUNTIME_STATE_GUIDE.md) | Local storage owners, existing overrides, test isolation, persistence and Git data-protection review |
 | [POLICY_VERIFICATION_MATRIX.md](POLICY_VERIFICATION_MATRIX.md) | Proposed WL/LC-to-test assertions and coverage record |
 | [EVIDENCE_RECORD_TEMPLATE.md](EVIDENCE_RECORD_TEMPLATE.md) | Reusable evidence, reproducibility and claim template |
 | [DEVELOPMENT_TRIAGE.md](DEVELOPMENT_TRIAGE.md) | Failure isolation and dated CI01 blocker evidence |

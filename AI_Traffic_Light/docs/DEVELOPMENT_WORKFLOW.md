@@ -142,7 +142,7 @@ The structure/release/runner guards run before dependency installation, so repos
 
 ## 6. Preserve runtime data and state
 
-Never use `git clean -fd`. Preserve runtime/user data such as datasets, outputs, models, labels, zones/settings, signal/network configuration, camera profiles, traffic histories, and experiments.
+Never use `git clean -fd`. Preserve runtime/user data such as datasets, outputs, models, labels, zones/settings, signal/network configuration, camera profiles, traffic histories, and experiments. Verify actual ignore/exclude coverage and stage only intended source paths. [RUNTIME_STATE_GUIDE](RUNTIME_STATE_GUIDE.md) records supported overrides and isolation precautions; a temporary constructor path may be superseded by inherited environment configuration.
 
 When changing stateful services/UI, review:
 

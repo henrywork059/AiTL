@@ -37,7 +37,7 @@ Frontend pages/components live under apps/pc-studio/frontend/src; listed regress
 | --- | --- |
 | Documentation | Compare exact Git trees, verify paths and links, preserve history and version; retain CI evidence including failures. |
 | Local UI | Typecheck/build, focused state/contract regression, keyboard and responsive interaction where relevant; preserve semantic safety state. |
-| Source or data lifecycle | Invalid, expired, duplicate, retired and changed-generation inputs; isolation, recovery and backward-compatible persistence. |
+| Source or data lifecycle | Invalid, expired, duplicate, retired and changed-generation inputs; isolation, recovery and backward-compatible persistence. See [RUNTIME_STATE_GUIDE](RUNTIME_STATE_GUIDE.md) for state owners and environment precedence. |
 | Signal logic | Focused safety tests plus competing demands, stale evidence, transition, blocked movement and recovery cases; [POLICY_VERIFICATION_MATRIX](POLICY_VERIFICATION_MATRIX.md) is a proposed test aid. |
 | Experiment | Matched inputs and seeds, baseline and uncertainty, raw evidence and independent verification; negative results retained. |
 | Hardware/migration | Existing roadmap gates, authorized controlled test, reference PC/electrical constraints and rollback; no public-road actuation. |
