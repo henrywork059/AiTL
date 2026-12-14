@@ -69,7 +69,7 @@ The sequence below is a proposed engineering order derived from the approved pol
 - Reconcile the existing object-tracking workstream and its OT dependencies with WL11–WL12 before touching tracking code.
 - Record actual baseline behaviour and reproducible gaps. Do not create parallel controllers or duplicate registries.
 
-**Exit evidence:** source-to-policy traceability matrix, dependency map, test inventory, unresolved questions and explicit list of runtime changes proposed for separate authorization.
+**Exit evidence:** source-to-policy traceability matrix, dependency map, test inventory, unresolved questions and explicit list of runtime changes proposed for separate authorization. Use [MODULE_INTEGRATION_GUIDE](MODULE_INTEGRATION_GUIDE.md) as a source-navigation aid; it does not itself establish WP00 completion.
 
 ### WP01 — Local safety and priority foundation
 
@@ -104,7 +104,7 @@ The sequence below is a proposed engineering order derived from the approved pol
 - Separate vehicle physical movement requirements (dimensions, acceleration, discharge and clearance) from preferential service.
 - Allow class preference only for supported, fresh and reliable classifications with verified service context and downstream capacity.
 - Implement relative waiting urgency and bounded movement-level service debt for repeated deferrals. Retain appropriate debt after partial service and recover it after higher-priority events.
-- Keep overdue demand above class preference and network optimization. Use deterministic non-starving tie-breaking among eligible movements.
+- Keep overdue demand above class preference and network optimization. Use deterministic fairness-aware tie-breaking within eligible competing movements under WL01 and the LC resolutions. Do not promise starvation-free service under continuous verified emergency demand (LC03) or when safety makes a movement ineligible.
 
 **Dependencies:** WP01–WP02 and validated local demand/wait observations.  
 **Exit evidence:** matched seeded comparisons against the unchanged baseline; tests for repeated deferral, partial service, class misclassification, blocked downstream links and priority recovery. Thresholds and scoring parameters require separate validation.

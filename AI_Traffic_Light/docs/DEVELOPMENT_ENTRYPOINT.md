@@ -29,7 +29,7 @@ Paths below are relative to AI_Traffic_Light. This is a navigation index checked
 | Fake bench output | bench_output.py, bench_lighting.py, bench_speaker.py | test_v0556_bench_output.py, test_v0557_bench_lighting.py, test_v0558_bench_speaker.py |
 | Startup and CI | scripts/update_test_run.ps1, scripts/ci_shadow_classifier.py | test_update_test_run_script.py, test_ci_shadow_classifier.py |
 
-Frontend pages/components live under apps/pc-studio/frontend/src; listed regressions live under scripts/. Consult [CODE_STRUCTURE](CODE_STRUCTURE.md), [ARCHITECTURE](ARCHITECTURE.md) and [API_CONTRACTS](API_CONTRACTS.md) for the full boundaries.
+Frontend pages/components live under apps/pc-studio/frontend/src; listed regressions live under scripts/. Consult [CODE_STRUCTURE](CODE_STRUCTURE.md), [ARCHITECTURE](ARCHITECTURE.md) and [API_CONTRACTS](API_CONTRACTS.md) for the full boundaries. For changes spanning producers and consumers, use [MODULE_INTEGRATION_GUIDE](MODULE_INTEGRATION_GUIDE.md) to select lifetime, data, safety and failure-path checks.
 
 ## Choose the verification scope
 

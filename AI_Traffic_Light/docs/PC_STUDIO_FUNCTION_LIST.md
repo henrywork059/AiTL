@@ -25,7 +25,7 @@ This durable catalog describes implemented PC Studio capabilities without owning
 - legacy raw JPEG/PNG upload compatibility;
 - browser preview remains the backend MJPEG relay rather than opening additional browser→ESP streams.
 
-Several ESP streams may exist at once, but this is **multi-camera input/session support**, not independent traffic control for every camera. V059 adds one shared detector that processes the newest available frames from all saved sources for preview.
+Several ESP streams may exist at once, but this is **multi-camera input/session support**, not independent traffic control for every camera. V059 adds one shared detector that processes the newest available frames from saved sources for preview and later assigned-camera class observations used by independent virtual crosswalk controllers.
 
 ## Crosswalks
 
@@ -38,7 +38,7 @@ Several ESP streams may exist at once, but this is **multi-camera input/session 
 ## Network — crossing-first monitoring
 
 - Render one crossing box automatically from each saved crosswalk; no separate Network node creation.
-- Monitor source assignments, camera connection/stream status, and per-region detector counts **only** for the selected inferred camera.
+- Monitor source assignments and camera connection/stream status; distinguish selected-source overview observations from assigned-camera class observations and virtual crosswalk state.
 - Drag crossing boxes and connect numbered edges 1–4 to other crossings, with optional graph positions and links persisted in the existing Crosswalk config.
 - Deleting a crossing automatically removes its visual Network links and position.
 - Existing junction/source assignment and directed legacy topology tools remain under Advanced junction configuration.
@@ -59,7 +59,7 @@ Several ESP streams may exist at once, but this is **multi-camera input/session 
 - explicitly show unavailable traffic observations for junctions not currently observed by the shared live/simulation pipeline;
 - use `GET /api/traffic/network/overview` as a read-only projection rather than creating a parallel controller or camera registry.
 
-The Network page does not combine V059 background camera detections into live multi-junction control, cross-camera identity/transfer matching, live emergency recognition or physical/public-road signal control.
+The advanced junction overview remains selected-source-qualified. The crossing-first view includes independent virtual crosswalk controller states based on fresh assigned-camera class observations and configured virtual movement interlocks; bounded software-only ambulance evidence is not verified emergency authority. No physical/public-road signal control, independently aggregated live junction flow or verified cross-camera identity/transfer matching is established.
 
 ## Camera Diagnostics
 
@@ -108,7 +108,7 @@ Multiple ESP image streams, Junction Network configuration, simulated network ex
 - All available saved streaming ESP and simulation camera frames feed one background AI worker; results remain per-camera and latest-frame-only, without a queue.
 - Camera AI Preview: pick any registered camera, show its current frame with detection boxes and class/confidence labels, overlay saved Side A/B regions, and present counts per region/class outside the frame. Viewing a different camera does not alter global source selection.
 - Settings UI is removed; persistent backend settings API remains for compatibility.
-- Limits: YOLO/Ultralytics must be installed and valid weights activated. Model latency and number of cameras limit throughput. Other analytics, Network overview and signal logic remain selected-source-only, without cross-camera identity fusion.
+- Limits: YOLO/Ultralytics must be installed and valid weights activated. Model latency and number of cameras limit throughput. Legacy traffic analytics and the advanced junction overview remain selected-source-qualified. Separate virtual crosswalk controllers consume fresh assigned-camera class counts (Side A/B averages when compatible), not calibrated fusion or role-specific waiting/clearance evidence. Optional tracking remains non-authoritative.
 
 ### Optional Three.js road preview
 

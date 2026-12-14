@@ -21,7 +21,7 @@ The authoritative release state is always in [`VERSION`](VERSION). Current-candi
 
 Optional tracking is default-off and experimental; calibrated movement/association and conflict advisories do not establish clearance or physical accuracy. Approved future policy is recorded in [WL01–WL12](docs/WORKING_LOGIC.md) and [LC01–LC18](docs/LOGIC_CONFLICT_AUDIT.md), not a statement of implemented behavior.
 
-Exactly one selected physical or simulation source currently feeds the shared live inference/traffic pipeline. Junction Network may represent and configure multiple junctions/cameras, but it does not claim simultaneous live inference at every junction.
+Exactly one selected physical or simulation source feeds the legacy selected-source capture/traffic path. A separate shared background inference worker also supplies current per-camera class observations to virtual crosswalk controllers. Junction Network topology does not establish simultaneous independent live junction traffic analytics, verified physical fusion or physical signal authority. See [the integration guide](docs/MODULE_INTEGRATION_GUIDE.md).
 
 ## ESP32-CAM
 

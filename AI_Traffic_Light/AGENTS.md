@@ -21,6 +21,7 @@ Then open as needed:
 - `docs/PROJECT_SCOPE.md` — capability/evidence boundaries;
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — required for open-ended maintenance/development task selection; follow the numbered update-by-update queue and dependency order, record update number and backlog ID and update material progress without bypassing safety or release gates;
 - `docs/AI_AGENT_GUIDE.md` — detailed architecture/development rationale;
+- `docs/MODULE_INTEGRATION_GUIDE.md` — source-checked module boundaries and integration regression entrypoints when changing more than one owner;
 - current `PATCH_*`, `LOCAL_TESTING`, `TEST_READY_CHECKLIST` — candidate-specific testing/acceptance.
 
 When repository state matters, inspect current GitHub `main`. Never substitute a conversation summary, old local snapshot, historical patch note, or remembered version for current repository evidence.
@@ -88,7 +89,7 @@ Do not implement, document, or imply:
 
 Use exact status words: **implemented**, **foundation**, **simulation-only**, **planned**, **out of scope**.
 
-Multiple saved/streaming cameras and multiple junction assignments alone do **not** imply active multi-junction traffic observations. V059 separately enables one global background model to infer saved camera feeds for Camera AI Preview; the traffic/control pipeline remains selected-source-only. A configured topology link does **not** prove observed vehicle transfer or live cooperation. Synthetic/manual evidence must stay labeled synthetic/manual.
+Multiple saved/streaming cameras and multiple junction assignments alone do **not** imply active multi-junction traffic observations. V059 enables one global background model for per-camera results; later virtual crosswalk controllers consume current assigned-camera class observations. The legacy selected-source traffic/analytics pipeline remains selected-source-only. The experimental tracking path is non-authoritative. A configured topology link does **not** prove observed vehicle transfer or live cooperation. Synthetic/manual evidence must stay labeled synthetic/manual.
 
 ## 4. Architecture ownership
 

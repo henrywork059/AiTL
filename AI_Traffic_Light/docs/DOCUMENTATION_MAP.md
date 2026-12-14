@@ -24,7 +24,7 @@ These are intentionally updated when the active candidate changes:
 | Document | Responsibility |
 | --- | --- |
 | `VERSION` | Canonical `version`, `status`, `previous_version`, `passed_baseline`, notes |
-| `docs/START_HERE.md` | Concise current candidate orientation |
+| `docs/START_HERE.md` | Concise current candidate orientation; detailed evidence stays in the existing patch/testing/changelog records |
 | `docs/PATCH_<version>.md` | Exact candidate changes, limitations, validation, acceptance notes |
 | `docs/LOCAL_TESTING.md` | Commands and detailed current-candidate local checks |
 | `docs/TEST_READY_CHECKLIST.md` | Owner acceptance checklist |
@@ -83,6 +83,7 @@ These are planning-only; source/tests/contracts govern implemented behavior. Num
 | Document | Responsibility |
 | --- | --- |
 | [DEVELOPMENT_ENTRYPOINT.md](DEVELOPMENT_ENTRYPOINT.md) | Task-to-owner navigation, scope and verification selection |
+| [MODULE_INTEGRATION_GUIDE.md](MODULE_INTEGRATION_GUIDE.md) | Source-checked producer/consumer boundaries, failure modes and cross-module regression entrypoints |
 | [POLICY_VERIFICATION_MATRIX.md](POLICY_VERIFICATION_MATRIX.md) | Proposed WL/LC-to-test assertions and coverage record |
 | [EVIDENCE_RECORD_TEMPLATE.md](EVIDENCE_RECORD_TEMPLATE.md) | Reusable evidence, reproducibility and claim template |
 | [DEVELOPMENT_TRIAGE.md](DEVELOPMENT_TRIAGE.md) | Failure isolation and dated CI01 blocker evidence |
@@ -90,6 +91,8 @@ These are planning-only; source/tests/contracts govern implemented behavior. Num
 These supplement existing authorities; they create no new feature approvals, mandatory gates or parallel roadmap. Apply them only when relevant to the task.
 
 ## 4. Historical documents
+
+[START_HERE_HISTORY_0_6_5.md](START_HERE_HISTORY_0_6_5.md) preserves the complete pre-split START_HERE snapshot verbatim. It is historical reference only; keep START_HERE concise and direct new detailed release evidence to the existing patch/testing/changelog records.
 
 The large release and research documents contain both current orientation and dated records. Read their current section first; historical branch commands, status words and pending checks are not live instructions. Local-only evidence paths are references for the owner, not downloadable GitHub artifacts. Preserve these records and negative results.
 
