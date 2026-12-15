@@ -1,3 +1,21 @@
+# 0_6_6 — Vehicle model integration candidate
+
+Candidate `0_6_6`; previous version and passed baseline `0_6_5`; owner PASS pending. Main only.
+
+- [x] Explicit owner candidate authorization.
+- [x] All eight exact reference mesh exports reproduced; triangle counts, Float32 bounds and deterministic selector checked.
+- [x] Shared factory wiring and renderer-owned geometry cache implemented; regression source and Windows trial updated.
+- [ ] Exact candidate standard CI, frontend build and real Three.js lifecycle regression pass.
+- [ ] Exact candidate Windows browser trial, full fleet and native fixture screenshots reviewed.
+- [ ] Owner normal Windows runner and manual tests in [PATCH_0_6_6](PATCH_0_6_6.md) pass.
+- [ ] Reference-PC frame time/memory/draw calls and outstanding visual/topology/steering limitations reviewed.
+- [ ] Explicit owner PASS; no baseline promotion implied.
+- [ ] Existing OT, research freeze, native migration and hardware/physical qualification gates remain separate.
+
+---
+
+## Historical acceptance records
+
 # 0_6_5 — Owner-accepted stable release
 
 Stable release `0_6_5`; previous version `0_6_4`; passed baseline `0_6_5`.

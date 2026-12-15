@@ -1,3 +1,25 @@
+# 0_6_6 — Vehicle model integration candidate
+
+Candidate `0_6_6`; previous version and passed baseline `0_6_5`; owner PASS pending. Main only. [PATCH_0_6_6](PATCH_0_6_6.md) is the exact candidate record.
+
+```powershell
+& ".\AI_Traffic_Light\scripts\update_test_run.ps1"
+```
+
+1. Run the normal Windows runner from the repository root. Expected label: `0_6_6 Candidate`.
+2. Open Camera Sources, select a simulated source and its interactive 3D view. Hide region/detection overlays and choose **Three.js preview**. Verify faceted hatchback/sedan, SUV, minibus and bus shapes, appropriate colour and roof variants. Four generic source labels remain unchanged; individual snapshots need not contain every visual variant. Check A/B/C/D, pause/resume, zoom, top view, ID re-entry, direction and density.
+3. With the optional native runtime available, open **Native SUMO preview**, then a detail view; check lengths/widths, front anchors, movement, scene reset, exit and legacy isolation. Native fallback and ordinary legacy CSS view are intentionally unchanged. Do not interpret the visual variants as new detector labels, vehicle roles or priority.
+4. Check region editor and detection-overlay fallback; exercise context loss/retry if practical, repeated entry/exit and sustained busy traffic. Inspect screenshots for occlusion, holes and Z-fighting; record frame time/GPU memory/draw calls compared with the 0_6_5 baseline on the same workload. No performance improvement is claimed.
+5. Report failures with exact source/renderer, commit SHA and logs. Owner PASS remains required; no baseline promotion or physical signal authorization.
+
+**Executed before commit:** regenerated the eight assets twice from the exact GitHub design-source HTML at the starting HEAD and compared the generated module byte-for-byte. Counts 796/886/708/896/936/1004/766/1156; source coordinates checked unchanged before Float32 conversion; decoded all vertices and checked bounds within 0.0001 model units, ground y=0, no nonfinite, degenerate or duplicate triangles, valid fixed/tint roles and exact tint counts. Executed the pure selection/paint functions with their TypeScript annotations removed in a JavaScript harness: all explicit mappings, 40 IDs per generic class, both car/bus variants and both minibus roof colours, movement-independent selection. These checks do not exercise real Three.js or the actual renderer lifecycle.
+
+**Pending:** actual TypeScript compiler, Three.js geometry/material/disposal tests, Vite build, native and full-fleet WebGL smoke/screenshots, Windows runner, manual UI verification and reference-PC performance. Local checkout/dependency install unavailable (no network and no installed Three.js). Standard CI includes the new frontend regression; existing Windows renderer trial is re-targeted to main and updated to exercise the shared factory and all eight meshes in the synthetic rendering fixture. No CI result claimed before publishing.
+
+---
+
+## Historical testing records — do not run historical checkout/version commands
+
 # 0_6_5 — Owner-accepted stable release
 
 Stable release `0_6_5`; previous version `0_6_4`; passed baseline `0_6_5`.

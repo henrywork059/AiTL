@@ -1,3 +1,7 @@
+## 0_6_6 — Vehicle model integration candidate
+
+Candidate `0_6_6`; previous version and passed baseline `0_6_5`; owner PASS pending. Integrates eight committed low-poly model assets into both shared WebGL vehicle paths with deterministic visual variants, renderer-owned geometry caching and observation-footprint normalization. Preserves legacy/editor fallback, observation/control semantics and movement. Goods models require explicit labels; current generic producers unchanged. Export/data/selector checks executed; real Three.js/browser/Windows/owner qualification pending. See [PATCH_0_6_6](docs/PATCH_0_6_6.md).
+
 ## 0_6_5 — Stable owner-accepted baseline
 
 Stable release `0_6_5`; previous version `0_6_4`; passed baseline `0_6_5`.

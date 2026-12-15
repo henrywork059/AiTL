@@ -1,7 +1,7 @@
-# 0_6_5 — Owner-accepted stable release
+# 0_6_6 — Vehicle model integration candidate
 
 **M.E.S.H. — Multi-intersection Ecosystem for Smart Harmony (路有靈犀).**
-Version `0_6_5`; previous version `0_6_4`; passed baseline `0_6_5`. [VERSION](../VERSION) is the release authority.
+Version `0_6_6`; previous version `0_6_5`; passed baseline `0_6_5`. Owner PASS pending. [VERSION](../VERSION) is the release authority.
 
 ## Start here
 
@@ -12,7 +12,7 @@ Version `0_6_5`; previous version `0_6_4`; passed baseline `0_6_5`. [VERSION](..
 | Traffic intelligence | [WL01–WL12](WORKING_LOGIC.md), [LC01–LC18](LOGIC_CONFLICT_AUDIT.md), [implementation plan](WORKING_LOGIC_IMPLEMENTATION_PLAN.md) |
 | Architecture / interface | [Architecture](ARCHITECTURE.md), [API contracts](API_CONTRACTS.md), [GUI plan](GUI_PLAN.md) |
 | Test and diagnose | [Local testing](LOCAL_TESTING.md), [acceptance checklist](TEST_READY_CHECKLIST.md), [debugging](DEBUGGING_AND_LOGGING.md) |
-| Release evidence | [Current patch](PATCH_0_6_5.md), [changelog](../CHANGELOG.md), [documentation map](DOCUMENTATION_MAP.md) |
+| Release evidence | [Current patch](PATCH_0_6_6.md), [changelog](../CHANGELOG.md), [documentation map](DOCUMENTATION_MAP.md) |
 
 ## Run and develop
 
@@ -22,13 +22,17 @@ Use main only for authorized work; other branches require explicit instruction. 
 & ".\AI_Traffic_Light\scripts\update_test_run.ps1"
 ```
 
-Expected label: `0_6_5 Stable`. A candidate on main is not automatically accepted.
+Expected label: `0_6_6 Candidate`. Open the interactive simulation and select Three.js preview (or optional Native SUMO preview) to inspect the new model geometry; legacy CSS remains the fallback. A candidate on main is not automatically accepted.
 
-## Verified release evidence
+## Prior accepted baseline evidence (0_6_5)
 
 - Owner authorized stable promotion on 13 December 2026. Candidate CI [49099683536](https://github.com/henrywork059/AiTL/actions/runs/49099683536) and exact stable-promotion CI [49102695003](https://github.com/henrywork059/AiTL/actions/runs/49102695003) passed. The original promotion-time pending-CI note in VERSION is historical.
-- On 14 December 2026 (HKT), owner-supplied Windows runner evidence recorded successful automated checks, frontend build and 22/22 live smoke checks after startup recovery. See [patch record](PATCH_0_6_5.md#post-consolidation-owner-windows-validation--14-december-2026-hkt).
+- On 14 December 2026 (HKT), owner-supplied Windows runner evidence recorded successful automated checks, frontend build and 22/22 live smoke checks after startup recovery. See [historical patch record](PATCH_0_6_5.md#post-consolidation-owner-windows-validation--14-december-2026-hkt).
 - Main-only branch policy commit `1b3c83e71fff71e2bba7767a255f2b7ffe5f8095` passed [CI 49197042982](https://github.com/henrywork059/AiTL/actions/runs/49197042982).
+
+## Current candidate scope
+
+All eight vehicle assets are integrated into the shared Three.js vehicle factory. Existing generic labels produce six possible visual variants; goods/truck assets require explicit labels or the all-class browser fixture. Native, WebGL, Windows and performance qualification pending; see [PATCH_0_6_6](PATCH_0_6_6.md).
 
 ## Limits
 

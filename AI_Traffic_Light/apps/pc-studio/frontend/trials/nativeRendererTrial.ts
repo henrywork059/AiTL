@@ -10,8 +10,8 @@ const fixture:NativeProjectionScene={schema_version:1,provenance:"synthetic_sumo
     {id:"walk2",kind:"walk",points:[[610,342],[610,24]],width_px:6},
     {id:"cross1",kind:"crossing",points:[[610,342],[610,378]],width_px:7},
   ],agents:[
-    {id:"sumo:vehicle:v0",kind:"vehicle",x:590,y:360,road_id:"WC",speed_m_s:2},
-    {id:"sumo:vehicle:v1",kind:"vehicle",x:720,y:360,road_id:"EC",speed_m_s:3},
+    {id:"sumo:vehicle:v0",kind:"vehicle",x:590,y:360,road_id:"WC",speed_m_s:2,vehicle_type:"van",length_m:6.99,width_m:2.08,eastbound:true},
+    {id:"sumo:vehicle:v1",kind:"vehicle",x:720,y:360,road_id:"EC",speed_m_s:3,vehicle_type:"bus",length_m:11.2,width_m:2.48,eastbound:false},
     {id:"sumo:pedestrian:p0",kind:"pedestrian",x:610,y:350,road_id:":C_c0",speed_m_s:.65}
   ]};
 async function run(){
@@ -32,6 +32,7 @@ async function run(){
     renderer.render(false);
     if(renderer.renderer.info.render.triangles<=0||renderer.renderer.info.render.calls<=0)throw Error("No WebGL draw");
     const triangles=renderer.renderer.info.render.triangles;
+    if(!actual&&triangles<896+766)throw Error("Native minibus/bus reference meshes missing");
     renderer.update({...scene,generation:scene.generation-1,agents:[],lanes:[]});
     renderer.render(false);
     if(renderer.renderer.info.render.triangles!==triangles)throw Error("Retired generation replaced active scene");

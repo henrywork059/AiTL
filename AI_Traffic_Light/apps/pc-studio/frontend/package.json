@@ -8,7 +8,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc --noEmit",
-    "test:data-access": "node tests/frontendDataAccess.cjs && node tests/trackingPreviewState.cjs"
+    "test:data-access": "node tests/frontendDataAccess.cjs && node tests/trackingPreviewState.cjs && node tests/vehicleMeshes.cjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",

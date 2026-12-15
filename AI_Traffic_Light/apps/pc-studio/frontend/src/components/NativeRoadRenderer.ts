@@ -1,7 +1,7 @@
 /** Read-only volumetric native road and agent presentation. No signal authority. */
 import * as THREE from "three";
 import type {NativeProjectionScene} from "../lib/remoteCameraApi";
-import {makeVehicleVisual,disposeVehicleVisual,type VehicleVisual} from "./vehicleMeshes";
+import {makeVehicleVisual,disposeVehicleVisual,VehicleGeometryPool,type VehicleVisual} from "./vehicleMeshes";
 import {makePedestrianVisual,disposePedestrianVisual,setPedestrianGait,type PedestrianVisual} from "./pedestrianMeshes";
 
 type Point={x:number;z:number};
@@ -14,6 +14,7 @@ export class NativeRoadRenderer {
   private scene=new THREE.Scene();
   private camera=new THREE.PerspectiveCamera(45,1,5,4000);
   private box=new THREE.BoxGeometry(1,1,1);
+  private vehicleGeometry=new VehicleGeometryPool();
   private sphere=new THREE.SphereGeometry(1,10,8);
   private roadGroup=new THREE.Group();
   private mats=[0x56504b,0x8e8982,0xe1e1e1].map(color=>new THREE.MeshStandardMaterial({color,roughness:.9}));
@@ -103,10 +104,10 @@ export class NativeRoadRenderer {
       let track=this.tracks.get(a.id);
       if(track&&track.kind!==a.kind){this.remove(track);this.tracks.delete(a.id);track=undefined;}
       if(!track){
-        const visual=a.kind==="vehicle"?makeVehicleVisual({id:a.id,x:0,y:0,width:145,direction:1,vehicle_type:a.vehicle_type??"car",color:"#46a7dc"},this.box):
+        const visual=a.kind==="vehicle"?makeVehicleVisual({id:a.id,x:0,y:0,width:145,direction:1,vehicle_type:a.vehicle_type??"car",color:"#46a7dc"},this.vehicleGeometry):
           makePedestrianVisual({id:a.id,x:0,y:0,direction:1,color:"#e5a94c"},this.box,this.sphere);
         if(a.kind==="vehicle"&&a.length_m!==undefined&&a.width_m!==undefined){
-          const depth={car:58,suv:64,van:70,bus:78}[a.vehicle_type??"car"];
+          const depth=(visual as VehicleVisual).depth;
           visual.group.scale.set(a.length_m*ppm/145,a.width_m*ppm/depth,a.width_m*ppm/depth);
         }else visual.group.scale.setScalar(a.kind==="vehicle"?4.5*ppm/145:1.7*ppm/54);
         this.scene.add(visual.group);
@@ -146,7 +147,7 @@ export class NativeRoadRenderer {
   dispose(){
     if(this.closed)return;this.closed=true;
     this.renderer.domElement.removeEventListener("webglcontextlost",this.lost);
-    this.clear();this.scene.clear();this.box.dispose();this.sphere.dispose();for(const m of this.mats)m.dispose();
+    this.clear();this.scene.clear();this.vehicleGeometry.dispose();this.box.dispose();this.sphere.dispose();for(const m of this.mats)m.dispose();
     this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();
   }
 }

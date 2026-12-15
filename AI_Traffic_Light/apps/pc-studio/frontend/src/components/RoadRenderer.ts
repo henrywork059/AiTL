@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { ROAD, roadSurfaces, worldPoint, cameraPose } from './roadGeometry';
 import type { SimulationScene } from '../lib/remoteCameraApi';
 import { VehicleMotion, mirroredYaw } from './vehicleMotion';
-import { makeVehicleVisual, disposeVehicleVisual, vehicleSignature, type VehicleVisual } from './vehicleMeshes';
+import { makeVehicleVisual, disposeVehicleVisual, vehicleSignature, VehicleGeometryPool, type VehicleVisual } from './vehicleMeshes';
 import { PedestrianMotion } from './pedestrianMotion';
 import { makePedestrianVisual, setPedestrianGait, disposePedestrianVisual, type PedestrianVisual } from './pedestrianMeshes';
 
@@ -13,6 +13,7 @@ export class RoadRenderer {
   private readonly camera = new THREE.PerspectiveCamera(50, 1, 1, 6000);
   private readonly materials = new Set<THREE.Material>();
   private readonly geometry = new THREE.BoxGeometry(1,1,1);
+  private readonly vehicleGeometry = new VehicleGeometryPool();
   private readonly pedestrianGeometry = new THREE.SphereGeometry(1,10,8);
   private readonly pedestrians = new Map<string,PedestrianVisual>();
   private readonly pedestrianMotion = new PedestrianMotion();
@@ -105,7 +106,7 @@ export class RoadRenderer {
       live.add(v.id);
       let visual=this.vehicles.get(v.id);
       if(visual&&visual.signature!==vehicleSignature(v)){disposeVehicleVisual(visual);this.vehicles.delete(v.id);visual=undefined;}
-      if(!visual){visual=makeVehicleVisual(v,this.geometry);this.vehicles.set(v.id,visual);this.scene.add(visual.group);}
+      if(!visual){visual=makeVehicleVisual(v,this.vehicleGeometry);this.vehicles.set(v.id,visual);this.scene.add(visual.group);}
     }
     for(const [id,visual] of this.vehicles)if(!live.has(id)){disposeVehicleVisual(visual);this.vehicles.delete(id);}
     this.pedestrianMotion.update(s,now);
@@ -148,6 +149,7 @@ export class RoadRenderer {
     this.clearPedestrians();
     this.clearVehicles();
     this.scene.clear();
+    this.vehicleGeometry.dispose();
     this.geometry.dispose();
     this.pedestrianGeometry.dispose();
     for(const mat of this.materials)mat.dispose();
