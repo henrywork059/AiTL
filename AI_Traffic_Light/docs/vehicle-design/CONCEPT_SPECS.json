@@ -35,35 +35,41 @@
     },
     {
       "id": "LP-V01",
-      "name": "Urban passenger van",
-      "L": 252,
-      "W": 94,
-      "H": 105,
-      "b": 47,
+      "revision": "R1",
+      "name": "Hong Kong public light minibus",
+      "kind": "hk-minibus",
+      "L": 349.5,
+      "W": 104,
+      "H": 135.15,
+      "b": 63,
       "ground": 10,
-      "d": 34,
+      "d": 37.3,
       "hub": 0.62,
       "arch": 2.5,
       "axles": [
-        -80,
-        80
+        -79.5,
+        117.25
       ],
-      "cabin": [
-        -119,
-        104,
-        -109,
-        67
+      "entrance": [
+        61,
+        98
       ],
-      "panels": 4,
-      "pillar": 3.5,
-      "kind": "van",
+      "mirrorW": 124,
+      "rearDual": true,
       "cap": 900,
-      "paint": "#e8e8e5",
-      "door": [
-        -28,
-        49
+      "paint": "#159766",
+      "body": "#ead9a3",
+      "liveries": [
+        {
+          "name": "Green minibus",
+          "color": "#159766"
+        },
+        {
+          "name": "Red minibus",
+          "color": "#b72e36"
+        }
       ],
-      "tail": "vertical"
+      "reference": "Toyota Coaster 6990 mm public light bus, nominal 50 units/m; body details and roof colours are design choices"
     },
     {
       "id": "LP-LG01",
@@ -238,24 +244,32 @@
     },
     {
       "id": "LP-V01",
-      "triangles": 734,
+      "revision": "R1",
+      "triangles": 896,
       "cap": 900,
       "min": [
-        -126.035,
+        -174.785,
         0,
-        -47.5
+        -62
       ],
       "max": [
-        126.035,
-        105,
-        47.5
+        174.785,
+        135.15,
+        62
       ],
       "nonfinite": 0,
       "deg": 0,
       "duplicate": 0,
+      "unmatchedEdges": 316,
+      "nonmanifoldEdges": 0,
       "clips": 0,
       "poses": 703,
-      "pass": true
+      "pass": true,
+      "appearanceVariants": 12,
+      "softwareRenderViews": 16,
+      "scriptHarnessDraws": 29,
+      "otherClassesIdentical": 5,
+      "sourceFNV1a": 1475062751
     },
     {
       "id": "LP-LG01",
