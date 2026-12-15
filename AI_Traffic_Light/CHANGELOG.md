@@ -1,3 +1,7 @@
+## 0_6_9 — Detailed camera controls and SUMO startup guidance
+
+Candidate `0_6_9`; previous version `0_6_8`; passed baseline `0_6_5`; owner PASS pending. Main only. Removes manual legacy view selection, retains compatibility and WebGL recovery, provides explicit native startup guidance and corrects browser assertions for automatic native 3D on source changes. Routine local launch uses -SkipTests; CI unchanged. See [PATCH_0_6_9](docs/PATCH_0_6_9.md).
+
 ## 0_6_8 — Default detailed simulation camera candidate
 
 Candidate `0_6_8`; previous version `0_6_7`; passed baseline `0_6_5`; owner PASS pending. Main only. Ordinary compatible simulation camera previews and native camera shadow now default to Three.js; explicit legacy/native 2D, coordinate-accurate editor/overlay and WebGL fallbacks preserved. Existing shared eight-model vehicle library reused. Browser regression updated; exact candidate CI and owner Windows acceptance pending. See [PATCH_0_6_8](docs/PATCH_0_6_8.md).

@@ -46,7 +46,6 @@ export function SimulationCamera3D({
   const [orbit, setOrbit] = useState(initialOrbit);
   const [pitch, setPitch] = useState(48);
   const [zoom, setZoom] = useState(0.85);
-  const [threeRequested, setThreeRequested] = useState(true);
   const [nativeRequested, setNativeRequested] = useState(false);
   const [threeFailed, setThreeFailed] = useState(false);
   const onThreeFailure = useCallback(() => setThreeFailed(true), []);
@@ -139,7 +138,7 @@ export function SimulationCamera3D({
   const canUseThree = !editing && !hasOverlay && activeScene !== null && sizeX === 1280 && sizeY === 720;
   // Native uses a separate snapshot; a legacy camera source refresh must not retire it.
   const usingNative = !editing && !hasOverlay && nativeRequested;
-  const usingThree = canUseThree && threeRequested && !threeFailed && !usingNative;
+  const usingThree = canUseThree && !threeFailed && !usingNative;
   useEffect(() => {
     if (editing || hasOverlay) setNativeRequested(false);
   }, [editing, hasOverlay]);
@@ -262,12 +261,7 @@ export function SimulationCamera3D({
           onClick={() => setNativeRequested(current => !current)}>
           {usingNative ? "Exit native preview" : "Native SUMO preview"}
         </button>
-        <button type="button" disabled={!canUseThree || usingNative} aria-pressed={usingThree}
-          title={hasOverlay ? "Hide detection and region overlays to use Three.js" : "Detailed 3D road preview; legacy fallback available"}
-          onClick={() => {
-            if (threeFailed) { setThreeFailed(false); setThreeRequested(true); }
-            else setThreeRequested(current => !current);
-          }}>{usingThree ? "Legacy view" : threeFailed ? "Retry Three.js" : "Three.js preview"}</button>
+        {threeFailed && canUseThree && !usingNative && <button type="button" onClick={() => setThreeFailed(false)}>Retry Three.js</button>}
         <button type="button" disabled={usingNative} onClick={() => { setOrbit(initialOrbit); setPitch(48); setZoom(0.85); }}>Reset</button>
         <button type="button" disabled={usingNative} onClick={() => setPitch(current => current === 0 ? 48 : 0)}>
           {pitch === 0 ? "Perspective" : "Top"}
@@ -283,7 +277,7 @@ export function SimulationCamera3D({
           <span>{activeScene.vehicles.length} vehicles · {activeScene.pedestrians.length} people</span>
         </> : <span>{error ?? "Loading 3D simulation scene..."}</span>}
       </div>}
-      {!editing && !usingNative && <span className="sim3d-hint">{threeFailed ? "WebGL unavailable · legacy view · " : usingThree ? "Three.js · " : "Legacy view · "}Drag or arrow keys to orbit · +/- zoom · Home reset · synthetic scene</span>}
+      {!editing && !usingNative && <span className="sim3d-hint">{threeFailed ? "WebGL unavailable · compatibility fallback · " : usingThree ? "Three.js · " : hasOverlay ? "Coordinate overlay view · " : "Compatibility view · "}Drag or arrow keys to orbit · +/- zoom · Home reset · synthetic scene</span>}
       {editing && <span className="sim3d-hint">Aligned 3D top view · drag region vertices</span>}
     </section>
   );

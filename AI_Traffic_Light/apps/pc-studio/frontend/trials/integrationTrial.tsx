@@ -136,7 +136,7 @@ async function run(){
     check(assigned.first.person===1&&assigned.second.car===1&&!assigned.second.person,"Production bottom-centre/first-match contract changed");
     mount();
     await wait(()=>mode()==="three"&&Boolean(canvas()),"Default camera must mount Three.js without a manual switch");
-    check(Boolean(button("Legacy view")),"Default Three.js camera must offer explicit legacy fallback");
+    check(!button("Legacy view")&&!button("Three.js preview"),"Manual legacy renderer selection must be absent");
     const first=canvas();
     button("Top")!.click();
     await wait(()=>Boolean(button("Perspective")),"Top view control failed");
@@ -152,8 +152,7 @@ async function run(){
     await wait(()=>mode()==="legacy"&&!canvas()&&Boolean(button("Retry Three.js")),"Context loss did not recover");
     button("Retry Three.js")!.click();
     await wait(()=>mode()==="three"&&Boolean(canvas()),"Retry did not restore canvas");
-    button("Legacy view")!.click();
-    await wait(()=>mode()==="legacy"&&!canvas(),"Manual rollback failed");
+    check(!button("Legacy view")&&!button("Retry Three.js"),"Healthy camera must not offer legacy or retry");
     check(nativeCalls===0,"Native requested without opt-in");
     button("Native SUMO preview")!.click();
     const agent=()=>host.querySelector("[data-native-agent]");
@@ -180,6 +179,8 @@ async function run(){
     generation=2; nativeTick=0;
     for(const [sid,transform] of [["simulation_camera",""],["simulation_camera_b","translate(0 719) scale(1 -1)"],["simulation_camera_c","translate(1279 0) scale(-1 1)"],["simulation_camera_d","translate(1279 719) scale(-1 -1)"]]){
       mount(sid);
+      await wait(()=>Boolean(host.querySelector("canvas[data-native-webgl]")),"Native camera switch must default to 3D");
+      button("Native 2D")!.click();
       await wait(()=>host.querySelector("[data-native-lane]")?.parentElement?.getAttribute("transform")===transform,"Native camera transform failed");
     }
     button("Native 3D")!.click();
@@ -193,16 +194,16 @@ async function run(){
     await wait(()=>Boolean(agent())&&!host.querySelector("canvas[data-native-webgl]"),"Native WebGL loss did not fall back");
     nativeStatus="unavailable";
     await wait(()=>!agent()&&Boolean(host.querySelector("[data-native-status='unavailable']")),"Unavailable native retained agents");
+    nativeStatus="disabled";
+    await wait(()=>Boolean(host.textContent?.includes("MESH_SUMO_SHADOW=1")&&host.textContent?.includes("MESH_SUMO_PROJECTION=1")),"Disabled shadow lacks actionable startup guidance");
     button("Exit native preview")!.click();
-    await wait(()=>mode()==="legacy","Native rollback failed");
+    await wait(()=>mode()==="three"&&Boolean(canvas()),"Native exit did not restore detailed camera");
     const retiredCalls=nativeCalls;
     await new Promise(resolve=>setTimeout(resolve,650));
     check(nativeCalls===retiredCalls,"Native poll continued after exit");
-    button("Three.js preview")!.click();
-    await wait(()=>mode()==="three"&&Boolean(canvas()),"Detailed camera retry after native exit failed");
     nativeStatus="running";
     button("Native SUMO preview")!.click();
-    await wait(()=>Boolean(agent()),"Native retry failed");
+    await wait(()=>Boolean(host.querySelector("canvas[data-native-webgl]")),"Native retry did not default to 3D");
     button("Standalone evaluation")!.click();
     await wait(()=>Boolean(button("Start evaluation")),"Standalone controls not loaded");
     button("Start evaluation")!.click();

@@ -1,3 +1,17 @@
+# 0_6_9 — Detailed camera controls and SUMO startup guidance
+
+Candidate `0_6_9`; previous version `0_6_8`; passed baseline `0_6_5`; owner PASS pending. Main only.
+
+- [x] Owner screenshot confirms detailed Three.js camera and disabled native shadow.
+- [x] Manual legacy switch removed; coordinate/editor and WebGL recovery retained. Actionable startup flags shown.
+- [x] Browser regression updated for native 3D on source changes and disabled status.
+- [ ] Exact candidate CI and manual Windows acceptance.
+- [ ] Owner PASS; no promotion, migration or physical output.
+
+---
+
+## Historical 0_6_8 acceptance record
+
 # 0_6_8 — Default detailed simulation camera candidate
 
 Candidate `0_6_8`; previous version `0_6_7`; passed baseline `0_6_5`; owner PASS pending. Main only.

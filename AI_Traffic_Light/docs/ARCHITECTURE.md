@@ -354,3 +354,7 @@ Camera Sources opens the isolated native evaluation view when simulation tools a
 ### Detailed simulation camera default (0_6_8 candidate)
 
 Compatible ordinary SimulationCamera3D previews prefer Three.js; the shared vehicle geometry factory is unchanged. Explicit legacy selection is retained across native preview toggles; editing, visible source-coordinate overlays, incompatible snapshots and WebGL failure preserve legacy fallback. Native shadow starts in Three.js; isolated camera workspace still starts in Three.js, while standalone diagnostic lab retains its 2D default. This only changes presentation selection, not simulator, source, detector or signal authority. See [PATCH_0_6_8](PATCH_0_6_8.md).
+
+### Camera controls and optional native startup (0_6_9 candidate)
+
+Ordinary compatible simulation previews use Three.js without manual legacy toggle; source-coordinate editing/overlays, unavailable/incompatible snapshots and WebGL failure retain compatibility fallback. Native shadow is opt-in at backend startup (MESH_SUMO_SHADOW=1 and MESH_SUMO_PROJECTION=1); native-only evaluation separately requires MESH_SUMO_NATIVE_EVALUATION=1. Neither changes selected source, detector or protected controller authority. See [PATCH_0_6_9](PATCH_0_6_9.md).

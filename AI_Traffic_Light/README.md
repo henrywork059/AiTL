@@ -68,3 +68,19 @@ Start with:
 ## Safety boundary
 
 AiTL is a prototype for simulation, model-junction demonstrations and controlled hardware experiments. It does not provide certified or authorized physical/public-road traffic-signal control.
+
+## Optional SUMO viewing and routine launch
+
+Routine owner update/launch may skip tests via `-SkipTests`; use the full runner for startup diagnostics or explicit validation. Native shadow and standalone evaluation are optional, not production authority. If the pinned Windows x64 runtime is absent, install explicitly:
+
+```powershell
+& ".\AI_Traffic_Light\apps\pc-studio\backend\.venv\Scripts\python.exe" -m pip install --require-hashes -r ".\AI_Traffic_Light\apps\pc-studio\backend\requirements-sumo-shadow-win-x64.txt"
+```
+
+From repository root, enable both native views and launch:
+
+```powershell
+$env:MESH_SUMO_SHADOW='1'; $env:MESH_SUMO_PROJECTION='1'; $env:MESH_SUMO_NATIVE_EVALUATION='1'; & ".\AI_Traffic_Light\scripts\update_test_run.ps1" -SkipTests
+```
+
+Start simulation for shadow; start/play explicitly for standalone evaluation. No manual legacy renderer selection; compatibility/editor and WebGL fallbacks remain.

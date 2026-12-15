@@ -1,5 +1,5 @@
-version: 0_6_8
+version: 0_6_9
 status: Candidate - owner PASS pending
-previous_version: 0_6_7
+previous_version: 0_6_8
 passed_baseline: 0_6_5
-notes: Owner reported legacy CSS models in ordinary simulation camera. Compatible camera and native shadow now default to Three.js; editor, overlay, manual and WebGL fallbacks retained; no source, detector or control authority changes. Exact CI and owner Windows acceptance pending.
+notes: Remove ordinary manual legacy renderer switch; preserve required coordinate/failure fallbacks. Clarify optional SUMO runtime/startup flags; no production authority change. Exact CI and Windows acceptance pending.
