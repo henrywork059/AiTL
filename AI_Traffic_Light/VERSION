@@ -1,5 +1,5 @@
-version: 0_6_5
-status: Stable - owner accepted
-previous_version: 0_6_4
+version: 0_6_6
+status: Candidate - owner acceptance pending
+previous_version: 0_6_5
 passed_baseline: 0_6_5
-notes: Owner explicitly authorized stable promotion on 13 December 2026; merged candidate CI 49099683536 and PR CI 49099326776 passed. Metadata-only promotion; exact promotion CI pending. Experimental qualification, legacy defaults, migration, research and physical-output restrictions unchanged.
+notes: Development branch HU-01 and TL-01-R1 presentation-only integration; distinct from main vehicle candidate. Exact candidate validation pending; no physical-output changes.

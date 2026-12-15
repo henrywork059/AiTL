@@ -1,3 +1,16 @@
+# 0_6_6 — Candidate acceptance pending
+
+- [ ] Exact candidate typecheck/build and CI
+- [ ] HU-01 both renderers: geometry, gait, ground, pause and disposal
+- [ ] TL-01-R1 legacy WebGL: aspect, orientation, fallback
+- [ ] Owner Windows PASS
+
+Passed baseline 0_6_5. [Patch](PATCH_0_6_6.md).
+
+---
+
+Historical baseline:
+
 # 0_6_5 — Owner-accepted stable release
 
 Stable release `0_6_5`; previous version `0_6_4`; passed baseline `0_6_5`.

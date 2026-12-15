@@ -1,3 +1,7 @@
+## 0_6_6 — Development branch visual model candidate
+
+HU-01 and TL-01-R1 presentation integration; owner acceptance pending, baseline 0_6_5. Separate from main vehicle candidate. See [patch record](docs/PATCH_0_6_6.md).
+
 ## 0_6_5 — Stable owner-accepted baseline
 
 Documentation reconciliation, 14 December 2026: Exact stable-promotion commit `27e10a838d592672e0a31c16f65db295fcf42cf6` passed [CI 49102695003](https://github.com/henrywork059/AiTL/actions/runs/49102695003). Owner-reported standard Windows validation on consolidated HEAD `2454393589f69b63c9c2089f2fa5d4efda95a81b` passed 22/22 live smoke checks after manual startup recovery. WL01–WL12 and the 18 LC resolutions remain planning-only. No runtime or version change; see [current patch record](docs/PATCH_0_6_5.md).

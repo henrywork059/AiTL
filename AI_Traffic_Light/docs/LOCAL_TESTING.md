@@ -1,3 +1,19 @@
+# 0_6_6 — HU-01 / TL-01-R1 development candidate
+
+Owner acceptance pending; passed baseline 0_6_5. See [candidate scope](PATCH_0_6_6.md). This development branch is separate from main's eight-vehicle 0_6_6 candidate.
+
+```powershell
+git switch feature/interactive-3d-simulation
+git pull --ff-only origin feature/interactive-3d-simulation
+& ".\AI_Traffic_Light\scripts\update_test_run.ps1" -SkipUpdate
+```
+
+Verify both WebGL pedestrian views (standing, walking, pause, removal, rotation, camera switching); verify legacy signal aspect changes, mirrored views and fallback. In frontend after dependency installation, run `node --experimental-strip-types trials/runApprovedMeshes.mjs` (Node 22.15+); exact runtime test remains pending. Do not use these instructions to switch or promote main.
+
+---
+
+## Prior baseline evidence (historical)
+
 # 0_6_5 — Owner-accepted stable release
 
 Stable release `0_6_5`; previous version `0_6_4`; passed baseline `0_6_5`.

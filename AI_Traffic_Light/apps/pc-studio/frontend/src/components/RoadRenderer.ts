@@ -4,6 +4,7 @@ import { ROAD, roadSurfaces, worldPoint, cameraPose } from './roadGeometry';
 import type { SimulationScene } from '../lib/remoteCameraApi';
 import { VehicleMotion, mirroredYaw } from './vehicleMotion';
 import { makeVehicleVisual, disposeVehicleVisual, vehicleSignature, type VehicleVisual } from './vehicleMeshes';
+import {makeSignalVisual,type SignalVisual} from "./signalMeshes";
 import { PedestrianMotion } from './pedestrianMotion';
 import { makePedestrianVisual, setPedestrianGait, disposePedestrianVisual, type PedestrianVisual } from './pedestrianMeshes';
 
@@ -21,8 +22,8 @@ export class RoadRenderer {
   private observationScope:string|null=null;
   private viewportWidth=0;
   private viewportHeight=0;
-  private readonly vehicleLamp: THREE.MeshBasicMaterial;
-  private readonly pedestrianLamp: THREE.MeshBasicMaterial;
+  private vehicleSignal?: SignalVisual;
+  private pedestrianSignal?: SignalVisual;
   private closed = false;
   private failed = false;
   private readonly lost = (event: Event) => {
@@ -50,12 +51,8 @@ export class RoadRenderer {
         const h=s.kind==='pavement'?6:1;
         this.box(this.scene,p.x,s.elevation-h/2,p.z,s.width,h,s.height,this.material(s.color));
       }
-      this.vehicleLamp=new THREE.MeshBasicMaterial({color:0xd14f43});
-      this.pedestrianLamp=new THREE.MeshBasicMaterial({color:0xd14f43});
-      this.materials.add(this.vehicleLamp);
-      this.materials.add(this.pedestrianLamp);
-      this.signal(ROAD.width*.36,ROAD.height*.26,this.vehicleLamp);
-      this.signal(ROAD.width*.61,ROAD.height*.88,this.pedestrianLamp);
+      this.vehicleSignal=this.signal(ROAD.width*.36,ROAD.height*.26,"vehicle");
+      this.pedestrianSignal=this.signal(ROAD.width*.61,ROAD.height*.88,"pedestrian");
     } catch (error) {
       this.dispose();
       throw error;
@@ -73,12 +70,12 @@ export class RoadRenderer {
     parent.add(mesh);
     return mesh;
   }
-  private signal(x:number,y:number,lamp:THREE.Material) {
-    const p=worldPoint(x,y,this.sourceId);
-    this.box(this.scene,p.x,47,p.z,9,94,9,this.material(0x74818a));
-    this.box(this.scene,p.x,104,p.z,22,34,22,this.material(0x182128));
-    this.box(this.scene,p.x,104,p.z,14,15,24,lamp);
-    this.box(this.scene,p.x,104,p.z,24,15,14,lamp);
+  private signal(x:number,y:number,kind:"vehicle"|"pedestrian") {
+    const p=worldPoint(x,y,this.sourceId),visual=makeSignalVisual(kind);
+    visual.group.scale.setScalar(54/1.753);
+    visual.group.position.set(p.x,y<ROAD.top||y>=ROAD.bottom?6:0,p.z);
+    visual.group.rotation.y=mirroredYaw(kind==="vehicle"?Math.PI:-Math.PI/2,this.sourceId)-Math.PI/2;
+    this.scene.add(visual.group);return visual;
   }
   private clearPedestrians() {
     for(const visual of this.pedestrians.values())disposePedestrianVisual(visual);
@@ -93,8 +90,8 @@ export class RoadRenderer {
   update(snapshot: SimulationScene | null, now=performance.now()) {
     if(this.closed||this.failed)return;
     const s=snapshot?.source_id===this.sourceId?snapshot:null;
-    this.vehicleLamp.color.set(s?.signal.vehicle_go?0x42dc89:s?.signal.phase==='vehicle_yellow'?0xf1c247:0xd14f43);
-    this.pedestrianLamp.color.set(s?.signal.pedestrian_walk?0x42dc89:0xd14f43);
+    this.vehicleSignal?.setAspect(s?.signal.vehicle_go?"green":s?.signal.phase==="vehicle_yellow"?"amber":"red");
+    this.pedestrianSignal?.setAspect(s?.signal.pedestrian_walk?"green":"red");
     if(!s){this.observationScope=null;this.clearVehicles();this.clearPedestrians();return;}
     const scope=s.observation?`${s.observation.epoch}:${s.observation.generation}`:'';
     if(this.observationScope!==scope){this.clearVehicles();this.clearPedestrians();this.observationScope=scope;}
@@ -147,6 +144,7 @@ export class RoadRenderer {
     this.renderer.domElement.removeEventListener('webglcontextlost',this.lost);
     this.clearPedestrians();
     this.clearVehicles();
+    this.vehicleSignal?.dispose();this.pedestrianSignal?.dispose();
     this.scene.clear();
     this.geometry.dispose();
     this.pedestrianGeometry.dispose();
