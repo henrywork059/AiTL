@@ -264,3 +264,31 @@ CSS owners: shared tokens/base/layout/components plus page-local crosswalksPage,
 **Test mapping and blocker:** existing frontend package exposes `npm run test:data-access` (tests/frontendDataAccess.cjs; actual polling scope, API error, camera preview and experiment-run helpers), `npm run typecheck` and `npm run build`. Reuse existing offline regressions, seeded network evidence verification and real-clock Windows browser harnesses; locate exact page-level tests and extend them for §13.4 acceptance. Push CI [49076516891](https://github.com/henrywork059/AiTL/actions/runs/49076516891) on inspected HEAD had successful compile/structure and seeded-network job (producer and verifier), with backend/frontend job still running offline regressions when inspected; npm/typecheck/build were pending. No browser screenshot artifact was returned at that check. Do not infer full CI or browser PASS. Direct Git clone/ls-remote in current execution environment failed DNS resolution for github.com; no runnable repository checkout or installed app dependency tree is available. Thus no current-HEAD rendered baseline, DOM checks, build or app regression was executed locally. Complete these on a runnable checkout before closing UI00 or editing runtime UI. Do not skip the baseline to advance UI01. Review the current source revision and capture 1440x1000 and 600x900 (420px where applicable), ultrawide, keyboard/zoom/touch and critical/stale/error states. Record actual test paths, results, screenshots and parity exceptions. No material design exception identified from source review yet; no new owner design choice needed at this checkpoint.
 
 Rollback: documentation checkpoint only; reverse the documentation change if needed, preserve runtime and accepted baseline. Subsequent application candidates must follow existing version and release-bundle rules, exact-SHA tests, owner PASS and safety gates.
+
+## 15. Owner-requested UI refinements — 16 December 2026
+
+**Status: OPEN — planning only; owner intends to continue the review later.** Do not implement these items yet or treat them as a complete refinement scope. Preserve §13 approved design, existing functions and release/safety gates. These requests are independent of the simulator renderer/asset migration.
+
+| ID | Owner-reported issue | Planned correction |
+| --- | --- | --- |
+| UI-R01 | Sidebar extension does not slide smoothly. | Animate expansion and collapse of the left and right navigation rails; inspect shared shell transitions and intrinsic right-rail measurement. Preserve the approved overlay behavior and stable icon anchors. |
+| UI-R02 | The left rail contains an unnecessary "M.". | Identify and remove the redundant visible mark and reclaim its occupied slot/spacing. Preserve required accessible names, navigation controls and application branding elsewhere. |
+| UI-R03 | Left navigation icons do not occupy square areas when collapsed. | Make each collapsed navigation button's usable area square, based on the resolved available inner rail width (after padding); center its SVG horizontally and vertically. Preserve selected/hover/focus states and stable icon positions during expansion. |
+
+### 15.1 Proposed implementation details (not separately owner-approved)
+
+- Inspect current `AppShell.tsx`, shared layout CSS/tokens, navigation constants and closest shell/browser regressions at the eventual implementation HEAD. The owner reports symptoms; root causes have not yet been verified.
+- Prefer a shared CSS transition token, initially 200–250 ms with smooth easing, reversible mid-transition and disabled or substantially shortened for `prefers-reduced-motion`. Resolve intrinsic expanded right-rail width before animating; avoid width feedback loops, label flicker, pointer gaps and repeated hover oscillation.
+- Retain existing 5% collapsed / 16% expanded left-rail sizing and right-rail content-fit behavior; retain keyboard/touch toggles, full expanded labels and narrow/zoom accessibility fallbacks. No new dependencies anticipated.
+- Use a square icon-button footprint, not a stretched SVG. If the resolved rail width cannot accommodate an accessible target, use the existing responsive/accessibility fallback; do not make targets unusably small.
+- Keep overlay rails out of workspace layout calculations; no camera/region coordinate changes, component remounts, simulation resets, API changes, or physical-output changes. Do not alter header/footer behavior unless a later owner request expands this scope.
+
+### 15.2 Acceptance checks for future implementation
+
+- Inspect actual browser recordings or sequential screenshots of both rails opening, closing and reversing while hovered/focused; confirm smooth motion, no flicker, and reduced-motion behavior.
+- Confirm no visible redundant "M." or empty former branding slot remains on the left rail; required accessible labeling remains intact.
+- Assert collapsed navigation button width equals height within 1 CSS px, SVG centers align, and icon anchors remain stable across both states. Check representative desktop, ultrawide, narrow/touch and zoomed viewports.
+- Verify full expanded labels, keyboard/focus/touch operation, selection and all existing routes; measure unchanged workspace bounds during rail transitions and verify camera/native simulation state remains mounted and critical warnings visible.
+- Run focused shell/browser regressions, frontend typecheck/build and applicable candidate gates; record actual evidence and owner Windows acceptance separately.
+
+**Resume point:** continue collecting owner UI observations under this section before finalizing implementation scope. Documentation-only record; no runtime modifications, candidate increment, baseline promotion, merge or physical actuation authorized. At recording time the designated feature branch was candidate `0_6_6` with baseline `0_6_5`; main independently reported candidate `0_6_8`. Recheck the authorized implementation target and release status before coding.
