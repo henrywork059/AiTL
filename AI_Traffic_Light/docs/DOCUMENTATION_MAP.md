@@ -55,6 +55,7 @@ These should stay useful across version changes:
 | `docs/DATA_FORMAT.md` | Persisted/data-coordinate semantics |
 | `docs/DEBUGGING_AND_LOGGING.md` | Diagnostic/logging guidance |
 | `docs/GUI_PLAN.md` | Durable PC Studio UI structure/presentation guidance |
+| [`docs/VEHICLE_DESIGN_REGISTER.md`](VEHICLE_DESIGN_REGISTER.md) | Canonical low-poly vehicle design decisions, standalone references, delegated concepts and validation gates; not runtime authority |
 | `apps/pc-studio/backend/README.md` | Backend responsibilities/run guidance |
 | `apps/pc-studio/frontend/README.md` | Frontend responsibilities/run/presentation guidance |
 | `docs/PC_STUDIO_FUNCTION_LIST.md` | Current functional capability catalog |

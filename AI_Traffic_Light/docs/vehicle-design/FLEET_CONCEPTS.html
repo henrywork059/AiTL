@@ -1,0 +1,100 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>M.E.S.H. M.E.S.H. Fleet Concepts Studio</title><style>
+*{box-sizing:border-box}body{margin:0;background:#181a1e;color:#f4f4f4;font:15px system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:18px}h1{font-size:22px;margin:0 0 4px}p{color:#b5b5b5;font-size:13px;margin:4px 0 14px}canvas{width:100%;height:auto;display:block;touch-action:none;background:#c4d0d4;border-radius:10px}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}button,select{background:#2d2d2d;color:#f4f4f4;border:1px solid #515151;border-radius:7px;padding:10px;font:inherit;cursor:pointer}button:hover,button:focus-visible{border-color:#ffab63}label{display:block;color:#d5d5d5;font-size:13px}input[type=range]{width:100%;accent-color:#ffab63}#colors{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}#colors button{width:35px;height:35px;padding:0;border:2px solid #555}#colors button[aria-pressed=true]{outline:2px solid #ffab63;outline-offset:2px}#readout{font-variant-numeric:tabular-nums} .line{display:flex;flex-wrap:wrap;gap:12px;align-items:center} .line label{display:flex;gap:5px;align-items:center} .hint{font-size:12px;color:#b5b5b5}
+</style><main><h1>M.E.S.H. Fleet Concepts | Vehicle Studio</h1><p>Delegated concept meshes; neutral steering only · drag to orbit · scroll or adjust zoom</p><canvas id="view" width="960" height="620" aria-label="Rotatable 3D model"></canvas><p id="readout" aria-live="polite"></p><label>Vehicle class<select id="class"></select></label><div class="controls" id="views"></div><div class="controls"><label>Rotation <output id="azVal"></output><input id="az" type="range" min="-180" max="180" value="38"></label><label>Elevation <output id="elVal"></output><input id="el" type="range" min="0" max="90" value="23"></label><label>Zoom <output id="zmVal"></output><input id="zm" type="range" min="50" max="115" value="100"></label><label>Lighting<select id="light"><option value="day">Daylight</option><option value="cloud">Overcast</option><option value="night">Night</option></select></label></div><div class="line"><label><input id="wire" type="checkbox">Wireframe</label><label><input id="brake" type="checkbox">Brake lights</label><button id="reset">Reset view</button></div><div id="colors" aria-label="Fleet colour palette"></div><p class="hint">Design-only prototype. Not production-validated; steering, topology and native Three.js gates remain open.</p></main><script>
+
+const pi=Math.PI,rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+
+const specs=[{"id":"LP-S01","name":"Modern urban sedan","L":226,"W":84,"H":64,"b":38,"ground":8,"d":32,"hub":0.69,"arch":2.5,"axles":[-72.5,72.5],"cabin":[-72.5,52.5,-42.5,14.5],"panels":2,"pillar":4.5,"kind":"sedan","cap":800,"paint":"#3679b2","door":[-13],"tail":"bar"},{"id":"LP-V01","name":"Urban passenger van","L":252,"W":94,"H":105,"b":47,"ground":10,"d":34,"hub":0.62,"arch":2.5,"axles":[-80,80],"cabin":[-119,104,-109,67],"panels":4,"pillar":3.5,"kind":"van","cap":900,"paint":"#e8e8e5","door":[-28,49],"tail":"vertical"},{"id":"LP-LG01","name":"Light goods vehicle","L":296,"W":99,"H":120,"b":48,"ground":12,"d":36,"hub":0.58,"arch":2.5,"axles":[-91,94],"cabin":[49,140,55,119],"cabH":94,"panels":1,"pillar":3.5,"cargo":[-143,43],"kind":"goods","cap":950,"paint":"#b56636","door":[86],"tail":"horizontal"},{"id":"LP-T01","name":"Rigid three-axle truck","L":410,"W":122,"H":155,"b":59,"ground":15,"d":44,"hub":0.55,"arch":3,"axles":[-151,-94,139],"cabin":[89,198,96,180],"cabH":133,"panels":1,"pillar":4,"cargo":[-199,79],"kind":"goods","cap":1200,"paint":"#477b5d","door":[115],"tail":"horizontal"},{"id":"LP-B01","name":"Single-deck city bus","L":560,"W":124,"H":164,"b":58,"ground":11,"d":44,"hub":0.6,"arch":3,"axles":[-165,177],"cabin":[-272,272,-263,263],"panels":8,"pillar":4,"kind":"bus","cap":1200,"paint":"#e5b440","door":[-99,208],"tail":"vertical"},{"id":"LP-DB01","name":"Double-decker city bus","L":600,"W":125,"H":218,"b":59,"ground":12,"d":44,"hub":0.6,"arch":3,"axles":[-201,-144,201],"cabin":[-292,292,-283,283],"panels":9,"pillar":4,"kind":"double","cap":1500,"paint":"#b74343","door":[-100,230],"tail":"vertical"}];
+function meshFor(s,paint=s.paint,lighting="day",brake=false){
+ const pi=Math.PI, rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0),mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const night=lighting==="night",cloud=lighting==="cloud",glass="#46606b",trim="#394249",tyre="#292f34",hub="#bcc5ca",head=night?"#fffce7":"#e6e6cf",tail=brake?"#ff514c":night?"#d63c39":"#a62e30",floor=night?"#28323d":cloud?"#a5b3bb":"#c4d0d4";
+ let vertices=[],count=0,record=false;
+ function tri(a,b,c,col,hint,lit=false){let n=cross(sub(b,a),sub(c,a)),len=Math.hypot(...n);if(len<1e-8)return;if(hint&&dot(n,hint)<0){[b,c]=[c,b];n=n.map(v=>-v);}let d=Math.max(0,dot(n,[.36,.86,.36])/len),f=lit?1:night?.38+.19*d:cloud?.8+.2*d:.64+.36*d;const color=rgb(col).map(v=>v*f);for(const v of [a,b,c])vertices.push(...v,...color);if(record)count++;}
+ const q=(a,b,c,d,col,hint,lit=false)=>{tri(a,b,c,col,hint,lit);tri(a,c,d,col,hint,lit);};
+ const L=s.L/2,W=s.W/2,b=s.b,g=s.ground,r=s.d/2,R=r+s.arch,shoulder=3,inner=W-(s.kind==="sedan"?26:30),outer=W+.5,thick=s.kind==="sedan"?12:s.kind==="van"?13:15;
+ q([-800,-.7,-800],[800,-.7,-800],[800,-.7,800],[-800,-.7,800],floor,[0,1,0],true);
+ for(let i=0;i<24;i++){const a=i*pi/12,B=(i+1)*pi/12;tri([0,-.35,0],[L*Math.cos(a),-.35,W*1.1*Math.sin(a)],[L*Math.cos(B),-.35,W*1.1*Math.sin(B)],night?"#1d2630":"#93a6af",[0,1,0],true);}
+ record=true;
+ // Body envelope: bevel longitudinal corners in plan, leave approved beltline clear above arches.
+ const end= Math.min(10,(L-Math.max(...s.axles)-R)/2,(L+Math.min(...s.axles)-R)/2), stations=[-L,-L+end,L-end,L];
+ const width=x=>W-5*Math.max(0,1-(L-Math.abs(x))/end);
+ const side=(x,y,sign)=>[x,y,sign*(width(x)-clamp((b-3-y)/(b-3-g),0,1))];
+ const arches=s.axles.map(x=>Array.from({length:7},(_,i)=>[x-R*Math.cos(i*pi/6),r+R*Math.sin(i*pi/6)]));
+ const xs=[...new Set([...stations,...arches.flat().map(v=>v[0])])].sort((a,b)=>a-b);
+ const archAt=x=>arches.find(a=>x>a[0][0]+1e-8&&x<a[6][0]-1e-8);
+ function low(x,a){if(!a)return g;let j=0;while(j<5&&x>a[j+1][0])j++;const A=a[j],B=a[j+1];return A[1]+(B[1]-A[1])*clamp((x-A[0])/(B[0]-A[0]),0,1);}
+ // Continuous deck; wheel-well ceiling and inner liner terminate inside the shell.
+ for(let i=0;i<xs.length-1;i++){const x=xs[i],X=xs[i+1],a=archAt((x+X)/2),y=low(x,a),Y=low(X,a),w=width(x),ww=width(X);
+ q([x,b,-w+3],[X,b,-ww+3],[X,b,ww-3],[x,b,w-3],paint,[0,1,0]);
+ for(const sign of [-1,1]){
+ q([x,b,sign*(w-3)],[X,b,sign*(ww-3)],side(X,b-3,sign),side(x,b-3,sign),paint,[0,1,sign]);
+ q(side(x,b-3,sign),side(X,b-3,sign),side(X,Y,sign),side(x,y,sign),paint,[0,0,sign]);
+ q(side(x,y,sign),side(X,Y,sign),[X,Y,sign*inner],[x,y,sign*inner],trim,[0,-1,0]);
+ if(a)q([x,y,sign*inner],[X,Y,sign*inner],[X,g,sign*inner],[x,g,sign*inner],"#242a2f",[0,0,sign]);
+ // Narrow black sill between openings; no disconnected handles or mirrors.
+ if(!a&&x>-L+end&&X<L-end)q(side(x,g,sign).map((v,k)=>k===2?v+sign*.045:v),side(X,g,sign).map((v,k)=>k===2?v+sign*.045:v),side(X,g+3,sign).map((v,k)=>k===2?v+sign*.045:v),side(x,g+3,sign).map((v,k)=>k===2?v+sign*.045:v),trim,[0,0,sign]);
+ }}
+ for(const a of arches)for(const x of [a[0][0],a[6][0]])for(const sign of [-1,1])q(side(x,g,sign),side(x,r,sign),[x,r,sign*inner],[x,g,sign*inner],trim,[x===a[0][0]?1:-1,0,0]);
+ q([-L,g,-inner],[L,g,-inner],[L,g,inner],[-L,g,inner],trim,[0,-1,0]);
+ // End fascia with recessed lower grille and connected lower bumper.
+ for(const x of [-L,L]){const w=width(x),sg=Math.sign(x),y=g+4,Y=g+9,ww=w*.66,pt=(z,y)=>[x,y,z];
+ q(pt(-w+1,g),pt(w-1,g),pt(w,g+4),pt(-w,g+4),trim,[sg,0,0]);
+ if(sg>0){
+ q(pt(-w,y),pt(-ww,y),pt(-ww,Y),pt(-w,Y),trim,[sg,0,0]);q(pt(ww,y),pt(w,y),pt(w,Y),pt(ww,Y),trim,[sg,0,0]);
+ const p=[x-1.2,y+.5,-ww+.7],P=[x-1.2,y+.5,ww-.7],t=[x-1.2,Y-.5,-ww+.7],T=[x-1.2,Y-.5,ww-.7];
+ q(pt(-ww,y),pt(ww,y),P,p,trim,[1,0,0]);q(pt(ww,y),pt(ww,Y),T,P,trim,[1,0,0]);q(pt(ww,Y),pt(-ww,Y),t,T,trim,[1,0,0]);q(pt(-ww,Y),pt(-ww,y),p,t,trim,[1,0,0]);q(p,P,T,t,"#252c31",[1,0,0]);
+ }else q(pt(-w,y),pt(w,y),pt(w,Y),pt(-w,Y),trim,[sg,0,0]);
+ q(pt(-w,Y),pt(w,Y),pt(w,b-3),pt(-w,b-3),paint,[sg,0,0]);q(pt(-w,b-3),pt(w,b-3),pt(w-3,b),pt(-w+3,b),paint,[sg,0,0]);
+ const z=w*.87,l=b-11,h=b-7,X=x+sg*.035;
+ if(sg<0&&s.tail==="bar")q([X,l,-z],[X,l,z],[X,h,z],[X,h,-z],tail,[-1,0,0],night||brake);
+ else for(const sign of [-1,1]){const lo=sg>0?l: s.tail==="vertical"?b-20:l,hi=sg>0?h:b-7,from=sg>0?w*.30:s.tail==="vertical"?z-5:w*.43;
+ q([X,lo,sign*from],[X,lo,sign*z],[X,hi,sign*z],[X,hi,sign*from],sg>0?head:tail,[sg,0,0],sg>0?night:night||brake);
+ // Narrow corner return, restricted to available end-corner surface.
+ const t=x-sg*end*.50,z1=width(t)-.04,z0=width(x)+.025;
+ q([X,lo,sign*z],[t,lo,sign*z1],[t,hi,sign*z1],[X,hi,sign*z],sg>0?head:tail,[0,0,sign],sg>0?night:night||brake);}
+ q([X,g+11,-7],[X,g+11,7],[X,g+15,7],[X,g+15,-7],sg>0?"#e7e9e5":"#e4c96d",[sg,0,0]);
+ }
+ // Cabin side and windscreen panels share surfaces, no overlaid glazing polygons.
+ const [rear,front,rr,rf]=s.cabin,H=s.cabH??s.H,cw=W-4,rw=W-(s.kind==="sedan"?8:6),ch=H-b;
+ const lowRing=[[rear,b,-cw],[front,b,-cw],[front,b,cw],[rear,b,cw]],highRing=[[rr,H,-rw],[rf,H,-rw],[rf,H,rw],[rr,H,rw]];
+ q(...highRing,paint,[0,1,0]);
+ for(const sign of [-1,1]){
+ const pos=(u,v)=>mix(mix([rear,b,sign*cw],[front,b,sign*cw],u),mix([rr,H,sign*rw],[rf,H,sign*rw],u),v);
+ const bands=s.kind==="double"?[[0,.06,false],[.06,.39,true],[.39,.57,false],[.57,.91,true],[.91,1,false]]:[[0,.12,false],[.12,.87,true],[.87,1,false]];
+ for(const [v,V,isWindow] of bands){
+ if(!isWindow){q(pos(0,v),pos(1,v),pos(1,V),pos(0,V),paint,[0,0,sign]);continue;}
+ // Sedan B-pillar is exactly 4.5 model units measured along X at each height.
+ const bounds=t=>{const len=(front-rear)*(1-t)+(rf-rr)*t;const margin=4/len,half=s.pillar/(2*len);let a=[0,margin];for(let k=1;k<s.panels;k++){const center=s.kind==="sedan"?(-13-(rear+(rr-rear)*t))/len:k/s.panels;a.push(center-half,center+half);}a.push(1-margin,1);return a;};
+ const a=bounds(v),A=bounds(V);
+ for(let j=0;j<a.length-1;j++)q(pos(a[j],v),pos(a[j+1],v),pos(A[j+1],V),pos(A[j],V),j%2===1?glass:paint,[0,0,sign]);
+ }}
+ for(const i of [1,3]){const j=(i+1)%4,face=(u,v)=>mix(mix(lowRing[i],lowRing[j],u),mix(highRing[i],highRing[j],u),v),U=[0,.075,.925,1],bands=s.kind==="double"?[0,.06,.39,.57,.91,1]:[0,.12,.87,1];
+ for(let a=0;a<3;a++)for(let k=0;k<bands.length-1;k++)q(face(U[a],bands[k]),face(U[a+1],bands[k]),face(U[a+1],bands[k+1]),face(U[a],bands[k+1]),a===1&&k%2===1&&!(s.kind==="goods"&&i===3)?glass:paint,[i===1?1:-1,1,0]);}
+ // Separate cargo module (light goods and rigid truck). No glass behind cab.
+ if(s.cargo){const [x,X]=s.cargo,z=W-1,h=s.H,Y=b+3,cc="#e8e8e5";
+ const a=[x,Y,-z],B=[X,Y,-z],c=[X,Y,z],d=[x,Y,z],e=[x,h-3,-z],f=[X,h-3,-z],k=[X,h-3,z],l=[x,h-3,z];
+ q(a,B,c,d,trim,[0,-1,0]);q(a,B,f,e,cc,[0,0,-1]);q(B,c,k,f,cc,[1,0,0]);q(c,d,l,k,cc,[0,0,1]);q(d,a,e,l,cc,[-1,0,0]);
+ const top=[[x+2,h,-z+2],[X-2,h,-z+2],[X-2,h,z-2],[x+2,h,z-2]],lower=[e,f,k,l];q(...top,cc,[0,1,0]);for(let i=0;i<4;i++)q(lower[i],lower[(i+1)%4],top[(i+1)%4],top[i],cc,[0,1,0]);}
+ // 12-sided tyres with integrated outer hub; neutral pose, not steering-qualified.
+ for(const x of s.axles)for(const sign of [-1,1]){
+ const z=sign*outer,zz=sign*(outer-thick),pt=(a,r,z)=>[x+r*Math.cos(a),r0+r*Math.sin(a),z],r0=r;
+ for(let i=0;i<12;i++){const a=i*pi/6,B=(i+1)*pi/6; q(pt(a,r,zz),pt(B,r,zz),pt(B,r,z),pt(a,r,z),tyre,[Math.cos((a+B)/2),Math.sin((a+B)/2),0]);tri([x,r,zz],pt(a,r,zz),pt(B,r,zz),tyre,[0,0,-sign]);q(pt(a,r,z),pt(B,r,z),pt(B,r*s.hub,z),pt(a,r*s.hub,z),tyre,[0,0,sign]);tri([x,r,z],pt(a,r*s.hub,z),pt(B,r*s.hub,z),hub,[0,0,sign]);}}
+ // Thin lower-body separation lines; stop above wheel openings.
+ for(const sign of [-1,1])for(const x of s.door){const y=low(x,archAt(x))+.6;if(y>=b-3)continue;const v=(X,Y)=>{const p=side(X,Y,sign);p[2]+=sign*.055;return p;};q(v(x-.27,y),v(x+.27,y),v(x+.27,b-3),v(x-.27,b-3),"#253540",[0,0,sign]);}
+ return {count,vertices,floor};
+}
+const canvas=document.querySelector('#view'),ctx=canvas.getContext('2d',{alpha:false}),$=s=>document.getElementById(s);let paint=specs[0].paint,az=38,el=23,zoom=100,current,queued=false; const w=canvas.width,h=canvas.height;
+function rebuild(){current=meshFor(specs[+$('class').value],paint,$('light').value,$('brake').checked);request();}
+function request(){if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;render()})}}
+function render(){const v=current.vertices,screen=new Float64Array(v.length/2),a=az*pi/180,e=el*pi/180,ca=Math.cos(a),sa=Math.sin(a),ce=Math.cos(e),se=Math.sin(e);let xmin=Infinity,xmax=-Infinity,ymin=Infinity,ymax=-Infinity;
+for(let i=0,j=0;i<v.length;i+=6,j+=3){const x=v[i],y=v[i+1]-32,z=v[i+2],u=x*ca-z*sa,d=x*sa+z*ca,t=y*ce-d*se;screen[j]=u;screen[j+1]=t;screen[j+2]=-(d*ce+y*se);if(i>=26*18){xmin=Math.min(xmin,u);xmax=Math.max(xmax,u);ymin=Math.min(ymin,t);ymax=Math.max(ymax,t);}}
+const scale=Math.min(.83*w/(xmax-xmin),.83*h/(ymax-ymin))*zoom/100,cx=(xmin+xmax)/2,cy=(ymin+ymax)/2;for(let j=0;j<screen.length;j+=3){screen[j]=(screen[j]-cx)*scale+w/2;screen[j+1]=h/2-(screen[j+1]-cy)*scale;}
+const image=ctx.createImageData(w,h),pix=image.data,zb=new Float32Array(w*h);zb.fill(Infinity);const floor=rgb(current.floor).map(t=>Math.round(t*255));for(let p=0;p<pix.length;p+=4){pix[p]=floor[0];pix[p+1]=floor[1];pix[p+2]=floor[2];pix[p+3]=255;}
+for(let t=0;t<screen.length;t+=9){let ax=screen[t],ay=screen[t+1],az0=screen[t+2],bx=screen[t+3],by=screen[t+4],bz=screen[t+5],cx=screen[t+6],cy=screen[t+7],cz=screen[t+8],den=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(den)<1e-9)continue;let x0=Math.max(0,Math.floor(Math.min(ax,bx,cx))),x1=Math.min(w-1,Math.ceil(Math.max(ax,bx,cx))),y0=Math.max(0,Math.floor(Math.min(ay,by,cy))),y1=Math.min(h-1,Math.ceil(Math.max(ay,by,cy))),r=Math.round(v[2*t+3]*255),g=Math.round(v[2*t+4]*255),b=Math.round(v[2*t+5]*255);
+for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const U=((by-cy)*(x+.5-cx)+(cx-bx)*(y+.5-cy))/den,V=((cy-ay)*(x+.5-cx)+(ax-cx)*(y+.5-cy))/den,T=1-U-V;if(U< -1e-8||V< -1e-8||T< -1e-8)continue;const d=U*az0+V*bz+T*cz,k=y*w+x;if(d<zb[k]){zb[k]=d;const p=k*4;const edge=$('wire').checked&&t>=26*9&&Math.min(U,V,T)<.023;pix[p]=edge?25:r;pix[p+1]=edge?34:g;pix[p+2]=edge?40:b;}}}
+ctx.putImageData(image,0,0);$('readout').textContent=`${current.count} triangles · ${Math.round(az)}° / ${Math.round(el)}° · ${zoom}% · software depth buffer`;$('az').value=az;$('el').value=el;$('zm').value=zoom;$('azVal').value=Math.round(az)+'°';$('elVal').value=Math.round(el)+'°';$('zmVal').value=zoom+'%';}
+for(let i=0;i<specs.length;i++){const o=document.createElement('option');o.value=i;o.textContent=specs[i].id+' — '+specs[i].name;$('class').append(o)}$('class').onchange=()=>{paint=specs[+$('class').value].paint;for(const child of $('colors').children)child.setAttribute('aria-pressed',child.title===paint);rebuild()};
+for(const [label,a,e] of [['Front quarter',38,23],['Rear quarter',-135,23],['Side',0,0],['Front',90,0],['Rear',-90,0],['Top',0,90],['Other side',180,0],['High front',55,65]]){let b=document.createElement('button');b.textContent=label;b.onclick=()=>{az=a;el=e;zoom=100;request()};$('views').append(b)}
+for(const hex of ['#e8e8e5','#e5b440','#b74343','#3679b2','#477b5d','#b56636','#7868a1']){let b=document.createElement('button');b.style.background=hex;b.title=hex;b.setAttribute('aria-label',hex);b.setAttribute('aria-pressed',hex===paint);b.onclick=()=>{paint=hex;for(const child of $('colors').children)child.setAttribute('aria-pressed',child.title===paint);rebuild()};$('colors').append(b)}
+$('az').oninput=()=>{az=+$('az').value;request()};$('el').oninput=()=>{el=+$('el').value;request()};$('zm').oninput=()=>{zoom=+$('zm').value;request()};$('light').onchange=rebuild;$('brake').onchange=rebuild;$('wire').onchange=request;$('reset').onclick=()=>{az=38;el=23;zoom=100;$('wire').checked=false;$('brake').checked=false;$('light').value='day';rebuild()};let drag=null;canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)};canvas.onpointermove=e=>{if(!drag)return;az=((az+(e.clientX-drag[0])*.6+540)%360)-180;el=clamp(el+(e.clientY-drag[1])*.5,0,90);drag=[e.clientX,e.clientY];request()};canvas.onpointerup=canvas.onpointercancel=()=>drag=null;canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom-Math.sign(e.deltaY)*5,50,115);request()},{passive:false});rebuild();
+</script></html>
