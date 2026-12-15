@@ -48,7 +48,7 @@ function NativeContent({sourceId,standalone,profile,initialGeometry,cameraWorksp
   const [state,setState]=useState<NativeEvaluationState|null>(null);
   const [status,setStatus]=useState("Loading native preview");
   // Default to 3D only in the camera simulation workspace; keep other evaluation views unchanged.
-  const [three,setThree]=useState(cameraWorkspace);
+  const [three,setThree]=useState(cameraWorkspace||!standalone);
   const [image,setImage]=useState(false);
   const [playing,setPlaying]=useState(false);
   const play=useRef<{epoch:string;generation:number}|null>(null);

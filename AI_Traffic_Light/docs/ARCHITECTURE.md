@@ -350,3 +350,7 @@ CameraFrame.fresh_for_capture uses shared receiver max age constant; route valid
 ### Native simulation workspace default (0_6_7 candidate)
 
 Camera Sources opens the isolated native evaluation view when simulation tools are visible; native SUMO midblock and Three.js are the initial presentation. Start/play remain explicit and lease-protected. Return to selected camera restores the existing Python path; native 2D remains the WebGL fallback. Camera Settings, selected camera/AI source, protected signal control, evaluation isolation, source coordinates and all S04 authority migration gates remain unchanged. This is not an authoritative backend engine switch.
+
+### Detailed simulation camera default (0_6_8 candidate)
+
+Compatible ordinary SimulationCamera3D previews prefer Three.js; the shared vehicle geometry factory is unchanged. Explicit legacy selection is retained across native preview toggles; editing, visible source-coordinate overlays, incompatible snapshots and WebGL failure preserve legacy fallback. Native shadow starts in Three.js; isolated camera workspace still starts in Three.js, while standalone diagnostic lab retains its 2D default. This only changes presentation selection, not simulator, source, detector or signal authority. See [PATCH_0_6_8](PATCH_0_6_8.md).

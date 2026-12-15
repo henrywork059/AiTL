@@ -1,3 +1,7 @@
+## 0_6_8 — Default detailed simulation camera candidate
+
+Candidate `0_6_8`; previous version `0_6_7`; passed baseline `0_6_5`; owner PASS pending. Main only. Ordinary compatible simulation camera previews and native camera shadow now default to Three.js; explicit legacy/native 2D, coordinate-accurate editor/overlay and WebGL fallbacks preserved. Existing shared eight-model vehicle library reused. Browser regression updated; exact candidate CI and owner Windows acceptance pending. See [PATCH_0_6_8](docs/PATCH_0_6_8.md).
+
 ## 0_6_7 — Default native simulation preview candidate
 
 Candidate `0_6_7`; previous version `0_6_6`; passed baseline `0_6_5`; owner PASS pending. Main only. Camera Sources simulation tools default to isolated native SUMO midblock and Three.js; explicit start/play, legacy camera fallback, and all migration and safety gates retained. Corrects Windows CRLF asset verification failure; all eight generated assets matched in JS harness. Browser, build and owner acceptance pending. See [PATCH_0_6_7](docs/PATCH_0_6_7.md).

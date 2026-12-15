@@ -1,3 +1,18 @@
+# 0_6_8 — Default detailed simulation camera candidate
+
+Candidate `0_6_8`; previous version `0_6_7`; passed baseline `0_6_5`; owner PASS pending. Main only.
+
+- [x] Owner screenshot identifies legacy CSS camera default; source confirms false initial Three.js preference.
+- [x] Ordinary camera and native shadow default to detailed Three.js; explicit legacy/editor/overlay/WebGL fallback preserved.
+- [x] Existing browser regression updated for automatic 3D and explicit 2D diagnostics.
+- [ ] Exact candidate TypeScript build, standard CI and browser regression pass.
+- [ ] Owner Windows runner and manual camera/renderer acceptance in [PATCH_0_6_8](PATCH_0_6_8.md) pass.
+- [ ] Explicit owner PASS; no baseline promotion or physical actuation.
+
+---
+
+## Historical 0_6_7 acceptance record
+
 # 0_6_7 — Default native simulation preview candidate
 
 Candidate `0_6_7`; previous version `0_6_6`; passed baseline `0_6_5`; owner PASS pending. Main only.

@@ -1,3 +1,24 @@
+# 0_6_8 — Default detailed simulation camera candidate
+
+Candidate `0_6_8`; previous version `0_6_7`; passed baseline `0_6_5`; owner PASS pending. Main only.
+
+[PATCH_0_6_8](PATCH_0_6_8.md) is the current candidate record.
+
+```powershell
+& ".\AI_Traffic_Light\scripts\update_test_run.ps1"
+```
+
+Expected label: `0_6_8 Candidate`.
+
+1. Enable simulation mode and open the ordinary Camera A preview shown in the owner screenshot. Wait for a valid scene; the detailed Three.js vehicle meshes must render automatically and the control must read Legacy view, not Three.js preview.
+2. Check A/B/C/D, source changes, orbit, top/zoom/reset, pause/resume and vehicle identity. Explicit legacy selection remains available; leaving native preview restores the previous camera renderer preference.
+3. Native camera shadow and isolated Camera Sources evaluation default to native Three.js; standalone diagnostic lab retains its existing default. Verify native 2D, context-loss/retry, editor/overlay fallback, and return to Three.js when compatible.
+4. No change to camera/AI source authority, region coordinates, controller, safety, observation semantics, or physical output. Run exact candidate CI and the normal Windows runner; owner PASS required.
+
+---
+
+## Historical 0_6_7 testing record
+
 # 0_6_7 — Default native simulation preview candidate
 
 Candidate `0_6_7`; previous version `0_6_6`; passed baseline `0_6_5`; owner PASS pending. Main only. [PATCH_0_6_7](PATCH_0_6_7.md) is the current candidate record.

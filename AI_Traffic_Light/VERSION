@@ -1,5 +1,5 @@
-version: 0_6_7
+version: 0_6_8
 status: Candidate - owner PASS pending
-previous_version: 0_6_6
+previous_version: 0_6_7
 passed_baseline: 0_6_5
-notes: Owner requested default simulation change. Camera Sources simulation tools open isolated native SUMO midblock workspace with Three.js first; explicit start/play and legacy fallback retained. Windows vehicle export check tolerates checkout CRLF only. Production camera/AI/control authority unchanged; exact CI and owner Windows acceptance pending.
+notes: Owner reported legacy CSS models in ordinary simulation camera. Compatible camera and native shadow now default to Three.js; editor, overlay, manual and WebGL fallbacks retained; no source, detector or control authority changes. Exact CI and owner Windows acceptance pending.
