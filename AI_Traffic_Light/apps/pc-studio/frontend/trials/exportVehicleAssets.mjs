@@ -28,4 +28,4 @@ const designs=new URL('../../../../docs/vehicle-design/',import.meta.url);
 const target=fileURLToPath(new URL('../src/components/vehicleModelAssets.ts',import.meta.url));
 const assets=generateVehicleAssets(n=>readFileSync(new URL(n,designs),'utf8'));
 const content="// Generated from the standalone vehicle designs by trials/exportVehicleAssets.mjs. Do not hand-edit.\nexport const VEHICLE_MODEL_ASSETS = "+JSON.stringify(assets,null,2)+" as const;\n";
-if(process.argv.includes('--check')){assert.equal(readFileSync(target,'utf8'),content);console.log('[PASS] Eight checked-in vehicle assets match design generators');}else{writeFileSync(target,content);console.log('Exported eight vehicle assets');}
+if(process.argv.includes('--check')){assert.equal(readFileSync(target,'utf8').replace(/\r\n/g,'\n'),content);console.log('[PASS] Eight checked-in vehicle assets match design generators');}else{writeFileSync(target,content);console.log('Exported eight vehicle assets');}

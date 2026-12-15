@@ -1,5 +1,5 @@
-version: 0_6_6
+version: 0_6_7
 status: Candidate - owner PASS pending
-previous_version: 0_6_5
+previous_version: 0_6_6
 passed_baseline: 0_6_5
-notes: Owner authorized vehicle model integration on 15 December 2026. All eight reference meshes exported and wired to both WebGL renderers; original observation classes and legacy fallback preserved. Export and pure selector checks passed; exact CI, Windows and owner acceptance pending. No physical authority or release promotion.
+notes: Owner requested default simulation change. Camera Sources simulation tools open isolated native SUMO midblock workspace with Three.js first; explicit start/play and legacy fallback retained. Windows vehicle export check tolerates checkout CRLF only. Production camera/AI/control authority unchanged; exact CI and owner Windows acceptance pending.

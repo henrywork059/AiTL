@@ -120,7 +120,8 @@ function cameraIndicator(camera: RemoteCameraProfile): { label: string; tone: st
 
 export function CameraSourcesPage({ status, showSimulationTools, onSimulationChange, onStatusChange, changingMode, view = "sources" }: Props) {
   const cameraSettingsView = view === "settings";
-  const [nativePreview,setNativePreview]=useState(false);
+  // Simulation tools open the isolated SUMO workspace first; camera settings keep their source.
+  const [nativePreview,setNativePreview]=useState(true);
   const [nativeSource,setNativeSource]=useState("simulation_camera");
   const isolatedNative=showSimulationTools&&!cameraSettingsView&&nativePreview;
   const [remote, setRemote] = useState<RemoteCameraStatus | null>(null);
@@ -587,7 +588,7 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
             )}
           </div>
 
-          {isolatedNative&&<p className="small-note">Independent native preview. The selected camera and AI source are unchanged. Camera-owned sessions release on exit or expire after 30 seconds without renewal.</p>}
+          {isolatedNative&&<p className="small-note">Default SUMO simulation preview (isolated). Start evaluation, then Play evaluation. If SUMO is unavailable, return to the selected camera for the Python simulator. The selected camera and AI source are unchanged. Camera-owned sessions release on exit or expire after 30 seconds without renewal.</p>}
           {!isolatedNative && !cameraSettingsView && showSimulationTools && (
             <>
           <div className="button-row">

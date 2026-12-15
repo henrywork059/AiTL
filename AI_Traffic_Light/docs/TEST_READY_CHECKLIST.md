@@ -1,3 +1,18 @@
+# 0_6_7 — Default native simulation preview candidate
+
+Candidate `0_6_7`; previous version `0_6_6`; passed baseline `0_6_5`; owner PASS pending. Main only.
+
+- [x] Owner requested the default simulation change.
+- [x] Isolated native workspace and initial native 3D defaults wired; no authority migration.
+- [x] Prior exact CI failure traced to CRLF; actual mesh generation and LF/CRLF/modified-content checks executed in JS harness.
+- [ ] Exact candidate standard CI, frontend build and native 3D/ownership browser trial pass.
+- [ ] Owner Windows runner, fallback, camera isolation, and manual tests in [PATCH_0_6_7](PATCH_0_6_7.md) pass.
+- [ ] Explicit owner PASS; no baseline promotion implied. Existing migration, research and hardware gates remain separate.
+
+---
+
+## Historical 0_6_6 acceptance record
+
 # 0_6_6 — Vehicle model integration candidate
 
 Candidate `0_6_6`; previous version and passed baseline `0_6_5`; owner PASS pending. Main only.

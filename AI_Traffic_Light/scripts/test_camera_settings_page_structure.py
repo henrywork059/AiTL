@@ -21,6 +21,10 @@ def main() -> int:
     # Both routes share one camera registry, rather than duplicating state or transport.
     assert 'view="settings"' in page
     assert "cameraSettingsView && (" in page
+    assert "const [nativePreview,setNativePreview]=useState(true)" in page
+    assert "showSimulationTools&&!cameraSettingsView&&nativePreview" in page
+    assert "standaloneOnly initialGeometry=\"midblock\" cameraWorkspace" in page
+    assert "Return to selected camera" in page
     assert "!cameraSettingsView && showSimulationTools && (" in page
     assert page.count("fetchRemoteCameraStatus()") == 1
     for call in ("saveRemoteCamera(", "selectRemoteCamera(", "connectRemoteCamera(",

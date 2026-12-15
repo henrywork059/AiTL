@@ -345,3 +345,8 @@ Capture identity is validated by the dataset FastAPI route against CameraFrameSe
 ## 0_5_76 — capture and evidence integrity addendum
 
 CameraFrame.fresh_for_capture uses shared receiver max age constant; route validates source/mode and snapshot expiry before DatasetCaptureService. Dataset capture owns new digest metadata; DatasetLabelingService owns generated manifest and preflight checks, protected by existing serialize_managed_dataset lock with TrainingService. No real training dependency added. S04 read-only audit script owns independent evidence reconciliation and negative controls, not camera/control state; native trial workflow retains audit JSON. No alternate simulator or detector authority introduced.
+
+
+### Native simulation workspace default (0_6_7 candidate)
+
+Camera Sources opens the isolated native evaluation view when simulation tools are visible; native SUMO midblock and Three.js are the initial presentation. Start/play remain explicit and lease-protected. Return to selected camera restores the existing Python path; native 2D remains the WebGL fallback. Camera Settings, selected camera/AI source, protected signal control, evaluation isolation, source coordinates and all S04 authority migration gates remain unchanged. This is not an authoritative backend engine switch.

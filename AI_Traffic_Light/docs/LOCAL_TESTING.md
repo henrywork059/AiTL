@@ -1,3 +1,22 @@
+# 0_6_7 — Default native simulation preview candidate
+
+Candidate `0_6_7`; previous version `0_6_6`; passed baseline `0_6_5`; owner PASS pending. Main only. [PATCH_0_6_7](PATCH_0_6_7.md) is the current candidate record.
+
+```powershell
+& ".\AI_Traffic_Light\scripts\update_test_run.ps1"
+```
+
+Expected label: `0_6_7 Candidate`.
+
+1. Enable simulation tools and open Camera Sources. The isolated native workspace must appear first, with SUMO selected and midblock geometry. Start evaluation, then Play evaluation. The first valid scene should render in native Three.js without selecting Native 3D.
+2. Verify A/B/C/D, pause/resume, reset, Native 2D, model geometry, and lease release on exit. If SUMO is unavailable, the existing native status and Return to selected camera provide an explicit Python fallback. WebGL failure retains native 2D fallback.
+3. Return to selected camera; verify legacy simulation start/stop, Three.js preview, camera settings, saved regions, AI source, and physical camera selection remain unchanged. No automatic engine/session takeover, production migration, detector changes, or physical output.
+4. Verify the full regression runner, exact candidate CI/browser trial and manual Windows/resource checks before owner PASS.
+
+---
+
+## Historical 0_6_6 testing record
+
 # 0_6_6 — Vehicle model integration candidate
 
 Candidate `0_6_6`; previous version and passed baseline `0_6_5`; owner PASS pending. Main only. [PATCH_0_6_6](PATCH_0_6_6.md) is the exact candidate record.

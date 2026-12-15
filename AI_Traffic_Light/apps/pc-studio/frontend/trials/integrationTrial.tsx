@@ -346,6 +346,8 @@ async function run(){
     await wait(()=>Boolean(button("Start evaluation")&&!button("Start evaluation")!.disabled),"Camera workspace not ready");
     button("Start evaluation")!.click();
     await wait(()=>Boolean(cameraOwner&&button("Play evaluation")&&!button("Play evaluation")!.disabled),"Camera lease not acquired");
+    await wait(()=>Boolean(host.querySelector("canvas[data-native-webgl]")&&button("Native 2D")),"Camera workspace did not default to native 3D");
+    button("Native 2D")!.click(); // Exercise the existing exact SVG mirror and lease regressions.
     button("Advance 5 s")!.click();
     await wait(()=>evalTick===25&&Boolean(host.querySelector("[data-native-tick='25']")),"Camera-owned step failed");
     const cameraGeneration=evalGeneration, cameraToken=cameraOwner;
