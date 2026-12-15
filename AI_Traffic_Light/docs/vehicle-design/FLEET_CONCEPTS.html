@@ -4,8 +4,141 @@
 
 const pi=Math.PI,rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 
-const specs=[{"id":"LP-S01","name":"Modern urban sedan","L":226,"W":84,"H":64,"b":38,"ground":8,"d":32,"hub":0.69,"arch":2.5,"axles":[-72.5,72.5],"cabin":[-72.5,52.5,-42.5,14.5],"panels":2,"pillar":4.5,"kind":"sedan","cap":800,"paint":"#3679b2","door":[-13],"tail":"bar"},{"id":"LP-V01","name":"Urban passenger van","L":252,"W":94,"H":105,"b":47,"ground":10,"d":34,"hub":0.62,"arch":2.5,"axles":[-80,80],"cabin":[-119,104,-109,67],"panels":4,"pillar":3.5,"kind":"van","cap":900,"paint":"#e8e8e5","door":[-28,49],"tail":"vertical"},{"id":"LP-LG01","name":"Light goods vehicle","L":296,"W":99,"H":120,"b":48,"ground":12,"d":36,"hub":0.58,"arch":2.5,"axles":[-91,94],"cabin":[49,140,55,119],"cabH":94,"panels":1,"pillar":3.5,"cargo":[-143,43],"kind":"goods","cap":950,"paint":"#b56636","door":[86],"tail":"horizontal"},{"id":"LP-T01","name":"Rigid three-axle truck","L":410,"W":122,"H":155,"b":59,"ground":15,"d":44,"hub":0.55,"arch":3,"axles":[-151,-94,139],"cabin":[89,198,96,180],"cabH":133,"panels":1,"pillar":4,"cargo":[-199,79],"kind":"goods","cap":1200,"paint":"#477b5d","door":[115],"tail":"horizontal"},{"id":"LP-B01","name":"Single-deck city bus","L":560,"W":124,"H":164,"b":58,"ground":11,"d":44,"hub":0.6,"arch":3,"axles":[-165,177],"cabin":[-272,272,-263,263],"panels":8,"pillar":4,"kind":"bus","cap":1200,"paint":"#e5b440","door":[-99,208],"tail":"vertical"},{"id":"LP-DB01","name":"Double-decker city bus","L":600,"W":125,"H":218,"b":59,"ground":12,"d":44,"hub":0.6,"arch":3,"axles":[-201,-144,201],"cabin":[-292,292,-283,283],"panels":9,"pillar":4,"kind":"double","cap":1500,"paint":"#b74343","door":[-100,230],"tail":"vertical"}];
+const specs=[{"id":"LP-S01","name":"Modern urban sedan","L":226,"W":84,"H":64,"b":38,"ground":8,"d":32,"hub":0.69,"arch":2.5,"axles":[-72.5,72.5],"cabin":[-72.5,52.5,-42.5,14.5],"panels":2,"pillar":4.5,"kind":"sedan","cap":800,"paint":"#3679b2","door":[-13],"tail":"bar"},{"id":"LP-V01","name":"Urban passenger van","L":252,"W":94,"H":105,"b":47,"ground":10,"d":34,"hub":0.62,"arch":2.5,"axles":[-80,80],"cabin":[-119,104,-109,67],"panels":4,"pillar":3.5,"kind":"van","cap":900,"paint":"#e8e8e5","door":[-28,49],"tail":"vertical"},{"id":"LP-LG01","name":"Hong Kong light goods box truck","L":306,"W":106,"H":150,"b":48,"ground":10,"d":39,"hub":0.58,"arch":2.5,"axles":[-74.25,97.25],"cabin":[69.25,153,73.25,135],"cabH":112,"panels":1,"pillar":3.5,"cargo":[-151.5,65],"kind":"hk-lgv","cap":950,"paint":"#e8e8e5","door":[79],"tail":"horizontal","revision":"R1","cabW":100,"cargoBase":45,"cabToRearAxle":143.5,"frameH":39.5,"frontOverhang":55.75,"rearOverhang":78.75,"mirrorW":120,"rearDual":true,"reference":"Hino 300 Hybrid 5.5 t wide cab XKU710R-HKUQS3; nominal 50 units/m for this concept only; cargo height and detail sizes are design choices"},{"id":"LP-T01","name":"Rigid three-axle truck","L":410,"W":122,"H":155,"b":59,"ground":15,"d":44,"hub":0.55,"arch":3,"axles":[-151,-94,139],"cabin":[89,198,96,180],"cabH":133,"panels":1,"pillar":4,"cargo":[-199,79],"kind":"goods","cap":1200,"paint":"#477b5d","door":[115],"tail":"horizontal"},{"id":"LP-B01","name":"Single-deck city bus","L":560,"W":124,"H":164,"b":58,"ground":11,"d":44,"hub":0.6,"arch":3,"axles":[-165,177],"cabin":[-272,272,-263,263],"panels":8,"pillar":4,"kind":"bus","cap":1200,"paint":"#e5b440","door":[-99,208],"tail":"vertical"},{"id":"LP-DB01","name":"Double-decker city bus","L":600,"W":125,"H":218,"b":59,"ground":12,"d":44,"hub":0.6,"arch":3,"axles":[-201,-144,201],"cabin":[-292,292,-283,283],"panels":9,"pillar":4,"kind":"double","cap":1500,"paint":"#b74343","door":[-100,230],"tail":"vertical"}];
+function meshHKLGV(s,paint=s.paint,lighting="day",brake=false){
+ const pi=Math.PI,rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0),mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const night=lighting==="night",cloud=lighting==="cloud",glass="#46606b",trim="#394249",dark="#252c31",tyre="#292f34",hub="#bcc5ca",head=night?"#fffce7":"#e6e6cf",tail=brake?"#ff514c":night?"#d63c39":"#a62e30",amber="#d39a38",floor=night?"#28323d":cloud?"#a5b3bb":"#c4d0d4",boxWhite="#e8e8e5",frame="#b9c1c5";
+ let vertices=[],count=0,record=false,parts={},part="scene";
+ function tri(a,b,c,col,hint,lit=false){let n=cross(sub(b,a),sub(c,a)),len=Math.hypot(...n);if(len<1e-8)return;if(hint&&dot(n,hint)<0){[b,c]=[c,b];n=n.map(v=>-v);}const d=Math.max(0,dot(n,[.36,.86,.36])/len),f=lit?1:night?.38+.19*d:cloud?.8+.2*d:.64+.36*d,c0=rgb(col).map(v=>v*f);for(const v of [a,b,c])vertices.push(...v,...c0);if(record){count++;parts[part]=(parts[part]??0)+1;}}
+ const q=(a,b,c,d,col,hint,lit=false)=>{tri(a,b,c,col,hint,lit);tri(a,c,d,col,hint,lit);};
+ function box(x,X,y,Y,z,Z,col){const a=[x,y,z],b=[X,y,z],c=[X,y,Z],d=[x,y,Z],e=[x,Y,z],f=[X,Y,z],g=[X,Y,Z],h=[x,Y,Z];q(a,b,c,d,col,[0,-1,0]);q(e,f,g,h,col,[0,1,0]);q(a,b,f,e,col,[0,0,-1]);q(b,c,g,f,col,[1,0,0]);q(c,d,h,g,col,[0,0,1]);q(d,a,e,h,col,[-1,0,0]);}
+ const L=s.L/2,W=s.W/2,cw=s.cabW/2,g=s.ground,b=s.b,r=s.d/2,R=r+s.arch,F=s.axles[1],A=s.axles[0],rear=s.cabin[0],front=s.cabin[1],x0=rear+3,x1=front-4;
+ q([-800,-.7,-800],[800,-.7,-800],[800,-.7,800],[-800,-.7,800],floor,[0,1,0],true);
+ for(let i=0;i<24;i++){const a=i*pi/12,B=(i+1)*pi/12;tri([0,-.35,0],[L*Math.cos(a),-.35,W*1.1*Math.sin(a)],[L*Math.cos(B),-.35,W*1.1*Math.sin(B)],night?"#1d2630":"#93a6af",[0,1,0],true);}
+ record=true;
+ // Cab is separate from the cargo module. Front axle is beneath the cab.
+ part="cab lower shell";
+ const arch=Array.from({length:7},(_,i)=>[F-R*Math.cos(i*pi/6),r+R*Math.sin(i*pi/6)]);
+ const xs=[x0,...arch.map(v=>v[0]),x1],inner=17;
+ for(let i=0;i<xs.length-1;i++){
+  const x=xs[i],X=xs[i+1],inArch=i>0&&i<xs.length-2,y=inArch?arch[i-1][1]:g,Y=inArch?arch[i][1]:g;
+  for(const sign of [-1,1]){
+   const v=(x,y,z=cw)=>[x,y,sign*z];
+   q(v(x,y),v(X,Y),v(X,b),v(x,b),paint,[0,0,sign]);
+   q(v(x,y),v(X,Y),v(X,Y,inner),v(x,y,inner),trim,[0,-1,0]);
+   if(inArch)q(v(x,y,inner),v(X,Y,inner),v(X,g,inner),v(x,g,inner),dark,[0,0,sign]);
+  }
+ }
+ for(const x of [arch[0][0],arch[6][0]])for(const sign of [-1,1])q([x,g,sign*cw],[x,r,sign*cw],[x,r,sign*inner],[x,g,sign*inner],trim,[x<F?1:-1,0,0]);
+ q([x0,g,-inner],[x1,g,-inner],[x1,g,inner],[x0,g,inner],trim,[0,-1,0]);
+ // Corner bevels at the lower cab and closed rear bulkhead.
+ for(const sign of [-1,1]){
+  q([rear,g,sign*(cw-3)],[x0,g,sign*cw],[x0,b,sign*cw],[rear,b,sign*(cw-3)],paint,[-1,0,sign]);
+  q([x1,g,sign*cw],[front,g,sign*(cw-4)],[front,17,sign*(cw-4)],[x1,17,sign*cw],trim,[1,0,sign]);
+  q([x1,17,sign*cw],[front,17,sign*(cw-4)],[front,b,sign*(cw-4)],[x1,b,sign*cw],paint,[1,0,sign]);
+ }
+ q([rear,g,-cw+3],[rear,g,cw-3],[rear,b,cw-3],[rear,b,-cw+3],paint,[-1,0,0]);
+ q([rear,g,-cw+3],[x0,g,-cw],[x0,g,cw],[rear,g,cw-3],trim,[0,-1,0]);
+ q([x1,g,-cw],[front,g,-cw+4],[front,g,cw-4],[x1,g,cw],trim,[0,-1,0]);
+ // Full-width cab front; integrated rectangular lights, amber corners, recessed grille.
+ part="front fascia";
+ const zw=cw-4,P=(z,y,x=front)=>[x,y,z];
+ q(P(-zw,10),P(zw,10),P(zw,17),P(-zw,17),trim,[1,0,0]);
+ const zs=[-zw,-42,-27,27,42,zw],ys=[17,22,25,35,48];
+ for(let j=0;j<ys.length-1;j++)for(let i=0;i<zs.length-1;i++){
+  const z=zs[i],Z=zs[i+1],y=ys[j],Y=ys[j+1];
+  if(i===2&&(j===1||j===2))continue;
+  const c=(i===1||i===3)&&j===2?head:(i===0||i===4)&&j===1?amber:j===0?trim:paint;
+  q(P(z,y),P(Z,y),P(Z,Y),P(z,Y),c,[1,0,0],c===head&&night);
+ }
+ const gl=-27,gr=27,gb=22,gt=35,iz=25,ib=23,it=34,ix=front-1.5;
+ const p=P(-iz,ib,ix),pp=P(iz,ib,ix),t=P(-iz,it,ix),tt=P(iz,it,ix);
+ q(P(gl,gb),P(gr,gb),pp,p,dark,[1,0,0]);q(P(gr,gb),P(gr,gt),tt,pp,dark,[1,0,0]);q(P(gr,gt),P(gl,gt),t,tt,dark,[1,0,0]);q(P(gl,gt),P(gl,gb),p,t,dark,[1,0,0]);q(p,pp,tt,t,dark,[1,0,0]);
+ // Plain number plate and grille slat are shallow presentation overlays.
+ q(P(-9,12,front+.035),P(9,12,front+.035),P(9,16,front+.035),P(-9,16,front+.035),"#e7e9e5",[1,0,0]);
+ q(P(-24,28,ix+.035),P(24,28,ix+.035),P(24,29.5,ix+.035),P(-24,29.5,ix+.035),trim,[1,0,0]);
+ // Upper cab rings: near-vertical windscreen, short sloping nose, solid roof.
+ part="cab glazing and roof";
+ function ring(y,R,F,w){return [[F,y,-w+4],[F,y,w-4],[F-4,y,w],[R+3,y,w],[R,y,w-3],[R,y,-w+3],[R+3,y,-w],[F-4,y,-w]];}
+ const rings=[ring(b,rear,front,cw),ring(65,rear,151,cw),ring(104,72,139,46),ring(s.cabH,s.cabin[2],s.cabin[3],44)];
+ for(let k=0;k<rings.length-1;k++)for(let i=0;i<8;i++){
+  const j=(i+1)%8,A=rings[k],B=rings[k+1],hint=i===0?[1,0,0]:i===4?[-1,0,0]:[0,0,i<4?1:-1],face=(u,v)=>mix(mix(A[i],A[j],u),mix(B[i],B[j],u),v);
+  if(k===1&&(i===0||i===2||i===6)){
+   const U=i===0?[0,.05,.95,1]:[0,.10,.90,1];
+   for(let a=0;a<3;a++)q(face(U[a],0),face(U[a+1],0),face(U[a+1],1),face(U[a],1),a===1?glass:paint,hint);
+  }else q(A[i],A[j],B[j],B[i],paint,hint);
+ }
+ const roof=rings[3];for(let i=1;i<7;i++)tri(roof[0],roof[i],roof[i+1],paint,[0,1,0]);
+ // Thin cab door seam on the solid band, no transparent interior.
+ for(const sign of [-1,1])q([79,43,sign*(cw+.04)],[79.5,43,sign*(cw+.04)],[79.5,64,sign*(cw+.04)],[79,64,sign*(cw+.04)],"#65727a",[0,0,sign]);
+ // Commercial mirror silhouettes: compact stalk and head, no reflective detail.
+ part="commercial mirrors";
+ for(const sign of [-1,1]){
+  const z0=sign>0?cw:-57,z1=sign>0?57:-cw;
+  box(140,144,63,66,z0,z1,trim);
+  box(138,144,64,82,sign>0?56:-s.mirrorW/2,sign>0?s.mirrorW/2:-56,dark);
+ }
+ // Exposed ladder chassis, behind cab rather than a continuous car body.
+ part="ladder chassis";
+ for(const sign of [-1,1]){
+  box(-150,rear+5,29,s.frameH,sign>0?11:-18,sign>0?18:-11,trim);
+  box(A+R+3,rear-3,19,24,sign>0?46:-50,sign>0?50:-46,trim);
+  box(-24,28,25,34,sign>0?25:-34,sign>0?34:-25,dark);
+ }
+ box(-150,-138,18,39.5,-18,18,trim);
+ box(34,40,29,39.5,-18,18,trim);
+ // Cargo mounting crossmembers close the gap between chassis and load floor.
+ box(-119,-113,39.5,s.cargoBase,-44,44,trim);
+ box(37,43,39.5,s.cargoBase,-44,44,trim);
+ box(A-4,A+4,r-3,r+3,-30,30,dark);
+ // Rear mudguards have a visible gap to the cargo floor and open wheel area.
+ part="rear mudguards";
+ for(const sign of [-1,1]){
+  for(let i=0;i<6;i++){
+   const a=i*pi/6,B=(i+1)*pi/6,pt=(t,rad,z)=>[A-rad*Math.cos(t),r+rad*Math.sin(t),sign*z];
+   q(pt(a,R,30),pt(B,R,30),pt(B,R,53),pt(a,R,53),trim,[0,1,sign]);
+   q(pt(a,R,53),pt(B,R,53),pt(B,R+1.5,53),pt(a,R+1.5,53),trim,[0,0,sign]);
+  }
+  box(A-R-2,A-R,14,22,sign>0?30:-53,sign>0?53:-30,dark);
+ }
+ // Plain, tall independent cargo box; real photos show the box above the cab.
+ part="cargo box";
+ const [x,X]=s.cargo,y=s.cargoBase,h=s.H,z=W,lo=h-2;
+ const a=[x,y,-z],B=[X,y,-z],c=[X,y,z],d=[x,y,z],e=[x,lo,-z],f=[X,lo,-z],k=[X,lo,z],l=[x,lo,z];
+ q(a,B,c,d,frame,[0,-1,0]);q(a,B,f,e,boxWhite,[0,0,-1]);q(B,c,k,f,boxWhite,[1,0,0]);q(c,d,l,k,boxWhite,[0,0,1]);
+ const top=[[x+2,h,-z+2],[X-2,h,-z+2],[X-2,h,z-2],[x+2,h,z-2]],lower=[e,f,k,l];q(...top,boxWhite,[0,1,0]);for(let i=0;i<4;i++)q(lower[i],lower[(i+1)%4],top[(i+1)%4],top[i],boxWhite,[0,1,0]);
+ // Recessed rear shutter: frame and inset door share boundaries.
+ const P0=(z,y,X=x)=>[X,y,z],m=3,ix0=x+.7;
+ const p0=P0(-z+m,y+m,ix0),p1=P0(z-m,y+m,ix0),p2=P0(z-m,lo-m,ix0),p3=P0(-z+m,lo-m,ix0);
+ q(P0(-z,y),P0(z,y),p1,p0,frame,[-1,0,0]);q(P0(z,y),P0(z,lo),p2,p1,frame,[-1,0,0]);q(P0(z,lo),P0(-z,lo),p3,p2,frame,[-1,0,0]);q(P0(-z,lo),P0(-z,y),p0,p3,frame,[-1,0,0]);
+ const cuts=[y+m,y+27,y+27.6,y+51,y+51.6,y+75,y+75.6,lo-m];
+ for(let i=0;i<cuts.length-1;i++)q(P0(-z+m,cuts[i],ix0),P0(z-m,cuts[i],ix0),P0(z-m,cuts[i+1],ix0),P0(-z+m,cuts[i+1],ix0),i%2?frame:"#d7dcde",[-1,0,0]);
+ // Rear bumper crossmember, small horizontal rear light clusters, plain plate.
+ part="rear bumper and lights";
+ box(-L,-L+5,18,27,-49,49,trim);
+ for(const sign of [-1,1]){
+  const X0=-L-.035,from=sign*32,to=sign*47;
+  q([X0,20,from],[X0,20,to],[X0,25,to],[X0,25,from],tail,[-1,0,0],night||brake);
+  q([X0,20,sign*25],[X0,20,sign*31],[X0,25,sign*31],[X0,25,sign*25],amber,[-1,0,0]);
+ }
+ q([-L-.035,20,-8],[-L-.035,20,8],[-L-.035,24,8],[-L-.035,24,-8],"#e4c96d",[-1,0,0]);
+ // Front single wheels, rear twin tyres. No hidden hub geometry on inner tyres.
+ part="six tyres";
+ function wheel(x,sign,zOuter,zInner,visibleHub){
+  const outer=sign*zOuter,inner=sign*zInner,pt=(a,rad,z)=>[x+rad*Math.cos(a),r+rad*Math.sin(a),z];
+  for(let i=0;i<12;i++){
+   const a=i*pi/6,B=(i+1)*pi/6;
+   q(pt(a,r,inner),pt(B,r,inner),pt(B,r,outer),pt(a,r,outer),tyre,[Math.cos((a+B)/2),Math.sin((a+B)/2),0]);
+   tri([x,r,inner],pt(a,r,inner),pt(B,r,inner),tyre,[0,0,-sign]);
+   if(visibleHub){q(pt(a,r,outer),pt(B,r,outer),pt(B,r*s.hub,outer),pt(a,r*s.hub,outer),tyre,[0,0,sign]);tri([x,r,outer],pt(a,r*s.hub,outer),pt(B,r*s.hub,outer),hub,[0,0,sign]);}
+   else tri([x,r,outer],pt(a,r,outer),pt(B,r,outer),tyre,[0,0,sign]);
+  }
+ }
+ for(const sign of [-1,1]){wheel(F,sign,50.5,39.5,true);wheel(A,sign,53,42.5,true);wheel(A,sign,41.5,31,false);}
+ return {count,vertices,floor,parts};
+}
 function meshFor(s,paint=s.paint,lighting="day",brake=false){
+ if(s.kind==="hk-lgv")return meshHKLGV(s,paint,lighting,brake);
  const pi=Math.PI, rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0),mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const night=lighting==="night",cloud=lighting==="cloud",glass="#46606b",trim="#394249",tyre="#292f34",hub="#bcc5ca",head=night?"#fffce7":"#e6e6cf",tail=brake?"#ff514c":night?"#d63c39":"#a62e30",floor=night?"#28323d":cloud?"#a5b3bb":"#c4d0d4";
  let vertices=[],count=0,record=false;

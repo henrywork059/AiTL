@@ -67,39 +67,49 @@
     },
     {
       "id": "LP-LG01",
-      "name": "Light goods vehicle",
-      "L": 296,
-      "W": 99,
-      "H": 120,
+      "name": "Hong Kong light goods box truck",
+      "L": 306,
+      "W": 106,
+      "H": 150,
       "b": 48,
-      "ground": 12,
-      "d": 36,
+      "ground": 10,
+      "d": 39,
       "hub": 0.58,
       "arch": 2.5,
       "axles": [
-        -91,
-        94
+        -74.25,
+        97.25
       ],
       "cabin": [
-        49,
-        140,
-        55,
-        119
+        69.25,
+        153,
+        73.25,
+        135
       ],
-      "cabH": 94,
+      "cabH": 112,
       "panels": 1,
       "pillar": 3.5,
       "cargo": [
-        -143,
-        43
+        -151.5,
+        65
       ],
-      "kind": "goods",
+      "kind": "hk-lgv",
       "cap": 950,
-      "paint": "#b56636",
+      "paint": "#e8e8e5",
       "door": [
-        86
+        79
       ],
-      "tail": "horizontal"
+      "tail": "horizontal",
+      "revision": "R1",
+      "cabW": 100,
+      "cargoBase": 45,
+      "cabToRearAxle": 143.5,
+      "frameH": 39.5,
+      "frontOverhang": 55.75,
+      "rearOverhang": 78.75,
+      "mirrorW": 120,
+      "rearDual": true,
+      "reference": "Hino 300 Hybrid 5.5 t wide cab XKU710R-HKUQS3; nominal 50 units/m for this concept only; cargo height and detail sizes are design choices"
     },
     {
       "id": "LP-T01",
@@ -249,24 +259,31 @@
     },
     {
       "id": "LP-LG01",
-      "triangles": 726,
+      "revision": "R1",
+      "triangles": 936,
       "cap": 950,
       "min": [
-        -148.035,
+        -153.035,
         0,
-        -50
+        -60
       ],
       "max": [
-        148.035,
-        120,
-        50
+        153.035,
+        150,
+        60
       ],
       "nonfinite": 0,
       "deg": 0,
       "duplicate": 0,
+      "unmatchedEdges": 198,
+      "nonmanifoldEdges": 0,
       "clips": 0,
       "poses": 703,
-      "pass": true
+      "pass": true,
+      "appearanceVariants": 42,
+      "softwareRenderViews": 8,
+      "scriptHarnessDraws": 19,
+      "otherClassesIdentical": 5
     },
     {
       "id": "LP-T01",
