@@ -1,3 +1,17 @@
+# 0_6_13 — Six-model fleet consolidation
+
+Candidate `0_6_13`; previous version `0_6_12`; passed baseline `0_6_5`; owner PASS pending.
+
+- [x] Native fixture type mismatch identified in exact 0_6_12 renderer log and corrected to contractual bus label.
+- [x] Six retained asset records unchanged; retired IDs removed from active export; compatibility regression updated.
+- [ ] Exact candidate full CI, renderer browser trial, Windows visual acceptance and owner PASS.
+- [ ] Review all retained meshes including underside and topology; no new geometry qualification claimed.
+- [ ] No promotion or physical output.
+
+---
+
+## Historical 0_6_12 acceptance record
+
 # 0_6_12 — Hong Kong double-decker R1 integration
 
 Candidate `0_6_12`; previous version `0_6_11`; passed baseline `0_6_5`; owner PASS pending.

@@ -22,12 +22,12 @@ function verifyPixels(gl: WebGLRenderingContext | WebGL2RenderingContext) {
 const snapshot:SimulationScene={source_id:'simulation_camera',frame_number:1,received_at_ms:0,width:1280,height:720,simulation_time_seconds:0,paused:true,density:'normal',signal:{phase:'vehicle_green',vehicle_go:true,pedestrian_walk:false,seconds_remaining:12},vehicles:[{id:'v1',x:200,y:265,width:140,direction:1,vehicle_type:'car',color:'#e87842'}],pedestrians:[{id:'p1',x:620,y:126,direction:1,color:'#49a8ce'}]};
 try {
   const geometry=new VehicleGeometryPool();
-  const styles=['hatchback','suv','sedan','minibus','light_goods_vehicle','truck','single_decker_bus','double_decker_bus'];
-  const counts=[796,886,708,896,936,1004,766,1494];
+  const styles=['hatchback','suv','sedan','minibus','light_goods_vehicle','double_decker_bus'];
+  const counts=[796,886,708,896,936,1494];
   const observations=styles.map((vehicle_type,i)=>({...snapshot.vehicles[0],vehicle_type,id:'mesh'+i,width:140+i*10}));
   const visuals=observations.map(v=>makeVehicleVisual(v,geometry));
   try {
-    check(new Set(visuals.map(v=>v.modelId)).size===8,'Missing vehicle variants');
+    check(new Set(visuals.map(v=>v.modelId)).size===6,'Missing vehicle variants');
     visuals.forEach((v,i)=>{const mesh=v.group.children[0] as THREE.Mesh;check(mesh.geometry.attributes.position.count===counts[i]*3,'Wrong reference triangle count');check(v.signature===vehicleSignature(observations[i]),'Stable signature mismatch');check(v.modelId===selectVehicleModel(observations[i]),'Variant mismatch');});
   } finally {for(const visual of visuals)disposeVehicleVisual(visual);geometry.dispose();}
   for(let i=0;i<2;i++) {

@@ -4,7 +4,7 @@ import { VEHICLE_MODEL_ASSETS } from "./vehicleModelAssets";
 
 export type VehicleModelId = keyof typeof VEHICLE_MODEL_ASSETS;
 export type VehicleVisual = { group: THREE.Group; materials: THREE.Material[]; signature: string; modelId: VehicleModelId; depth: number };
-const DEPTH = {car:58,suv:64,van:70,bus:78,goods:78,truck:78} as const;
+const DEPTH = {car:58,suv:64,van:70,bus:78,goods:78} as const;
 const hash = (id:string) => { let h=2166136261; for(let i=0;i<id.length;i++)h=Math.imul(h^id.charCodeAt(i),16777619);h=Math.imul(h^(h>>>16),0x85ebca6b);return (h^(h>>>13))>>>0; };
 /** Presentation variants only; never change the observation's type or its motion/priority. */
 export function selectVehicleModel(v: Pick<VehicleObservation,"id"|"vehicle_type">): VehicleModelId {
@@ -15,10 +15,9 @@ export function selectVehicleModel(v: Pick<VehicleObservation,"id"|"vehicle_type
     case "suv": return "LP-U01";
     case "van": case "minibus": case "public_light_bus": return "LP-V01-R1";
     case "light_goods_vehicle": case "lgv": return "LP-LG01-R1";
-    case "truck": case "heavy_goods_vehicle": case "hgv": return "LP-T01";
-    case "bus": return hash(v.id)%2 ? "LP-DB01-R1" : "LP-B01";
-    case "single_decker_bus": return "LP-B01";
-    case "double_decker_bus": return "LP-DB01-R1";
+    // Legacy observation labels remain valid; only their presentation uses a retained surrogate.
+    case "truck": case "heavy_goods_vehicle": case "hgv": return "LP-LG01-R1";
+    case "bus": case "single_decker_bus": case "double_decker_bus": return "LP-DB01-R1";
     default:return "LP-H01-R2";
   }
 }
@@ -27,8 +26,7 @@ export function vehicleVisualDepth(model:VehicleModelId):number{
     case "LP-U01":return DEPTH.suv;
     case "LP-V01-R1":return DEPTH.van;
     case "LP-LG01-R1":return DEPTH.goods;
-    case "LP-T01":return DEPTH.truck;
-    case "LP-B01":case "LP-DB01-R1":return DEPTH.bus;
+    case "LP-DB01-R1":return DEPTH.bus;
     default:return DEPTH.car;
   }
 }
@@ -39,7 +37,7 @@ export function vehiclePaint(v:VehicleObservation,model:VehicleModelId):string {
 }
 const bytes=(s:string)=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 
-/** Renderer-owned cache. Only eight possible geometries, independent of colors or agent IDs. */
+/** Renderer-owned cache. Only six possible geometries, independent of colors or agent IDs. */
 export class VehicleGeometryPool {
   private geometries=new Map<VehicleModelId,THREE.BufferGeometry>();
   private disposed=false;

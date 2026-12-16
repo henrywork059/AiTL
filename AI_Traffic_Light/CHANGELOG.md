@@ -1,3 +1,7 @@
+## 0_6_13 — Six-model fleet consolidation
+
+Candidate `0_6_13`; previous `0_6_12`; passed baseline `0_6_5`; owner PASS pending. Remove LP-B01 and LP-T01 from active derived geometry, retain historical design sources. Generic/legacy single-deck bus labels use LP-DB01-R1; legacy heavy-goods labels use LP-LG01-R1 visual surrogate. Correct native fixture to contractual bus label. Six meshes, 5,716 triangles; all retained asset records unchanged. Exact CI and Windows acceptance pending. See [PATCH_0_6_13](docs/PATCH_0_6_13.md).
+
 ## 0_6_12 — Hong Kong double-decker R1 integration
 
 Candidate `0_6_12`; previous version `0_6_11`; passed baseline `0_6_5`; owner PASS pending. Replace LP-DB01 with the exact reviewed 1,494-triangle R1 asset in the shared renderer. Other seven assets byte-identical. Single-decker and heavy truck remain pending deletion in a separate patch. Offline export and selection checks passed; full CI/Windows acceptance pending. See [PATCH_0_6_12](docs/PATCH_0_6_12.md).

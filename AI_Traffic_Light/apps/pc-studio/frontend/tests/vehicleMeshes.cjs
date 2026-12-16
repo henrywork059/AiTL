@@ -13,7 +13,7 @@ try{
  execFileSync(process.execPath,[path.join(root,'node_modules/typescript/bin/tsc'),'--project',path.join(tmp,'tsconfig.json')],{stdio:'inherit'});
  const {VehicleGeometryPool,makeVehicleVisual,disposeVehicleVisual,selectVehicleModel,vehiclePaint,vehicleSignature}=require(path.join(tmp,'dist/vehicleMeshes.js'));
  const {makeSignalVisual}=require(path.join(tmp,'dist/signalMeshes.js'));
- const mapping={hatchback:['LP-H01-R2',796],suv:['LP-U01',886],sedan:['LP-S01',708],minibus:['LP-V01-R1',896],light_goods_vehicle:['LP-LG01-R1',936],truck:['LP-T01',1004],single_decker_bus:['LP-B01',766],double_decker_bus:['LP-DB01-R1',1494]};
+ const mapping={hatchback:['LP-H01-R2',796],suv:['LP-U01',886],sedan:['LP-S01',708],minibus:['LP-V01-R1',896],light_goods_vehicle:['LP-LG01-R1',936],double_decker_bus:['LP-DB01-R1',1494]};
  const pool=new VehicleGeometryPool(),scene=new THREE.Scene(),near=(a,b)=>assert(Math.abs(a-b)<1e-4,a+' != '+b),base={id:'vehicle-1',x:0,y:0,width:145,direction:1,vehicle_type:'car',color:'#aabbcc'};
  let geometryDisposals=0,materialDisposals=0;
  for(const [type,[model,count]] of Object.entries(mapping)){
@@ -34,17 +34,22 @@ try{
    for(const visual of [a,b]){scene.add(visual.group);for(const m of visual.materials)m.addEventListener('dispose',()=>materialDisposals++);disposeVehicleVisual(visual);assert.equal(visual.group.parent,null);}
    assert.equal(geometryDisposals,0);
  }
- assert.equal(materialDisposals,32);
+ assert.equal(materialDisposals,24);
  for(const type of ['car','bus','van']){
    const choices=new Set(),paints=new Set();
    for(let i=0;i<40;i++){const v={...base,id:'slot-'+i,vehicle_type:type};choices.add(selectVehicleModel(v));paints.add(vehiclePaint(v,selectVehicleModel(v)));assert.equal(selectVehicleModel({...v,x:99,direction:-1}),selectVehicleModel(v));}
-   assert.equal(choices.size,type==='van'?1:2);if(type==='van')assert.equal(paints.size,2);
+   assert.equal(choices.size,type==='car'?2:1);if(type==='van')assert.equal(paints.size,2);
  }
  assert.equal(selectVehicleModel({...base,vehicle_type:'double_decker_bus'}),'LP-DB01-R1');
  const busModels=new Set(Array.from({length:40},(_,i)=>selectVehicleModel({...base,id:'bus-'+i,vehicle_type:'bus'})));
- assert.deepEqual([...busModels].sort(),['LP-B01','LP-DB01-R1']);
+ assert.deepEqual([...busModels],['LP-DB01-R1']);
+ for(const type of ['truck','heavy_goods_vehicle','hgv'])assert.equal(selectVehicleModel({...base,vehicle_type:type}),'LP-LG01-R1');
+ for(const type of ['bus','single_decker_bus','double_decker_bus'])assert.equal(selectVehicleModel({...base,vehicle_type:type}),'LP-DB01-R1');
+ const assets=require(path.join(tmp,'dist/vehicleModelAssets.js')).VEHICLE_MODEL_ASSETS;
+ assert.deepEqual(Object.keys(assets).sort(),Object.values(mapping).map(([id])=>id).sort());
+ assert.equal(Object.values(assets).reduce((n,a)=>n+a.triangles,0),5716);
  assert.equal(selectVehicleModel({...base,vehicle_type:'unknown'}),'LP-H01-R2');
- pool.dispose();pool.dispose();assert.equal(geometryDisposals,8);assert.throws(()=>pool.get('LP-H01-R2'));
+ pool.dispose();pool.dispose();assert.equal(geometryDisposals,6);assert.throws(()=>pool.get('LP-H01-R2'));
  const road=fs.readFileSync(path.join(root,'src/components/RoadRenderer.ts'),'utf8'),native=fs.readFileSync(path.join(root,'src/components/NativeRoadRenderer.ts'),'utf8');
  assert(road.includes('makeVehicleVisual(v,this.vehicleGeometry)')&&road.includes('this.vehicleGeometry.dispose()'));
  assert(native.includes('this.vehicleGeometry.dispose()')&&native.includes('},this.vehicleGeometry)'));
@@ -68,5 +73,5 @@ try{
  }
  assert(road.includes('makeSignalVisual(kind)')&&road.includes('this.vehicleSignal?.setAspect')&&road.includes('this.pedestrianSignal?.dispose()'));
  console.log('[PASS] TL-01-R1 ground alignment, finite geometry, isolated aspects, dark unavailable state and disposal');
- console.log('[PASS] All eight exact triangle counts, geometry sharing, materials, stable variants, ground/footprint scaling, disposal and both renderer wiring guards');
+ console.log('[PASS] All six exact triangle counts, geometry sharing, materials, stable variants, ground/footprint scaling, disposal and both renderer wiring guards');
 }finally{fs.rmSync(tmp,{recursive:true,force:true});}

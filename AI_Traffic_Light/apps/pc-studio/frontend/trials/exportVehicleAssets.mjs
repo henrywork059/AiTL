@@ -7,8 +7,8 @@ function generateVehicleAssets(readSource){
  const source=n=>{const html=readSource(n),src=html.split("<script>")[1]?.split("const canvas=document.querySelector")[0];if(!src)throw Error("Invalid viewer "+n);return src;};
  const open=(n,plain)=>{let src=source(n);if(plain){const matches=src.match(/rgb\((?:h|col)\)\.map\(v=>v\*f\)/g);if(!matches?.length)throw Error("Missing shading anchor "+n);src=src.replace(/rgb\((h|col)\)\.map\(v=>v\*f\)/g,"rgb($1)");}return new Function(src+"\nreturn "+(n==="FLEET_CONCEPTS.html"?"{specs,meshFor}":"{mesh}")+";")();};
  const hatch="LP-H01-R2.html",suv="LP-U01.html",fleet="FLEET_CONCEPTS.html",f=open(fleet,false),plain=open(fleet,true);
- const expected={"LP-H01-R2":796,"LP-U01":886,"LP-S01":708,"LP-V01-R1":896,"LP-LG01-R1":936,"LP-T01":1004,"LP-B01":766,"LP-DB01-R1":1494};
- const jobs=[{id:"LP-H01-R2",file:hatch,paint:"#3679b2",L:200,W:80,build:(c)=>open(hatch,false).mesh(c),raw:c=>open(hatch,true).mesh(c)},{id:"LP-U01",file:suv,paint:"#477b5d",L:232,W:92,build:c=>open(suv,false).mesh(c),raw:c=>open(suv,true).mesh(c)},...f.specs.filter(s=>s.id!=="LP-DB01").map(s=>({id:s.id+(s.revision?"-"+s.revision:""),file:fleet,paint:s.paint,L:s.L,W:s.W,roof:s.kind==="hk-minibus",build:c=>f.meshFor(s,c),raw:c=>plain.meshFor(plain.specs.find(x=>x.id===s.id),c)}))];
+ const expected={"LP-H01-R2":796,"LP-U01":886,"LP-S01":708,"LP-V01-R1":896,"LP-LG01-R1":936,"LP-DB01-R1":1494};
+ const jobs=[{id:"LP-H01-R2",file:hatch,paint:"#3679b2",L:200,W:80,build:(c)=>open(hatch,false).mesh(c),raw:c=>open(hatch,true).mesh(c)},{id:"LP-U01",file:suv,paint:"#477b5d",L:232,W:92,build:c=>open(suv,false).mesh(c),raw:c=>open(suv,true).mesh(c)},...f.specs.filter(s=>!["LP-DB01","LP-B01","LP-T01"].includes(s.id)).map(s=>({id:s.id+(s.revision?"-"+s.revision:""),file:fleet,paint:s.paint,L:s.L,W:s.W,roof:s.kind==="hk-minibus",build:c=>f.meshFor(s,c),raw:c=>plain.meshFor(plain.specs.find(x=>x.id===s.id),c)}))];
  function b64(bytes){const chars="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";let str="";for(let i=0;i<bytes.length;i+=3){const n=(bytes[i]<<16)|((bytes[i+1]??0)<<8)|(bytes[i+2]??0);str+=chars[(n>>>18)&63]+chars[(n>>>12)&63]+(i+1<bytes.length?chars[(n>>>6)&63]:"=")+(i+2<bytes.length?chars[n&63]:"=");}return str;}
  const out={};
  for(const j of jobs){
@@ -46,4 +46,4 @@ const designs=new URL('../../../../docs/vehicle-design/',import.meta.url);
 const target=fileURLToPath(new URL('../src/components/vehicleModelAssets.ts',import.meta.url));
 const assets=generateVehicleAssets(n=>readFileSync(new URL(n,designs),'utf8'));
 const content="// Generated from the standalone vehicle designs by trials/exportVehicleAssets.mjs. Do not hand-edit.\nexport const VEHICLE_MODEL_ASSETS = "+JSON.stringify(assets,null,2)+" as const;\n";
-if(process.argv.includes('--check')){assert.equal(readFileSync(target,'utf8').replace(/\r\n/g,'\n'),content);console.log('[PASS] Eight checked-in vehicle assets match design generators');}else{writeFileSync(target,content);console.log('Exported eight vehicle assets');}
+if(process.argv.includes('--check')){assert.equal(readFileSync(target,'utf8').replace(/\r\n/g,'\n'),content);console.log('[PASS] Six checked-in vehicle assets match design generators');}else{writeFileSync(target,content);console.log('Exported six vehicle assets');}

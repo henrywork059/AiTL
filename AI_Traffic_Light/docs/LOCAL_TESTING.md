@@ -1,3 +1,13 @@
+# 0_6_13 — Six-model fleet consolidation
+
+Candidate `0_6_13`; previous version `0_6_12`; passed baseline `0_6_5`; owner PASS pending.
+
+[PATCH_0_6_13](PATCH_0_6_13.md) is the current candidate record. Run the full Windows runner. Verify generic bus always uses R1 in both renderers; verify all six retained meshes, red/green minibus liveries, historical aliases, unchanged footprints, motion, pause/resume and fallback. Confirm exact candidate CI and owner visual acceptance.
+
+---
+
+## Historical 0_6_12 testing record
+
 # 0_6_12 — Hong Kong double-decker R1 integration
 
 Candidate `0_6_12`; previous version `0_6_11`; passed baseline `0_6_5`; owner PASS pending.

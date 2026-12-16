@@ -1,5 +1,5 @@
-version: 0_6_12
+version: 0_6_13
 status: Candidate - owner PASS pending
-previous_version: 0_6_11
+previous_version: 0_6_12
 passed_baseline: 0_6_5
-notes: Replace old double-decker visual with LP-DB01-R1 in shared Three.js factory. Preserve other seven assets, generic selection, native/legacy observation semantics and physical-output safety. Exact CI and Windows visual acceptance pending.
+notes: Six active vehicle meshes; generic and legacy single-deck bus labels use LP-DB01-R1, legacy heavy goods labels use LP-LG01-R1 visual surrogate. Preserve observation contract, movement and safety. Fix native fixture type error; exact CI and Windows acceptance pending.
