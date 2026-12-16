@@ -1,3 +1,17 @@
+# 0_6_12 — Hong Kong double-decker R1 integration
+
+Candidate `0_6_12`; previous version `0_6_11`; passed baseline `0_6_5`; owner PASS pending.
+
+[PATCH_0_6_12](PATCH_0_6_12.md) is the current candidate record. Verify ordinary and native Three.js double-decker appearance, left passenger doors, axle placement, motion, front anchors, pause/resume and repeated entry/exit. Existing generic bus selection retains its single-decker variant until the separately authorized deletion patch. Run normal regression tests and confirm exact candidate CI.
+
+```powershell
+& ".\\AI_Traffic_Light\\scripts\\update_test_run.ps1"
+```
+
+---
+
+## Historical 0_6_11 testing record
+
 # 0_6_11 — Bounded SUMO shadow startup catch-up
 
 Candidate `0_6_11`; previous version `0_6_10`; passed baseline `0_6_5`; owner PASS pending. Main only.

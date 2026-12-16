@@ -7,8 +7,8 @@ function generateVehicleAssets(readSource){
  const source=n=>{const html=readSource(n),src=html.split("<script>")[1]?.split("const canvas=document.querySelector")[0];if(!src)throw Error("Invalid viewer "+n);return src;};
  const open=(n,plain)=>{let src=source(n);if(plain){const matches=src.match(/rgb\((?:h|col)\)\.map\(v=>v\*f\)/g);if(!matches?.length)throw Error("Missing shading anchor "+n);src=src.replace(/rgb\((h|col)\)\.map\(v=>v\*f\)/g,"rgb($1)");}return new Function(src+"\nreturn "+(n==="FLEET_CONCEPTS.html"?"{specs,meshFor}":"{mesh}")+";")();};
  const hatch="LP-H01-R2.html",suv="LP-U01.html",fleet="FLEET_CONCEPTS.html",f=open(fleet,false),plain=open(fleet,true);
- const expected={"LP-H01-R2":796,"LP-U01":886,"LP-S01":708,"LP-V01-R1":896,"LP-LG01-R1":936,"LP-T01":1004,"LP-B01":766,"LP-DB01":1156};
- const jobs=[{id:"LP-H01-R2",file:hatch,paint:"#3679b2",L:200,W:80,build:(c)=>open(hatch,false).mesh(c),raw:c=>open(hatch,true).mesh(c)},{id:"LP-U01",file:suv,paint:"#477b5d",L:232,W:92,build:c=>open(suv,false).mesh(c),raw:c=>open(suv,true).mesh(c)},...f.specs.map(s=>({id:s.id+(s.revision?"-"+s.revision:""),file:fleet,paint:s.paint,L:s.L,W:s.W,roof:s.kind==="hk-minibus",build:c=>f.meshFor(s,c),raw:c=>plain.meshFor(plain.specs.find(x=>x.id===s.id),c)}))];
+ const expected={"LP-H01-R2":796,"LP-U01":886,"LP-S01":708,"LP-V01-R1":896,"LP-LG01-R1":936,"LP-T01":1004,"LP-B01":766,"LP-DB01-R1":1494};
+ const jobs=[{id:"LP-H01-R2",file:hatch,paint:"#3679b2",L:200,W:80,build:(c)=>open(hatch,false).mesh(c),raw:c=>open(hatch,true).mesh(c)},{id:"LP-U01",file:suv,paint:"#477b5d",L:232,W:92,build:c=>open(suv,false).mesh(c),raw:c=>open(suv,true).mesh(c)},...f.specs.filter(s=>s.id!=="LP-DB01").map(s=>({id:s.id+(s.revision?"-"+s.revision:""),file:fleet,paint:s.paint,L:s.L,W:s.W,roof:s.kind==="hk-minibus",build:c=>f.meshFor(s,c),raw:c=>plain.meshFor(plain.specs.find(x=>x.id===s.id),c)}))];
  function b64(bytes){const chars="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";let str="";for(let i=0;i<bytes.length;i+=3){const n=(bytes[i]<<16)|((bytes[i+1]??0)<<8)|(bytes[i+2]??0);str+=chars[(n>>>18)&63]+chars[(n>>>12)&63]+(i+1<bytes.length?chars[(n>>>6)&63]:"=")+(i+2<bytes.length?chars[n&63]:"=");}return str;}
  const out={};
  for(const j of jobs){
@@ -22,6 +22,24 @@ function generateVehicleAssets(readSource){
   if(!tintCount||tintCount===n||Math.abs(min[1])>1e-8)throw Error("Unexpected material/ground "+j.id);
   out[j.id]={source:j.file,triangles:n,nominalLength:j.L,nominalWidth:j.W,min,max,tintCount,positions:b64(new Uint8Array(pos.buffer)),faces:b64(faces)};
  }
+ // Frozen reviewed R1 reference; no runtime asset request.
+ const name="LP-DB01-R1.json", m=JSON.parse(readSource(name)), n=expected["LP-DB01-R1"];
+ if(m.id!=="LP-DB01-R1"||m.front!=="+X"||m.up!=="+Y"||m.left!=="+Z"||m.positions.length!==n*9||m.faceColors.length!==n)throw Error("Invalid double-decker source");
+ const pos=new DataView(new ArrayBuffer(n*36)), faces=new Uint8Array(n*4), min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity],keys=new Set();let tintCount=0;
+ for(let t=0;t<n;t++){
+  const p=m.positions.slice(t*9,t*9+9);
+  if(p.some(x=>!Number.isFinite(x)))throw Error("Nonfinite double-decker coordinate");
+  const a=p.slice(0,3),b=p.slice(3,6),c=p.slice(6,9),u=b.map((x,i)=>x-a[i]),v=c.map((x,i)=>x-a[i]);
+  if(Math.hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])<2e-8)throw Error("Degenerate double-decker face");
+  const key=[a,b,c].map(x=>x.join(",")).sort().join("|");if(keys.has(key))throw Error("Duplicate double-decker face");keys.add(key);
+  for(let k=0;k<9;k++){const x=p[k];pos.setFloat32((t*9+k)*4,x,true);min[k%3]=Math.min(min[k%3],x);max[k%3]=Math.max(max[k%3],x);}
+  const col=m.faceColors[t];if(!/^#[0-9a-f]{6}$/i.test(col))throw Error("Invalid double-decker colour");
+  const tint=col.toLowerCase()==="#cc3038";if(tint)tintCount++;
+  for(let k=0;k<3;k++)faces[t*4+k]=tint?255:parseInt(col.slice(1+k*2,3+k*2),16);
+  faces[t*4+3]=tint?1:0;
+ }
+ if(min[1]!==0||max[1]!==220||tintCount!==392||Math.abs(min[0]+300.15)>1e-5||Math.abs(max[0]-300.12)>1e-5||min[2]!==-74||max[2]!==74)throw Error("Unexpected double-decker bounds/materials");
+ out["LP-DB01-R1"]={source:name,triangles:n,nominalLength:600,nominalWidth:127.5,min,max,tintCount,positions:b64(new Uint8Array(pos.buffer)),faces:b64(faces)};
  return out;
 }
 const designs=new URL('../../../../docs/vehicle-design/',import.meta.url);

@@ -23,7 +23,7 @@ const snapshot:SimulationScene={source_id:'simulation_camera',frame_number:1,rec
 try {
   const geometry=new VehicleGeometryPool();
   const styles=['hatchback','suv','sedan','minibus','light_goods_vehicle','truck','single_decker_bus','double_decker_bus'];
-  const counts=[796,886,708,896,936,1004,766,1156];
+  const counts=[796,886,708,896,936,1004,766,1494];
   const observations=styles.map((vehicle_type,i)=>({...snapshot.vehicles[0],vehicle_type,id:'mesh'+i,width:140+i*10}));
   const visuals=observations.map(v=>makeVehicleVisual(v,geometry));
   try {

@@ -1,3 +1,17 @@
+# 0_6_12 — Hong Kong double-decker R1 integration
+
+Candidate `0_6_12`; previous version `0_6_11`; passed baseline `0_6_5`; owner PASS pending.
+
+- [x] Exact original R1 JSON source verified; 1,494 triangles; deterministic export; other seven assets byte-identical.
+- [x] Shared visual selector updated; explicit and generic bus mappings checked offline.
+- [x] Frontend and native renderer regression fixtures updated.
+- [ ] Exact CI, Windows and live Three.js visual acceptance.
+- [ ] Owner PASS; no migration, baseline promotion or physical output.
+
+---
+
+## Historical 0_6_11 acceptance record
+
 # 0_6_11 — Bounded SUMO shadow startup catch-up
 
 Candidate `0_6_11`; previous version `0_6_10`; passed baseline `0_6_5`; owner PASS pending. Main only.

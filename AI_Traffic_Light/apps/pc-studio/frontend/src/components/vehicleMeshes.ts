@@ -16,9 +16,9 @@ export function selectVehicleModel(v: Pick<VehicleObservation,"id"|"vehicle_type
     case "van": case "minibus": case "public_light_bus": return "LP-V01-R1";
     case "light_goods_vehicle": case "lgv": return "LP-LG01-R1";
     case "truck": case "heavy_goods_vehicle": case "hgv": return "LP-T01";
-    case "bus": return hash(v.id)%2 ? "LP-DB01" : "LP-B01";
+    case "bus": return hash(v.id)%2 ? "LP-DB01-R1" : "LP-B01";
     case "single_decker_bus": return "LP-B01";
-    case "double_decker_bus": return "LP-DB01";
+    case "double_decker_bus": return "LP-DB01-R1";
     default:return "LP-H01-R2";
   }
 }
@@ -28,7 +28,7 @@ export function vehicleVisualDepth(model:VehicleModelId):number{
     case "LP-V01-R1":return DEPTH.van;
     case "LP-LG01-R1":return DEPTH.goods;
     case "LP-T01":return DEPTH.truck;
-    case "LP-B01":case "LP-DB01":return DEPTH.bus;
+    case "LP-B01":case "LP-DB01-R1":return DEPTH.bus;
     default:return DEPTH.car;
   }
 }

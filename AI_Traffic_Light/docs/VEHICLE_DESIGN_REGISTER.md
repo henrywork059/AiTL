@@ -11,11 +11,16 @@
 | Modern urban sedan | LP-S01 | SD01–SD05 owner-approved; SD06 delegated; new SD07 concept; SD08 pending | [Fleet concept viewer](vehicle-design/FLEET_CONCEPTS.html) |
 | Hong Kong public light minibus | LP-V01-R1 (class key LP-V01) | Owner-directed replacement; red/green liveries on shared tested standalone mesh, owner visual acceptance pending | Fleet concept viewer |
 | Hong Kong light goods box truck | LP-LG01-R1 (class key LP-LG01) | Photo- and brochure-informed redesign; standalone mesh tested, owner visual acceptance pending | Fleet concept viewer |
-| Rigid three-axle truck | LP-T01 | Delegated concept | Fleet concept viewer |
-| Single-deck city bus | LP-B01 | Delegated concept | Fleet concept viewer |
-| Double-decker city bus | LP-DB01 | Delegated concept | Fleet concept viewer |
+| Rigid three-axle truck | LP-T01 | Pending deletion; still in current runtime | Fleet concept viewer |
+| Single-deck city bus | LP-B01 | Pending deletion; still in current runtime | Fleet concept viewer |
+| Hong Kong double-decker city bus | LP-DB01-R1 | Owner-directed integration in 0_6_12 candidate; owner runtime PASS pending | [R1 viewer](vehicle-design/LP-DB01-R1-viewer.html) |
+| Superseded double-decker design | LP-DB01 | Removed from active asset registry; historical design only | Fleet concept viewer |
 
 Download the HTML sources and open locally for inspection. They contain original procedural geometry and a dependency-free software depth-buffer renderer, not app code. No generated screenshots or runtime data committed. The earlier sedan artifact used length 218, width 82, height 65, wheelbase 138, diameter 30 and vertical rear lights; it conflicts with later SD02–SD05 and is superseded, not an approved reference. The separate [concept parameters](vehicle-design/CONCEPT_SPECS.json) make delegated decisions explicit.
+
+### R1 integration update — 16 December 2026
+
+LP-DB01-R1 replaces LP-DB01 in the shared runtime registry. Source [mesh JSON](vehicle-design/LP-DB01-R1.json) is the exact owner-reviewed design artifact (134,532 ASCII bytes; FNV-1a 805576389; SHA-256 ba75dda9c7eeb4ab3c1ed90c7b0a76405e70828c12e71df08605a1f3df187aad). The frozen reference uses 50 model units/m, front +X, up +Y, left +Z. 1,494 triangles; 392 tintable red-body faces; bounds 600.27 × 148 × 220 including mirrors. Design reference: [Enviro500 Hong Kong manufacturer brochure](https://www.alexander-dennis.com/site-content/uploads/2023/06/Enviro500-Hong-Kong-2023-07.pdf). Original generator review reported 534 unmatched edges; not watertight or collision-qualified. All seven other active assets are unchanged. Historical LP-DB01 rows below refer to superseded geometry. The original shared viewer remains a historical design archive; use the standalone R1 viewer for the new bus. Runtime has eight meshes; target scope six after separate LP-B01/LP-T01 deletion. No change to observation labels, dimensions or control authority.
 
 ## 2. Shared construction standard (VS01–VS12)
 

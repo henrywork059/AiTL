@@ -1,3 +1,7 @@
+## 0_6_12 — Hong Kong double-decker R1 integration
+
+Candidate `0_6_12`; previous version `0_6_11`; passed baseline `0_6_5`; owner PASS pending. Replace LP-DB01 with the exact reviewed 1,494-triangle R1 asset in the shared renderer. Other seven assets byte-identical. Single-decker and heavy truck remain pending deletion in a separate patch. Offline export and selection checks passed; full CI/Windows acceptance pending. See [PATCH_0_6_12](docs/PATCH_0_6_12.md).
+
 ## 0_6_11 — Bounded SUMO shadow startup catch-up
 
 Candidate `0_6_11`; previous version `0_6_10`; passed baseline `0_6_5`; owner PASS pending. Main only. Owner observed backlog_exceeded before first native snapshot. Separate bounded startup queue, FIFO catch-up before publication, startup deadline, actionable diagnostics; steady-state cap unchanged. Focused regressions added; exact CI and actual Windows acceptance pending. See [PATCH_0_6_11](docs/PATCH_0_6_11.md).
