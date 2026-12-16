@@ -7,11 +7,12 @@ execFileSync(process.execPath,[path.join(root,'trials/exportVehicleAssets.mjs'),
 // Keep module resolution inside the frontend so the installed real Three.js types and runtime are used.
 const tmp=fs.mkdtempSync(path.join(root,'.vehicle-mesh-test-'));
 try{
- for(const name of ['vehicleMeshes.ts','vehicleModelAssets.ts','vehicleMotion.ts'])fs.copyFileSync(path.join(root,'src/components',name),path.join(tmp,name));
+ for(const name of ['vehicleMeshes.ts','vehicleModelAssets.ts','vehicleMotion.ts','signalMeshes.ts'])fs.copyFileSync(path.join(root,'src/components',name),path.join(tmp,name));
  fs.writeFileSync(path.join(tmp,'package.json'),JSON.stringify({type:'commonjs'}));
  fs.writeFileSync(path.join(tmp,'tsconfig.json'),JSON.stringify({compilerOptions:{target:'ES2021',module:'NodeNext',moduleResolution:'NodeNext',lib:['ES2021','DOM'],strict:true,skipLibCheck:true,verbatimModuleSyntax:false,types:[],noEmitOnError:true,outDir:'dist'},include:['*.ts']}));
  execFileSync(process.execPath,[path.join(root,'node_modules/typescript/bin/tsc'),'--project',path.join(tmp,'tsconfig.json')],{stdio:'inherit'});
  const {VehicleGeometryPool,makeVehicleVisual,disposeVehicleVisual,selectVehicleModel,vehiclePaint,vehicleSignature}=require(path.join(tmp,'dist/vehicleMeshes.js'));
+ const {makeSignalVisual}=require(path.join(tmp,'dist/signalMeshes.js'));
  const mapping={hatchback:['LP-H01-R2',796],suv:['LP-U01',886],sedan:['LP-S01',708],minibus:['LP-V01-R1',896],light_goods_vehicle:['LP-LG01-R1',936],truck:['LP-T01',1004],single_decker_bus:['LP-B01',766],double_decker_bus:['LP-DB01',1156]};
  const pool=new VehicleGeometryPool(),scene=new THREE.Scene(),near=(a,b)=>assert(Math.abs(a-b)<1e-4,a+' != '+b),base={id:'vehicle-1',x:0,y:0,width:145,direction:1,vehicle_type:'car',color:'#aabbcc'};
  let geometryDisposals=0,materialDisposals=0;
@@ -44,5 +45,25 @@ try{
  const road=fs.readFileSync(path.join(root,'src/components/RoadRenderer.ts'),'utf8'),native=fs.readFileSync(path.join(root,'src/components/NativeRoadRenderer.ts'),'utf8');
  assert(road.includes('makeVehicleVisual(v,this.vehicleGeometry)')&&road.includes('this.vehicleGeometry.dispose()'));
  assert(native.includes('this.vehicleGeometry.dispose()')&&native.includes('},this.vehicleGeometry)'));
+ for(const kind of ['vehicle','pedestrian']){
+   const visual=makeSignalVisual(kind),meshList=[];
+   scene.add(visual.group);
+   visual.group.traverse(o=>{if(o.isMesh)meshList.push(o);});
+   assert(meshList.length>10);
+   const bounds=new THREE.Box3().setFromObject(visual.group);
+   near(bounds.min.y,0);assert(Number.isFinite(bounds.max.y));near(bounds.max.y,kind==='vehicle'?3.50:2.83);
+   for(const state of [null,...(kind==='vehicle'?['red','amber','green']:['red','green'])]){
+     visual.setAspect(state);
+     const lit=new Set(meshList.filter(m=>m.material.emissive.getHex()!==0).map(m=>m.material));
+     assert.equal(lit.size,state===null?0:1);
+     if(state!==null)assert(visual.group.getObjectByName('aspect_'+state+(kind==='pedestrian'?'_head':'')).material.emissive.getHex()!==0);
+   }
+   for(const m of meshList)assert(Array.from(m.geometry.attributes.position.array).every(Number.isFinite));
+   const geometries=new Set(meshList.map(m=>m.geometry)),materials=new Set(meshList.map(m=>m.material));
+   let gd=0,md=0;for(const g of geometries)g.addEventListener('dispose',()=>gd++);for(const m of materials)m.addEventListener('dispose',()=>md++);
+   visual.dispose();visual.dispose();assert.equal(gd,geometries.size);assert.equal(md,materials.size);assert.equal(visual.group.parent,null);
+ }
+ assert(road.includes('makeSignalVisual(kind)')&&road.includes('this.vehicleSignal?.setAspect')&&road.includes('this.pedestrianSignal?.dispose()'));
+ console.log('[PASS] TL-01-R1 ground alignment, finite geometry, isolated aspects, dark unavailable state and disposal');
  console.log('[PASS] All eight exact triangle counts, geometry sharing, materials, stable variants, ground/footprint scaling, disposal and both renderer wiring guards');
 }finally{fs.rmSync(tmp,{recursive:true,force:true});}

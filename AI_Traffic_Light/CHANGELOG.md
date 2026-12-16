@@ -1,3 +1,7 @@
+## 0_6_10 — TL-01-R1 traffic light integration
+
+Candidate `0_6_10`; previous version `0_6_9`; passed baseline `0_6_5`; owner PASS pending. Main only. Recovers the approved TL-01-R1 design and mesh factory from historical commit, replaces ordinary Three.js signal proxies, preserves shared vehicle assets and source transforms. Missing/conflicting indications dark; native signal placement unchanged. Focused regression added; exact CI and visual acceptance pending. See [PATCH_0_6_10](docs/PATCH_0_6_10.md).
+
 ## 0_6_9 — Detailed camera controls and SUMO startup guidance
 
 Candidate `0_6_9`; previous version `0_6_8`; passed baseline `0_6_5`; owner PASS pending. Main only. Removes manual legacy view selection, retains compatibility and WebGL recovery, provides explicit native startup guidance and corrects browser assertions for automatic native 3D on source changes. Routine local launch uses -SkipTests; CI unchanged. See [PATCH_0_6_9](docs/PATCH_0_6_9.md).

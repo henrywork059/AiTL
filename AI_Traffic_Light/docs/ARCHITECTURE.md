@@ -358,3 +358,7 @@ Compatible ordinary SimulationCamera3D previews prefer Three.js; the shared vehi
 ### Camera controls and optional native startup (0_6_9 candidate)
 
 Ordinary compatible simulation previews use Three.js without manual legacy toggle; source-coordinate editing/overlays, unavailable/incompatible snapshots and WebGL failure retain compatibility fallback. Native shadow is opt-in at backend startup (MESH_SUMO_SHADOW=1 and MESH_SUMO_PROJECTION=1); native-only evaluation separately requires MESH_SUMO_NATIVE_EVALUATION=1. Neither changes selected source, detector or protected controller authority. See [PATCH_0_6_9](PATCH_0_6_9.md).
+
+### Approved TL-01-R1 signal presentation (0_6_10 candidate)
+
+Ordinary Three.js RoadRenderer creates the recovered TL-01-R1 vehicle and pedestrian heads, applies existing source transforms and phase booleans, and disposes owned geometry/materials on teardown. No observation or controller changes. Absent/conflicting indications are dark. Native shadow scene does not publish signal metadata and native signal placement is not qualified; native renderer unchanged. See [PATCH_0_6_10](PATCH_0_6_10.md).

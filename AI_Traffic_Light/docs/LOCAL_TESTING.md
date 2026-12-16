@@ -1,3 +1,21 @@
+# 0_6_10 — TL-01-R1 traffic light integration
+
+Candidate `0_6_10`; previous version `0_6_9`; passed baseline `0_6_5`; owner PASS pending. Main only.
+
+[PATCH_0_6_10](PATCH_0_6_10.md) is the current candidate record.
+
+1. Run the normal update/launch with -SkipTests. Open the ordinary Three.js Camera A preview; confirm vehicle red/amber/green lamps, pedestrian red standing/green walking symbols, visors and tactile button. Check camera A/B/C/D orientation and phase changes. Existing camera geometry and vehicle library must remain intact.
+2. Check missing/conflicting scene signals do not show permissive lamps. Editor/overlay compatibility unchanged. Native shadow lacks signal metadata; native evaluation lacks qualified signal placement; no invented signal heads or states there. Separate runtime diagnostic remains open.
+3. Exact CI and manual visual acceptance pending; no physical actuation or owner PASS.
+
+```powershell
+& ".\AI_Traffic_Light\scripts\update_test_run.ps1" -SkipTests
+```
+
+---
+
+## Historical 0_6_9 testing record
+
 # 0_6_9 — Detailed camera controls and SUMO startup guidance
 
 Candidate `0_6_9`; previous version `0_6_8`; passed baseline `0_6_5`; owner PASS pending. Main only.

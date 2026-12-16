@@ -1,3 +1,18 @@
+# 0_6_10 — TL-01-R1 traffic light integration
+
+Candidate `0_6_10`; previous version `0_6_9`; passed baseline `0_6_5`; owner PASS pending. Main only.
+
+- [x] Recovered exact approved traffic signal source and design archive from historical commit.
+- [x] Ordinary road renderer uses TL-01-R1 and existing observed signals; vehicle library preserved.
+- [x] Added actual Three.js geometry/aspect/disposal regressions to existing frontend test.
+- [ ] Exact candidate CI/browser and owner Windows visual acceptance.
+- [ ] Native signal placement and SUMO runtime diagnostics remain separate.
+- [ ] Owner PASS; no physical output or promotion.
+
+---
+
+## Historical 0_6_9 acceptance record
+
 # 0_6_9 — Detailed camera controls and SUMO startup guidance
 
 Candidate `0_6_9`; previous version `0_6_8`; passed baseline `0_6_5`; owner PASS pending. Main only.
