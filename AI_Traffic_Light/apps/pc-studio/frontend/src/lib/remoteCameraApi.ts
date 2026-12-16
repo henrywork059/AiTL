@@ -320,6 +320,7 @@ export type NativeProjectionResponse = {
   status: "disabled" | "idle" | "starting" | "running" | "busy" | "unavailable";
   provenance: "synthetic_sumo_projection" | "synthetic_finite_reference_projection";
   generation?: number;
+  reason?: string | null;
   snapshot: NativeProjectionScene | null;
 };
 export function fetchNativeProjection(signal: AbortSignal): Promise<NativeProjectionResponse> {

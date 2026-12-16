@@ -1,3 +1,7 @@
+## 0_6_11 — Bounded SUMO shadow startup catch-up
+
+Candidate `0_6_11`; previous version `0_6_10`; passed baseline `0_6_5`; owner PASS pending. Main only. Owner observed backlog_exceeded before first native snapshot. Separate bounded startup queue, FIFO catch-up before publication, startup deadline, actionable diagnostics; steady-state cap unchanged. Focused regressions added; exact CI and actual Windows acceptance pending. See [PATCH_0_6_11](docs/PATCH_0_6_11.md).
+
 ## 0_6_10 — TL-01-R1 traffic light integration
 
 Candidate `0_6_10`; previous version `0_6_9`; passed baseline `0_6_5`; owner PASS pending. Main only. Recovers the approved TL-01-R1 design and mesh factory from historical commit, replaces ordinary Three.js signal proxies, preserves shared vehicle assets and source transforms. Missing/conflicting indications dark; native signal placement unchanged. Focused regression added; exact CI and visual acceptance pending. See [PATCH_0_6_10](docs/PATCH_0_6_10.md).

@@ -362,3 +362,7 @@ Ordinary compatible simulation previews use Three.js without manual legacy toggl
 ### Approved TL-01-R1 signal presentation (0_6_10 candidate)
 
 Ordinary Three.js RoadRenderer creates the recovered TL-01-R1 vehicle and pedestrian heads, applies existing source transforms and phase booleans, and disposes owned geometry/materials on teardown. No observation or controller changes. Absent/conflicting indications are dark. Native shadow scene does not publish signal metadata and native signal placement is not qualified; native renderer unchanged. See [PATCH_0_6_10](PATCH_0_6_10.md).
+
+### Bounded shadow startup catch-up (0_6_11 candidate)
+
+The optional SUMO shadow buffers at most 300 pending events during startup (normally 100 batches once running); one batch is four committed legacy phase observations. It remains starting until the initial queue drains in FIFO order, then exposes a coherent snapshot. A 75 s monotonic startup/catch-up deadline and queue bounds retire the generation rather than skip phases. Shadow diagnostics report pending_steps and queue_limit; projection status can carry a reason. No change to production simulation, observation authority or actuation. See [PATCH_0_6_11](PATCH_0_6_11.md).

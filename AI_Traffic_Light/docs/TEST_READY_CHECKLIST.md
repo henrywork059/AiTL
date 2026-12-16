@@ -1,3 +1,17 @@
+# 0_6_11 — Bounded SUMO shadow startup catch-up
+
+Candidate `0_6_11`; previous version `0_6_10`; passed baseline `0_6_5`; owner PASS pending. Main only.
+
+- [x] Owner API output confirms startup backlog retirement.
+- [x] Separate bounded startup queue, FIFO catch-up and explicit timeout; steady-state limit unchanged.
+- [x] Focused regression cases added for catch-up, startup timeout and running overload.
+- [ ] Exact CI and Windows native rendering acceptance.
+- [ ] Owner PASS; no promotion, migration or physical output.
+
+---
+
+## Historical 0_6_10 acceptance record
+
 # 0_6_10 — TL-01-R1 traffic light integration
 
 Candidate `0_6_10`; previous version `0_6_9`; passed baseline `0_6_5`; owner PASS pending. Main only.

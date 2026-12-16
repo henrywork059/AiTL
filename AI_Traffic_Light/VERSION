@@ -1,5 +1,5 @@
-version: 0_6_10
+version: 0_6_11
 status: Candidate - owner PASS pending
-previous_version: 0_6_9
+previous_version: 0_6_10
 passed_baseline: 0_6_5
-notes: Integrate approved TL-01-R1 vehicle and pedestrian signal meshes in ordinary Three.js camera. Preserve existing vehicle assets, source transforms and signal authority; missing/conflicting indications dark. Native signal placement and runtime diagnostics remain pending; exact CI and owner acceptance pending.
+notes: Bound SUMO shadow startup/catch-up separately from steady-state overload; replay all phase batches before publication, expose failure reason and queue diagnostics. No production authority or model changes. Exact CI and Windows native acceptance pending.

@@ -105,7 +105,7 @@ function NativeContent({sourceId,standalone,profile,initialGeometry,cameraWorksp
     setOwned(ours);
     if(standalone&&(evaluation?.status!=="running"||cameraWorkspace&&!ours||!cameraWorkspace&&evaluation?.camera_owned))stopPlayback();
     if(response.status!=="running"||!response.snapshot){
-      stopPlayback();setRegion(false);setScene(null);setStatus(response.status==="disabled"?(standalone?"Native evaluation disabled on server. Restart with MESH_SUMO_NATIVE_EVALUATION=1.":"SUMO shadow disabled on server. Restart with MESH_SUMO_SHADOW=1 and MESH_SUMO_PROJECTION=1."):"Native preview: "+response.status);
+      stopPlayback();setRegion(false);setScene(null);setStatus(response.status==="disabled"?(standalone?"Native evaluation disabled on server. Restart with MESH_SUMO_NATIVE_EVALUATION=1.":"SUMO shadow disabled on server. Restart with MESH_SUMO_SHADOW=1 and MESH_SUMO_PROJECTION=1."):"Native preview: "+response.status+(response.reason?" · "+response.reason.replaceAll("_"," "):""));
       if(evaluation)setState(evaluation);
       return;
     }

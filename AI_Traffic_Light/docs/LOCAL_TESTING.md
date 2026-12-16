@@ -1,3 +1,21 @@
+# 0_6_11 — Bounded SUMO shadow startup catch-up
+
+Candidate `0_6_11`; previous version `0_6_10`; passed baseline `0_6_5`; owner PASS pending. Main only.
+
+[PATCH_0_6_11](PATCH_0_6_11.md) is the current candidate record.
+
+1. Update and launch without routine tests. Open simulation and native preview. Confirm the diagnostic advances from starting to running, with pending_steps draining to zero at publication; verify actual native agents. All five pinned SUMO packages were already present on the owner's PC.
+2. If still unavailable, retrieve shadow status including reason, pending_steps, queue_limit and generation, plus the backend worker exception when present. A 75-second startup deadline or the 300-batch startup cap can still retire the shadow. No skipped phase batches, automatic restart, or unbounded queue.
+3. Existing steady-state 100-batch overload limit, source isolation, TL-01-R1, vehicle models, and production signal logic remain unchanged. CI and owner visual acceptance remain separate.
+
+```powershell
+$env:MESH_SUMO_SHADOW='1'; $env:MESH_SUMO_PROJECTION='1'; $env:MESH_SUMO_NATIVE_EVALUATION='1'; & ".\AI_Traffic_Light\scripts\update_test_run.ps1" -SkipTests
+```
+
+---
+
+## Historical 0_6_10 testing record
+
 # 0_6_10 — TL-01-R1 traffic light integration
 
 Candidate `0_6_10`; previous version `0_6_9`; passed baseline `0_6_5`; owner PASS pending. Main only.

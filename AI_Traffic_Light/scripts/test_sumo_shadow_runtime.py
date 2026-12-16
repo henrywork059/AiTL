@@ -141,6 +141,82 @@ class Tests(unittest.TestCase):
         runtime.observe('vehicle_green')
         self.assertEqual(runtime.status()['status'], 'idle')
 
+    def test_startup_buffer_replays_all_phases_before_publication(self):
+        entered, gate = Event(), Event()
+        observed = []
+        class RecordingSession(FakeSession):
+            def advance(self):
+                observed.append(self.last_permission)
+                super().advance()
+        def factory(seed):
+            entered.set()
+            if not gate.wait(5):
+                raise RuntimeError('fixture gate timeout')
+            return RecordingSession(seed)
+        runtime = ShadowRuntime(factory, max_backlog=2, max_startup_backlog=6)
+        self.addCleanup(runtime.close)
+        self.addCleanup(gate.set)
+        runtime.reset(42)
+        self.assertTrue(entered.wait(5))
+        phases = ['vehicle_green'] * 4 + ['pedestrian_green'] * 3 + ['all_red'] + ['pedestrian_green'] * 4
+        for phase in phases:
+            runtime.observe(phase)
+        status = runtime.status()
+        self.assertEqual(status['status'], 'starting')
+        self.assertEqual(status['pending_steps'], 3)
+        self.assertEqual(status['queue_limit'], 6)
+        self.assertIsNone(status['snapshot'])
+        gate.set()
+        until(lambda: runtime.status()['status'] == 'running')
+        status = runtime.status()
+        self.assertEqual(status['snapshot']['tick'], 3)
+        self.assertEqual(status['legacy_steps'], 12)
+        self.assertEqual(status['pending_steps'], 0)
+        self.assertEqual(status['queue_limit'], 2)
+        self.assertEqual(observed, ['vehicle_green', 'all_red', 'pedestrian_green'])
+
+    def test_running_overload_still_retires_generation(self):
+        entered, gate = Event(), Event()
+        class SlowSession(FakeSession):
+            def advance(self):
+                entered.set()
+                if not gate.wait(5):
+                    raise RuntimeError('fixture gate timeout')
+                super().advance()
+        runtime = ShadowRuntime(SlowSession, max_backlog=2, max_startup_backlog=6)
+        self.addCleanup(runtime.close)
+        self.addCleanup(gate.set)
+        runtime.reset(42)
+        until(lambda: runtime.status()['status'] == 'running')
+        for _ in range(4):
+            runtime.observe('vehicle_green')
+        self.assertTrue(entered.wait(5))
+        for _ in range(12):
+            runtime.observe('vehicle_green')
+        self.assertEqual(runtime.status()['reason'], 'backlog_exceeded')
+        self.assertIsNone(runtime.status()['snapshot'])
+        gate.set()
+
+    def test_startup_deadline_retires_generation(self):
+        entered, gate = Event(), Event()
+        def factory(seed):
+            entered.set()
+            if not gate.wait(5):
+                raise RuntimeError('fixture gate timeout')
+            return FakeSession(seed)
+        runtime = ShadowRuntime(factory, projection_enabled=True)
+        self.addCleanup(runtime.close)
+        self.addCleanup(gate.set)
+        runtime.reset(42)
+        self.assertTrue(entered.wait(5))
+        with runtime._cv:
+            runtime._startup_deadline = time.monotonic() - 1
+        runtime.observe('vehicle_green')
+        self.assertEqual(runtime.status()['reason'], 'startup_timeout')
+        self.assertIsNone(runtime.status()['snapshot'])
+        self.assertEqual(runtime.projection_bundle(scene_only=True)['reason'], 'startup_timeout')
+        gate.set()
+
     def test_engine_failure_and_overload_do_not_publish(self):
         gate = Event()
         sessions = []
@@ -148,7 +224,7 @@ class Tests(unittest.TestCase):
             gate.wait(5)
             sessions.append(FakeSession(seed))
             return sessions[-1]
-        runtime = ShadowRuntime(factory, max_backlog=2)
+        runtime = ShadowRuntime(factory, max_backlog=2, max_startup_backlog=2)
         self.addCleanup(runtime.close)
         self.addCleanup(gate.set)
         runtime.reset(42)
