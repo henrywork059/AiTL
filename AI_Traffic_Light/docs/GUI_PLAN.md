@@ -1,6 +1,6 @@
-# PC Studio UI Structure and Presentation Guidance
+# PC Studio UI Guidance and Development Plan
 
-This is durable UI guidance for the current PC Studio architecture. It is not an old placeholder plan and does not own release state.
+Sections 1–14 provide durable UI guidance for the current PC Studio architecture. Section 15 is the open M.E.S.H. PC Studio and Simulator Development Plan, covering interface, simulator geometry, 3D assets and device/camera integration. This document does not own release state. The legacy filename is retained for existing repository references.
 
 ## 1. Product role
 
@@ -265,9 +265,11 @@ CSS owners: shared tokens/base/layout/components plus page-local crosswalksPage,
 
 Rollback: documentation checkpoint only; reverse the documentation change if needed, preserve runtime and accepted baseline. Subsequent application candidates must follow existing version and release-bundle rules, exact-SHA tests, owner PASS and safety gates.
 
-## 15. Owner-requested UI refinements — 16 December 2026
+<a id="15-owner-requested-ui-refinements--16-december-2026"></a>
 
-**Status: OPEN — planning only; owner intends to continue the review later.** Do not implement these items yet or treat them as a complete refinement scope. Preserve §13 approved design, existing functions and release/safety gates. UI refinements are independent of the simulator renderer migration; the additional simulator device/camera requests below must be integrated with the actual active renderer and existing source contracts.
+## 15. M.E.S.H. — PC Studio and Simulator Development Plan — 16 December 2026
+
+**Status: OPEN — planning only; owner intends to continue the review later.** Do not implement these items yet or treat them as a complete development scope. Preserve §13 approved design, existing functions and release/safety gates. UI refinements are independent of the simulator renderer migration; the additional simulator device/camera requests below must be integrated with the actual active renderer and existing source contracts.
 
 | ID | Owner-reported issue | Planned correction |
 | --- | --- | --- |
@@ -277,15 +279,13 @@ Rollback: documentation checkpoint only; reverse the documentation change if nee
 | UI-R04 | Collapsed left and right navigation rails occupy too much space. | Reduce each collapsed rail from 5% to 3.5% of viewport width. This supersedes the collapsed-width targets of §13.1 elements 01 and 04 for future implementation; retain expanded left width 16%, right content-fit behavior and existing accessibility overrides. |
 | SIM-R01 | M.E.S.H. roadside device should be present in the simulator. | Integrate the approved M.E.S.H. device model into the actual simulation scene(s), not merely a preview or decorative overlay. Verify the approved asset and its availability at implementation time. |
 | SIM-R02 | Simulated camera view should originate from the M.E.S.H. device. | Bind each associated simulated camera to the device lens position and orientation through a shared device-local camera mount transform. |
-
 | UI-R05 | Top bar extension should be toggleable by double-clicking. | Double-click the non-interactive header surface/handle to toggle expansion and collapse; retain the chosen state after pointer exit. Supersedes the hover-only behavior of §13.1 element 02; provide keyboard and touch toggle alternatives. |
 | UI-R06 | Top bar is too tall. | Reduce nominal expanded height by one percentage point, from 6% to 5% of viewport height; retain the 0.5% collapsed visual height, accessibility overrides and existing workspace push behavior. |
 | UI-R07 | Simulator mode button should be icon-only. | Replace the visible text label with a recognizable SVG icon in the existing header simulator-mode control. Preserve existing callback, active/inactive state, gating, tooltip, accessible name and disabled/busy semantics. |
-
 | SIM-R03 | Simulated roads are too short. | Extend incoming and outgoing road segments and corresponding simulation paths, preserving junction/crosswalk dimensions, lane widths, connectivity and signal positions. Determine suitable lengths after inspecting current geometry and demand; no fixed length or multiplier is approved yet. |
 | SIM-R04 | Integrate the latest 3D models. | Audit and integrate the latest owner-approved vehicle, pedestrian, signal and M.E.S.H. device assets into the actual active simulation camera and applicable native renderer, not only asset files or standalone previews. Preserve approved variants and exclusions. |
 
-### 15.1 Proposed implementation details (not separately owner-approved)
+### 15.1 Proposed interface implementation details (not separately owner-approved)
 
 - Inspect current `AppShell.tsx`, shared layout CSS/tokens, navigation constants and closest shell/browser regressions at the eventual implementation HEAD. The owner reports symptoms; root causes have not yet been verified.
 - Prefer a shared CSS transition token, initially 200–250 ms with smooth easing, reversible mid-transition and disabled or substantially shortened for `prefers-reduced-motion`. Resolve intrinsic expanded right-rail width before animating; avoid width feedback loops, label flicker, pointer gaps and repeated hover oscillation.
@@ -296,7 +296,7 @@ Rollback: documentation checkpoint only; reverse the documentation change if nee
 - For UI-R05–R06, use a single header expansion state; double-click toggles it on the header's non-interactive surface or accessible expansion handle without invoking child buttons. Hover or pointer leave must not override the selected state. Keep keyboard Enter/Space and a practical single-tap touch alternative via an accessible toggle, especially when the visual strip is only 0.5% high. Preserve focus, existing utilities and critical-warning visibility. Animate the existing header push transition smoothly, respecting reduced-motion preferences; do not remount stateful workspaces. Expanded height targets 5% of viewport height, not a 1% relative reduction from the old value; use intrinsic/accessibility overrides when required.
 - For UI-R07, reuse the existing simulator-mode action and shared icon-button styling; choose a clear simulator-related icon at implementation time, with visible active/inactive indication that is not color-only, accessible state/label and tooltip. No changes to simulation engine selection, mode semantics, visibility gating, controller authority or the underlying action.
 
-### 15.2 Acceptance checks for future implementation
+### 15.2 Interface acceptance checks for future implementation
 
 - Inspect actual browser recordings or sequential screenshots of both rails opening, closing and reversing while hovered/focused; confirm smooth motion, no flicker, and reduced-motion behavior.
 - Confirm no visible redundant "M." or empty former branding slot remains on the left rail; required accessible labeling remains intact.
