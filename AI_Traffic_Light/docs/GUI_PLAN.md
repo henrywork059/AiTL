@@ -274,10 +274,13 @@ Rollback: documentation checkpoint only; reverse the documentation change if nee
 | UI-R01 | Sidebar extension does not slide smoothly. | Animate expansion and collapse of the left and right navigation rails; inspect shared shell transitions and intrinsic right-rail measurement. Preserve the approved overlay behavior and stable icon anchors. |
 | UI-R02 | The left rail contains an unnecessary "M.". | Identify and remove the redundant visible mark and reclaim its occupied slot/spacing. Preserve required accessible names, navigation controls and application branding elsewhere. |
 | UI-R03 | Left navigation icons do not occupy square areas when collapsed. | Make each collapsed navigation button's usable area square, based on the resolved available inner rail width (after padding); center its SVG horizontally and vertically. Preserve selected/hover/focus states and stable icon positions during expansion. |
-
 | UI-R04 | Collapsed left and right navigation rails occupy too much space. | Reduce each collapsed rail from 5% to 3.5% of viewport width. This supersedes the collapsed-width targets of §13.1 elements 01 and 04 for future implementation; retain expanded left width 16%, right content-fit behavior and existing accessibility overrides. |
 | SIM-R01 | M.E.S.H. roadside device should be present in the simulator. | Integrate the approved M.E.S.H. device model into the actual simulation scene(s), not merely a preview or decorative overlay. Verify the approved asset and its availability at implementation time. |
 | SIM-R02 | Simulated camera view should originate from the M.E.S.H. device. | Bind each associated simulated camera to the device lens position and orientation through a shared device-local camera mount transform. |
+
+| UI-R05 | Top bar extension should be toggleable by double-clicking. | Double-click the non-interactive header surface/handle to toggle expansion and collapse; retain the chosen state after pointer exit. Supersedes the hover-only behavior of §13.1 element 02; provide keyboard and touch toggle alternatives. |
+| UI-R06 | Top bar is too tall. | Reduce nominal expanded height by one percentage point, from 6% to 5% of viewport height; retain the 0.5% collapsed visual height, accessibility overrides and existing workspace push behavior. |
+| UI-R07 | Simulator mode button should be icon-only. | Replace the visible text label with a recognizable SVG icon in the existing header simulator-mode control. Preserve existing callback, active/inactive state, gating, tooltip, accessible name and disabled/busy semantics. |
 
 ### 15.1 Proposed implementation details (not separately owner-approved)
 
@@ -285,7 +288,10 @@ Rollback: documentation checkpoint only; reverse the documentation change if nee
 - Prefer a shared CSS transition token, initially 200–250 ms with smooth easing, reversible mid-transition and disabled or substantially shortened for `prefers-reduced-motion`. Resolve intrinsic expanded right-rail width before animating; avoid width feedback loops, label flicker, pointer gaps and repeated hover oscillation.
 - Use 3.5% viewport width for each collapsed rail (UI-R04 supersedes the earlier 5% target); retain the 16% expanded left-rail target and right-rail content-fit behavior; retain keyboard/touch toggles, full expanded labels and narrow/zoom accessibility fallbacks. No new dependencies anticipated.
 - Use a square icon-button footprint, not a stretched SVG. If the resolved rail width cannot accommodate an accessible target, use the existing responsive/accessibility fallback; do not make targets unusably small.
-- Keep overlay rails out of workspace layout calculations; no camera/region coordinate changes, component remounts, simulation resets, API changes, or physical-output changes. Do not alter header/footer behavior unless a later owner request expands this scope.
+- Keep overlay rails out of workspace layout calculations; no camera/region coordinate changes, component remounts, simulation resets, API changes, or physical-output changes. Header changes are limited to UI-R05–R07; preserve footer behavior.
+
+- For UI-R05–R06, use a single header expansion state; double-click toggles it on the header's non-interactive surface or accessible expansion handle without invoking child buttons. Hover or pointer leave must not override the selected state. Keep keyboard Enter/Space and a practical single-tap touch alternative via an accessible toggle, especially when the visual strip is only 0.5% high. Preserve focus, existing utilities and critical-warning visibility. Animate the existing header push transition smoothly, respecting reduced-motion preferences; do not remount stateful workspaces. Expanded height targets 5% of viewport height, not a 1% relative reduction from the old value; use intrinsic/accessibility overrides when required.
+- For UI-R07, reuse the existing simulator-mode action and shared icon-button styling; choose a clear simulator-related icon at implementation time, with visible active/inactive indication that is not color-only, accessible state/label and tooltip. No changes to simulation engine selection, mode semantics, visibility gating, controller authority or the underlying action.
 
 ### 15.2 Acceptance checks for future implementation
 
@@ -294,6 +300,8 @@ Rollback: documentation checkpoint only; reverse the documentation change if nee
 - Assert collapsed navigation button width equals height within 1 CSS px, SVG centers align, and icon anchors remain stable across both states. Check representative desktop, ultrawide, narrow/touch and zoomed viewports.
 - Verify full expanded labels, keyboard/focus/touch operation, selection and all existing routes; measure unchanged workspace bounds during rail transitions and verify camera/native simulation state remains mounted and critical warnings visible.
 - Assert both collapsed rails target 3.5% of viewport width at representative desktop sizes; document any accessibility/responsive overrides and retain the expanded sizing rules. At 1440 CSS px viewport width the nominal target is 50.4 CSS px per rail, before responsive overrides.
+- Verify header double-click toggles once in both directions, remains stable after pointer leave, and does not propagate through child actions; verify keyboard/touch activation, focus, reduced motion, nominal 5% expanded / 0.5% collapsed heights, responsive exceptions and existing workspace push semantics.
+- Verify simulator-mode button has no visible text label, retains an accessible name/tooltip and correct state, and invokes the original action once; check existing simulation-tool gating, busy/disabled behavior and no unintended mode or authority changes.
 - Run focused shell/browser regressions, frontend typecheck/build and applicable candidate gates; record actual evidence and owner Windows acceptance separately.
 
 ### 15.3 Simulator device and camera integration — proposed implementation and acceptance
@@ -306,3 +314,5 @@ Rollback: documentation checkpoint only; reverse the documentation change if nee
 **Resume point:** continue collecting owner observations under this section before finalizing implementation scope. Documentation-only record; no runtime modifications, candidate increment, baseline promotion, merge or physical actuation authorized. At recording time the designated feature branch was candidate `0_6_6` with baseline `0_6_5`; main independently reported candidate `0_6_8`. Recheck the authorized implementation target and release status before coding.
 
 Follow-up on 16 December 2026: UI-R04, SIM-R01 and SIM-R02 added at owner request. At this follow-up the feature candidate remains `0_6_6` and main independently reports `0_6_11`; passed baseline remains `0_6_5`. Reconcile the authorized target before eventual implementation; no branch consolidation or release-state changes in this documentation update.
+
+Further follow-up on 16 December 2026: UI-R05–R07 added. Interpret the requested top-bar height reduction as one percentage point of viewport height for the expanded state; preserve the previous collapsed visual height. Double-click is interpreted as a persistent toggle replacing hover-only expansion. Both interpretations are recorded for owner review. Planning remains open; no runtime or version change.
