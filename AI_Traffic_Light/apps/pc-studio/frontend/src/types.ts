@@ -171,6 +171,7 @@ export type SignalRulesPreview = {
 };
 
 export type SignalDecisionEvent = {
+  event_id?: string; // Older persisted records have no event identifier.
   timestamp_ms: number;
   event_type: string;
   details: Record<string, unknown>;

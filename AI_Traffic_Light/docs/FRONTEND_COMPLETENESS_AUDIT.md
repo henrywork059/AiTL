@@ -367,3 +367,15 @@ The historical 60/176 matrix remains pinned to its original revision. The follow
 | FE11.09 | PARTIAL — advanced | Browser fixture exercises validated apply, canceled/confirmed discard, stale observation, recovery and source transfer without weakening the apply gate. |
 
 Conservative source completion: **64/176 (36.4%)**, 99 partial, 2 placeholders, 4 missing, 7 blocked. FE01 7/17, FE02 10/20, FE04 5/13; other package counts unchanged. All packages remain PARTIAL. The earlier renderer workflow 49986394354 passed typecheck/build and failed an obsolete camera-transfer assertion expecting Save instead of Validate/Apply. The corrected trial remains subject to exact-commit execution; no local checkout, runtime or hardware PASS claimed. Candidate 0_7_0 and baseline 0_6_5 unchanged.
+
+### Fourth corrective batch — geometry, regions and historical attribution
+
+| Requirement | Source delta | Evidence and limit |
+|---|---|---|
+| FE02.06 | PARTIAL — advanced | Optional validated schematic length, width, lane count and rotation stored by existing intersection service, rendered by shared map and edited in existing draft. No calibrated lane direction, sensor placement or engine topology claim. Synthetic actors hidden when geometry differs. |
+| FE04.10 | PARTIAL — advanced | All assigned crossings and side-qualified polygons aggregated, stable compound display IDs, one count per detection and reference-resolution scaling. Actual device aspect-ratio acceptance remains open. |
+| FE05.04 | COMPLETE — SOURCE REVIEWED | Directional track-line event totals by line, direction and class, unknown direction kept explicit; source/session filter and raw event CSV use the same selected events. Not unique journeys. |
+| FE05.09 / FE05.10 / FE05.11 | PARTIAL — advanced | New signal-history events receive persistent IDs. Explicit recorded decision generation fields qualify the same scope as samples; absent attribution is not backfilled. Strategy options include flow records, selected scope is retained if records disappear, and exports include session metadata. Producer-wide decision provenance/outcome and coverage remain open. |
+| FE11.09 | PARTIAL — advanced | Fixed isolated test harness missing junctionNetworkView dependency; expanded deterministic geometry, region, direction and scope tests plus backend configuration round trip. |
+
+Conservative cumulative source score: **65/176 (36.9%)** (FE05 7/20; all other package counts from third batch unchanged). 98 partial, 2 placeholders, 4 missing, 7 blocked. All packages remain partial. Previous exact standard and renderer CI failed the isolated harness TS2307 dependency-copy error; browser smoke passed before the renderer's later regression failure. This patch preserves schema 1 legacy records, controller/simulator behavior, stored historical records and candidate/baseline; no exact new CI or owner PASS is claimed until verified.

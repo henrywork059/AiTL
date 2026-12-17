@@ -94,7 +94,13 @@ try {
   assert.notEqual(mapStructureKey([node],[]),mapStructureKey([{...node,geometry:geom}],[]));
   assert.deepEqual(validateJunctionDraft({...draft,intersections:[{...draft.intersections[0],geometry:geom}]}),[]);
   assert.ok(validateJunctionDraft({...draft,intersections:[{...draft.intersections[0],geometry:{...geom,lanes:2.5}}]}).length);
-  console.log("[PASS] M.E.S.H. workspace navigation, geometry and multi-crossing regions");
+  const { decisionScope, directionalPassages } = require(path.join(temp, "dist/lib/analyticsHistory.js"));
+  const attribution={source_id:"cam",intersection_id:"j",provenance:"simulation",session_generation:1,source_epoch:2,mode_generation:3};
+  assert.equal(scopeKey(decisionScope({details:attribution})),scopeKey(sampleScope(attribution)));
+  assert.notEqual(scopeKey(decisionScope({details:{...attribution,source_epoch:4}})),scopeKey(sampleScope(attribution)));
+  assert.equal(decisionScope({details:{}}).session,null);
+  assert.deepEqual(directionalPassages([{event_type:"line_crossing",line_id:"l",direction:"left_to_right",class_name:"car"},{event_type:"line_crossing",line_id:"l",class_name:"car"},{event_type:"region_entry",line_id:"l",class_name:"car"}]).map(x=>x.count),[1,1]);
+  console.log("[PASS] M.E.S.H. workspace navigation, geometry, multi-crossing regions and qualified analytics contracts");
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });
 }

@@ -11,7 +11,10 @@ export function sampleScope(item: { source_id?: string | null; intersection_id?:
 export function decisionScope(event: SignalDecisionEvent): HistoryScope {
   const d = event.details;
   const string = (value: unknown) => typeof value === "string" && value ? value : null;
-  return { source: string(d.source_id), junction: string(d.intersection_id), provenance: string(d.provenance) ?? "unknown", session: null };
+  const generation = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
+  return sampleScope({ source_id: string(d.source_id), intersection_id: string(d.intersection_id),
+    provenance: string(d.provenance) ?? "unknown", session_generation: generation(d.session_generation),
+    source_epoch: generation(d.source_epoch), mode_generation: generation(d.mode_generation) });
 }
 export function inTime(timestamp: number, start: number, end: number) {
   return Number.isFinite(timestamp) && timestamp >= start && timestamp <= end;
@@ -66,4 +69,17 @@ export function csvText(headers: string[], rows: (string | number | null | undef
     return '"' + text.replaceAll('"', '""') + '"';
   };
   return [headers, ...rows].map(row => row.map(escape).join(",")).join("\r\n");
+}
+
+// Track-line events are not unique journeys. Do not infer missing direction.
+export function directionalPassages(events: TrafficFlowEvent[]) {
+  const groups = new Map<string, { line: string; direction: string; className: string; count: number }>();
+  for (const event of events) {
+    if (event.event_type !== "line_crossing") continue;
+    const line = event.line_id || "Unknown line", direction = event.direction || "Unknown direction";
+    const key = JSON.stringify([line, direction, event.class_name]);
+    const item = groups.get(key) ?? { line, direction, className: event.class_name, count: 0 };
+    item.count++; groups.set(key, item);
+  }
+  return [...groups.values()].sort((a,b) => a.line.localeCompare(b.line) || a.direction.localeCompare(b.direction) || a.className.localeCompare(b.className));
 }

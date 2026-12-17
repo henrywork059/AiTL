@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 from threading import Lock
 import time
+from uuid import uuid4
 from typing import Any
 
 from app.core.error_codes import ErrorCode
@@ -1248,7 +1249,7 @@ class SignalRulesService:
         }
 
     def _record_event_locked(self, event_type: str, details: dict[str, Any]) -> None:
-        event = {"timestamp_ms": int(time.time() * 1000), "event_type": event_type, "details": details}
+        event = {"event_id": uuid4().hex, "timestamp_ms": int(time.time() * 1000), "event_type": event_type, "details": details}
         try:
             self._history_path.parent.mkdir(parents=True, exist_ok=True)
             with self._history_path.open("a", encoding="utf-8") as handle:
