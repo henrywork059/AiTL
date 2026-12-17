@@ -28,7 +28,7 @@ def unavailable_observation() -> dict[str, Any]:
     return {
         "available": False, "source_id": None, "intersection_id": None,
         "provenance": "unavailable", "source_timestamp_ms": None,
-        "source_frame_number": None, "occupancy": None, "queue": None,
+        "source_frame_number": None, "occupancy": None, "queue": None, "class_counts": None,
     }
 
 

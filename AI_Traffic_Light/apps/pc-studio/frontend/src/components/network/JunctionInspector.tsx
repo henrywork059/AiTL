@@ -15,6 +15,7 @@ export function JunctionInspector({ node, current, statusAvailable, links, onVis
   if (!node) return <aside className="panel mesh-inspector"><h2>{t("Junction inspection")}</h2><p>{t("Select a junction on the map.")}</p></aside>;
   const live = node.live;
   const aspects = phaseAspects(current ? live.phase : null);
+  const kinds = [...new Set(node.cameras.map(camera => camera.kind))];
   const related = links.filter(link => link.source_intersection_id === node.id || link.destination_intersection_id === node.id);
   return <aside className="panel mesh-inspector">
     <div className="panel-header"><div><h2>{node.label}</h2><p className="small-note"><code>{node.id}</code></p></div><button type="button" aria-expanded={true} aria-label="Collapse junction inspector" onClick={() => setCollapsed(true)}>{t("Collapse")}</button></div>
@@ -32,7 +33,14 @@ export function JunctionInspector({ node, current, statusAvailable, links, onVis
     <DecisionEvidenceDetails context={qualifiedDecisionContext(node, current)} />
     <p className="small-note">{t("Phase is a prototype controller display. Physical signal feedback is unavailable.")}</p>
     <dl className="mesh-facts"><div><dt>{t("Configured signal profile")}</dt><dd>{node.signal_profile}</dd></div><div><dt>{t("Primary assigned source")}</dt><dd>{node.primary_source_id ?? t("Unavailable")}</dd></div><div><dt>{t("Physical command")}</dt><dd>{t("Disabled")}</dd></div><div><dt>{t("Physical confirmation")}</dt><dd>{t("Unavailable")}</dd></div></dl>
+    <h3>{t("Observed classes")}</h3>
+    {current && live.class_counts != null ? <ul className="mesh-source-list">{Object.entries(live.class_counts).sort(([a],[b])=>a.localeCompare(b)).map(([name,count])=><li key={name}><strong>{name}</strong><span>{count}</span></li>)}{!Object.keys(live.class_counts).length && <li>No objects observed.</li>}</ul> : <p className="small-note">{t("Unavailable")}</p>}
+    <p className="small-note">Single-source detections, excluding ignore zones; not unique passages.</p>
+    <h3>Queue-region candidates</h3>
+    {current && live.queue ? <div className="table-wrapper"><table><thead><tr><th>Region</th><th>Present</th><th>Stationary candidates</th></tr></thead><tbody>{Object.entries(live.queue).map(([id,q])=><tr key={id}><td>{id}</td><td>{q.sampled_presence}</td><td>{q.stationary_candidates}</td></tr>)}</tbody></table></div> : <p className="small-note">{t("Unavailable")}</p>}
+    <p className="small-note">Stationarity is image-plane evidence, not calibrated speed or confirmed waiting.</p>
     <h3>{t("Assigned sources")}</h3>
+    <p className="small-note">{kinds.length > 1 ? "Mixed source assignments" : kinds[0]?.replaceAll("_"," ") ?? "No assigned source"} · configured, not simultaneous inference.</p>
     {node.cameras.length ? <ul className="mesh-source-list">{node.cameras.map(camera => <li key={camera.source_id}>
       <strong>{camera.source_id}</strong><span>{camera.kind.replaceAll("_", " ")} · {statusAvailable ? camera.state : "Status unavailable"}</span>
     </li>)}</ul> : <p className="small-note">{t("No sources assigned.")}</p>}

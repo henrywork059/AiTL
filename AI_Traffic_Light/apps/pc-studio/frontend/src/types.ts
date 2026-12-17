@@ -230,6 +230,13 @@ export type TrafficHistoryPoint = {
   mode_generation?: number | null;
   strategy?: string | null;
   signal_profile?: string | null;
+  class_counts?: Record<string, number> | null;
+  output_kind?: string | null;
+  recommended_phase?: string | null;
+  recommended_decision?: string | null;
+  vehicles_waiting?: number | null;
+  pedestrians_waiting?: number | null;
+  pedestrians_crossing?: number | null;
 };
 
 export type TrafficRegionSummary = { id: string; label: string; type: ZoneType | string };

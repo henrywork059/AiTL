@@ -99,6 +99,8 @@ export type JunctionLiveSummary = {
     load: JunctionLoadLevel;
   };
   decision_context: Record<string, unknown> | null;
+  class_counts?: Record<string, number> | null;
+  queue?: Record<string, { role: string; sampled_presence: number; stationary_candidates: number; unconfirmed_waiting: number; method: string }> | null;
 };
 
 export type JunctionOverviewNode = {

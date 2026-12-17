@@ -8,7 +8,7 @@ export const NETWORK_OBSERVATION_MAX_AGE_MS = 5000;
 export function currentNetworkObservation(node: JunctionOverviewNode, overview: JunctionNetworkOverview,
   elapsedSinceReceiptMs: number): boolean {
   const live = node.live;
-  if (!live.available || !live.source_mapping_matched || live.observation_provenance === "unavailable" ||
+  if (!node.enabled || !live.available || !live.source_mapping_matched || live.observation_provenance === "unavailable" ||
       !live.source_id || live.source_id !== overview.current_frame_source_id ||
       node.id !== overview.observation_intersection_id || !node.source_ids.includes(live.source_id) ||
       live.source_timestamp_ms == null) return false;
@@ -61,7 +61,7 @@ export function qualifiedLegacyOverview(overview: JunctionNetworkOverview, elaps
 function unavailableLive(node: JunctionOverviewNode): JunctionOverviewNode["live"] {
   return { ...node.live, available: false, pipeline_source_active: false, source_mapping_matched: false,
     source_id: null, observation_provenance: "unavailable", phase: null, decision: null,
-    decision_reason: null, evaluated_at_ms: null, source_timestamp_ms: null, decision_context: null,
+    decision_reason: null, evaluated_at_ms: null, source_timestamp_ms: null, decision_context: null, class_counts: null, queue: null,
     vehicle: { total: 0, waiting: 0, load: "unavailable" },
     pedestrian: { total: 0, waiting: 0, crossing: 0, load: "unavailable" } };
 }

@@ -109,7 +109,7 @@ def build_decision_context(
             f"the active output is {phase.replace('_', ' ')} using normal protected timing or fallback behavior."
         )
     if not simulation_enabled:
-        explanation += " The traffic phase is a prototype recommendation/display output only."
+        explanation = f"{intersection_id}: {state.get('decision_reason') or 'No recorded recommendation reason.'} The traffic phase is a prototype recommendation/display output only."
 
     return {
         "decision_id": decision_id,
@@ -127,7 +127,9 @@ def build_decision_context(
             "phase_min_seconds", "phase_max_seconds", "cycle_phase_cap_seconds",
         )},
         "phase": phase,
-        "recommended_phase": state.get("recommended_phase"),
+        "output_kind": "simulated_controller_phase" if simulation_enabled and signal else "recommendation_only",
+        "physical_confirmation": None,
+        "recommended_phase": state.get("recommended_phase", phase if not simulation_enabled else None),
         "decision": state.get("decision"),
         "recommended_decision": state.get("recommended_decision"),
         "scenario": {

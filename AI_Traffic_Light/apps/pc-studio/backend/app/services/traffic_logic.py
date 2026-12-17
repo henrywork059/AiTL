@@ -171,6 +171,7 @@ def evaluate_traffic_state(
     vehicles_waiting = 0
     pedestrians_total = 0
     vehicles_total = 0
+    class_counts: dict[str, int] = {}
     ignore_zones = [zone for zone in zones if zone.get("type") == "ignore"]
     countable_zones = [zone for zone in zones if zone.get("type") not in {"ignore", "counting_line"}]
     crossing_zones = [zone for zone in zones if zone.get("type") == "crossing"]
@@ -187,6 +188,7 @@ def evaluate_traffic_state(
             continue
 
         class_name = str(detection.get("class_name", "")).strip() or "unknown"
+        class_counts[class_name] = class_counts.get(class_name, 0) + 1
         for zone in countable_zones:
             if point_in_polygon(centre, zone["polygon"]):
                 per_class = zone_class_counts[zone["id"]]
@@ -260,6 +262,7 @@ def evaluate_traffic_state(
         "vehicles_waiting": vehicles_waiting,
         "pedestrians_total": pedestrians_total,
         "vehicles_total": vehicles_total,
+        "class_counts": class_counts,
         "decision": decision,
         "decision_reason": reason,
         "extension_seconds": extension_seconds,
@@ -323,6 +326,7 @@ def _qualified_observation(frame: dict[str, Any], zones: list[dict[str, Any]],
     return {
         **identity, "available": True,
         "occupancy": state["region_counts"],
+        "class_counts": state["class_counts"],
         "queue": queue if queue else None,
         "count_semantics": "single_source_sample_not_cross_camera_unique_objects",
     }

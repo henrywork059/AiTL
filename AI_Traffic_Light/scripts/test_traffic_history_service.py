@@ -100,6 +100,9 @@ def main() -> int:
         assert (first["session_generation"], first["source_epoch"], first["mode_generation"]) == (3, 4, 5)
         assert (first["strategy"], first["signal_profile"]) == ("adaptive", "normal")
         assert whole["points"][1]["strategy"] is None
+        assert first["vehicles_waiting"] == 2
+        assert first["class_counts"] is None
+        assert first["output_kind"] == "recommendation_only"
         assert whole["summary"]["peak_pedestrians"]["count"] == 3
         assert whole["summary"]["peak_vehicles"]["count"] == 4
         assert whole["summary"]["phase_change_count"] == 2

@@ -65,7 +65,8 @@ export function NetworkPage({ cameraStatus, onConfigure, onAnalytics, inspection
     if (visible && statusAvailable && current && onInspection) onInspection(inspectionSelection(current, inspection ?? null));
   }, [visible, statusAvailable, current, inspection, onInspection]);
   const selectNode = (id: string) => { setSelected(id); const node = data?.junctions.find(item => item.id === id); if (node && statusAvailable) onInspection?.(inspectionSelection(node, inspection ?? null)); };
-  const currentLive = Boolean(data && current && statusAvailable && fresh && currentNetworkObservation(current, data, elapsed));
+  const preferredSource = current && inspection?.id === current.id ? inspection.preferredSourceId : current ? visionSources[current.id] ?? current.primary_source_id ?? current.source_ids[0] ?? null : null;
+  const currentLive = Boolean(data && current && preferredSource === current.live.source_id && statusAvailable && fresh && currentNetworkObservation(current, data, elapsed));
   const simulation = data && statusAvailable && fresh ? currentMapSimulation(scene, data, elapsed) : null;
   return <div className="page-stack">
     <div className="mesh-network-summary">

@@ -47,6 +47,7 @@ def main():
 
         a1, s1, _ = submit("a", 1, 1000, 350)
         assert s1["traffic_observation"]["queue"]["queue"]["stationary_candidates"] == 0
+        assert s1["traffic_observation"]["class_counts"] == {"car": 1}
         a2, s2, _ = submit("a", 2, 2000, 352)
         assert s2["traffic_observation"]["queue"]["queue"]["stationary_candidates"] == 1
         _, s3, _ = submit("a", 3, 3000, 450)
@@ -83,12 +84,14 @@ def main():
         _, empty, _ = submit("a", 6, 12000, None)
         q = empty["traffic_observation"]
         assert q["available"] and q["intersection_id"] == "j3"
+        assert q["class_counts"] == {}
         assert q["occupancy"]["queue"]["total"] == 0
         assert q["queue"]["queue"]["sampled_presence"] == 0
         assert observation_for_junction(q, "j3", "a", now_ms=17000)["available"]
         for junction, source, stamp in [("j1", "a", 12000), ("j3", "b", 12000), ("j3", "a", 17001)]:
             unavailable = observation_for_junction(q, junction, source, now_ms=stamp)
             assert not unavailable["available"] and unavailable["occupancy"] is None
+            assert unavailable["class_counts"] is None
         assert evaluate_traffic_state(None, zones)["traffic_observation"]["occupancy"] is None
         valid[0] = False
         _, retired, _ = submit("a", 7, 13000, 450)
@@ -109,6 +112,9 @@ def main():
         assert [(p["source_id"], p["intersection_id"], p["provenance"]) for p in points] == [
             (None, None, "unknown"), ("a", "j1", "simulation"), ("a", "j3", "simulation")
         ]
+        assert points[0]["class_counts"] is None
+        assert points[1]["class_counts"] == {"car": 1}
+        assert points[2]["class_counts"] == {}
         assert history.record_state(empty) is False
         header = next(csv.reader(flow.export_csv(zones=zones, minutes=0).splitlines()))
         assert header == ["event_id", "timestamp_ms", "source_frame_number", "track_id",

@@ -265,7 +265,7 @@ class JunctionNetworkOverviewService:
 
             live_for_junction = intersection_id == observation_intersection_id
             junction_provenance = provenance if live_for_junction else "unavailable"
-            available = live_for_junction and observation_available
+            available = bool(intersection.get("enabled")) and live_for_junction and observation_available
             independent = observation_for_junction(
                 qualified, intersection_id, current_source_id, now_ms=int(time.time() * 1000)
             ) if isinstance(qualified, dict) and resolution.get("source_mapping_matched") else unavailable_observation()
@@ -351,7 +351,7 @@ class JunctionNetworkOverviewService:
                     "streaming_camera_count": sum(1 for source in assigned_sources if bool(source["streaming"] and source["stream_connected"])),
                     "live": {
                         "available": available,
-                        "traffic_observation": independent,
+                        "traffic_observation": independent if available else unavailable_observation(),
                         "pipeline_source_active": live_for_junction,
                         "source_id": current_source_id if live_for_junction else None,
                         "source_mapping_matched": bool(resolution.get("source_mapping_matched")) if live_for_junction else False,
@@ -377,7 +377,9 @@ class JunctionNetworkOverviewService:
                                 available=available,
                             ),
                         },
-                        "decision_context": decision_context if live_for_junction else None,
+                        "decision_context": decision_context if available else None,
+                        "class_counts": independent.get("class_counts") if available and independent.get("available") else None,
+                        "queue": independent.get("queue") if available and independent.get("available") else None,
                     },
                     "events": events,
                     "warnings": warnings,
