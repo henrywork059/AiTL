@@ -18,7 +18,7 @@ export function networkMapNodes(overview: JunctionNetworkOverview, elapsedMs: nu
   return overview.junctions.map(node => {
     const mapped = mapNode(node);
     return available && currentNetworkObservation(node, overview, elapsedMs) ? mapped :
-      { ...mapped, observed: false, phase: null, decision: null, ...(!available ? { sourceState: "unknown" as const } : {}) };
+      { ...mapped, observed: false, phase: null, decision: null, ...(!available ? { sourceState: "unknown" as const, warning: false } : {}) };
   });
 }
 export type SeenNetworkEvent = { key: string; junction: string; label: string; detail: string | null;

@@ -158,10 +158,10 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
           <span>Status <strong>{hasFeed ? "Connected" : "Unavailable"}</strong></span>
           <span>Model <strong>{model?.active_model_id ?? "Not loaded"}</strong></span>
           <span>Frame <strong>{displayedFrame?.source_frame_number ?? "—"}</strong></span>
-          <span>Objects <strong>{detections.length}</strong></span>
+          <span>Objects <strong>{displayedFrame ? detections.length : "Unavailable"}</strong></span>
           <span>Frame age <strong>{diagnostics?.frame_age_ms == null ? "n/a" : `${diagnostics.frame_age_ms} ms`}</strong></span>
           <span>Camera inference <strong>{diagnostics?.inference_latency_ms == null ? "n/a" : `${diagnostics.inference_latency_ms.toFixed(1)} ms`}</strong></span>
-          <span>AI observation <strong>{diagnostics?.fresh ? "Fresh" : "Unavailable"}</strong></span>
+          <span>AI observation <strong>{displayedFrame ? "Fresh" : "Unavailable"}</strong></span>
         </div>
         <div className="live-visibility-tools">
           <div className="button-row wrap-row">

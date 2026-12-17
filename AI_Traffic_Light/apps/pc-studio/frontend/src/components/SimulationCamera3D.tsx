@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from "react";
 import type { Detection, Zone } from "../types";
 import { fetchSimulationScene, type SimulationScene } from "../lib/remoteCameraApi";
+import { useObservationFreshness } from "../lib/useObservationFreshness";
 import { useSerialPolling } from "../lib/useSerialPolling";
 import { isPedestrianReentry, isVehicleReentry, simulationSourcePoint } from "./simulation3dMotion";
 import { ThreeRoadView } from "./ThreeRoadView";
@@ -42,6 +43,7 @@ export function SimulationCamera3D({
 }: Props) {
   const initialOrbit = INITIAL_ORBIT[sourceId] ?? -25;
   const [scene, setScene] = useState<SimulationScene | null>(null);
+  const [sceneReceivedAt, setSceneReceivedAt] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [orbit, setOrbit] = useState(initialOrbit);
   const [pitch, setPitch] = useState(48);
@@ -72,6 +74,7 @@ export function SimulationCamera3D({
     const next = await fetchSimulationScene(sourceId);
     if(!isCurrent())return;
     setScene(next);
+    setSceneReceivedAt(Date.now());
     setError(null);
   }, 450, {
     enabled: !nativeRequested || editing || (showRegions&&zones.length>0) || (showBoxes&&detections.length>0),
@@ -124,7 +127,8 @@ export function SimulationCamera3D({
     }
   }
 
-  const activeScene = scene?.source_id === sourceId ? scene : null;
+  const sceneFresh = useObservationFreshness(sceneReceivedAt, 0);
+  const activeScene = sceneFresh && scene?.source_id === sourceId ? scene : null;
   const sizeX = activeScene?.width ?? 1280;
   const sizeY = activeScene?.height ?? 720;
   const phase = activeScene?.signal.phase ?? "waiting";
@@ -170,10 +174,10 @@ export function SimulationCamera3D({
           <div className="sim3d-stop sim3d-stop-right" />
           <div className="sim3d-pole sim3d-vehicle-pole" style={{
             left: `${vehicleSignalPoint.x / sizeX * 100}%`, top: `${vehicleSignalPoint.y / sizeY * 100}%`,
-          }}><span className={vehicleLight} /></div>
+          }}>{activeScene && <span className={vehicleLight} />}</div>
           <div className="sim3d-pole sim3d-person-pole" style={{
             left: `${pedestrianSignalPoint.x / sizeX * 100}%`, top: `${pedestrianSignalPoint.y / sizeY * 100}%`,
-          }}><span className={pedestrianLight} /></div>
+          }}>{activeScene && <span className={pedestrianLight} />}</div>
           {activeScene?.vehicles.map(vehicle => {
             const leftEdge = simulationSourcePoint(vehicle.x, vehicle.y, sourceId, sizeX, sizeY);
             const centerX = isFlippedX ? leftEdge.x - vehicle.width / 2 : leftEdge.x + vehicle.width / 2;
@@ -275,7 +279,7 @@ export function SimulationCamera3D({
           <span>Pedestrian <b className={pedestrianLight}>{pedestrianLight === "green" ? "walk" : "stop"}</b></span>
           <span>{phase.replaceAll("_", " ")} · {Math.max(0, Math.ceil(activeScene.signal.seconds_remaining))} s</span>
           <span>{activeScene.vehicles.length} vehicles · {activeScene.pedestrians.length} people</span>
-        </> : <span>{error ?? "Loading 3D simulation scene..."}</span>}
+        </> : <span>{error ?? (scene ? "Scene unavailable or stale" : "Loading 3D simulation scene...")}</span>}
       </div>}
       {!editing && !usingNative && <span className="sim3d-hint">{threeFailed ? "WebGL unavailable · compatibility fallback · " : usingThree ? "Three.js · " : hasOverlay ? "Coordinate overlay view · " : "Compatibility view · "}Drag or arrow keys to orbit · +/- zoom · Home reset · synthetic scene</span>}
       {editing && <span className="sim3d-hint">Aligned 3D top view · drag region vertices</span>}

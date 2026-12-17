@@ -25,6 +25,7 @@ class FakeCameraManager:
             "cameras": [
                 {
                     "source_id": "esp_a",
+                    "kind": "esp32",
                     "host": "192.168.1.10",
                     "target_fps": 15,
                     "settings": {},
@@ -40,6 +41,7 @@ class FakeCameraManager:
                 },
                 {
                     "source_id": "esp_b",
+                    "kind": "esp32",
                     "host": "192.168.1.11",
                     "target_fps": 15,
                     "settings": {},
@@ -225,6 +227,35 @@ def main() -> int:
         assert junction_b["live"]["vehicle"]["load"] == "unavailable"
         assert junction_b["event_count"] == 0
         assert any(item["code"] == "no_source_assigned" for item in junction_b["warnings"])
+
+        # Saved virtual sources must never be counted as physical ESP devices.
+        class MixedCameraManager(FakeCameraManager):
+            def status(self, *, refresh_device: bool = False) -> dict:
+                result = super().status(refresh_device=refresh_device)
+                result["cameras"].append({
+                    "source_id": "simulation_camera_b", "kind": "simulation",
+                    "connected": True, "device_reachable": True,
+                    "streaming": True, "stream_connected": True,
+                })
+                return result
+
+        mixed_config = network.get()
+        mixed_config["intersections"][1]["source_ids"] = ["simulation_camera_b"]
+        mixed_config["intersections"][1]["primary_source_id"] = "simulation_camera_b"
+        network.save(mixed_config)
+        mixed_service = JunctionNetworkOverviewService(
+            network_service=network, camera_manager=MixedCameraManager(),
+            traffic_state_provider=fake_traffic_state, frame_provider=lambda: FakeFrame(),
+            simulation_provider=lambda: False,
+        )
+        mixed = mixed_service.overview()
+        assert mixed["summary"]["saved_esp_camera_count"] == 2
+        assert mixed["summary"]["assigned_esp_camera_count"] == 2
+        assert mixed["summary"]["reachable_esp_camera_count"] == 1
+        virtual = next(item for item in mixed["junctions"] if item["id"] == "junction_b")["cameras"][0]
+        assert virtual["kind"] == "simulation" and virtual["state"] == "simulation"
+        assert JunctionNetworkOverviewService._remote_camera_view({"kind": "unknown"})["kind"] == "other_source"
+        assert JunctionNetworkOverviewService._remote_camera_view({"kind": "simulation", "device_reachable": True})["state"] == "configured"
 
     route_source = (BACKEND_ROOT / "app" / "routes" / "traffic.py").read_text(encoding="utf-8")
     assert '@router.get("/network/overview")' in route_source

@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { NetworkMap } from "../components/network/NetworkMap";
 import { mapNode } from "../lib/networkMapModel";
+import { networkMapNodes } from "../lib/networkObservation";
+import { useObservationFreshness } from "../lib/useObservationFreshness";
 import { validateJunctionDraft } from "../lib/junctionDraftValidation";
 import { JunctionNodeCard } from "../components/junctions/JunctionNodeCard";
 import { CrosswalkNetworkPanel } from "../components/CrosswalkNetworkPanel";
@@ -45,6 +47,7 @@ type Props = {
 export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changingMode, onSimulationChange, target }: Props) {
   const [overview, setOverview] = useState<JunctionNetworkOverview | null>(null);
   const [overviewAvailable, setOverviewAvailable] = useState(false);
+  const [overviewReceivedAt, setOverviewReceivedAt] = useState<number | null>(null);
   const [savedConfig, setSavedConfig] = useState<JunctionNetworkConfig | null>(null);
   const [draft, setDraft] = useState<JunctionNetworkConfig | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -66,6 +69,7 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
     const next = await fetchJunctionNetworkOverview(context?.signal);
     if (context && !context.isCurrent()) return;
     setOverview(next);
+    setOverviewReceivedAt(Date.now());
     setOverviewAvailable(true);
     if (replaceDraft) {
       const config = cloneJunctionNetworkConfig(next.network);
@@ -106,7 +110,11 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
   }, [load]);
 
   const { waitForIdle: waitForOverviewIdle } = useSerialPolling(pollOverview, 1000, { enabled: Boolean(draft) && !saving, immediate: false });
-  const currentOverview = overviewAvailable && !saving ? overview : null;
+  const overviewFresh = useObservationFreshness(overviewReceivedAt, 0);
+  const observationNode = overview?.junctions.find(node => node.id === overview.observation_intersection_id);
+  const observationAge = overview && observationNode?.live.source_timestamp_ms != null ? overview.generated_at_ms - observationNode.live.source_timestamp_ms : null;
+  const observationFresh = useObservationFreshness(overviewReceivedAt, observationAge);
+  const currentOverview = overviewAvailable && overviewFresh && !saving ? overview : null;
 
   const loaded = Boolean(draft);
   useEffect(() => {
@@ -130,12 +138,15 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
     [currentOverview],
   );
 
+  const currentMapNodes = useMemo(() => currentOverview ? new Map(networkMapNodes(currentOverview,
+    observationFresh ? Math.max(0, Date.now() - (overviewReceivedAt ?? Date.now())) : 5001, true).map(node => [node.id, node])) : new Map(), [currentOverview, observationFresh, overviewReceivedAt]);
   const draftMapNodes = useMemo(() => (draft?.intersections ?? []).map(config => {
     const actual = overviewById.get(config.id);
     const sameSources = actual && JSON.stringify(actual.source_ids) === JSON.stringify(config.source_ids);
-    return mapNode({ ...(sameSources ? actual : fallbackJunctionNode(config, draft?.active_intersection_id ?? "")),
-      label: config.label, position: config.position, enabled: config.enabled });
-  }), [draft, overviewById]);
+    const mapped = sameSources ? currentMapNodes.get(config.id) : null;
+    const node = mapped ?? mapNode(fallbackJunctionNode(config, draft?.active_intersection_id ?? ""));
+    return { ...node, label: config.label, position: config.position, enabled: config.enabled };
+  }), [draft, overviewById, currentMapNodes]);
 
   const configById = useMemo(
     () => new Map((draft?.intersections ?? []).map((item) => [item.id, item])),

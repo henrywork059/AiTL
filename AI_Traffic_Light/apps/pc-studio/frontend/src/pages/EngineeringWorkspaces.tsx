@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { fetchCrosswalkSignalNetwork, fetchSignalStatus } from "../api";
+import { useObservationFreshness } from "../lib/useObservationFreshness";
 import { useSerialPolling } from "../lib/useSerialPolling";
 import type { SignalStatus } from "../types";
 import type { AppPageId } from "../types/app";
@@ -46,16 +47,21 @@ export function ResearchWorkspace({ onOpen, simulationTools }: { onOpen: Open; s
 }
 
 export function DiagnosticsWorkspace({ onOpen }: { onOpen: Open }) {
-  const [status, setStatus] = useState<SignalStatus | null>(null);
-  const [network, setNetwork] = useState<Awaited<ReturnType<typeof fetchCrosswalkSignalNetwork>> | null>(null);
+  const [reportedStatus, setStatus] = useState<SignalStatus | null>(null);
+  const [receivedAt, setReceivedAt] = useState<number | null>(null);
+  const [reportedNetwork, setNetwork] = useState<Awaited<ReturnType<typeof fetchCrosswalkSignalNetwork>> | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const { runNow } = useSerialPolling(async context => {
     const [signal, crosswalk] = await Promise.allSettled([fetchSignalStatus(context.signal), fetchCrosswalkSignalNetwork(context.signal)]);
     if (!context.isCurrent()) return;
+    setReceivedAt(Date.now());
     setStatus(signal.status === "fulfilled" ? signal.value : null);
     setNetwork(crosswalk.status === "fulfilled" ? crosswalk.value : null);
     setErrors([signal, crosswalk].flatMap((r, i) => r.status === "rejected" ? [`${i ? "Crosswalk" : "Signal"} status unavailable: ${r.reason instanceof Error ? r.reason.message : "request failed"}`] : []));
   }, 3000);
+  const recent = useObservationFreshness(receivedAt, 0);
+  const status = recent ? reportedStatus : null;
+  const network = recent ? reportedNetwork : null;
   return <div className="page-stack">
     <section className="panel page-stack"><h2>Safety and service status</h2>
       <p className="warning-box">Prototype and simulation only. Public-road signal control is unavailable.</p>

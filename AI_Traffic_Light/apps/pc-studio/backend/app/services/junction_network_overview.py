@@ -78,7 +78,10 @@ class JunctionNetworkOverviewService:
         stream_connected = bool(camera.get("stream_connected"))
         reachable = bool(camera.get("device_reachable"))
         configured = bool(camera.get("connected"))
-        if streaming and stream_connected:
+        kind = {"simulation": "simulation", "esp32": "esp32_cam"}.get(camera.get("kind"), "other_source")
+        if kind == "simulation":
+            state = "simulation" if streaming and stream_connected else "configured"
+        elif streaming and stream_connected:
             state = "streaming"
         elif reachable:
             state = "online"
@@ -88,7 +91,7 @@ class JunctionNetworkOverviewService:
             state = "offline"
         return {
             "source_id": camera.get("source_id"),
-            "kind": "esp32_cam",
+            "kind": kind,
             "saved": True,
             "host": camera.get("host"),
             "selected": bool(camera.get("selected")),
@@ -243,7 +246,7 @@ class JunctionNetworkOverviewService:
 
         observation_intersection_id = str(resolution["intersection_id"])
         qualified = live_state.get("traffic_observation")
-        observation_available = provenance != "unavailable"
+        observation_available = provenance != "unavailable" and bool(resolution.get("source_mapping_matched")) and current_source_id is not None
         if isinstance(qualified, dict):
             observation_available = observation_for_junction(
                 qualified, observation_intersection_id, current_source_id,
@@ -272,7 +275,7 @@ class JunctionNetworkOverviewService:
             pedestrian_waiting = int(live_state.get("pedestrians_waiting", 0) or 0) if live_for_junction else 0
             pedestrian_crossing = int(live_state.get("pedestrians_crossing", 0) or 0) if live_for_junction else 0
 
-            events = self._events(live_state, decision_context) if live_for_junction else []
+            events = self._events(live_state, decision_context) if available else []
             warnings: list[dict[str, Any]] = []
             if not intersection.get("source_ids"):
                 warnings.append(self._warning("no_source_assigned", "No camera/source is assigned to this junction.", severity="info"))
@@ -390,9 +393,10 @@ class JunctionNetworkOverviewService:
             source_id
             for intersection in network["intersections"]
             for source_id in intersection.get("source_ids", [])
-            if source_id in remote_cameras
+            if source_id in remote_camera_views and remote_camera_views[source_id]["kind"] == "esp32_cam"
         }
 
+        esp_cameras = [camera for camera in available_cameras if camera["kind"] == "esp32_cam"]
         global_warnings: list[dict[str, Any]] = []
         if camera_status.get("registry_warning"):
             global_warnings.append(
@@ -422,10 +426,10 @@ class JunctionNetworkOverviewService:
                 "junction_count": len(junctions),
                 "enabled_junction_count": sum(1 for junction in junctions if junction["enabled"]),
                 "link_count": len(network.get("links", [])),
-                "saved_esp_camera_count": len(available_cameras),
+                "saved_esp_camera_count": len(esp_cameras),
                 "assigned_esp_camera_count": len(assigned_remote_ids),
-                "reachable_esp_camera_count": sum(1 for camera in available_cameras if camera["device_reachable"]),
-                "streaming_esp_camera_count": sum(1 for camera in available_cameras if camera["streaming"] and camera["stream_connected"]),
+                "reachable_esp_camera_count": sum(1 for camera in esp_cameras if camera["device_reachable"]),
+                "streaming_esp_camera_count": sum(1 for camera in esp_cameras if camera["streaming"] and camera["stream_connected"]),
                 "warning_junction_count": warning_junctions,
                 "event_count": event_count,
                 "heavy_vehicle_junction_count": heavy_vehicle_junctions,

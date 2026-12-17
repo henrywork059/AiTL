@@ -610,3 +610,8 @@ Opt-in camera tracking adds nullable `analytics` to the existing experimental ob
 ## Frontend analytics metadata
 
 Traffic history points may include schema_version, session_generation, source_epoch, mode_generation, strategy and signal_profile. These are nullable for older records or missing observations. New flow events include schema_version. Existing history and flow endpoints, CSV formats and clear operations remain available. The frontend does not infer missing source, session or strategy attribution.
+
+
+### Junction overview registry classification (0_7_0 corrective work)
+
+`/api/traffic/network/overview` preserves registry source identity: `esp32` projects as `esp32_cam`, `simulation` as `simulation`, and unknown registry kinds as `other_source`. ESP summary counters exclude virtual/unknown profiles. Registry reachability is not observation or output confirmation. Unmapped selected frames do not qualify as junction observations or live significant events.

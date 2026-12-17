@@ -26,6 +26,8 @@ export function NetworkMap({ nodes, links, selected, onSelect, simulation = null
   const [failed, setFailed] = useState(false);
   const [linksVisible, setLinksVisible] = useState(true);
   const [overlay, setOverlay] = useState<Overlay>("overview");
+  const [query, setQuery] = useState("");
+  const matches = nodes.filter(node => `${node.label} ${node.id}`.toLowerCase().includes(query.trim().toLowerCase()) || node.id === selected);
   useEffect(() => {
     if (!surface.current) return;
     let instance: NetworkMapRenderer | null = null;
@@ -65,16 +67,17 @@ export function NetworkMap({ nodes, links, selected, onSelect, simulation = null
       </div>
       {onMove && <label className="inline-toggle"><input type="checkbox" checked={editing} onChange={e => setEditing(e.target.checked)} /> Move junction labels</label>}
       <label className="inline-toggle"><input type="checkbox" checked={linksVisible} onChange={e => setLinksVisible(e.target.checked)} /> {t("Logical links")}</label>
+      <label className="network-map-picker">Search junctions<input type="search" value={query} onChange={e => setQuery(e.target.value)} /></label>
       <label className="network-map-picker">{t("Junction")}
         <select value={selected ?? ""} onChange={e => { if (e.target.value) focus(e.target.value); }}>
           <option value="">{t("Select junction")}</option>
-          {nodes.map(node => <option key={node.id} value={node.id}>{node.label} · {node.kind}</option>)}
+          {matches.map(node => <option key={node.id} value={node.id}>{node.label} · {node.kind}</option>)}
         </select>
       </label>
     </div>
     {failed ? <div className="network-map-fallback" role="status">
       <strong>3D map unavailable</strong><p>Select a junction from the list to continue.</p>
-      {nodes.map(node => <button key={node.id} type="button" onClick={() => onSelect(node.id)}>{node.label} · {node.kind}</button>)}
+      {matches.map(node => <button key={node.id} type="button" onClick={() => onSelect(node.id)}>{node.label} · {node.kind}</button>)}
     </div> : <div ref={surface} className="network-map-surface" tabIndex={0}
       aria-label="Interactive schematic. Use arrow keys to pan, plus or minus to zoom, and Home to fit."
       onKeyDown={e => {

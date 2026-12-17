@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { fetchSignalDecisionHistory, fetchTrafficFlow, fetchTrafficHistory } from "../api";
 import { TrafficFlowChart } from "../components/TrafficFlowChart";
 import { TrafficHistoryChart } from "../components/TrafficHistoryChart";
@@ -43,7 +43,7 @@ function WaitChart({ points }: { points: ReturnType<typeof waitTrend> }) {
     <p className="small-note">Each point is the mean of completed waiting-region visits in that minute.</p>
   </div>;
 }
-export function AnalyticsWorkspace() {
+export function AnalyticsWorkspace({ target = null }: { target?: { id: string } | null }) {
   const { t: translate } = usePresentation();
   const [tab, setTab] = useState<Tab>("Traffic");
   const [tools, setTools] = useState(false);
@@ -52,6 +52,8 @@ export function AnalyticsWorkspace() {
   const [from, setFrom] = useState(() => localInput(Date.now() - 3600000));
   const [to, setTo] = useState(() => localInput(Date.now()));
   const [scope, setScope] = useState("");
+  const [junction, setJunction] = useState<string | null>(null);
+  useEffect(() => { if (target) { setJunction(target.id); setScope(""); setStrategy(""); setCategory(""); } }, [target]);
   const [category, setCategory] = useState("");
   const [strategy, setStrategy] = useState("");
   const [data, setData] = useState<Data | null>(null);
@@ -81,7 +83,8 @@ export function AnalyticsWorkspace() {
     current?.decisions?.forEach(e => add(decisionScope(e), e.timestamp_ms));
     return [...items].sort((a, b) => b[1].latest - a[1].latest);
   }, [current]);
-  const selected = scopes.some(([k]) => k === scope) ? scope : scopes[0]?.[0] ?? "";
+  const visibleScopes = junction ? scopes.filter(([, value]) => value.scope.junction === junction) : scopes;
+  const selected = visibleScopes.some(([k]) => k === scope) ? scope : visibleScopes[0]?.[0] ?? "";
   const now = Date.now();
   const start = windowSize === "custom" ? new Date(from).getTime() : minutes ? now - minutes * 60000 : 0;
   const end = windowSize === "custom" ? new Date(to).getTime() : now;
@@ -92,9 +95,9 @@ export function AnalyticsWorkspace() {
   const categories = [...new Set(decisions.map(e => e.event_type))].sort();
   const strategies = [...new Set([
     ...(current?.history?.points ?? []).filter(p => scopeKey(sampleScope(p)) === selected).map(p => p.strategy),
-    ...decisions.map(e => e.details.strategy ?? e.details.profile)
+    ...decisions.map(e => e.details.strategy)
   ].filter((v): v is string => typeof v === "string"))].sort();
-  const filteredDecisions = decisions.filter(e => (!category || e.event_type === category) && (!strategy || (e.details.strategy ?? e.details.profile) === strategy));
+  const filteredDecisions = decisions.filter(e => (!category || e.event_type === category) && (!strategy || e.details.strategy === strategy));
   const visibleDecisions = filteredDecisions.filter(e => tab !== "Reliability" || /incident|recovery|reset|reinitial|fallback|safety|hold/i.test(e.event_type));
   const buckets = passageBuckets(events.filter(e => e.event_type === "line_crossing")), waits = waitSummary(completedWaits(events));
   const vehicles = events.filter(e => e.event_type === "line_crossing" && ["car", "bus", "truck", "motorcycle", "bicycle"].includes(e.class_name)).length;
@@ -129,9 +132,10 @@ export function AnalyticsWorkspace() {
           </select></label>
           {windowSize === "custom" && <><label>From<input type="datetime-local" value={from} onChange={e => setFrom(e.target.value)} /></label>
             <label>To<input type="datetime-local" value={to} onChange={e => setTo(e.target.value)} /></label></>}
+          {junction && <p className="small-note">Selected junction: {junction} <button type="button" onClick={() => { setJunction(null); setScope(""); }}>Show all junctions</button></p>}
           <label>Junction / source / provenance<select value={selected} onChange={e => setScope(e.target.value)}>
-            {!scopes.length && <option value="">No attributed records</option>}
-            {scopes.map(([k, s]) => <option key={k} value={k}>{scopeLabel(s.scope)}</option>)}
+            {!visibleScopes.length && <option value="">No attributed records</option>}
+            {visibleScopes.map(([k, s]) => <option key={k} value={k}>{scopeLabel(s.scope)}</option>)}
           </select></label>
           {(tab === "Intelligence" || tab === "Reliability") && <>
             <label>Event category<select value={category} onChange={e => setCategory(e.target.value)}><option value="">All recorded events</option>

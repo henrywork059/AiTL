@@ -340,3 +340,8 @@ These are proposed follow-up tasks. They require separate authorization before r
 - Measure renderer disposal, cadence and resource use against a recorded baseline on the target PC with one and multiple junctions. Stress sizes and budgets remain subject to the approved plan and measured evidence.
 - Keep physical bench validation separately authorized and record actual evidence. No public-road signal control is permitted. No hardware behavior or field accuracy was established here.
 - Record owner PASS separately. Candidate `0_7_0` remains pending and `passed_baseline` remains `0_6_5`. No promotion is authorized by this audit.
+
+
+## Corrective implementation follow-up (candidate 0_7_0)
+
+The matrix above is historical, pinned to the audited revision; its 60/176 score is not a new audit of later source. This corrective batch addresses registry kind and ESP-only counters, unmapped observation gating, strict runtime-settings reads and discard confirmation, overview/draft/diagnostic/scene expiry, unknown scene lamp rendering, Vision freshness labels, inspector collapse, map search, selected-junction Analytics navigation and strategy/profile separation. A focused mixed-registry regression was added to the existing overview test. All packages remain PARTIAL pending a fresh row-by-row audit; remaining contract, hardware, metric, geometry, presentation, integration and acceptance requirements are not waived. No local tests/build/Windows/hardware validation are claimed by this record. The passed baseline remains 0_6_5.

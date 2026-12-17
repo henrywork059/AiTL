@@ -91,6 +91,7 @@ function StudioApp() {
     setPage(destination.first);
     setVisitedPages(current => current.includes(destination.first) ? current : [...current, destination.first]);
   }, []);
+  const [analyticsTarget, setAnalyticsTarget] = useState<{ id: string } | null>(null);
   const [builderTarget, setBuilderTarget] = useState<{ id: string } | null>(null);
   const [showSimulationTools, setShowSimulationTools] = useState(false);
   const [apiState, setApiState] = useState<ApiConnectionState>({
@@ -235,7 +236,7 @@ function StudioApp() {
   function renderPage(page: AppPageId) {
     switch (page) {
       case "network":
-        return <NetworkPage onOpen={setActivePage} cameraStatus={cameraStatus}
+        return <NetworkPage onOpen={setActivePage} cameraStatus={cameraStatus} onAnalytics={id => { setAnalyticsTarget({ id }); setActivePage("traffic_analytics"); }}
           onConfigure={id => { setBuilderTarget({ id }); setActivePage("junction_network"); }} />;
       case "technology":
         return <TechnologyWorkspace onOpen={setActivePage} />;
@@ -324,7 +325,7 @@ function StudioApp() {
       case "live_signal_adjustments":
         return <LiveSignalAdjustmentsPage />;
       case "traffic_analytics":
-        return <AnalyticsWorkspace />;
+        return <AnalyticsWorkspace target={analyticsTarget} />;
       case "simulation_lab":
         return showSimulationTools ? <SimulationLabPage /> : null;
       case "dataset_capture":

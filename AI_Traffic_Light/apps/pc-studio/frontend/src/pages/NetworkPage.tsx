@@ -13,7 +13,7 @@ import type { JunctionNetworkOverview } from "../types/junctionNetwork";
 import type { AppPageId } from "../types/app";
 import type { CameraStatus } from "../types";
 
-export function NetworkPage({ onOpen, cameraStatus, onConfigure }: { onOpen: (page: AppPageId) => void; cameraStatus: CameraStatus | null; onConfigure: (id: string) => void }) {
+export function NetworkPage({ cameraStatus, onConfigure, onAnalytics }: { onOpen: (page: AppPageId) => void; cameraStatus: CameraStatus | null; onConfigure: (id: string) => void; onAnalytics: (id: string) => void }) {
   const { t } = usePresentation();
   const [snapshot, setSnapshot] = useState<{ data: JunctionNetworkOverview; receivedAt: number } | null>(null);
   const [available, setAvailable] = useState(false);
@@ -50,15 +50,17 @@ export function NetworkPage({ onOpen, cameraStatus, onConfigure }: { onOpen: (pa
   const observed = data?.junctions.find(j => j.id === data?.observation_intersection_id);
   const age = data && observed?.live.source_timestamp_ms != null ? data.generated_at_ms - observed.live.source_timestamp_ms : null;
   const fresh = useObservationFreshness(snapshot?.receivedAt ?? null, age);
+  const overviewFresh = useObservationFreshness(snapshot?.receivedAt ?? null, 0);
+  const statusAvailable = available && overviewFresh;
   const elapsed = snapshot ? Math.max(0, Date.now() - snapshot.receivedAt) : 0;
-  const nodes = useMemo(() => data ? networkMapNodes(data, fresh ? elapsed : elapsed + 5001, available) : [], [data, elapsed, available, fresh]);
+  const nodes = useMemo(() => data ? networkMapNodes(data, fresh ? elapsed : elapsed + 5001, statusAvailable) : [], [data, elapsed, statusAvailable, fresh]);
   const current = data?.junctions.find(node => node.id === selected);
-  const currentLive = Boolean(data && current && available && fresh && currentNetworkObservation(current, data, elapsed));
-  const simulation = data && available && fresh ? currentMapSimulation(scene, data, elapsed) : null;
+  const currentLive = Boolean(data && current && statusAvailable && fresh && currentNetworkObservation(current, data, elapsed));
+  const simulation = data && statusAvailable && fresh ? currentMapSimulation(scene, data, elapsed) : null;
   return <div className="page-stack">
     <div className="mesh-network-summary">
       <span className="status-pill muted">{data ? `${data.summary.junction_count} configured junctions` : t("Network unavailable")}</span>
-      <span className="status-pill muted">{available ? t("Overview connected") : t("Overview unavailable")}</span>
+      <span className="status-pill muted">{statusAvailable ? t("Overview connected") : t("Overview unavailable")}</span>
       <button type="button" onClick={() => void runNow()}>{t("Refresh")}</button>
     </div>
     {error && <p className="error-message" role="alert">{error} {data && "Showing last known topology only."}</p>}
@@ -69,8 +71,8 @@ export function NetworkPage({ onOpen, cameraStatus, onConfigure }: { onOpen: (pa
           cameraStatus={cameraStatus} sourceId={visionSources[current.id] ?? null} onMode={setVision}
           onSource={id => setVisionSources(previous => ({ ...previous, [current.id]: id }))} />}
       </div>
-      <JunctionInspector node={current} current={currentLive} statusAvailable={available} links={data?.links ?? []}
-        onVision={() => setVision("pinned")} onConfigure={() => current && onConfigure(current.id)} onAnalytics={() => onOpen("traffic_analytics")} />
+      <JunctionInspector node={current} current={currentLive} statusAvailable={statusAvailable} links={data?.links ?? []}
+        onVision={() => setVision("pinned")} onConfigure={() => current && onConfigure(current.id)} onAnalytics={() => current && onAnalytics(current.id)} />
     </div>
     <section className="panel">
       <div className="panel-header"><h2>{t("Significant observations")}</h2><span className="status-pill muted">{t("This view")}</span></div>

@@ -275,6 +275,7 @@ export async function fetchRecentLogs(limit = 100): Promise<RecentLog[]> {
   return data.logs;
 }
 export async function fetchRuntimeSettings(): Promise<RuntimeSettings> { return requestJson<RuntimeSettings>(`${API_BASE}/api/settings/runtime`, fallbackRuntimeSettings); }
+export async function fetchRuntimeSettingsStrict(signal?: AbortSignal): Promise<RuntimeSettings> { return requestJsonStrict<RuntimeSettings>(`${API_BASE}/api/settings/runtime`, { signal, cache: "no-store" }); }
 export async function saveRuntimeSettings(settings: RuntimeSettings): Promise<RuntimeSettings> {
   return requestJsonStrict<RuntimeSettings>(`${API_BASE}/api/settings/runtime`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(settings) });
 }
