@@ -4,6 +4,7 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 import tempfile
+import time
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 BACKEND_ROOT = PROJECT_ROOT / "apps" / "pc-studio" / "backend"
@@ -113,6 +114,27 @@ def main() -> None:
 
         history = service.history(50)
         assert history["count"] > 0
+        assert len({event["event_id"] for event in history["events"]}) == history["count"]
+
+        # Exercise the actual logging boundary with a fresh, explicitly scoped
+        # observation, then withdraw it; no historical inference is permitted.
+        service.save_config(adaptive_config)
+        now = int(time.time() * 1000)
+        identity = {"source_id": "simulation_camera", "intersection_id": "junction_a", "provenance": "simulation",
+                    "source_timestamp_ms": now, "source_frame_number": 7,
+                    "session_generation": 1, "source_epoch": 2, "mode_generation": 3}
+        service.observe({"data_source": "live_zone_evaluation", "source_timestamp_ms": now,
+                         "source_frame_number": 7, "history_attribution": identity})
+        scenario = adaptive_config["profiles"]["Normal"]["scenarios"][0]
+        with service._lock:
+            service._record_scenario_applied_locked(scenario, 12, 13, 0.0)
+        event = service.history(1)["events"][0]
+        assert all(event["details"][key] == value for key, value in identity.items())
+        assert event["details"]["outcome"] == "prototype_rule_applied"
+        service.clear_observation()
+        with service._lock:
+            service._record_scenario_applied_locked(scenario, 12, 13, 0.0)
+        assert "source_id" not in service.history(1)["events"][0]["details"]
         cleared = service.clear_history()
         assert cleared["cleared"] is True
 

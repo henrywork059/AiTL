@@ -329,6 +329,17 @@ def _qualified_observation(frame: dict[str, Any], zones: list[dict[str, Any]],
 
 
 def _feed_signal_observation(state: dict[str, Any]) -> None:
+    # The selected-frame lifetime and junction mapping were qualified upstream.
+    # Pass only identity metadata; never add new control inputs here.
+    identity = state.get("traffic_observation")
+    attribution = {}
+    if (isinstance(identity, dict) and identity.get("available") is True
+            and identity.get("source_timestamp_ms") == state.get("source_timestamp_ms")
+            and identity.get("source_frame_number") == state.get("evaluated_frame_number")):
+        attribution = {key: identity.get(key) for key in (
+            "source_id", "intersection_id", "provenance", "source_timestamp_ms", "source_frame_number",
+            "session_generation", "source_epoch", "mode_generation",
+        )}
     signal_rules_service.observe(
         {
             "pedestrians_waiting": state.get("pedestrians_waiting", 0),
@@ -338,6 +349,7 @@ def _feed_signal_observation(state: dict[str, Any]) -> None:
             "source_frame_number": state.get("evaluated_frame_number"),
             "source_timestamp_ms": state.get("source_timestamp_ms"),
             "data_source": state.get("data_source"),
+            "history_attribution": attribution,
         }
     )
 

@@ -504,6 +504,7 @@ class SignalRulesService:
                 "source_frame_number": observation.get("source_frame_number"),
                 "source_timestamp_ms": observation.get("source_timestamp_ms"),
                 "data_source": observation.get("data_source"),
+                "history_attribution": deepcopy(observation.get("history_attribution", {})),
             }
             self._last_observation_monotonic = sample_time
             self._update_memory_locked(self._pedestrian_wait, self._last_observation["pedestrians_waiting"], sample_time)
@@ -1184,6 +1185,22 @@ class SignalRulesService:
             self._record_scenario_applied_locked(scenario, previous, self._phase_duration_seconds, clock)
 
     def _record_scenario_applied_locked(self, scenario: dict[str, Any], previous: float, effective: float, clock: float) -> None:
+        config = self._load_config_locked()
+        attribution = self._last_observation.get("history_attribution")
+        # Attribute only fresh, qualified live-zone adaptive rule applications.
+        # Manual, combined-crosswalk, fixed and stale inputs remain unattributed.
+        scope = {}
+        if (config["mode"] == "adaptive" and self._last_observation.get("data_source") == "live_zone_evaluation"
+                and self._observation_is_fresh_locked(self._active_profile_locked(config), time.monotonic())
+                and isinstance(attribution, dict)
+                and all(isinstance(attribution.get(key), str) and attribution[key] for key in ("source_id", "intersection_id", "provenance"))
+                and isinstance(attribution.get("source_timestamp_ms"), int)
+                and attribution["source_timestamp_ms"] == self._last_observation.get("source_timestamp_ms")
+                and attribution.get("source_frame_number") == self._last_observation.get("source_frame_number")):
+            scope = {key: attribution.get(key) for key in (
+                "source_id", "intersection_id", "provenance", "source_timestamp_ms", "source_frame_number",
+                "session_generation", "source_epoch", "mode_generation",
+            )}
         self._record_event_locked(
             "rule_applied",
             {
@@ -1196,6 +1213,9 @@ class SignalRulesService:
                 "previous_duration_seconds": round(previous, 1),
                 "effective_duration_seconds": round(effective, 1),
                 "simulation_clock_seconds": round(clock, 1),
+                "strategy": config["mode"],
+                "outcome": "prototype_rule_applied",
+                **scope,
             },
         )
 
