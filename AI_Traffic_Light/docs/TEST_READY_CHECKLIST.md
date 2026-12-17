@@ -1460,3 +1460,18 @@ Correction 22b / S02 (same candidate 0_5_66; no production changes): [22a standa
 ## SUMO version verification correction 22c
 
 Correction 22c / S02 (same candidate 0_5_66; CI-only): [22b standard CI 45732266973](https://github.com/henrywork059/AiTL/actions/runs/45732266973) completed successfully. [22b SUMO trial 45732267014](https://github.com/henrywork059/AiTL/actions/runs/45732267014), job 139616902352, passed discovery regression, strict hash-pinned installation of eclipse-sumo and sumo-data 1.28.0 and actual execution of native sumo.exe --version. The executable returned success and printed `Eclipse SUMO sumo 1.28.0`; the workflow incorrectly required the literal word Version. netconvert version probe, smoke runs and topology diagnostic were skipped, no evidence artifacts produced. Replace the brittle PowerShell pattern with a tested standard-library verifier that resolves the native directory from matching pinned distribution metadata, calls each exact executable path with --version and a 30-second timeout, requires successful exit and an exact tool-specific first-line banner for 1.28.0 (optional literal Version), and rejects wrong versions, suffixes, wrong tools and later-line matches. Hash and dependency pinning, read-only workflow and topology requirements unchanged. Executed four local unittest cases (including actual logged banner and synthetic netconvert banner, negative cases and prior discovery tests), all passed; both files compiled; staged blobs must match local hashes 71d584e9b765ce079fb528cc90bcfbb9745774d5 and 6db59fa467e641da1968c45dd8c5ed95defec8fd. No actual netconvert or simulation run locally; CI-only corrective trial pending. No production runtime or dependency changes; existing simulator remains default; Update 22 incomplete until smoke, topology and proposed-dependency review pass.
+
+
+## FE00–FE11 owner acceptance
+
+- [ ] Review the exact candidate's mandatory CI, including frontend typecheck/build, focused regressions, offline and seeded-network checks.
+- [ ] Run the normal Windows runner and confirm live backend/frontend startup and existing smoke checks.
+- [ ] At desktop and narrow widths, check all twelve workspaces, keyboard focus, map pan/zoom/rotation, selection, semantic detail, logical links and accessible fallback.
+- [ ] Confirm physical and synthetic sources are labelled correctly. Disconnect or stall a source and confirm stale metrics, phases and frames are unavailable.
+- [ ] Open and close junction inspection and Vision, verify camera source identity and overlays, and check resources release on leaving the workspace.
+- [ ] Verify history filters, passage counts, completed waiting-time trends, decision records, export and empty or legacy data.
+- [ ] Inspect saved evidence and technology descriptions. Confirm missing measurements remain unavailable.
+- [ ] Edit and discard a network draft, validate and apply an authorized configuration, and verify saved settings survive navigation.
+- [ ] Verify read-only engineering views, explicit diagnostic actions, safety warnings, and existing physical-output restrictions.
+- [ ] Enter and exit Presentation View, check English and Traditional Chinese audience labels, and confirm the view changes no control state.
+- [ ] Complete any separately authorized controlled-bench checks and record owner PASS. Browser or CI success alone does not establish hardware acceptance.

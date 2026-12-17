@@ -7,6 +7,7 @@ import { currentMapSimulation, currentNetworkObservation, networkEvents, network
 import { fetchSimulationScene, type SimulationScene } from "../lib/remoteCameraApi";
 import { ApiRequestError } from "../lib/apiClient";
 import { usePresentation } from "../lib/PresentationContext";
+import { useObservationFreshness } from "../lib/useObservationFreshness";
 import { useSerialPolling } from "../lib/useSerialPolling";
 import type { JunctionNetworkOverview } from "../types/junctionNetwork";
 import type { AppPageId } from "../types/app";
@@ -46,11 +47,14 @@ export function NetworkPage({ onOpen, cameraStatus, onConfigure }: { onOpen: (pa
     }
   }, 1000);
   const data = snapshot?.data;
+  const observed = data?.junctions.find(j => j.id === data?.observation_intersection_id);
+  const age = data && observed?.live.source_timestamp_ms != null ? data.generated_at_ms - observed.live.source_timestamp_ms : null;
+  const fresh = useObservationFreshness(snapshot?.receivedAt ?? null, age);
   const elapsed = snapshot ? Math.max(0, Date.now() - snapshot.receivedAt) : 0;
-  const nodes = useMemo(() => data ? networkMapNodes(data, elapsed, available) : [], [data, elapsed, available]);
+  const nodes = useMemo(() => data ? networkMapNodes(data, fresh ? elapsed : elapsed + 5001, available) : [], [data, elapsed, available, fresh]);
   const current = data?.junctions.find(node => node.id === selected);
-  const currentLive = Boolean(data && current && available && currentNetworkObservation(current, data, elapsed));
-  const simulation = data && available ? currentMapSimulation(scene, data, elapsed) : null;
+  const currentLive = Boolean(data && current && available && fresh && currentNetworkObservation(current, data, elapsed));
+  const simulation = data && available && fresh ? currentMapSimulation(scene, data, elapsed) : null;
   return <div className="page-stack">
     <div className="mesh-network-summary">
       <span className="status-pill muted">{data ? `${data.summary.junction_count} configured junctions` : t("Network unavailable")}</span>

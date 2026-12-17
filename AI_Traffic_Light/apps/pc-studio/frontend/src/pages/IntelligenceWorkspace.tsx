@@ -4,6 +4,7 @@ import { TrackingDetails } from "../components/TrackingPresentation";
 import { fetchJunctionNetworkOverview } from "../lib/junctionNetworkApi";
 import { currentNetworkObservation } from "../lib/networkObservation";
 import { currentTracking } from "../lib/trackingPreviewState";
+import { useObservationFreshness } from "../lib/useObservationFreshness";
 import { useSerialPolling } from "../lib/useSerialPolling";
 import type { JunctionNetworkOverview } from "../types/junctionNetwork";
 import type { InferenceStatus } from "../types";
@@ -32,10 +33,14 @@ export function IntelligenceWorkspace({ onOpen }: { onOpen: (page: AppPageId) =>
       if (context.isCurrent()) { setSnapshot(null); setError(reason instanceof Error ? reason.message : "Inspection unavailable."); }
     }
   }, 1500, { restartKey: source });
-  const matching = snapshot?.source === source ? snapshot.inference : null;
-  const frame = matching?.diagnostics?.fresh && matching.diagnostics.frame_age_ms != null && matching.diagnostics.frame_age_ms <= 5000 ? matching.frame : null;
+  const matching = snapshot && snapshot.source === source ? snapshot.inference : null;
+  const observed = snapshot?.overview.junctions.find(j => j.id === snapshot?.overview.observation_intersection_id);
+  const observedAge = snapshot && observed?.live.source_timestamp_ms != null ? snapshot.overview.generated_at_ms - observed.live.source_timestamp_ms : null;
+  const observationFresh = useObservationFreshness(snapshot?.received ?? null, observedAge);
+  const frameFresh = useObservationFreshness(snapshot?.received ?? null, matching?.diagnostics?.frame_age_ms ?? null);
+  const frame = frameFresh && matching?.diagnostics?.fresh && matching.diagnostics.frame_age_ms != null && matching.diagnostics.frame_age_ms <= 5000 ? matching.frame : null;
   const tracking = currentTracking(matching?.experimental_tracking, frame, source ?? "", snapshot?.model?.active_model_id ?? null);
-  const live = Boolean(node && snapshot && currentNetworkObservation(node, snapshot.overview, Date.now() - snapshot.received));
+  const live = Boolean(node && snapshot && observationFresh && currentNetworkObservation(node, snapshot.overview, Date.now() - snapshot.received));
   const related = snapshot?.overview.links.filter(l => l.source_intersection_id === node?.id || l.destination_intersection_id === node?.id) ?? [];
   return <div className="page-stack">
     <section className="panel page-stack">

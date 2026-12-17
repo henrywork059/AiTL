@@ -3,6 +3,11 @@
 **M.E.S.H. — Multi-intersection Ecosystem for Smart Harmony (路有靈犀).**
 Version `0_6_13`; previous version `0_6_12`; passed baseline `0_6_5`. Owner PASS pending. [VERSION](../VERSION) is the release authority.
 
+
+## Current frontend
+
+Network opens by default. Use Operation for Network, Analytics, Technology and Evidence, Configuration for Network builder, Devices, Control setup and System settings, and Engineering for Intelligence, Architecture, Research Lab and Diagnostics & Safety. Select a junction to inspect it or open its Vision panel. Presentation View changes display only. The map is schematic and shows the provenance and availability of observations. See [GUI_PLAN §15](GUI_PLAN.md#15-owner-approved-map-centred-frontend-target--17-december-2026-fe00fe11) for implementation status.
+
 ## Start here
 
 | Goal | Read |

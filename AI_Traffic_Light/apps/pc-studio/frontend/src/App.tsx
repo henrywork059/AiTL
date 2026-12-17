@@ -59,7 +59,7 @@ const TechnologyWorkspace = lazy(() => import("./pages/TechnologyWorkspace").the
 const EvidenceWorkspace = lazy(() => import("./pages/EvidenceWorkspace").then(module => ({ default: module.EvidenceWorkspace })));
 const NetworkPage = lazy(() => import("./pages/NetworkPage").then(module => ({ default: module.NetworkPage })));
 
-const CAMERA_POLL_PAGES: AppPageId[] = ["network", "dashboard", "camera_sources", "camera_settings", "crosswalks", "junction_network", "dataset_capture", "zone_editor", "live_ai"];
+const CAMERA_POLL_PAGES: AppPageId[] = ["dashboard", "camera_sources", "network", "camera_settings", "crosswalks", "junction_network", "dataset_capture", "zone_editor", "live_ai"];
 
 export default function App() {
   return <PresentationProvider><StudioApp /></PresentationProvider>;

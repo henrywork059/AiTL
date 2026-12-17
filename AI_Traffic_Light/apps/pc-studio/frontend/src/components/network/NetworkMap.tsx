@@ -117,6 +117,6 @@ export function NetworkMap({ nodes, links, selected, onSelect, simulation = null
       </div>
       {!nodes.length && <div className="network-map-empty">No configured junctions</div>}
     </div>}
-    <p className="network-map-caption">Schematic positions · dashed lines are configured links · drag to rotate, right-drag to pan, scroll to zoom.{onMove && " Enable label movement to reposition a draft junction."} Signals show prototype phases where available.{simulation && " Road users show synthetic scene positions."}</p>
+    <p className="network-map-caption">{t("Schematic positions · dashed lines are configured links · drag to rotate, right-drag to pan, scroll to zoom. Signals show prototype phases where available.")}{onMove && " Enable label movement to reposition a draft junction."}{simulation && " Road users show synthetic scene positions."}</p>
   </section>;
 }

@@ -36,7 +36,7 @@
   text-align: left; white-space: nowrap;
 }
 .mesh-rail button .ui-icon { margin-left: calc((var(--mesh-rail) - 20px) / 2); }
-.mesh-rail button[aria-current] { color: var(--color-primary); background: var(--color-primary-surface); border-left-color: var(--color-primary); }
+.mesh-rail button[aria-current] { color: var(--color-text-primary); background: var(--color-nav-selected); }
 .mesh-rail button span, .mesh-rail-heading, .mesh-rail-version { opacity: 0; pointer-events: none; }
 .mesh-rail:is(:hover, :focus-within), .mesh-rail-open .mesh-rail { --rail-text: 1; }
 .mesh-rail:is(:hover, :focus-within) :is(button span, .mesh-rail-heading, .mesh-rail-version),

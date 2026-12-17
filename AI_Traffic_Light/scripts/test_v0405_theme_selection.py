@@ -48,7 +48,8 @@ def main() -> None:
     assert '.experiment-toggle button[aria-pressed="true"]::before' in shared
 
     layout = read("layout/AppShell.tsx")
-    assert 'aria-current={activePage === navPage.id ? "page" : undefined}' in layout
+    assert 'aria-current={workspace === item.id ? "page" : undefined}' in layout
+    assert "background: var(--color-nav-selected);" in read("styles/meshWorkspace.css")
 
     pairs = (
         ("pages/trafficAnalytics.css", '.traffic-mode-tabs button[aria-pressed="true"]'),

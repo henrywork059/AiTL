@@ -1,3 +1,7 @@
+## 0_6_13 — Map-centred frontend implementation
+
+FE00–FE11 add the three-layer shell, interactive network map, source-aware inspection and Vision, historical analytics, Technology and Evidence, configuration and engineering workspaces, and global Presentation View. Existing services, saved data and safety restrictions are preserved. Candidate and passed baseline remain 0_6_13 and 0_6_5 respectively. Exact CI and owner acceptance remain separate. See [GUI_PLAN](docs/GUI_PLAN.md) and [candidate record](docs/PATCH_0_6_13.md).
+
 ## 0_6_13 — Six-model fleet consolidation
 
 Candidate `0_6_13`; previous `0_6_12`; passed baseline `0_6_5`; owner PASS pending. Remove LP-B01 and LP-T01 from active derived geometry, retain historical design sources. Generic/legacy single-deck bus labels use LP-DB01-R1; legacy heavy-goods labels use LP-LG01-R1 visual surrogate. Correct native fixture to contractual bus label. Six meshes, 5,716 triangles; all retained asset records unchanged. Exact CI and Windows acceptance pending. See [PATCH_0_6_13](docs/PATCH_0_6_13.md).

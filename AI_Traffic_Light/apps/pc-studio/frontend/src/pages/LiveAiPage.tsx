@@ -10,6 +10,7 @@ import { DetectionTable } from "../components/DetectionTable";
 import { fetchCrosswalks } from "../lib/crosswalksApi";
 import { cameraRegions, regionClassCounts } from "../lib/regionCounts";
 import { fetchRemoteCameraStatus } from "../lib/remoteCameraApi";
+import { useObservationFreshness } from "../lib/useObservationFreshness";
 import { useSerialPolling } from "../lib/useSerialPolling";
 import type { CameraStatus, DetectionFrame, InferenceStatus, Zone } from "../types";
 import type { CrosswalkConfig } from "../types/crosswalks";
@@ -83,7 +84,8 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
   const hasFeed = (!context || context.sourceIds.includes(sourceId)) && (Boolean(camera?.stream_connected && !camera.frame_stale) || Boolean(
     cameraStatus?.active_source_id === sourceId && cameraStatus.frame_available && !cameraStatus.stale,
   ));
-  const displayedFrame = model?.model_loaded && frame?.source_id === sourceId && hasFeed && diagnostics?.fresh ? frame : null;
+  const observationFresh = useObservationFreshness(imageTick || null, diagnostics?.frame_age_ms ?? null);
+  const displayedFrame = observationFresh && model?.model_loaded && frame?.source_id === sourceId && hasFeed && diagnostics?.fresh ? frame : null;
   const visibleTracking = currentTracking(tracking, displayedFrame, sourceId, model?.active_model_id ?? null);
   const trackingOverlay = visibleTracking ? <TrackingOverlay data={visibleTracking} visibility={trackingVisibility} /> : null;
   const detections = useMemo(() => displayedFrame?.detections ?? [], [displayedFrame]);
@@ -93,7 +95,7 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
     : regionClassCounts(regions, [], 1280, 720), [regions, detections, displayedFrame]);
   const labels = useMemo(() => Array.from(new Set(detections.map((item) => item.class_name))).sort(), [detections]);
 
-  useEffect(() => { onDetectionCountChange?.(detections.length); }, [detections.length, onDetectionCountChange]);
+  useEffect(() => { if (onDetectionCountChange) onDetectionCountChange(detections.length); }, [detections.length, onDetectionCountChange]);
 
   const imageUrl = displayedFrame?.source_frame_number
     ? inferredFrameUrl(sourceId, displayedFrame.source_frame_number, displayedFrame.timestamp_ms)

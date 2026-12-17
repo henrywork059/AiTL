@@ -17,30 +17,23 @@ def main() -> None:
     app = read("App.tsx")
     status = read("components/AppStatusBar.tsx")
 
-    assert "<h1>M.E.S.H.</h1>" in shell
-    assert 'className="simulation-tools-toggle"' in shell
+    assert "<strong>M.E.S.H.</strong>" in shell
     assert 'aria-pressed={showSimulationTools}' in shell
     assert 'onClick={onSimulationToolsToggle}' in shell
-    assert "APP_VERSION_LABEL" in shell and 'className="workspace-context"' in shell
+    assert "APP_VERSION_LABEL" in shell and 'className="mesh-header"' in shell
     assert "APP_VERSION_LABEL" in status
-    assert "<p>{page.description}</p>" not in shell
-    assert 'aria-current={activePage === navPage.id ? "page" : undefined}' in shell
-    assert 'aria-label="PC Studio groups"' in shell and 'aria-label="PC Studio pages"' in shell
-    assert 'aria-expanded={primaryOpen}' in shell and 'aria-expanded={secondaryOpen}' in shell
+    assert 'aria-current={workspace === item.id ? "page" : undefined}' in shell
+    assert 'aria-label="Application layers"' in shell and 'aria-label="Workspaces"' in shell
+    assert 'aria-expanded={railOpen}' in shell
     assert "critical-status" in status and "Unavailable" in status
-
     assert "onSimulationToolsToggle={toggleSimulationTools}" in app
     assert 'if (showSimulationTools && activePage === "simulation_lab") setActivePage("dashboard");' in app
     assert "setShowSimulationTools((current) => !current);" in app
-    button = re.search(r"\.simulation-tools-toggle\s*\{([^{}]+)\}", layout)
-    assert button and "width: 100%;" in button.group(1)
-    assert "margin-top: var(--space-3);" in button.group(1)
-    brand_style = re.search(r"\.brand-block\s*\{([^{}]+)\}", layout)
-    assert brand_style and "cursor: pointer;" not in brand_style.group(1)
-    assert ".brand-block:hover" not in layout
+    assert ".mesh-header" in read("styles/meshWorkspace.css")
+    assert ".mesh-rail:is(:hover, :focus-within)" in read("styles/meshWorkspace.css")
     assert "button:focus-visible" in base
     assert 'button[aria-pressed="true"]:not(.primary):not(.danger)' in components
-    assert "@media (max-width: 760px)" in layout
+    assert "@media (max-width: 600px)" in read("styles/meshWorkspace.css")
 
     print("[PASS] Simulation tools has a native labeled control with existing state and keyboard support")
     print("[PASS] Branding is informational; navigation, status and compact layout remain wired")

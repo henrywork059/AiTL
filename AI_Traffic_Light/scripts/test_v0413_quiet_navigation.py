@@ -51,7 +51,11 @@ def main() -> None:
     assert "border-radius: var(--radius-sm);" in css
     assert "background: var(--color-brand-surface);" in layout
     assert ".nav-button:focus-visible" in css and "var(--color-focus)" in css
-    assert 'aria-current={activePage === navPage.id ? "page" : undefined}' in app
+    assert 'aria-current={workspace === item.id ? "page" : undefined}' in app
+    new_css = read("styles/meshWorkspace.css")
+    assert "background: var(--color-nav-selected);" in new_css
+    assert ".mesh-rail:is(:hover, :focus-within)" in new_css
+    assert "aria-expanded={railOpen}" in app
     # Keep mint selection feedback in controls where it conveys a real action/state.
     assert ".camera-status-entry.is-selected::before" in css
     assert 'button[aria-pressed="true"]:not(.primary):not(.danger)' in css

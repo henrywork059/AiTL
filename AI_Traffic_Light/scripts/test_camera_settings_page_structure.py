@@ -66,7 +66,7 @@ def main() -> int:
     assert 'disabled={busy || !selectedActive || !selectedStreaming}' in page
     assert 'remote?.active_source_id === selectedId' in page
     assert 'disabled={!selectedActive || !status}' in page
-    assert 'activePage === "camera_sources"' in app
+    assert 'case "camera_sources":' in app and '"camera_sources"' in poll_pages
     assert "Simulation camera pair save was not confirmed." in page
     assert 'epoch !== actionEpochRef.current' in page
     assert 'loadSelectedProfile(savedStatus)' in page

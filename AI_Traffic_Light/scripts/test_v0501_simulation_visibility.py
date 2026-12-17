@@ -10,7 +10,8 @@ def main():
     assert 'aria-pressed={showSimulationTools}' in shell
     navigation = (SRC / "constants/appNavigation.ts").read_text(encoding="utf-8")
     assert 'showSimulationTools || page.id !== "simulation_lab"' in navigation
-    assert "visibleSections(showSimulationTools)" in shell
+    assert 'showSimulationTools || page !== "simulation_lab"' in shell
+    assert "onClick={onSimulationToolsToggle}" in shell
     for page in ("CameraSourcesPage", "CrosswalksPage", "JunctionNetworkPage", "CrosswalkRegionEditor"):
         assert "showSimulationTools" in (SRC / "pages" / (page+".tsx")).read_text(encoding="utf-8")
     camera = (SRC / "pages/CameraSourcesPage.tsx").read_text(encoding="utf-8")

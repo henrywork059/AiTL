@@ -4,6 +4,17 @@ Candidate `0_6_13`; previous version `0_6_12`; passed baseline `0_6_5`; owner PA
 
 [PATCH_0_6_13](PATCH_0_6_13.md) is the current candidate record. Run the full Windows runner. Verify generic bus always uses R1 in both renderers; verify all six retained meshes, red/green minibus liveries, historical aliases, unchanged footprints, motion, pause/resume and fallback. Confirm exact candidate CI and owner visual acceptance.
 
+
+## Map-centred frontend acceptance
+
+Run the normal Windows runner from the repository root to execute its configured checks and launch PC Studio.
+
+```powershell
+& ".\AI_Traffic_Light\scripts\update_test_run.ps1"
+```
+
+Use `-SkipTests` only when launching without the runner's checks. It does not establish qualification. Check the exact commit's mandatory CI separately. Use [TEST_READY_CHECKLIST](TEST_READY_CHECKLIST.md) for browser, source, configuration, presentation and controlled-hardware acceptance. No public-road actuation is authorized.
+
 ---
 
 ## Historical 0_6_12 testing record

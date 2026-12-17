@@ -1,6 +1,13 @@
 # M.E.S.H. PC Studio — Carbon & Orange design system
 
-Current interface reference for the owner-approved redesign, implemented and software-validated during 12–13 December 2026, subsequently included in stable 0_6_5. [GUI_PLAN §13](GUI_PLAN.md#13-owner-selected-interface-redesign--12-december-2026-u01u02) records the earlier approved specification and its implementation history. The owner-approved new map-centred frontend target is [GUI_PLAN §15](GUI_PLAN.md#15-owner-approved-map-centred-frontend-target--17-december-2026-fe00fe11); use its reconciliation table for which shell responsibilities change and which shared visual/interaction rules carry forward. FE00–FE11 are planned; the dimensions and navigation below describe the implemented UI00–UI06 baseline, not a competing new target. This reference supersedes the former V0422 light/slate/mint presentation targets; scene geometry and semantic safety colours retain their independent meanings. Release authority remains [VERSION](../VERSION), which records the current accepted baseline.
+The current map-centred frontend follows the approved [GUI_PLAN §15](GUI_PLAN.md#15-owner-approved-map-centred-frontend-target--17-december-2026-fe00fe11). The FE00–FE11 implementation is tracked in §15.7 and remains subject to qualification and owner acceptance. [GUI_PLAN §13](GUI_PLAN.md#13-owner-selected-interface-redesign--12-december-2026-u01u02) and the dimension tables below retain the earlier UI00–UI06 design history. Shared Carbon & Orange tokens, Lato typography, accessible controls and semantic colours carry forward. [VERSION](../VERSION) records release authority.
+
+
+## Current application composition
+
+The default Network workspace hosts a Three.js schematic with independently positioned junctions and logical connections. Operation, Configuration and Engineering each expose four workspaces. Junction inspection and Vision open in context. Physical and synthetic observations retain their source labels, and stale or unavailable values are displayed as such. The map is a schematic and does not imply continuous roads between sites.
+
+The shell owns workspace navigation and Presentation View. The existing services own camera, history, configuration and safety data. Presentation changes the display only. Read-only engineering views link to explicit existing tools for changes. The older shell dimension and navigation descriptions below are historical where they differ from §15.
 
 ## Visual roles and typography
 
