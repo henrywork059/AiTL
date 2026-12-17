@@ -9,6 +9,7 @@ import {AppShell} from "../src/layout/AppShell";
 import {PresentationProvider} from "../src/lib/PresentationContext";
 import {WorkspaceVisibility} from "../src/lib/WorkspaceVisibility";
 import {NetworkPage} from "../src/pages/NetworkPage";
+import {LiveAiPage} from "../src/pages/LiveAiPage";
 import {ArchitectureWorkspace,ResearchWorkspace} from "../src/pages/EngineeringWorkspaces";
 import {NetworkMap} from "../src/components/network/NetworkMap";
 import {mapNode} from "../src/lib/networkMapModel";
@@ -35,7 +36,7 @@ import "../src/styles.css";
 const page=new URLSearchParams(location.search).get("page")??"dashboard";
 const presentationPage=page.startsWith("presentation-");
 const nativeWorkspacePage=page==="simulation-desktop"||page==="simulation-narrow";
-const routes:Record<string,AppPageId>={research:"research_lab",architecture:"architecture","presentation-desktop":"network","presentation-narrow":"network",dashboard:"dashboard",cameras:"camera_settings",diagnostics:"camera_diagnostics",network:"junction_network",junctions:"junction_network",crosswalks:"crosswalks",models:"model_registry",review:"dataset_review",capture:"dataset_capture",training:"train_export",experiments:"simulation_lab","simulation-desktop":"simulation_lab","simulation-narrow":"simulation_lab"};
+const routes:Record<string,AppPageId>={"vision-capture":"live_ai",research:"research_lab",architecture:"architecture","presentation-desktop":"network","presentation-narrow":"network",dashboard:"dashboard",cameras:"camera_settings",diagnostics:"camera_diagnostics",network:"junction_network",junctions:"junction_network",crosswalks:"crosswalks",models:"model_registry",review:"dataset_review",capture:"dataset_capture",training:"train_export",experiments:"simulation_lab","simulation-desktop":"simulation_lab","simulation-narrow":"simulation_lab"};
 const fixture:CrosswalkConfig={schema_version:1,crosswalks:["North crossing","South crossing"].map((label,i)=>({id:"crossing_"+i,label,location:"Synthetic fixture",camera_side_a_id:i===0?"fixture_a":null,camera_side_b_id:null,regions:[]}))};
 const model={model_id:"fixture_model",model_path:"outputs/training/fixture_model/weights/best.pt",modified_at_ms:0,size_bytes:1048576,is_active:false,is_default:true,is_latest:true};
 const classes=[{id:0,name:"vehicle"}];
@@ -114,6 +115,7 @@ window.fetch=async (input,init)=>{
     }
     data=evaluationState();
   }
+  else if(path==="/api/camera/remote/status"&&page==="vision-capture")data={...remoteState(),cameras:profiles.map(profile=>({...profile,stream_connected:true,streaming:true,frame_stale:false,frame_age_ms:0}))};
   else if(path==="/api/camera/remote/status"){if(failCameraStatus)return fixtureError("Fixture camera status unavailable");data=page==="dashboard"?{...remoteState(),cameras:profiles.map((profile,index)=>({...profile,connected:index===0,device_reachable:index===0,device_contract:{health:{frame_fresh:index===0}}}))}:page==="cameras"||page==="crosswalks"||(page==="diagnostics"&&diagnosticSelectionAvailable)?remoteState(): {cameras:[],active_source_id:null};}
   else if(path==="/api/camera/diagnostics/run"){diagnosticRuns++;data={source_id:"camera_a",host:profiles[0].host};}
   else if(path==="/api/camera/diagnostics/progress")data={status:"running",engine:"standard",stage:"Fixture",elapsed_ms:0};
@@ -126,6 +128,7 @@ window.fetch=async (input,init)=>{
   else if(path==="/api/camera/remote/disconnect"){const profile=profiles.find(p=>p.source_id===selectedCamera)!;check(profile.connected,"Disconnect requested without connection");Object.assign(profile,{connected:false,streaming:false,device_reachable:false,stream_connected:false});data=remoteState();}
   else if(path.startsWith("/api/camera/remote/cameras/")&&init?.method==="DELETE"){const id=decodeURIComponent(path.split("/").pop()!);const index=profiles.findIndex(p=>p.source_id===id);check(index>=0,"Wrong removal target");profiles.splice(index,1);if(selectedCamera===id)selectedCamera=profiles[0]?.source_id??"";data=remoteState();}
   else if(path==="/api/camera/frame")return new Response(validFixtureImage,{headers:{"Content-Type":"image/png"}});
+  else if(path==="/api/camera/status"&&page==="vision-capture")data={mode:"receiver",simulation_enabled:false,simulation_paused:false,simulation_density:"normal",frame_available:true,streaming:true,active_source_id:receiverSource,resolution:{width:1280,height:720},content_type:"image/png",received_at_ms:Date.now(),age_ms:0,frame_number:7,size_bytes:500,origin:"upload",stale:false,frame_url:null,upload_endpoint:""};
   else if(path==="/api/camera/status")data={mode:simulationEnabled?"simulation":"receiver",simulation_enabled:simulationEnabled,simulation_paused:false,simulation_density:"normal",frame_available:false,stale:true,streaming:profiles.find(p=>p.source_id===selectedCamera)?.streaming??false,active_source_id:!simulationEnabled&&selectedCamera.startsWith("simulation_camera")?null:selectedCamera,resolution:null,age_ms:null,frame_url:null};
   else if(path==="/api/dataset/status"){if(captureStatusFailure)return fixtureError("Dataset storage status unavailable");data={active_dataset_id:"captures",session_count:captureSavedCount>0?1:0,frame_count:captureSavedCount,metadata_count:captureSavedCount,capture_enabled:true,status:"ready",dataset_path:"datasets/captures",last_capture:savedCapture};}
   else if(path==="/api/dataset/captures"&&init?.method==="POST"){capturePostCount++;const body=JSON.parse(String(init.body));check(body.expected_source_id==="camera_a"&&body.expected_origin==="upload"&&body.session_id==="default","Capture identity preflight missing");if(body.expected_source_id!==receiverSource)return fixtureError("Camera source changed before capture");captureSavedCount++;savedCapture={capture_id:"saved_capture_1",session_id:"default",source_id:receiverSource,origin:"upload",image_path:"captures/default/saved_capture_1.png",metadata_path:"captures/default/saved_capture_1.json",content_type:"image/png",width:1280,height:720,source_frame_number:7,source_received_at_ms:123456,captured_at_ms:123457,size_bytes:500,quality_tag:"unreviewed",note:""};data=savedCapture;captureStatusFailure=true;}
@@ -165,6 +168,7 @@ window.fetch=async (input,init)=>{
   else if(path==="/api/models"){modelRegistryReads++;await new Promise(r=>setTimeout(r,200));if(modelFailure)return new Response(JSON.stringify({ok:false,error:{code:"FIXTURE",message:"Model registry unavailable"}}),{status:503,headers:{"Content-Type":"application/json"}});data={total:1,models:[{...model,is_active:activeModel}],default_model_id:model.model_id,active_model_id:activeModel?model.model_id:null};}
   else if(path==="/api/inference/load"){check(JSON.parse(String(init?.body)).model_id===model.model_id,"Wrong load model");activeModel=true;if(failModelRefreshAfterLoad)modelFailure=true;data={model_loaded:true,backend_available:true,active_model_id:model.model_id};}
   else if(path==="/api/crosswalks"){if(init?.method==="PUT"){const next=JSON.parse(String(init.body)).config;if(page==="crosswalks"&&next.crosswalks[0]?.regions.length){await new Promise(r=>setTimeout(r,350));if(failRegionSave)return fixtureError("Fixture region save rejected");}savedNetwork=next;savedCount++;}else{readCount++;}data=savedNetwork;}
+  else if(path.startsWith("/api/inference/cameras/")&&page==="vision-capture")data={source_id:path.split("/").pop(),model_id:null,frame:null,error:null,diagnostics:{fresh:false,frame_age_ms:null}};
   else if(path==="/api/inference/status")data={model_loaded:activeModel,backend_available:true,active_model_id:activeModel?model.model_id:null};
   else if(path==="/api/traffic/network/overview"){if(junctionFailure)return fixtureError("Fixture junction observation unavailable");data=junctionOverview();}
   else if(path==="/api/traffic/network"&&init?.method==="PUT"){const payload=JSON.parse(String(init.body));check(JSON.stringify(payload.expected_config)===JSON.stringify(junctionConfig),"Apply omitted current expected configuration");const next:JunctionNetworkConfig=payload.config;check(next.intersections[0].source_ids.join(",")==="camera_a,camera_b"&&next.intersections[1].source_ids.length===0&&next.intersections[1].primary_source_id===null,"Camera ownership transfer invalid");junctionConfig=next;junctionSaves++;data=junctionConfig;}
@@ -203,6 +207,20 @@ const vertexNear=(x:number,y:number)=>{const c=document.querySelector(".crosswal
 function CaptureFixture(){const [status,setStatus]=useState<CameraStatus>({mode:"receiver",simulation_enabled:false,simulation_paused:false,simulation_density:"normal",frame_available:true,streaming:true,active_source_id:"camera_a",resolution:{width:1280,height:720},content_type:"image/png",received_at_ms:123456,age_ms:50,frame_number:7,size_bytes:500,origin:"upload",stale:false,frame_url:null,upload_endpoint:""});useEffect(()=>{const image=document.querySelector<HTMLImageElement>(".camera-preview-panel img");if(image)image.src=location.origin+"/api/camera/frame";},[status.stale]);return <><button id="fixture-source-stale" type="button" onClick={()=>setStatus(current=>({...current,stale:!current.stale}))}>Toggle fixture stale</button><DatasetCapturePage cameraStatus={status}/></>;}
 function CrosswalkFixture(){const [status,setStatus]=useState<CameraStatus>({mode:"receiver",simulation_enabled:false,simulation_paused:false,simulation_density:"normal",frame_available:false,streaming:true,active_source_id:"camera_a",resolution:null,content_type:null,received_at_ms:null,age_ms:null,frame_number:0,size_bytes:0,origin:null,stale:false,frame_url:null,upload_endpoint:""});return <CrosswalksPage cameraStatus={status} showSimulationTools={false} changingMode={false} onSimulationChange={async()=>{}} onCameraStatusChange={setStatus}/>;}
 async function main(){
+  if(page==="vision-capture"){
+    const status:CameraStatus={mode:"receiver",simulation_enabled:false,simulation_paused:false,simulation_density:"normal",frame_available:true,streaming:true,active_source_id:"camera_a",resolution:{width:1280,height:720},content_type:"image/png",received_at_ms:Date.now(),age_ms:0,frame_number:7,size_bytes:500,origin:"upload",stale:false,frame_url:null,upload_endpoint:""};
+    flushSync(()=>root.render(<LiveAiPage zones={[]} cameraStatus={status} context={{sourceIds:["camera_a"],preferredSourceId:"camera_a"}}/>));
+    const ready=()=>{const button=findButton("Capture latest receiver frame");return button&&!button.disabled;};
+    await waitFor(ready,"Current receiver capture unavailable");
+    confirmationChoice=false;findButton("Capture latest receiver frame")!.click();await waitFor(ready,"Cancelled capture did not settle");check(capturePostCount===0,"Cancelled capture wrote data");
+    confirmationChoice=true;receiverSource="camera_b";findButton("Capture latest receiver frame")!.click();
+    await waitFor(()=>document.body.textContent?.includes("Capture unavailable: source changed"),"Mismatched receiver was not rejected");
+    check(capturePostCount===0,"Mismatched receiver sent a capture request");
+    receiverSource="camera_a";await waitFor(ready,"Capture did not recover");findButton("Capture latest receiver frame")!.click();
+    await waitFor(()=>capturePostCount===1&&captureSavedCount===1&&document.body.textContent?.includes("Saved saved_capture_1"),"Confirmed capture not acknowledged");
+    check(savedCapture?.source_id==="camera_a","Wrong source captured");
+    result.textContent="MESH_WORKSPACE_PASS · synthetic API fixture";return;
+  }
   if(page==="research"){
     function ResearchFixture(){
       const [enabled,setEnabled]=useState(false);
@@ -287,6 +305,11 @@ async function main(){
     flushSync(()=>document.getElementById("fixture-map-visibility")!.click());
     await waitFor(()=>document.querySelector(".network-map-surface canvas")&&document.querySelector(".network-map-surface canvas")!==canvas&&document.querySelectorAll(".network-map-surface canvas").length===1&&!document.querySelector("#fixture-builder-map canvas"),"Map renderer was not recreated exclusively");
     check(document.querySelector<HTMLSelectElement>(".network-map-picker select")?.value===chosen,"Map selection lost across visibility change");
+    const currentCanvas=document.querySelector(".network-map-surface canvas")!;
+    currentCanvas.dispatchEvent(new Event("webglcontextlost",{bubbles:true,cancelable:true}));
+    await waitFor(()=>document.querySelector(".network-map-fallback")&&!document.querySelector(".network-map-surface canvas"),"Lost map context did not retire renderer");
+    flushSync(()=>findButton("Retry 3D map")!.click());
+    await waitFor(()=>document.querySelectorAll(".network-map-surface canvas").length===1,"Retry did not recreate exactly one map");
     check(junctionSaves===0&&demoRequests===0,"Read-only demonstration issued a write");
     flushSync(()=>root.render(<PresentationFixture key="remount"/>));
     await waitFor(()=>findButton("Presentation View"),"Remount unexpectedly restored active presentation");

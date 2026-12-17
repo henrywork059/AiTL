@@ -63,12 +63,13 @@ def main() -> None:
     # V0563 retains the selected camera endpoint while adding scoped cancellation.
     assert "fetchCameraInference(sourceId, context.signal)" in preview
     guard = "if (!context.isCurrent() || next.source_id !== sourceId) return;"
-    assert guard in preview and preview.index(guard) < preview.index("setFrame(next.frame)")
+    assert guard in preview and preview.index(guard) < preview.index("setFrame(next.model_id")
+    assert "next.model_id !== model?.active_model_id ? null : next.frame" in preview
     assert "restartKey: JSON.stringify([sourceId, model?.active_model_id ?? null])" in preview
     assert "fetchCameraInference(sourceId: string, signal?: AbortSignal)" in api
     assert 'requestJsonStrict<CameraInferenceResult>(`${API_BASE}/api/inference/cameras/${encodeURIComponent(sourceId)}`, { signal })' in api
     assert "return () => scope.retire()" in polling
-    assert "fetchCrosswalks()" in preview
+    assert "fetchCrosswalks(poll.signal)" in preview
     assert "regionClassCounts" in preview and "onConfidenceChange" not in preview
     assert "vertices_by_side?.[side]" in counts
     assert "pointInRegion(point, item.polygon)" in counts

@@ -100,6 +100,11 @@ try {
   const seenEvent={key:"a",junction:"j",source:"cam",label:"test",detail:null,provenance:"ai_detection",severity:"critical",firstSeenMs:100,lastSeenMs:100};
   assert.deepEqual(mergeNetworkEvents([seenEvent],[{...seenEvent,firstSeenMs:200,lastSeenMs:200}]),[{...seenEvent,lastSeenMs:200}]);
   assert.deepEqual(mergeNetworkEvents([seenEvent],[]),[seenEvent]);
+  const secondSource={...seenEvent,key:"b",source:"other",firstSeenMs:300,lastSeenMs:300};
+  assert.deepEqual(mergeNetworkEvents([seenEvent],[secondSource]).map(e=>e.source),["other","cam"]);
+  const eventNode={...liveNode,events:[{type:"fixture",label:"event",detail:null,provenance:"ai_detection",severity:"critical"}]};
+  assert.equal(networkEvents({...overview,junctions:[eventNode]},0).length,1);
+  assert.equal(networkEvents({...overview,junctions:[eventNode]},4001).length,0);
   assert.equal(mergeNetworkEvents([seenEvent],Array.from({length:50},(_,i)=>({...seenEvent,key:String(i),lastSeenMs:200+i}))).length,40);
   assert.equal(visionSignalEvidence({data:overview,receivedAt:10000},"cam","j",10000).phase,"vehicle_green");
   assert.equal(visionSignalEvidence({data:overview,receivedAt:10000},"other","j",10000),null);

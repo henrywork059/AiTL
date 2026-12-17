@@ -99,7 +99,7 @@ export function visionSignalEvidence(snapshot: VisionOverview | null, source: st
   if (!snapshot || !source) return null;
   const elapsed = now-snapshot.receivedAt;
   if (!Number.isFinite(elapsed) || elapsed<0 || elapsed>NETWORK_OBSERVATION_MAX_AGE_MS) return null;
-  const node = snapshot.data.junctions.find(n=>n.id===snapshot.data.observation_intersection_id);
+  const node = snapshot.data.junctions?.find(n=>n.id===snapshot.data.observation_intersection_id);
   if (!node || (junction && junction!==node.id) || node.live.source_id!==source || !currentNetworkObservation(node,snapshot.data,elapsed)) return null;
   return {junction:node.id, source, phase:node.live.phase, provenance:node.live.observation_provenance,
     ageMs:snapshot.data.generated_at_ms-node.live.source_timestamp_ms!+elapsed,
