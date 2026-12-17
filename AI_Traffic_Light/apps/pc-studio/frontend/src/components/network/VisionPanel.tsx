@@ -1,3 +1,4 @@
+import { usePresentation } from "../../lib/PresentationContext";
 import { lazy, Suspense } from "react";
 import type { CameraStatus } from "../../types";
 import type { JunctionOverviewNode } from "../../types/junctionNetwork";
@@ -8,15 +9,16 @@ export function VisionPanel({ node, mode, sourceId, cameraStatus, onMode, onSour
   node: JunctionOverviewNode; mode: Exclude<VisionMode, "closed">; sourceId: string | null;
   cameraStatus: CameraStatus | null; onMode: (mode: VisionMode) => void; onSource: (id: string) => void;
 }) {
+  const { t } = usePresentation();
   const preferred = sourceId && node.source_ids.includes(sourceId) ? sourceId :
     node.primary_source_id && node.source_ids.includes(node.primary_source_id) ? node.primary_source_id : node.source_ids[0] ?? null;
   return <section className={`mesh-vision-panel ${mode === "expanded" ? "is-expanded" : ""}`} aria-label="Junction Vision"
     onKeyDown={event => { if (event.key === "Escape" && mode === "expanded") onMode("pinned"); }}>
     <header className="mesh-vision-header">
-      <div><h2>Vision · {node.label}</h2><p className="small-note">Assigned camera preview · read-only</p></div>
+      <div><h2>{t("Vision")} · {node.label}</h2><p className="small-note">{t("Assigned camera preview · read-only")}</p></div>
       <div className="button-row wrap-row">
-        <button type="button" onClick={() => onMode(mode === "expanded" ? "pinned" : "expanded")}>{mode === "expanded" ? "Pin to map" : "Expand"}</button>
-        <button type="button" onClick={() => onMode("closed")}>Close</button>
+        <button type="button" onClick={() => onMode(mode === "expanded" ? "pinned" : "expanded")}>{mode === "expanded" ? t("Pin to map") : t("Expand")}</button>
+        <button type="button" onClick={() => onMode("closed")}>{t("Close")}</button>
       </div>
     </header>
     <Suspense fallback={<p role="status">Loading Vision…</p>}>

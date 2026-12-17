@@ -12,6 +12,7 @@ import {
   fetchTrafficState,
   setCameraSimulation,
 } from "./api";
+import { PresentationProvider } from "./lib/PresentationContext";
 import { AppStatusBar } from "./components/AppStatusBar";
 import { AppShell } from "./layout/AppShell";
 import { WorkspaceVisibility } from "./lib/WorkspaceVisibility";
@@ -61,6 +62,10 @@ const NetworkPage = lazy(() => import("./pages/NetworkPage").then(module => ({ d
 const CAMERA_POLL_PAGES: AppPageId[] = ["network", "dashboard", "camera_sources", "camera_settings", "crosswalks", "junction_network", "dataset_capture", "zone_editor", "live_ai"];
 
 export default function App() {
+  return <PresentationProvider><StudioApp /></PresentationProvider>;
+}
+
+function StudioApp() {
   const [frame, setFrame] = useState<DetectionFrame | null>(null);
   const [zones, setZones] = useState<Zone[]>([]);
   const [traffic, setTraffic] = useState<TrafficState | null>(null);

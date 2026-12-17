@@ -104,3 +104,27 @@
 .mesh-description > div { display: contents; }
 .mesh-description dt { color: #b5b5b5; }
 .mesh-description dd { margin: 0; overflow-wrap: anywhere; }
+.mesh-presentation .mesh-main { font-size: 1.18rem; line-height: 1.5; }
+.mesh-presentation .mesh-page-header h1 { font-size: 2rem; }
+.mesh-presentation .mesh-main h2 { font-size: 1.5rem; }
+.mesh-presentation .mesh-main :is(button, input, select) { font-size: 1rem; }
+.mesh-presentation .mesh-inspector { max-height: none; }
+.mesh-presentation .mesh-source-list span, .mesh-presentation .mesh-facts dt { font-size: .95rem; }
+.mesh-presentation .mesh-header-context { gap: 6px; }
+.mesh-language { display: flex; align-items: center; gap: 6px; }
+.mesh-language select { width: auto; }
+.mesh-presentation-guide { border: 1px solid var(--color-border-subtle); background: var(--color-surface); border-radius: 12px; padding: 12px; margin-bottom: var(--mesh-gap); }
+.mesh-presentation-guide summary { cursor: pointer; color: var(--color-primary); }
+.mesh-presentation-guide .mesh-tool-nav { margin: 12px 0; }
+.mesh-presentation-guide button[aria-pressed="true"] { border-color: var(--color-primary); }
+@media (max-width: 1100px) {
+  .mesh-presentation .mesh-header { gap: 6px; }
+  .mesh-presentation .mesh-brand span, .mesh-presentation .mesh-source { display: none; }
+  .mesh-presentation .mesh-header-context button { padding-inline: 8px; }
+}
+@media (max-width: 600px) {
+  .mesh-presentation .mesh-header { position: relative; height: auto; min-height: var(--mesh-header); }
+  .mesh-presentation .mesh-app { padding-top: 0; }
+  .mesh-presentation .mesh-rail { position: sticky; top: 0; float: left; height: 100dvh; }
+  .mesh-presentation .mesh-main { margin-left: var(--mesh-rail); }
+}

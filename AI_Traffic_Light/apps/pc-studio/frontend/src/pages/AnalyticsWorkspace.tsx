@@ -2,6 +2,7 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import { fetchSignalDecisionHistory, fetchTrafficFlow, fetchTrafficHistory } from "../api";
 import { TrafficFlowChart } from "../components/TrafficFlowChart";
 import { TrafficHistoryChart } from "../components/TrafficHistoryChart";
+import { usePresentation } from "../lib/PresentationContext";
 import { WorkspaceVisibility } from "../lib/WorkspaceVisibility";
 import { useSerialPolling } from "../lib/useSerialPolling";
 import { completedWaits, csvText, decisionScope, historyPoints, inTime, passageBuckets, sampleScope, scopeKey, waitSummary, waitTrend, type HistoryScope } from "../lib/analyticsHistory";
@@ -43,6 +44,7 @@ function WaitChart({ points }: { points: ReturnType<typeof waitTrend> }) {
   </div>;
 }
 export function AnalyticsWorkspace() {
+  const { t: translate } = usePresentation();
   const [tab, setTab] = useState<Tab>("Traffic");
   const [tools, setTools] = useState(false);
   const [visitedTools, setVisitedTools] = useState(false);
@@ -115,7 +117,7 @@ export function AnalyticsWorkspace() {
   return <div className="page-stack">
     <div className="mesh-tool-nav" role="group" aria-label="Analytics views">
       {(["Traffic", "Efficiency", "Intelligence", "Reliability"] as const).map(t => <button type="button" key={t} aria-pressed={!tools && tab === t}
-        onClick={() => { setTab(t); setTools(false); setCategory(""); setStrategy(""); }}>{t}</button>)}
+        onClick={() => { setTab(t); setTools(false); setCategory(""); setStrategy(""); }}>{translate(t)}</button>)}
       <button type="button" aria-pressed={tools} onClick={() => { setVisitedTools(true); setTools(!tools); }}>Measurement tools</button>
     </div>
     {!tools && <>

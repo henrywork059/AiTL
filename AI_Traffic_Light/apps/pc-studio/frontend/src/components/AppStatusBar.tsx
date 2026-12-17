@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { APP_VERSION_LABEL } from "../constants/appNavigation";
+import { usePresentation } from "../lib/PresentationContext";
 import { Icon } from "./Icon";
 import type { ApiConnectionState, CameraStatus, RecentLog } from "../types";
 
@@ -7,10 +8,11 @@ type Props = { apiState: ApiConnectionState; detectionCount: number; preview: bo
 
 export function AppStatusBar({ apiState, detectionCount, preview, cameraStatus, recentLogs }: Props) {
   const [open, setOpen] = useState(false);
+  const { t } = usePresentation();
   const available = apiState.status === "connected";
   return <footer className={`status-bar ${open ? "is-open" : ""}`} aria-label="System status">
     <button type="button" className="edge-toggle" aria-label="Expand system status" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="status" /></button>
-    <span className="critical-status">Simulation only · Physical outputs unavailable</span>
+    <span className="critical-status">{t("Simulation only · Physical outputs unavailable")}</span>
     {!available && <span className="status-pill warning" role="status">API: {apiState.status}</span>}
     {available && cameraStatus?.simulation_fault && <span className="status-pill status-error" role="alert">Simulation fault: {cameraStatus.simulation_fault}</span>}
     <div className="status-details">

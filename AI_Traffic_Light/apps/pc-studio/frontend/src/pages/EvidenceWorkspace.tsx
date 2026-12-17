@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { fetchSimulationExperiment, fetchSimulationExperiments, simulationExperimentEvidenceUrl } from "../experimentApi";
 import { fetchNetworkExperiment, fetchNetworkExperiments } from "../lib/networkExperimentsApi";
+import { usePresentation } from "../lib/PresentationContext";
 import { useSerialPolling } from "../lib/useSerialPolling";
 import { NETWORK_METRICS, networkMetricValue, type NetworkExperiment, type NetworkMode } from "../types/networkExperiments";
 import type { SimulationExperiment } from "../types/experiments";
@@ -11,6 +12,7 @@ type Result = { kind: "single"; value: SimulationExperiment } | { kind: "network
 const key = (e: Entry) => e.kind + ":" + e.id;
 const number = (v: unknown, unit: string) => typeof v === "number" && Number.isFinite(v) ? v.toLocaleString(undefined, { maximumFractionDigits: 2 }) + " " + unit : "Unavailable";
 export function EvidenceWorkspace({ onOpen, simulationTools }: { onOpen: (page: AppPageId) => void; simulationTools: boolean }) {
+  const { t } = usePresentation();
   const [entries, setEntries] = useState<Entry[]>([]);
   const [selected, setSelected] = useState("");
   const [result, setResult] = useState<{ key: string; value: Result } | null>(null);
@@ -51,7 +53,7 @@ export function EvidenceWorkspace({ onOpen, simulationTools }: { onOpen: (page: 
   const detail = result?.key === selectedKey ? result.value : null;
   return <div className="page-stack">
     <section className="panel page-stack">
-      <h2>Stored evidence</h2>
+      <h2>{t("Stored evidence")}</h2>
       <p>Inspect executed prototype simulations, their settings and limitations. Physical validation records are currently unavailable here.</p>
       <div className="mesh-filter-row">
         <label>Stored run<select value={selectedKey} onChange={e => setSelected(e.target.value)}>
@@ -67,17 +69,17 @@ export function EvidenceWorkspace({ onOpen, simulationTools }: { onOpen: (page: 
       {entry && !detail && !detailError && <p role="status">Loading selected record…</p>}
     </section>
     {detail && <section className="panel page-stack">
-      <span className="status-pill">Executed simulation · prototype</span>
+      <span className="status-pill">{t("Executed simulation · prototype")}</span>
       <h2>{detail.value.label || detail.value.run_id}</h2>
       <dl className="mesh-description">
-        <dt>Run</dt><dd>{detail.value.run_id}</dd>
-        <dt>Created</dt><dd>{new Date(detail.value.created_at_ms).toLocaleString()}</dd>
-        <dt>Duration</dt><dd>{number(detail.value.scenario.duration_seconds, "s")}</dd>
-        <dt>Seed</dt><dd>{number(detail.value.scenario.seed, "")}</dd>
-        <dt>Density</dt><dd>{detail.value.scenario.density ?? "Unavailable"}</dd>
-        <dt>Sample interval</dt><dd>{number(detail.value.scenario.sample_interval_seconds, "s")}</dd>
-        <dt>Method</dt><dd>{detail.kind === "single" ? "Isolated fixed and adaptive passes using the same scenario settings." : "Stored two-intersection synthetic network comparison."}</dd>
-        <dt>Scope</dt><dd>{detail.value.scope_note || "Unavailable"}</dd>
+        <dt>{t("Run")}</dt><dd>{detail.value.run_id}</dd>
+        <dt>{t("Created")}</dt><dd>{new Date(detail.value.created_at_ms).toLocaleString()}</dd>
+        <dt>{t("Duration")}</dt><dd>{number(detail.value.scenario.duration_seconds, "s")}</dd>
+        <dt>{t("Seed")}</dt><dd>{number(detail.value.scenario.seed, "")}</dd>
+        <dt>{t("Density")}</dt><dd>{detail.value.scenario.density ?? "Unavailable"}</dd>
+        <dt>{t("Sample interval")}</dt><dd>{number(detail.value.scenario.sample_interval_seconds, "s")}</dd>
+        <dt>{t("Method")}</dt><dd>{detail.kind === "single" ? "Isolated fixed and adaptive passes using the same scenario settings." : "Stored two-intersection synthetic network comparison."}</dd>
+        <dt>{t("Scope")}</dt><dd>{detail.value.scope_note || "Unavailable"}</dd>
       </dl>
       {detail.kind === "single" ? <SingleEvidence value={detail.value} /> : <NetworkEvidence value={detail.value} />}
       <p className="small-note">Simulation results are conditional on the stored scenario. Independent field accuracy, uncertainty across seeds and hardware execution remain unverified.</p>

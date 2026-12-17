@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { usePresentation } from "../lib/PresentationContext";
 import { FUNCTION_REGISTRY } from "../constants/functionRegistry";
 import type { AppPageId } from "../types/app";
 
@@ -25,6 +26,7 @@ const FEATURES: Feature[] = [...CURATED, ...FUNCTION_REGISTRY.filter(item => !CU
     item.area === "Debug" ? "diagnostics_safety" as const : "evidence" as const,
 }))];
 export function TechnologyWorkspace({ onOpen }: { onOpen: (page: AppPageId) => void }) {
+  const { t } = usePresentation();
   const [selected, setSelected] = useState(FEATURES[0].id);
   const feature = FEATURES.find(item => item.id === selected)!;
   const registry = FUNCTION_REGISTRY.find(item => item.id === feature.id);
@@ -32,22 +34,22 @@ export function TechnologyWorkspace({ onOpen }: { onOpen: (page: AppPageId) => v
     registry?.status === "placeholder" ? "Foundation" : feature.id.startsWith("traffic.experiment") || feature.id === "traffic.signal_timing" || feature.id === "traffic.adaptive_rules" ? "Simulation only" : registry?.status === "implemented" ? "Implemented" : "Unavailable";
   return <div className="page-stack">
     <section className="panel page-stack">
-      <h2>Technology gallery</h2>
+      <h2>{t("Technology gallery")}</h2>
       <p>Explore the prototype's capabilities and their current limits.</p>
       <div className="mesh-feature-grid">{FEATURES.map(item => <button type="button" key={item.id} aria-pressed={selected === item.id} onClick={() => setSelected(item.id)}>
-        <strong>{FUNCTION_REGISTRY.find(f => f.id === item.id)?.label ?? item.id}</strong>
+        <strong>{t(FUNCTION_REGISTRY.find(f => f.id === item.id)?.label ?? item.id)}</strong>
         <span>{FUNCTION_REGISTRY.find(f => f.id === item.id)?.area ?? "Unavailable"}</span>
       </button>)}</div>
     </section>
     <section className="panel page-stack">
-      <span className="status-pill">{status}</span>
-      <h2>{registry?.label ?? feature.id}</h2>
-      <dl className="mesh-description"><dt>Problem</dt><dd>{feature.problem}</dd><dt>Approach</dt><dd>{feature.approach}</dd><dt>Benefit</dt><dd>{feature.benefit}</dd></dl>
+      <span className="status-pill">{t(status)}</span>
+      <h2>{t(registry?.label ?? feature.id)}</h2>
+      <dl className="mesh-description"><dt>{t("Problem")}</dt><dd>{t(feature.problem)}</dd><dt>{t("Approach")}</dt><dd>{t(feature.approach)}</dd><dt>{t("Benefit")}</dt><dd>{t(feature.benefit)}</dd></dl>
       <p className="small-note">Capability status comes from the existing function registry. Benefits describe the intended use and require evidence.</p>
       <div className="mesh-tool-nav">
-        <button type="button" onClick={() => onOpen(feature.inspect)}>Inspect capability</button>
-        <button type="button" onClick={() => onOpen("network")}>Open network</button>
-        <button type="button" onClick={() => onOpen("evidence")}>Review evidence</button>
+        <button type="button" onClick={() => onOpen(feature.inspect)}>{t("Inspect capability")}</button>
+        <button type="button" onClick={() => onOpen("network")}>{t("Open network")}</button>
+        <button type="button" onClick={() => onOpen("evidence")}>{t("Review evidence")}</button>
       </div>
     </section>
   </div>;

@@ -145,7 +145,7 @@ Source inventory and outstanding validation are recorded in [FE_MIGRATION_INVENT
 | FE07 | IMPLEMENTED — UNTESTED |
 | FE08 | IMPLEMENTED — UNTESTED |
 | FE09 | IMPLEMENTED — UNTESTED |
-| FE10 | NOT STARTED |
+| FE10 | IMPLEMENTED — UNTESTED |
 | FE11 | NOT STARTED |
 
 - **FE01** Three-layer navigation, twelve workspaces, retained tool owners and visibility-aware serial polling implemented. Browser and owner validation pending.
@@ -157,6 +157,7 @@ Source inventory and outstanding validation are recorded in [FE_MIGRATION_INVENT
 - **FE07** Network builder uses the shared 3D map, draft position editing, junction selection, existing camera/crosswalk/link editors and local validation before server apply. Settings preserve unsaved drafts across refreshes. Existing device and control tools remain accessible; backup and retention controls are unavailable in the current API.
 - **FE08** Read-only intelligence inspection shows selected-source perception, qualified experimental tracking and predictions, supplied decision context and configured cooperation links. Missing or stale evidence is unavailable. Model mutations remain in Research Lab.
 - **FE09** Architecture traces existing code owners and their inputs and outputs. Research groups the existing capture, review, training, model and gated simulation tools. Diagnostics reads strict safety status and links to explicit diagnostic actions; no automatic test or physical control is enabled.
+- **FE10** Global Presentation View enlarges the interface and attempts full screen with a visible fallback. English and Traditional Chinese audience labels and a manual guide cover network, source, technology and evidence. View changes never call control APIs; safety and source warnings remain visible. Technical tools retain their existing English text.
 
 ## Historical redesign and implementation records (12–13 December 2026)
 

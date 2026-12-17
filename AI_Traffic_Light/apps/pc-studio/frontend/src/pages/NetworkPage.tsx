@@ -6,12 +6,14 @@ import { fetchJunctionNetworkOverview } from "../lib/junctionNetworkApi";
 import { currentMapSimulation, currentNetworkObservation, networkEvents, networkMapNodes, type SeenNetworkEvent } from "../lib/networkObservation";
 import { fetchSimulationScene, type SimulationScene } from "../lib/remoteCameraApi";
 import { ApiRequestError } from "../lib/apiClient";
+import { usePresentation } from "../lib/PresentationContext";
 import { useSerialPolling } from "../lib/useSerialPolling";
 import type { JunctionNetworkOverview } from "../types/junctionNetwork";
 import type { AppPageId } from "../types/app";
 import type { CameraStatus } from "../types";
 
 export function NetworkPage({ onOpen, cameraStatus, onConfigure }: { onOpen: (page: AppPageId) => void; cameraStatus: CameraStatus | null; onConfigure: (id: string) => void }) {
+  const { t } = usePresentation();
   const [snapshot, setSnapshot] = useState<{ data: JunctionNetworkOverview; receivedAt: number } | null>(null);
   const [available, setAvailable] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
@@ -51,9 +53,9 @@ export function NetworkPage({ onOpen, cameraStatus, onConfigure }: { onOpen: (pa
   const simulation = data && available ? currentMapSimulation(scene, data, elapsed) : null;
   return <div className="page-stack">
     <div className="mesh-network-summary">
-      <span className="status-pill muted">{data ? `${data.summary.junction_count} configured junctions` : "Network unavailable"}</span>
-      <span className="status-pill muted">{available ? "Overview connected" : "Overview unavailable"}</span>
-      <button type="button" onClick={() => void runNow()}>Refresh</button>
+      <span className="status-pill muted">{data ? `${data.summary.junction_count} configured junctions` : t("Network unavailable")}</span>
+      <span className="status-pill muted">{available ? t("Overview connected") : t("Overview unavailable")}</span>
+      <button type="button" onClick={() => void runNow()}>{t("Refresh")}</button>
     </div>
     {error && <p className="error-message" role="alert">{error} {data && "Showing last known topology only."}</p>}
     <div className="mesh-network-layout">
@@ -67,7 +69,7 @@ export function NetworkPage({ onOpen, cameraStatus, onConfigure }: { onOpen: (pa
         onVision={() => setVision("pinned")} onConfigure={() => current && onConfigure(current.id)} onAnalytics={() => onOpen("traffic_analytics")} />
     </div>
     <section className="panel">
-      <div className="panel-header"><h2>Significant observations</h2><span className="status-pill muted">This view</span></div>
+      <div className="panel-header"><h2>{t("Significant observations")}</h2><span className="status-pill muted">{t("This view")}</span></div>
       <p className="small-note">First seen in this view. Repeated evaluations are grouped. This feed is temporary and is not a historical decision log.</p>
       {feed.length ? <ul className="mesh-event-list">{feed.map((event, index) => <li key={event.key + index}>
         <strong>{event.label}</strong><span>{event.junction} · {event.provenance ?? "unknown"} · {new Date(event.firstSeenMs).toLocaleString()}</span>

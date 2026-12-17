@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { usePresentation } from "../../lib/PresentationContext";
 import { NetworkMapRenderer } from "./NetworkMapRenderer";
 import type { MapLink, NetworkMapNode } from "../../lib/networkMapModel";
 import "./networkMap.css";
@@ -14,6 +15,7 @@ type Props = {
 type Overlay = "overview" | "intelligence" | "perception" | "cooperation";
 
 export function NetworkMap({ nodes, links, selected, onSelect, simulation = null, onMove }: Props) {
+  const { t } = usePresentation();
   const surface = useRef<HTMLDivElement>(null);
   const renderer = useRef<NetworkMapRenderer | null>(null);
   const labels = useRef(new Map<string, HTMLButtonElement>());
@@ -53,19 +55,19 @@ export function NetworkMap({ nodes, links, selected, onSelect, simulation = null
     <div className="network-map-toolbar">
       <div className="network-map-overlays" aria-label="Map overlays">
         {(["overview", "intelligence", "perception", "cooperation"] as const).map(item =>
-          <button type="button" key={item} aria-pressed={overlay === item} onClick={() => setOverlay(item)}>{item}</button>)}
+          <button type="button" key={item} aria-pressed={overlay === item} onClick={() => setOverlay(item)}>{t(item)}</button>)}
       </div>
       <div className="network-map-tools" aria-label="Map controls">
-        <button type="button" onClick={() => renderer.current?.view(true)} disabled={failed}>Plan</button>
-        <button type="button" onClick={() => renderer.current?.view(false)} disabled={failed}>Tilt</button>
-        <button type="button" onClick={() => renderer.current?.fit()} disabled={failed}>Fit</button>
-        <button type="button" onClick={() => selected && renderer.current?.focus(selected)} disabled={failed || !selected}>Focus</button>
+        <button type="button" onClick={() => renderer.current?.view(true)} disabled={failed}>{t("Plan")}</button>
+        <button type="button" onClick={() => renderer.current?.view(false)} disabled={failed}>{t("Tilt")}</button>
+        <button type="button" onClick={() => renderer.current?.fit()} disabled={failed}>{t("Fit")}</button>
+        <button type="button" onClick={() => selected && renderer.current?.focus(selected)} disabled={failed || !selected}>{t("Focus")}</button>
       </div>
       {onMove && <label className="inline-toggle"><input type="checkbox" checked={editing} onChange={e => setEditing(e.target.checked)} /> Move junction labels</label>}
-      <label className="inline-toggle"><input type="checkbox" checked={linksVisible} onChange={e => setLinksVisible(e.target.checked)} /> Logical links</label>
-      <label className="network-map-picker">Junction
+      <label className="inline-toggle"><input type="checkbox" checked={linksVisible} onChange={e => setLinksVisible(e.target.checked)} /> {t("Logical links")}</label>
+      <label className="network-map-picker">{t("Junction")}
         <select value={selected ?? ""} onChange={e => { if (e.target.value) focus(e.target.value); }}>
-          <option value="">Select junction</option>
+          <option value="">{t("Select junction")}</option>
           {nodes.map(node => <option key={node.id} value={node.id}>{node.label} · {node.kind}</option>)}
         </select>
       </label>
