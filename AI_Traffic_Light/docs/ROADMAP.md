@@ -975,3 +975,7 @@ Corrective update 15A: confirmed Windows archive regression fix on 32fc2d3 (stan
 Corrective update 16A: reconcile 15A cooperation/tracking and production fixture changes onto verified 15B `2a2e3e44a44bceb75d6a79d8c2e0296f3559c3b0` (standard 50090461245 and renderer 50090461090 both passed). 15B visit censoring, sampled-span evidence, durable telemetry and scoped retrieval advance FE05.06/15/16/20 without full closure; FE08.06/10 remain partial. Source ledger 90/176; resulting exact CI pending. No version or baseline change.
 
 Corrective update 16A emergency inspection increment: independent source verification expiry, bounded virtual request, controller snapshot and unavailable physical execution; FE08.09/08 remain partial. Source completeness unchanged; exact CI required.
+
+Corrective update 17A: explicit feature-specific readiness check for selected live capabilities and three single-run experiment features; preserve qualified source selection and pin exact stored run with no substitute on missing record. FE06.03/04 partial, FE08.08/09 partial; source ledger 90/176. Exact resulting CI required, candidate/baseline unchanged.
+
+Corrective update 18A: reconcile detached 17A against 17B (all three exact CI passed), add source/frame-qualified camera readiness and live technology regression. FE05.16 source complete with production filtered projection/CSV/truncation/missing-endpoint evidence; 91/176 complete (51.7%), 77 partial, 1 missing, 7 blocked. FE06.03/04 partial; resulting CI separate. Candidate and baseline unchanged.

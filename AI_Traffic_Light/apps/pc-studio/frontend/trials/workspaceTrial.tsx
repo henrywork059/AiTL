@@ -11,6 +11,7 @@ import {WorkspaceVisibility} from "../src/lib/WorkspaceVisibility";
 import {NetworkPage} from "../src/pages/NetworkPage";
 import {LiveAiPage} from "../src/pages/LiveAiPage";
 import {TechnologyWorkspace} from "../src/pages/TechnologyWorkspace";
+import {EvidenceWorkspace} from "../src/pages/EvidenceWorkspace";
 import {IntelligenceWorkspace} from "../src/pages/IntelligenceWorkspace";
 import type {ExperimentalTracking} from "../src/types/experimentalTracking";
 import {FEATURES} from "../src/lib/technologyFeatures";
@@ -75,8 +76,11 @@ let junctionConfig:JunctionNetworkConfig={schema_version:1,active_intersection_i
 const junctionCameras:JunctionCameraView[]=profiles.map(p=>({source_id:p.source_id,kind:"esp32_cam",saved:true,host:p.host,selected:p.selected,connected:true,device_reachable:true,streaming:true,stream_connected:true,measured_fps:12,last_success_at_ms:Date.now(),last_error:null,state:"streaming"}));
 if(page==="intelligence"){junctionConfig.links=[{id:"fixture-link",enabled:true,source_intersection_id:"j_a",destination_intersection_id:"j_b",source_approach:"east",destination_approach:"west",travel_time_seconds:12}];junctionConfig.intersections[0].crosswalk_edges.north="engineering-crossing";}
 let junctionObservationAge=0;
+let technologyFrameStamp=0;
+let technologyFrameMismatch=false;
+let technologyWrongSource=false;
 let fixtureMapAlerts=false;
-const junctionOverview=():JunctionNetworkOverview=>{const now=Date.now();const nodes=junctionConfig.intersections.map(c=>{const node=fallbackJunctionNode(c,junctionConfig.active_intersection_id);if(presentationPage)node.cameras=junctionCameras.filter(cam=>c.source_ids.includes(cam.source_id));if(fixtureMapAlerts&&c.id==="j_b"){node.warnings=[{code:"fixture_critical",message:"Fixture critical alert",severity:"critical",source_id:null}];node.warning_count=1;}if(c.id==="j_a"){node.live={...node.live,available:true,pipeline_source_active:true,source_id:"camera_a",source_mapping_matched:true,source_timestamp_ms:now-junctionObservationAge,evaluated_at_ms:now,observation_provenance:"ai_detection",phase:"vehicle_green",...(page==="intelligence"?{decision_context:{decision_id:"fixture-decision",intersection_id:"j_a",source_id:"camera_a",source_mapping_matched:true,source_timestamp_ms:now-junctionObservationAge,source_frame_number:17,cooperative_control_active:false,neighbor_context:[{link_id:"fixture-link",direction:"outbound",neighbor_intersection_id:"j_b",local_approach:"east",neighbor_approach:"west",travel_time_seconds:engineeringNeighborInvalid?-1:12,enabled:true}]}}:{}),vehicle:{total:9,waiting:4,load:"moderate"},pedestrian:{total:2,waiting:2,crossing:0,load:"light"}};}return node;});return {schema_version:1,generated_at_ms:now,network:junctionConfig,available_cameras:junctionCameras,active_source_id:"camera_a",current_frame_source_id:"camera_a",observation_intersection_id:"j_a",observation_provenance:"ai_detection",source_mapping_matched:true,simulation_enabled:false,junctions:nodes,links:junctionConfig.links,warnings:[],summary:{junction_count:2,enabled_junction_count:2,link_count:junctionConfig.links.length,saved_esp_camera_count:2,assigned_esp_camera_count:2,reachable_esp_camera_count:2,streaming_esp_camera_count:2,warning_junction_count:0,event_count:0,heavy_vehicle_junction_count:0,heavy_pedestrian_junction_count:0},multi_camera_assignment:true,simultaneous_multi_junction_inference:false,prototype_only:true,scope_note:"Synthetic fixture; no physical authority."};};
+const junctionOverview=():JunctionNetworkOverview=>{const now=Date.now();if(page==="technology")technologyFrameStamp=now-junctionObservationAge;const nodes=junctionConfig.intersections.map(c=>{const node=fallbackJunctionNode(c,junctionConfig.active_intersection_id);if(presentationPage)node.cameras=junctionCameras.filter(cam=>c.source_ids.includes(cam.source_id));if(fixtureMapAlerts&&c.id==="j_b"){node.warnings=[{code:"fixture_critical",message:"Fixture critical alert",severity:"critical",source_id:null}];node.warning_count=1;}if(c.id==="j_a"){node.live={...node.live,available:true,pipeline_source_active:true,source_id:"camera_a",source_mapping_matched:true,source_timestamp_ms:now-junctionObservationAge,evaluated_at_ms:now,observation_provenance:"ai_detection",phase:"vehicle_green",...((page==="intelligence"||page==="technology")?{decision_context:{decision_id:"fixture-decision",intersection_id:"j_a",source_id:"camera_a",source_mapping_matched:true,source_timestamp_ms:now-junctionObservationAge,source_frame_number:17,cooperative_control_active:false,neighbor_context:[{link_id:"fixture-link",direction:"outbound",neighbor_intersection_id:"j_b",local_approach:"east",neighbor_approach:"west",travel_time_seconds:engineeringNeighborInvalid?-1:12,enabled:true}]}}:{}),vehicle:{total:9,waiting:4,load:"moderate"},pedestrian:{total:2,waiting:2,crossing:0,load:"light"}};}return node;});return {schema_version:1,generated_at_ms:now,network:junctionConfig,available_cameras:junctionCameras,active_source_id:"camera_a",current_frame_source_id:"camera_a",observation_intersection_id:"j_a",observation_provenance:"ai_detection",source_mapping_matched:true,simulation_enabled:false,junctions:nodes,links:junctionConfig.links,warnings:[],summary:{junction_count:2,enabled_junction_count:2,link_count:junctionConfig.links.length,saved_esp_camera_count:2,assigned_esp_camera_count:2,reachable_esp_camera_count:2,streaming_esp_camera_count:2,warning_junction_count:0,event_count:0,heavy_vehicle_junction_count:0,heavy_pedestrian_junction_count:0},multi_camera_assignment:true,simultaneous_multi_junction_inference:false,prototype_only:true,scope_note:"Synthetic fixture; no physical authority."};};
 if(page==="junctions")savedNetwork={...fixture,crosswalks:fixture.crosswalks.map((c,i)=>({...c,camera_side_a_id:i===0?"camera_a":null}))};
 const remoteState=()=>({cameras:profiles.map(p=>({...p,selected:p.source_id===selectedCamera,...(p.kind==="simulation"?{connected:simulationEnabled,streaming:simulationEnabled,stream_connected:simulationEnabled}:{})})),active_source_id:selectedCamera,camera_count:profiles.length,max_saved_cameras:12,source_id:selectedCamera,host:profiles.find(p=>p.source_id===selectedCamera)?.host});
 const waitMetrics=(seconds:number)=>({count:1,average_seconds:seconds,median_seconds:seconds,p95_seconds:seconds,max_seconds:seconds,total_seconds:seconds});
@@ -113,7 +117,7 @@ const fixtureError=(message:string)=>new Response(JSON.stringify({ok:false,error
 window.fetch=async (input,init)=>{
   const path=new URL(typeof input==="string"?input:input instanceof URL?input.href:input.url,location.href).pathname;
   let data:unknown;
-  if(page==="intelligence"&&init?.method&&init.method!=="GET")engineeringWrites++;
+  if((page==="intelligence"||page==="technology")&&init?.method&&init.method!=="GET")engineeringWrites++;
   if(nativeWorkspacePage&&path.startsWith("/api/camera/simulation/native-evaluation")){
     if(evaluationFailure)return fixtureError("Isolated evaluation unavailable");
     if(init?.method==="POST"){
@@ -163,15 +167,16 @@ window.fetch=async (input,init)=>{
     const body=JSON.parse(String(init.body));check(body.profile==="fixture","Wrong experiment profile");experimentCreates++;
     const created=experimentFixture("run_c",body.seed);storedExperiments=[created,...storedExperiments];experimentListFailure=true;data=created;
   }
-  else if(path==="/api/traffic/experiments"&&page==="experiments"){
+  else if(path==="/api/traffic/experiments"&&(page==="experiments"||page==="technology")){
     if(experimentListFailure)return fixtureError("Stored experiment list unavailable");
     data={experiments:storedExperiments.map(run=>({run_id:run.run_id,created_at_ms:run.created_at_ms,label:run.label,scenario:run.scenario,headline:run.comparison})),total:storedExperiments.length,storage_path:"fixture",prototype_only:true};
   }
-  else if(path.startsWith("/api/traffic/experiments/")&&page==="experiments"){
+  else if(path.startsWith("/api/traffic/experiments/")&&(page==="experiments"||page==="technology")){
     const id=decodeURIComponent(path.split("/").pop()!);
     if(init?.method==="DELETE"){check(id==="run_c"&&storedExperiments.some(run=>run.run_id===id),"Wrong stored experiment deletion");experimentDeletes++;storedExperiments=storedExperiments.filter(run=>run.run_id!==id);data={deleted:true,run_id:id};}
     else {if(id==="run_b"){await new Promise(resolve=>setTimeout(resolve,350));if(experimentDetailFailure)return fixtureError("Stored experiment unavailable");}const found=storedExperiments.find(run=>run.run_id===id);if(!found)return fixtureError("Unknown experiment");data=found;}
   }
+  else if(path==="/api/traffic/network-experiments"&&page==="technology")data={experiments:[],total:0,prototype_only:true};
   else if(path==="/api/training/status"){trainingPollCount++;if(trainingStatusFailure)return fixtureError("Training status unavailable");data={training_available:true,status:trainerState,progress:trainerState==="running"?2:0,completed_epochs:0,active_run_id:trainerState==="running"?"fixture_run":null,dataset_integrity_sha256:trainerState==="running"?"a".repeat(64):null,message:"Synthetic training fixture",config:null,output_path:null,best_model_path:null,error:null,history:[],early_stopping:null};}
   else if(path==="/api/training/start"){const body=JSON.parse(String(init?.body));check(body.dataset_yaml==="yolo/data.yaml"&&datasetStatus().ready&&!datasetStatus().stale,"Training started with stale managed dataset");trainingStartCount++;trainerState="running";data={training_available:true,status:"running",progress:0,completed_epochs:0,active_run_id:"fixture_run",dataset_integrity_sha256:"a".repeat(64),message:"Synthetic run initiated",config:body,output_path:null,best_model_path:null,error:null,history:[],early_stopping:null};}
   else if(path==="/api/dataset/training-dataset"&&init?.method==="POST"){check(JSON.parse(String(init.body)).validation_fraction===0.2&&datasetStatus().eligible_frame_count>=2,"Invalid dataset build");datasetBuilds++;datasetBuilt=true;datasetStale=false;data=datasetStatus();}
@@ -180,10 +185,10 @@ window.fetch=async (input,init)=>{
   else if(path==="/api/models"){modelRegistryReads++;await new Promise(r=>setTimeout(r,200));if(modelFailure)return new Response(JSON.stringify({ok:false,error:{code:"FIXTURE",message:"Model registry unavailable"}}),{status:503,headers:{"Content-Type":"application/json"}});data={total:1,models:[{...model,is_active:activeModel}],default_model_id:model.model_id,active_model_id:activeModel?model.model_id:null};}
   else if(path==="/api/inference/load"){check(JSON.parse(String(init?.body)).model_id===model.model_id,"Wrong load model");activeModel=true;if(failModelRefreshAfterLoad)modelFailure=true;data={model_loaded:true,backend_available:true,active_model_id:model.model_id};}
   else if(path==="/api/crosswalks"){if(init?.method==="PUT"){const next=JSON.parse(String(init.body)).config;if(page==="crosswalks"&&next.crosswalks[0]?.regions.length){await new Promise(r=>setTimeout(r,350));if(failRegionSave)return fixtureError("Fixture region save rejected");}savedNetwork=next;savedCount++;}else{readCount++;}data=savedNetwork;}
-  else if(path.startsWith("/api/inference/cameras/")&&page==="intelligence"){
-    const source=path.split("/").pop()!;const stamp=Date.now();const observation={source_id:source,frame_number:17,received_at_ms:stamp,width:100,height:100,provenance:"ai_detection"};
+  else if(path.startsWith("/api/inference/cameras/")&&(page==="intelligence"||page==="technology")){
+    const source=path.split("/").pop()!;const stamp=page==="technology"?technologyFrameStamp+(technologyFrameMismatch?1:0):Date.now();const observation={source_id:source,frame_number:17,received_at_ms:stamp,width:100,height:100,provenance:"ai_detection"};
     const tracking:ExperimentalTracking={enabled:true,experimental:true,authoritative:false,physical_output_allowed:false,state:"current",algorithm:"fixture",source_id:source,model_id:model.model_id,observation,tracks:[{track_id:"t1",state:"observed",box:[1,2,30,40],label:"car",observed_at_ms:stamp,observation}],analytics:{state:"current",calibration_version:"fixture-calibration",tracks:[{track_id:"t1",trail_px:[[1,2],[3,4]],speed_kmh:3,speed_uncertainty_kmh:.5,waiting_seconds:null,behavior:"unknown",position_m:null,uncertainty_m:null,prediction_px:{state:"predicted",points:[[3,4],[5,6]],horizon_ms:1000,expires_at_ms:engineeringPredictionExpiry,uncertainty_m:null}}],queue:{state:"partial",count:2,count_is_lower_bound:true,length_m:null,observed_contact_span_m:3,discharge_count:1,discharge_basis:"observed_queued_track_region_departure"},associations:{state:"available",pairs:[{source_id:source,track_id:"t1",other_source_id:"fixture_other",other_track_id:"t2",intersection_id:"j_a",state:"geometry_time_gated",identity_persistent:false,distance_m:.4,uncertainty_m:.2}]},conflicts:{state:"unavailable",advisories:[]}}};
-    data={source_id:source,model_id:model.model_id,frame:{frame_id:"eng-17",source_id:source==="camera_b"?"camera_a":source,source_frame_number:17,timestamp_ms:stamp,image_width:100,image_height:100,detections:[{id:"a",class_id:1,class_name:"car",confidence:.9,box_xyxy:[1,2,30,40]}]},diagnostics:{fresh:true,frame_age_ms:0,inference_latency_ms:12},experimental_tracking:tracking,error:null};
+    data={source_id:source,model_id:model.model_id,frame:{frame_id:"eng-17",source_id:page==="technology"&&technologyWrongSource?"other":source==="camera_b"?"camera_a":source,source_frame_number:17,timestamp_ms:stamp,image_width:100,image_height:100,detections:[{id:"a",class_id:1,class_name:"car",confidence:.9,box_xyxy:[1,2,30,40]}]},diagnostics:{fresh:true,frame_age_ms:0,inference_latency_ms:12},experimental_tracking:tracking,error:null};
   }
   else if(path.startsWith("/api/inference/cameras/")&&page==="vision-capture")data={source_id:path.split("/").pop(),model_id:null,frame:null,error:null,diagnostics:{fresh:false,frame_age_ms:null}};
   else if(path==="/api/inference/status")data={model_loaded:activeModel,backend_available:true,active_model_id:activeModel?model.model_id:null};
@@ -262,10 +267,48 @@ async function main(){
     check(validDetectionFrame(frame,"camera_a")&&!validDetectionFrame(frame,"camera_b"),"Frame identity qualification failed");
     check(!validDetectionFrame({...frame,detections:[{...frame.detections[0],box_xyxy:[1,2,101,40]}]},"camera_a"),"Out-of-plane geometry accepted");
     check(engineeringMotion(null,100).length===0,"Missing tracking produced movement");
-    flushSync(()=>root.render(<TechnologyWorkspace onOpen={id=>{selected=id;}}/>));
+    let evidenceTarget:{feature:string;kind:"single"|"network";runId?:string}|null=null;
+    let qualifiedSource:string|null=null;
+    activeModel=true;
+    flushSync(()=>root.render(<TechnologyWorkspace onOpen={id=>{selected=id;}} onInspection={value=>{qualifiedSource=value.preferredSourceId;}} onEvidence={(feature,kind,runId)=>{evidenceTarget={feature,kind,runId};}}/>));
     const buttons=Array.from(document.querySelectorAll<HTMLButtonElement>(".mesh-feature-grid button"));
     check(buttons.length===FEATURES.length,"Rendered gallery coverage mismatch");
     for(let i=0;i<buttons.length;i++){flushSync(()=>buttons[i].click());check(document.body.textContent?.includes(FEATURES[i].problem)&&document.body.textContent?.includes(FEATURES[i].benefit),"Feature description missing "+FEATURES[i].id);flushSync(()=>findButton("Inspect capability")!.click());check(selected===FEATURES[i].inspect,"Feature navigation mismatch");}
+    const featureCheck=async()=>{await waitFor(()=>{const button=findButton("Check feature evidence");if(!button||button.disabled)return false;flushSync(()=>button.click());return true;},"Runtime evidence check unavailable");};
+    flushSync(()=>buttons[FEATURES.findIndex(f=>f.id==="inference.run_frame")].click());
+    await featureCheck();
+    await waitFor(()=>document.body.textContent?.includes("Current detection frame available")&&findButton("Inspect qualified source"),"Qualified detection readiness missing");
+    flushSync(()=>findButton("Inspect qualified source")!.click());
+    check(qualifiedSource==="camera_a","Qualified source not forwarded");
+    technologyFrameMismatch=true;
+    await featureCheck();
+    await waitFor(()=>document.body.textContent?.includes("No matching current inference frame.")&&!findButton("Inspect qualified source"),"Mismatched detection retained readiness");
+    technologyFrameMismatch=false;technologyWrongSource=true;
+    await featureCheck();
+    await waitFor(()=>document.body.textContent?.includes("No matching current inference frame.")&&!findButton("Inspect qualified source"),"Wrong-source detection retained readiness");
+    technologyWrongSource=false;
+    flushSync(()=>buttons[FEATURES.findIndex(f=>f.id==="inference.track_objects")].click());
+    await featureCheck();
+    await waitFor(()=>document.body.textContent?.includes("Current experimental tracking record available"),"Qualified tracking readiness missing");
+    flushSync(()=>buttons[FEATURES.findIndex(f=>f.id==="traffic.decide")].click());
+    await featureCheck();
+    await waitFor(()=>document.body.textContent?.includes("fixture-decision")&&document.body.textContent?.includes("Current attributed decision explanation available"),"Qualified decision identity missing");
+    junctionObservationAge=6000;
+    await featureCheck();
+    await waitFor(()=>document.body.textContent?.includes("No current source-qualified junction observation.")&&!findButton("Inspect qualified source"),"Stale decision retained readiness");
+    junctionObservationAge=0;
+    flushSync(()=>buttons[FEATURES.findIndex(f=>f.id==="traffic.experiment_compare")].click());
+    experimentDetailFailure=false;
+    await waitFor(()=>{const button=findButton("Check feature evidence");if(!button||button.disabled)return false;flushSync(()=>button.click());return true;},"Runtime evidence check unavailable");
+    await waitFor(()=>document.body.textContent?.includes("Stored fixed/adaptive run verified")&&findButton("Open exact stored run"),"Stored run qualification missing");
+    flushSync(()=>findButton("Open exact stored run")!.click());
+    const exact=evidenceTarget as {feature:string;kind:"single"|"network";runId?:string}|null;
+    check(exact?.runId==="run_a"&&exact.feature==="traffic.experiment_compare","Exact stored run navigation missing");
+    flushSync(()=>root.render(<EvidenceWorkspace onOpen={()=>{}} simulationTools={false} target={exact}/>));
+    await waitFor(()=>document.body.textContent?.includes("Exact requested run: run_a")&&document.body.textContent?.includes("Recorded waiting distributions"),"Exact run inspection failed");
+    flushSync(()=>root.render(<EvidenceWorkspace onOpen={()=>{}} simulationTools={false} target={{feature:"traffic.experiment_compare",kind:"single",runId:"missing-run"}}/>));
+    await waitFor(()=>document.body.textContent?.includes("No substitute selected.")&&!document.body.textContent?.includes("Recorded waiting distributions"),"Missing exact run substituted another result");
+    check(engineeringWrites===0,"Feature evidence inspection issued write");
     result.textContent="MESH_WORKSPACE_PASS · synthetic API fixture";return;
   }
   if(page==="vision-capture"){

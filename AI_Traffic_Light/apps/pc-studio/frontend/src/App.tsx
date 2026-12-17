@@ -98,7 +98,7 @@ function StudioApp() {
   const updateInspection = useCallback((next: InspectionSelection) => setInspection(current => sameInspection(current, next) ? current : next), []);
   useEffect(() => { if (inspection) writeViewPreference("inspection", {id:inspection.id, preferredSourceId:inspection.preferredSourceId}); }, [inspection]);
   const analyticsTarget = useMemo(() => inspection ? {id: inspection.id, sourceId: inspection.preferredSourceId} : null, [inspection]);
-  const [evidenceTarget, setEvidenceTarget] = useState<{ feature: string; kind: "single" | "network" } | null>(null);
+  const [evidenceTarget, setEvidenceTarget] = useState<{ feature: string; kind: "single" | "network"; runId?:string } | null>(null);
   const [builderTarget, setBuilderTarget] = useState<{ id: string } | null>(null);
   const [showSimulationTools, setShowSimulationTools] = useState(false);
   const [apiState, setApiState] = useState<ApiConnectionState>({
@@ -250,7 +250,7 @@ function StudioApp() {
         return <NetworkPage onOpen={setActivePage} cameraStatus={cameraStatus} inspection={inspection} onInspection={updateInspection} onAnalytics={() => setActivePage("traffic_analytics")}
           onConfigure={id => { setBuilderTarget({ id }); setActivePage("junction_network"); }} />;
       case "technology":
-        return <TechnologyWorkspace onOpen={page => { setEvidenceTarget(null); setActivePage(page); }} onEvidence={(feature, kind) => { setEvidenceTarget({feature,kind}); setActivePage("evidence"); }} />;
+        return <TechnologyWorkspace inspection={inspection} onInspection={updateInspection} onOpen={page => { setEvidenceTarget(null); setActivePage(page); }} onEvidence={(feature, kind, runId) => { setEvidenceTarget({feature,kind,runId}); setActivePage("evidence"); }} />;
       case "evidence":
         return <EvidenceWorkspace onOpen={setActivePage} simulationTools={showSimulationTools} target={evidenceTarget} />;
       case "intelligence":

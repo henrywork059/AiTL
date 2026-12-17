@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { fetchSimulationExperiment, fetchSimulationExperiments, simulationExperimentEvidenceUrl } from "../experimentApi";
 import { fetchNetworkExperiment, fetchNetworkExperiments, networkExperimentExportUrl } from "../lib/networkExperimentsApi";
 import { usePresentation } from "../lib/PresentationContext";
+import { selectEvidenceEntry, verifiedSingleRun } from "../lib/technologyEvidence";
 import { useSerialPolling } from "../lib/useSerialPolling";
 import { NETWORK_METRICS, networkMetricValue, type NetworkExperiment, type NetworkMode } from "../types/networkExperiments";
 import type { SimulationExperiment } from "../types/experiments";
@@ -11,12 +12,17 @@ type Entry = { id: string; kind: "single" | "network"; label: string; time: numb
 type Result = { kind: "single"; value: SimulationExperiment } | { kind: "network"; value: NetworkExperiment };
 const key = (e: Entry) => e.kind + ":" + e.id;
 const number = (v: unknown, unit: string) => typeof v === "number" && Number.isFinite(v) ? v.toLocaleString(undefined, { maximumFractionDigits: 2 }) + " " + unit : "Unavailable";
-export function EvidenceWorkspace({ onOpen, simulationTools, target }: { onOpen: (page: AppPageId) => void; simulationTools: boolean; target?: { feature: string; kind: "single" | "network" } | null }) {
+export function EvidenceWorkspace({ onOpen, simulationTools, target }: { onOpen: (page: AppPageId) => void; simulationTools: boolean; target?: { feature: string; kind: "single" | "network"; runId?: string } | null }) {
   const { t } = usePresentation();
   const [entries, setEntries] = useState<Entry[]>([]);
-  const [selected, setSelected] = useState("");
-  const [kind, setKind] = useState<"all" | "single" | "network">("all");
-  useEffect(() => { if (target) { setKind(target.kind); setSelected(""); } }, [target]);
+  const targetKey=JSON.stringify([target?.feature,target?.kind,target?.runId]);
+  const [choice,setChoice]=useState<{key:string;kind:"all"|"single"|"network";selected:string}|null>(null);
+  const manual=choice?.key===targetKey?choice:null;
+  const kind=manual?.kind??target?.kind??"all";
+  const selected=manual?.selected??(target?.runId?target.kind+":"+target.runId:"");
+  const pinned=!manual&&Boolean(target?.runId);
+  const setKind=(next:"all"|"single"|"network")=>setChoice({key:targetKey,kind:next,selected:""});
+  const setSelected=(next:string)=>setChoice({key:targetKey,kind,selected:next});
   const [result, setResult] = useState<{ key: string; value: Result } | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [detailError, setDetailError] = useState<string | null>(null);
@@ -30,7 +36,7 @@ export function EvidenceWorkspace({ onOpen, simulationTools, target }: { onOpen:
     setErrors([single, network].flatMap((r, i) => r.status === "rejected" ? [`${i ? "Network" : "Single-junction"} records unavailable: ${r.reason instanceof Error ? r.reason.message : "request failed"}`] : []));
   }, 30000);
   const visibleEntries = entries.filter(e => kind === "all" || e.kind === kind);
-  const entry = visibleEntries.find(e => key(e) === selected) ?? visibleEntries[0];
+  const entry = selectEvidenceEntry(visibleEntries,selected,pinned);
   const selectedKey = entry ? key(entry) : "";
   useEffect(() => {
     if (!entry) return;
@@ -41,7 +47,7 @@ export function EvidenceWorkspace({ onOpen, simulationTools, target }: { onOpen:
         let value: Result;
         if (entry.kind === "single") {
           const v = await fetchSimulationExperiment(entry.id, controller.signal);
-          if (v.run_id !== entry.id || !v.prototype_only) throw new Error("Stored run identity or scope did not match.");
+          if (!verifiedSingleRun(v,entry.id)) throw new Error("Stored run identity or scope did not match.");
           value = { kind: "single", value: v };
         } else value = { kind: "network", value: await fetchNetworkExperiment(entry.id, controller.signal) };
         if (!controller.signal.aborted) setResult({ key: selectedKey, value });
@@ -58,9 +64,10 @@ export function EvidenceWorkspace({ onOpen, simulationTools, target }: { onOpen:
     <section className="panel page-stack">
       <h2>{t("Stored evidence")}</h2>
       <p>{t("Inspect executed prototype simulations, their settings and limitations. Physical validation records are currently unavailable here.")}</p>
-      {target && <p className="small-note">Opened from {target.feature}. Related simulation category only; not proof of this individual capability.</p>}
+      {target && <p className="small-note">Opened from {target.feature}. {pinned&&target.runId?"Exact requested run: "+target.runId+".":"Related simulation category only."} Not independent validation of this individual capability.</p>}
+      {pinned&&!entry && <p role="status">Requested stored run is not available in the returned listing. No substitute selected.</p>}
       <div className="mesh-filter-row">
-        <label>{t("Evidence type")}<select value={kind} onChange={e => { setKind(e.target.value as typeof kind); setSelected(""); }}><option value="all">{t("All simulations")}</option><option value="single">{t("Single-junction")}</option><option value="network">{t("Network")}</option></select></label>
+        <label>{t("Evidence type")}<select value={kind} onChange={e => { setKind(e.target.value as typeof kind); }}><option value="all">{t("All simulations")}</option><option value="single">{t("Single-junction")}</option><option value="network">{t("Network")}</option></select></label>
         <label>{t("Stored run")}<select value={selectedKey} onChange={e => setSelected(e.target.value)}>
           {!entry && <option value="">{t("No stored runs")}</option>}
           {visibleEntries.map(e => <option key={key(e)} value={key(e)}>{e.label || e.id} · {e.kind} · {new Date(e.time).toLocaleString()}</option>)}
