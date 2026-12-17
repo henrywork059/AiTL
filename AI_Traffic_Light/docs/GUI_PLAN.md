@@ -143,7 +143,7 @@ Source inventory and outstanding validation are recorded in [FE_MIGRATION_INVENT
 | FE05 | IMPLEMENTED — UNTESTED |
 | FE06 | IMPLEMENTED — UNTESTED |
 | FE07 | IMPLEMENTED — UNTESTED |
-| FE08 | NOT STARTED |
+| FE08 | IMPLEMENTED — UNTESTED |
 | FE09 | NOT STARTED |
 | FE10 | NOT STARTED |
 | FE11 | NOT STARTED |
@@ -155,6 +155,7 @@ Source inventory and outstanding validation are recorded in [FE_MIGRATION_INVENT
 - **FE05** Source- and session-scoped passages, completed pedestrian wait trends, decision and reliability records, filters and CSV exports implemented. Additive history metadata preserves older records and existing exports. Focused regressions added; execution pending.
 - **FE06** Feature gallery reflects the existing function registry. Evidence inspects stored single and network simulation records with scenario settings, units, sample counts and limitations. Physical validation remains unavailable in this view; no runs are launched.
 - **FE07** Network builder uses the shared 3D map, draft position editing, junction selection, existing camera/crosswalk/link editors and local validation before server apply. Settings preserve unsaved drafts across refreshes. Existing device and control tools remain accessible; backup and retention controls are unavailable in the current API.
+- **FE08** Read-only intelligence inspection shows selected-source perception, qualified experimental tracking and predictions, supplied decision context and configured cooperation links. Missing or stale evidence is unavailable. Model mutations remain in Research Lab.
 
 ## Historical redesign and implementation records (12–13 December 2026)
 

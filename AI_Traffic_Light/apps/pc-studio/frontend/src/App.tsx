@@ -51,6 +51,7 @@ const TrafficLogicPage = lazy(() => import("./pages/TrafficLogicPage").then(modu
 const TrainExportPage = lazy(() => import("./pages/TrainExportPage").then(module => ({ default: module.TrainExportPage })));
 const ZoneEditorPage = lazy(() => import("./pages/ZoneEditorPage").then(module => ({ default: module.ZoneEditorPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then(module => ({ default: module.SettingsPage })));
+const IntelligenceWorkspace = lazy(() => import("./pages/IntelligenceWorkspace").then(module => ({ default: module.IntelligenceWorkspace })));
 const TechnologyWorkspace = lazy(() => import("./pages/TechnologyWorkspace").then(module => ({ default: module.TechnologyWorkspace })));
 const EvidenceWorkspace = lazy(() => import("./pages/EvidenceWorkspace").then(module => ({ default: module.EvidenceWorkspace })));
 const NetworkPage = lazy(() => import("./pages/NetworkPage").then(module => ({ default: module.NetworkPage })));
@@ -234,7 +235,7 @@ export default function App() {
       case "evidence":
         return <EvidenceWorkspace onOpen={setActivePage} simulationTools={showSimulationTools} />;
       case "intelligence":
-        return <WorkspaceLanding title="Intelligence" description="Read-only perception and model inspection." pages={["live_ai", "model_registry"]} onOpen={setActivePage} />;
+        return <IntelligenceWorkspace onOpen={setActivePage} />;
       case "architecture":
         return <WorkspaceLanding title="Architecture" description="Inspect system components." pages={["diagnostics_safety"]} onOpen={setActivePage} />;
       case "research_lab":

@@ -1,0 +1,93 @@
+import { useState } from "react";
+import { fetchCameraInference, fetchInferenceStatusStrict, type CameraInferenceResult } from "../api";
+import { TrackingDetails } from "../components/TrackingPresentation";
+import { fetchJunctionNetworkOverview } from "../lib/junctionNetworkApi";
+import { currentNetworkObservation } from "../lib/networkObservation";
+import { currentTracking } from "../lib/trackingPreviewState";
+import { useSerialPolling } from "../lib/useSerialPolling";
+import type { JunctionNetworkOverview } from "../types/junctionNetwork";
+import type { InferenceStatus } from "../types";
+import type { AppPageId } from "../types/app";
+
+type Snapshot = { overview: JunctionNetworkOverview; received: number; inference: CameraInferenceResult | null; model: InferenceStatus | null; source: string | null };
+export function IntelligenceWorkspace({ onOpen }: { onOpen: (page: AppPageId) => void }) {
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [junctionId, setJunctionId] = useState("");
+  const [sourceId, setSourceId] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<"Perception" | "Tracking" | "Decisions" | "Cooperation">("Perception");
+  const node = snapshot?.overview.junctions.find(j => j.id === junctionId) ?? snapshot?.overview.junctions[0];
+  const source = node && node.source_ids.includes(sourceId) ? sourceId : node?.primary_source_id ?? node?.source_ids[0] ?? null;
+  const { runNow } = useSerialPolling(async context => {
+    try {
+      const [overview, model, inference] = await Promise.all([
+        fetchJunctionNetworkOverview(context.signal),
+        fetchInferenceStatusStrict(context.signal).catch(() => null),
+        source ? fetchCameraInference(source, context.signal).catch(() => null) : Promise.resolve(null),
+      ]);
+      if (!context.isCurrent()) return;
+      setSnapshot({ overview, received: Date.now(), model, source, inference: inference?.source_id === source ? inference : null });
+      setError(null);
+    } catch (reason) {
+      if (context.isCurrent()) { setSnapshot(null); setError(reason instanceof Error ? reason.message : "Inspection unavailable."); }
+    }
+  }, 1500, { restartKey: source });
+  const matching = snapshot?.source === source ? snapshot.inference : null;
+  const frame = matching?.diagnostics?.fresh && matching.diagnostics.frame_age_ms != null && matching.diagnostics.frame_age_ms <= 5000 ? matching.frame : null;
+  const tracking = currentTracking(matching?.experimental_tracking, frame, source ?? "", snapshot?.model?.active_model_id ?? null);
+  const live = Boolean(node && snapshot && currentNetworkObservation(node, snapshot.overview, Date.now() - snapshot.received));
+  const related = snapshot?.overview.links.filter(l => l.source_intersection_id === node?.id || l.destination_intersection_id === node?.id) ?? [];
+  return <div className="page-stack">
+    <section className="panel page-stack">
+      <h2>Read-only intelligence inspection</h2>
+      <div className="mesh-filter-row">
+        <label>Junction<select value={node?.id ?? ""} onChange={e => { setJunctionId(e.target.value); setSourceId(""); }}>
+          {!node && <option value="">Unavailable</option>}
+          {snapshot?.overview.junctions.map(j => <option key={j.id} value={j.id}>{j.label}</option>)}
+        </select></label>
+        <label>Assigned source<select value={source ?? ""} onChange={e => setSourceId(e.target.value)}>
+          {!source && <option value="">No assigned source</option>}
+          {node?.source_ids.map(id => <option key={id} value={id}>{id}</option>)}
+        </select></label>
+        <button type="button" onClick={() => void runNow()}>Refresh</button>
+        <button type="button" onClick={() => onOpen("live_ai")}>Open camera inspection</button>
+      </div>
+      {error && <p className="error-message" role="alert">{error}</p>}
+      <p className="small-note">Selection reads existing evidence. It does not switch the active source or change a controller.</p>
+    </section>
+    <div className="mesh-tool-nav" role="group" aria-label="Intelligence views">
+      {(["Perception", "Tracking", "Decisions", "Cooperation"] as const).map(t => <button key={t} type="button" aria-pressed={t === tab} onClick={() => setTab(t)}>{t}</button>)}
+    </div>
+    {tab === "Perception" && <section className="panel page-stack"><h2>Perception evidence</h2>
+      <dl className="mesh-description">
+        <dt>Model</dt><dd>{snapshot?.model?.active_model_id ?? "Unavailable"}</dd>
+        <dt>Backend</dt><dd>{snapshot?.model?.backend ?? "Unavailable"}</dd>
+        <dt>Source</dt><dd>{source ?? "Unavailable"}</dd>
+        <dt>Frame</dt><dd>{frame ? frame.source_frame_number ?? "Unavailable" : "Unavailable or stale"}</dd>
+        <dt>Inference latency</dt><dd>{frame && matching?.diagnostics?.inference_latency_ms != null ? matching.diagnostics.inference_latency_ms.toFixed(1) + " ms" : "Unavailable"}</dd>
+        <dt>Detections</dt><dd>{frame ? frame.detections.length : "Unavailable"}</dd>
+      </dl>
+      {matching?.error && <p className="warning-box">{matching.error}</p>}
+      <p className="small-note">Detection boxes and image coordinates can be inspected in the camera view. A detection is not a verified road-user identity.</p>
+    </section>}
+    {tab === "Tracking" && <><TrackingDetails data={matching?.experimental_tracking} available={tracking} />
+      <section className="panel"><h2>Prediction</h2><p>Predictions are advisory and available only with a current qualified experimental track and its recorded horizon.</p>
+        {tracking?.analytics?.tracks.length ? <pre>{JSON.stringify(tracking.analytics.tracks.map(t => ({ track_id: t.track_id, prediction: t.prediction_px ?? null })), null, 2)}</pre> : <p>Prediction evidence unavailable.</p>}
+      </section></>}
+    {tab === "Decisions" && <section className="panel page-stack"><h2>Current decision evidence</h2>
+      {live && node ? <><p className="status-pill">{node.live.observation_provenance}</p>
+        <dl className="mesh-description"><dt>Source</dt><dd>{node.live.source_id}</dd><dt>Phase</dt><dd>{node.live.phase ?? "Unavailable"}</dd>
+          <dt>Decision</dt><dd>{node.live.decision ?? "Unavailable"}</dd><dt>Reason</dt><dd>{node.live.decision_reason ?? "Unavailable"}</dd>
+          <dt>Observed at</dt><dd>{node.live.source_timestamp_ms ? new Date(node.live.source_timestamp_ms).toLocaleString() : "Unavailable"}</dd></dl>
+        <details><summary>Supplied decision context</summary><pre>{JSON.stringify(node.live.decision_context, null, 2) ?? "Unavailable"}</pre></details>
+      </> : <p>No current junction observation. Candidate reasoning and execution confirmation are unavailable.</p>}
+      <button type="button" onClick={() => onOpen("traffic_analytics")}>Open decision history</button>
+      <p className="small-note">Prototype phase and decision data do not confirm physical signal execution.</p>
+    </section>}
+    {tab === "Cooperation" && <section className="panel page-stack"><h2>Configured relationships</h2>
+      {related.length ? related.map(l => <div key={l.id}><strong>{l.source_intersection_id} → {l.destination_intersection_id}</strong>
+        <p>{l.source_approach} · {l.destination_approach} · {l.travel_time_seconds} s configured · {l.enabled ? "enabled" : "disabled"}</p></div>) : <p>No configured links for this junction.</p>}
+      <p className="small-note">Configured links describe topology. Live transfer, message delivery and cooperative execution are unavailable unless separately recorded.</p>
+    </section>}
+  </div>;
+}

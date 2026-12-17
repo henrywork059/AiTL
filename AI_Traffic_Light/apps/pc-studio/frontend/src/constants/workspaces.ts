@@ -18,7 +18,7 @@ export const LAYERS: { id: LayerId; label: string; workspaces: Workspace[] }[] =
     { id: "settings", label: "System settings", icon: "menu", first: "settings", pages: ["settings"] },
   ] },
   { id: "engineering", label: "Engineering", workspaces: [
-    { id: "intelligence", label: "Intelligence", icon: "ai", first: "intelligence", pages: ["intelligence", "live_ai", "model_registry"] },
+    { id: "intelligence", label: "Intelligence", icon: "ai", first: "intelligence", pages: ["intelligence", "live_ai"] },
     { id: "architecture", label: "Architecture", icon: "operate", first: "architecture", pages: ["architecture"] },
     { id: "research", label: "Research Lab", icon: "simulation", first: "research_lab", pages: ["research_lab", "simulation_lab", "dataset_capture", "dataset_review", "train_export", "model_registry"] },
     { id: "diagnostics", label: "Diagnostics & Safety", icon: "status", first: "diagnostics_safety", pages: ["diagnostics_safety", "camera_diagnostics", "logs", "dashboard"] },
