@@ -144,7 +144,7 @@ Source inventory and outstanding validation are recorded in [FE_MIGRATION_INVENT
 | FE06 | IMPLEMENTED — UNTESTED |
 | FE07 | IMPLEMENTED — UNTESTED |
 | FE08 | IMPLEMENTED — UNTESTED |
-| FE09 | NOT STARTED |
+| FE09 | IMPLEMENTED — UNTESTED |
 | FE10 | NOT STARTED |
 | FE11 | NOT STARTED |
 
@@ -156,6 +156,7 @@ Source inventory and outstanding validation are recorded in [FE_MIGRATION_INVENT
 - **FE06** Feature gallery reflects the existing function registry. Evidence inspects stored single and network simulation records with scenario settings, units, sample counts and limitations. Physical validation remains unavailable in this view; no runs are launched.
 - **FE07** Network builder uses the shared 3D map, draft position editing, junction selection, existing camera/crosswalk/link editors and local validation before server apply. Settings preserve unsaved drafts across refreshes. Existing device and control tools remain accessible; backup and retention controls are unavailable in the current API.
 - **FE08** Read-only intelligence inspection shows selected-source perception, qualified experimental tracking and predictions, supplied decision context and configured cooperation links. Missing or stale evidence is unavailable. Model mutations remain in Research Lab.
+- **FE09** Architecture traces existing code owners and their inputs and outputs. Research groups the existing capture, review, training, model and gated simulation tools. Diagnostics reads strict safety status and links to explicit diagnostic actions; no automatic test or physical control is enabled.
 
 ## Historical redesign and implementation records (12–13 December 2026)
 

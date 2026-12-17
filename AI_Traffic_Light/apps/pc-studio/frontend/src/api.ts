@@ -218,11 +218,11 @@ export type CrosswalkSignalNetwork = {
   hardware_actuation_enabled: boolean;
   crosswalks: Record<string, CrosswalkSignalSummary>;
 };
-export async function fetchCrosswalkSignalNetwork(): Promise<CrosswalkSignalNetwork> {
-  return requestJsonStrict<CrosswalkSignalNetwork>(`${API_BASE}/api/traffic/crosswalk-signals`);
+export async function fetchCrosswalkSignalNetwork(signal?: AbortSignal): Promise<CrosswalkSignalNetwork> {
+  return requestJsonStrict<CrosswalkSignalNetwork>(`${API_BASE}/api/traffic/crosswalk-signals`, { signal });
 }
-export async function fetchSignalStatus(): Promise<SignalStatus> {
-  return requestJsonStrict<SignalStatus>(`${API_BASE}/api/traffic/signal-status`);
+export async function fetchSignalStatus(signal?: AbortSignal): Promise<SignalStatus> {
+  return requestJsonStrict<SignalStatus>(`${API_BASE}/api/traffic/signal-status`, { signal });
 }
 export async function setSignalTestInputs(input: Partial<SignalTestInputs>): Promise<SignalTestInputs> {
   return requestJsonStrict<SignalTestInputs>(`${API_BASE}/api/traffic/signal-rules/test-inputs`, {

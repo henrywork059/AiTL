@@ -15,7 +15,6 @@ import {
 import { AppStatusBar } from "./components/AppStatusBar";
 import { AppShell } from "./layout/AppShell";
 import { WorkspaceVisibility } from "./lib/WorkspaceVisibility";
-import { WorkspaceLanding } from "./components/WorkspaceLanding";
 import { WORKSPACES, workspaceForPage, type WorkspaceId } from "./constants/workspaces";
 import { useSerialPolling } from "./lib/useSerialPolling";
 import type { PollingContext } from "./lib/pollingScope";
@@ -51,6 +50,9 @@ const TrafficLogicPage = lazy(() => import("./pages/TrafficLogicPage").then(modu
 const TrainExportPage = lazy(() => import("./pages/TrainExportPage").then(module => ({ default: module.TrainExportPage })));
 const ZoneEditorPage = lazy(() => import("./pages/ZoneEditorPage").then(module => ({ default: module.ZoneEditorPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then(module => ({ default: module.SettingsPage })));
+const ArchitectureWorkspace = lazy(() => import("./pages/EngineeringWorkspaces").then(module => ({ default: module.ArchitectureWorkspace })));
+const ResearchWorkspace = lazy(() => import("./pages/EngineeringWorkspaces").then(module => ({ default: module.ResearchWorkspace })));
+const DiagnosticsWorkspace = lazy(() => import("./pages/EngineeringWorkspaces").then(module => ({ default: module.DiagnosticsWorkspace })));
 const IntelligenceWorkspace = lazy(() => import("./pages/IntelligenceWorkspace").then(module => ({ default: module.IntelligenceWorkspace })));
 const TechnologyWorkspace = lazy(() => import("./pages/TechnologyWorkspace").then(module => ({ default: module.TechnologyWorkspace })));
 const EvidenceWorkspace = lazy(() => import("./pages/EvidenceWorkspace").then(module => ({ default: module.EvidenceWorkspace })));
@@ -237,11 +239,11 @@ export default function App() {
       case "intelligence":
         return <IntelligenceWorkspace onOpen={setActivePage} />;
       case "architecture":
-        return <WorkspaceLanding title="Architecture" description="Inspect system components." pages={["diagnostics_safety"]} onOpen={setActivePage} />;
+        return <ArchitectureWorkspace onOpen={setActivePage} />;
       case "research_lab":
-        return <WorkspaceLanding title="Research Lab" description="Open existing research and development tools." pages={["dataset_capture", "dataset_review", "train_export", "model_registry", ...(showSimulationTools ? ["simulation_lab" as const] : [])]} onOpen={setActivePage} />;
+        return <ResearchWorkspace onOpen={setActivePage} simulationTools={showSimulationTools} />;
       case "diagnostics_safety":
-        return <WorkspaceLanding title="Diagnostics & Safety" description="Inspect system status and diagnostics." pages={["camera_diagnostics", "logs", "dashboard"]} onOpen={setActivePage} />;
+        return <DiagnosticsWorkspace onOpen={setActivePage} />;
       case "settings":
         return <SettingsPage apiState={apiState} health={health} settings={runtimeSettings} onSettingsChange={applyRuntimeSettings} />;
       case "dashboard":
