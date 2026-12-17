@@ -30,7 +30,7 @@ def main() -> None:
     assert '/api/zones/active' in api
     assert "saveActiveZones" in api
 
-    assert '> Regions</label>' in source("pages/LiveAiPage.tsx")
+    assert '> {t("Regions")}</label>' in source("pages/LiveAiPage.tsx")
     assert "<h2>Regions</h2>" in source("components/ZonePanel.tsx")
     assert 'configured region overlay' in source("components/CameraDetectionView.tsx")
 

@@ -1,6 +1,7 @@
 import { TrackingOverlay, TrackingDetails, type TrackingVisibility } from "../components/TrackingPresentation";
 import { currentTracking } from "../lib/trackingPreviewState";
 import type { ExperimentalTracking } from "../types/experimentalTracking";
+import { usePresentation } from "../lib/PresentationContext";
 import { useNotifications } from "../components/Overlays";
 import { useEffect, useMemo, useState } from "react";
 import { cameraPreviewUrl, fetchCameraInference, fetchInferenceStatus, inferredFrameUrl, type CameraInferenceDiagnostics } from "../api";
@@ -32,6 +33,7 @@ type Props = {
 const errorMessage = (error: unknown): string => error instanceof Error ? error.message : "Camera AI request failed.";
 
 export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCountChange, context, onSourceChange }: Props) {
+  const { t } = usePresentation();
   const [cameras, setCameras] = useState<RemoteCameraStatus | null>(null);
   const [crosswalks, setCrosswalks] = useState<CrosswalkConfig | null>(null);
   const [model, setModel] = useState<InferenceStatus | null>(null);
@@ -117,20 +119,20 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
       <section className="panel live-panel">
         <div className="panel-header">
           <div>
-            <h2>Camera AI Preview</h2>
-            <p className="placeholder-copy">Monitor any saved camera without changing global inference or camera selection.</p>
+            <h2>{t("Camera AI Preview")}</h2>
+            <p className="placeholder-copy">{t("Monitor any saved camera without changing global inference or camera selection.")}</p>
           </div>
-          {onRefresh && <button className="primary" onClick={onRefresh} disabled={refreshing}>{refreshing ? "Refreshing..." : "Refresh context"}</button>}
+          {onRefresh && <button className="primary" onClick={onRefresh} disabled={refreshing}>{t(refreshing ? "Refreshing..." : "Refresh context")}</button>}
         </div>
         <div className="form-grid">
-          <label>Preview camera
+          <label>{t("Preview camera")}
             <select value={sourceId} onChange={(event) => {
               setFrame(null); setDiagnostics(null); setTracking(null); setSourceId(event.target.value); onSourceChange?.(event.target.value);
             }}>
-              {allowed ? (allowed.length ? allowed.map(id => <option key={id} value={id}>{id}</option>) : <option value="">No assigned cameras</option>) :
+              {allowed ? (allowed.length ? allowed.map(id => <option key={id} value={id}>{id}</option>) : <option value="">{t("No assigned cameras")}</option>) :
                 cameras?.cameras.length ? cameras.cameras.map((item) => (
                 <option key={item.source_id} value={item.source_id}>{item.source_id} ({item.kind})</option>
-              )) : <option value="">No registered cameras</option>}
+              )) : <option value="">{t("No registered cameras")}</option>}
             </select>
           </label>
         </div>
@@ -157,51 +159,52 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
             >{trackingOverlay}</CameraDetectionView>
           ) : (
             <div className="live-camera-empty">
-              <strong>No current camera feed</strong>
-              <span>Connect or start the selected camera in Camera Settings.</span>
+              <strong>{t("No current camera feed")}</strong>
+              <span>{t("Connect or start the selected camera in Camera Settings.")}</span>
             </div>
           )}
         </div>
-        {!rawOnly && !imagePlane && showTracking && visibleTracking && simulated && cameraStatus?.simulation_enabled && <div className="tracking-plane"><p className="small-note">Tracking image plane (original coordinates; separate from the 3D view)</p><CameraDetectionView cameraStatus={cameraStatus} frame={displayedFrame} detections={detections} zones={regions} showBoxes={!rawOnly && showBoxes} showLabels={!rawOnly && showLabels} showZones={!rawOnly && showRegions} imageUrlOverride={imageUrl} isAvailable={hasFeed}>{trackingOverlay}</CameraDetectionView></div>}
-        {simulated && cameraStatus?.simulation_enabled && !imagePlane && !rawOnly && <p className="small-note">3D projection shows live simulated positions; detector boxes and regions are mapped from the camera image plane, not independently measured in 3D.</p>}
+        {!rawOnly && !imagePlane && showTracking && visibleTracking && simulated && cameraStatus?.simulation_enabled && <div className="tracking-plane"><p className="small-note">{t("Tracking image plane (original coordinates; separate from the 3D view)")}</p><CameraDetectionView cameraStatus={cameraStatus} frame={displayedFrame} detections={detections} zones={regions} showBoxes={!rawOnly && showBoxes} showLabels={!rawOnly && showLabels} showZones={!rawOnly && showRegions} imageUrlOverride={imageUrl} isAvailable={hasFeed}>{trackingOverlay}</CameraDetectionView></div>}
+        {simulated && cameraStatus?.simulation_enabled && !imagePlane && !rawOnly && <p className="small-note">{t("3D projection shows live simulated positions; detector boxes and regions are mapped from the camera image plane, not independently measured in 3D.")}</p>}
         <div className="live-inference-meta wrap-row">
-          <span>Camera <strong>{sourceId || "none"}</strong></span>
-          <span>Status <strong>{hasFeed ? "Connected" : "Unavailable"}</strong></span>
-          <span>Model <strong>{model?.active_model_id ?? "Not loaded"}</strong></span>
-          <span>Frame <strong>{displayedFrame?.source_frame_number ?? "—"}</strong></span>
-          <span>Objects <strong>{displayedFrame ? detections.length : "Unavailable"}</strong></span>
-          <span>Frame age <strong>{diagnostics?.frame_age_ms == null ? "n/a" : `${diagnostics.frame_age_ms} ms`}</strong></span>
-          <span>Camera inference <strong>{diagnostics?.inference_latency_ms == null ? "n/a" : `${diagnostics.inference_latency_ms.toFixed(1)} ms`}</strong></span>
-          <span>AI observation <strong>{displayedFrame ? "Fresh" : "Unavailable"}</strong></span>
+          <span>{t("Camera")} <strong>{sourceId || t("Unavailable")}</strong></span>
+          <span>{t("Registered source type")} <strong>{camera?.kind === "simulation" ? t("Simulation") : camera?.kind === "esp32" ? "ESP32" : camera?.kind ? t("Other source") : t("Unavailable")}</strong></span>
+          <span>{t("Feed status")} <strong>{t(hasFeed ? "Connected" : "Unavailable")}</strong></span>
+          <span>{t("Model")} <strong>{model?.active_model_id ?? t("Not loaded")}</strong></span>
+          <span>{t("Frame")} <strong>{displayedFrame?.source_frame_number ?? "—"}</strong></span>
+          <span>{t("Objects")} <strong>{displayedFrame ? detections.length : t("Unavailable")}</strong></span>
+          <span>{t("Frame age")} <strong>{diagnostics?.frame_age_ms == null ? "n/a" : `${diagnostics.frame_age_ms} ms`}</strong></span>
+          <span>{t("Camera inference")} <strong>{diagnostics?.inference_latency_ms == null ? "n/a" : `${diagnostics.inference_latency_ms.toFixed(1)} ms`}</strong></span>
+          <span>{t("AI observation")} <strong>{t(displayedFrame ? "Fresh" : "Unavailable")}</strong></span>
         </div>
         <div className="live-visibility-tools">
-          <div className="button-row wrap-row" role="group" aria-label="Vision display mode"><button type="button" aria-pressed={rawOnly} onClick={() => setRawOnly(true)}>Raw image</button><button type="button" aria-pressed={!rawOnly} onClick={() => setRawOnly(false)}>Overlay view</button>{simulated && <label className="inline-toggle"><input type="checkbox" checked={imagePlane || rawOnly} disabled={rawOnly} onChange={e => setImagePlane(e.target.checked)} /> Image plane instead of 3D</label>}</div>
+          <div className="button-row wrap-row" role="group" aria-label={t("Vision display mode")}><button type="button" aria-pressed={rawOnly} onClick={() => setRawOnly(true)}>{t("Raw image")}</button><button type="button" aria-pressed={!rawOnly} onClick={() => setRawOnly(false)}>{t("Overlay view")}</button>{simulated && <label className="inline-toggle"><input type="checkbox" checked={imagePlane || rawOnly} disabled={rawOnly} onChange={e => setImagePlane(e.target.checked)} /> {t("Image plane instead of 3D")}</label>}</div>
           <div className="button-row wrap-row">
-            <label className="inline-toggle"><input type="checkbox" checked={showTracking} disabled={rawOnly} onChange={event => setShowTracking(event.target.checked)} /> Tracking overlay</label>
-            <label className="inline-toggle"><input type="checkbox" checked={showBoxes} disabled={rawOnly} onChange={(event) => setShowBoxes(event.target.checked)} /> Boxes</label>
-            <label className="inline-toggle"><input type="checkbox" checked={showLabels} disabled={rawOnly} onChange={(event) => setShowLabels(event.target.checked)} /> Labels</label>
-            <label className="inline-toggle"><input type="checkbox" checked={showRegions} disabled={rawOnly} onChange={(event) => setShowRegions(event.target.checked)} /> Regions</label>
+            <label className="inline-toggle"><input type="checkbox" checked={showTracking} disabled={rawOnly} onChange={event => setShowTracking(event.target.checked)} /> {t("Tracking overlay")}</label>
+            <label className="inline-toggle"><input type="checkbox" checked={showBoxes} disabled={rawOnly} onChange={(event) => setShowBoxes(event.target.checked)} /> {t("Boxes")}</label>
+            <label className="inline-toggle"><input type="checkbox" checked={showLabels} disabled={rawOnly} onChange={(event) => setShowLabels(event.target.checked)} /> {t("Labels")}</label>
+            <label className="inline-toggle"><input type="checkbox" checked={showRegions} disabled={rawOnly} onChange={(event) => setShowRegions(event.target.checked)} /> {t("Regions")}</label>
           </div>
         </div>
-        {tracking?.enabled && <fieldset className="tracking-visibility"><legend>Experimental tracking display</legend>{([['trails','Observed trails'],['predictions','Predicted paths'],['id','Track ID'],['className','Track class'],['speed','Speed'],['waiting','Waiting time']] as const).map(([key,label]) => <label key={key} className="inline-toggle"><input type="checkbox" checked={trackingVisibility[key]} onChange={event => setTrackingVisibility(current => ({...current,[key]:event.target.checked}))} />{label}</label>)}</fieldset>}
+        {tracking?.enabled && <fieldset className="tracking-visibility"><legend>{t("Experimental tracking display")}</legend>{([['trails','Observed trails'],['predictions','Predicted paths'],['id','Track ID'],['className','Track class'],['speed','Speed'],['waiting','Waiting time']] as const).map(([key,label]) => <label key={key} className="inline-toggle"><input type="checkbox" checked={trackingVisibility[key]} onChange={event => setTrackingVisibility(current => ({...current,[key]:event.target.checked}))} />{t(label)}</label>)}</fieldset>}
         {error && <p className="error-message" role="alert">{error}</p>}
       </section>
       <aside className="side-column">
         <section className="panel compact-panel inference-panel">
-          <div className="panel-header"><h2>AI status</h2></div>
+          <div className="panel-header"><h2>{t("AI status")}</h2></div>
           <div className="camera-status-list inference-status-list">
-            <div><span>Running model</span><strong>{model?.active_model_id ?? "None"}</strong></div>
-            <div><span>Inference</span><strong>{model?.backend_available ? "Available" : "Unavailable"}</strong></div>
-            <div><span>Last latency</span><strong>{model?.last_latency_ms == null ? "n/a" : `${model.last_latency_ms.toFixed(1)} ms`}</strong></div>
+            <div><span>{t("Running model")}</span><strong>{model?.active_model_id ?? "None"}</strong></div>
+            <div><span>{t("Inference")}</span><strong>{t(model?.backend_available ? "Available" : "Unavailable")}</strong></div>
+            <div><span>{t("Last latency")}</span><strong>{model?.last_latency_ms == null ? "n/a" : `${model.last_latency_ms.toFixed(1)} ms`}</strong></div>
           </div>
-          <p className="small-note">Model selection, detection confidence and inference interval are configured only in AI Models.</p>
+          <p className="small-note">{t("Model selection, detection confidence and inference interval are configured only in AI Models.")}</p>
         </section>
         <section className="panel compact-panel inference-panel">
-          <div className="panel-header"><h2>Region object counts</h2></div>
-          <p className="small-note">Current objects per class in this camera's regions, using each detection box's bottom-center. Overlapping regions count each object once.</p>
+          <div className="panel-header"><h2>{t("Region object counts")}</h2></div>
+          <p className="small-note">{t("Current objects per class in this camera's regions, using each detection box's bottom-center. Overlapping regions count each object once.")}</p>
           <div className="table-scroll">
             <table className="data-table">
-              <thead><tr><th>Region</th>{labels.map((label) => <th key={label}>{label}</th>)}</tr></thead>
+              <thead><tr><th>{t("Region")}</th>{labels.map((label) => <th key={label}>{label}</th>)}</tr></thead>
               <tbody>{regions.map((region) => (
                 <tr key={region.id}><td>{region.label}</td>
                   {labels.map((label) => <td key={label}>{counts[region.id]?.[label] ?? 0}</td>)}
@@ -209,14 +212,14 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
               ))}</tbody>
             </table>
           </div>
-          {regions.length === 0 && <p className="small-note">No regions assigned to this camera.</p>}
-          {regions.length > 0 && labels.length === 0 && <p className="small-note">{displayedFrame ? "No current detections." : "Current detection counts unavailable."}</p>}
+          {regions.length === 0 && <p className="small-note">{t("No regions assigned to this camera.")}</p>}
+          {regions.length > 0 && labels.length === 0 && <p className="small-note">{t(displayedFrame ? "No current detections." : "Current detection counts unavailable.")}</p>}
         </section>
       </aside>
       {tracking?.enabled && <div className="full-span"><TrackingDetails data={tracking} available={visibleTracking} /></div>}
       <section className="panel bottom-panel full-span">
-        <div className="panel-header"><h2>Detected objects</h2></div>
-        {displayedFrame ? <DetectionTable detections={detections} /> : <p className="small-note">Current detected objects unavailable.</p>}
+        <div className="panel-header"><h2>{t("Detected objects")}</h2></div>
+        {displayedFrame ? <DetectionTable detections={detections} /> : <p className="small-note">{t("Current detected objects unavailable.")}</p>}
       </section>
     </div>
   );

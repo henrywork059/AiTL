@@ -18,6 +18,8 @@ export function PhysicalShowcase({ overview, node, source, statusAvailable, elap
     <header><div><h2>{t("Physical model demonstration")}</h2><p>{t("Use the physical model first. Simulations are supplementary evidence.")}</p></div>
       <strong className="status-pill" data-evidence={evidence} role="status">{t(labels[evidence])}</strong></header>
     <p className="warning-box">{t("Prototype display only. Physical signal feedback is unavailable; public-road actuation is disabled.")}</p>
+    {!statusAvailable && <p className="warning-box" role="status">{t("Camera and warning status unavailable or stale.")}</p>}
+    {statusAvailable && node?.warnings.map(warning => <p className="warning-box" key={warning.code + (warning.source_id ?? "")}>{warning.message}</p>)}
     {evidence !== "physical_camera" && <p className="small-note">{t("Physical-camera evidence is not established for this selection. Do not present synthetic or missing data as a live physical demonstration.")}</p>}
     <dl className="mesh-showcase-facts"><div><dt>{t("Junction")}</dt><dd>{node?.label ?? t("Unavailable")}</dd></div>
       <div><dt>{t("Selected source")}</dt><dd>{source ?? t("Unavailable")}</dd></div>

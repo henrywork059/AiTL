@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { DecisionEvidenceDetails } from "../DecisionEvidenceDetails";
+import { phaseAspects } from "../../lib/networkMapModel";
 import { qualifiedDecisionContext } from "../../lib/networkObservation";
 import { usePresentation } from "../../lib/PresentationContext";
 import type { JunctionOverviewNode, JunctionLink } from "../../types/junctionNetwork";
@@ -13,6 +14,7 @@ export function JunctionInspector({ node, current, statusAvailable, links, onVis
   if (collapsed) return <aside className="panel mesh-inspector"><button type="button" aria-expanded={false} aria-label="Expand junction inspector" onClick={() => setCollapsed(false)}>{node?.label ?? t("Junction inspection")} · {t("Expand")}</button><p className="small-note">{statusAvailable ? (current ? t("Source") + ": " + (node?.live.source_id ?? t("Unavailable")) : t("Observation unavailable")) : t("Unavailable")}</p>{!statusAvailable ? <p className="warning-box" role="status">{t("Camera and warning status unavailable or stale.")}</p> : node?.warnings.map(warning => <p key={warning.code + (warning.source_id ?? "")} className="warning-box">{warning.message}</p>)}</aside>;
   if (!node) return <aside className="panel mesh-inspector"><h2>{t("Junction inspection")}</h2><p>{t("Select a junction on the map.")}</p></aside>;
   const live = node.live;
+  const aspects = phaseAspects(current ? live.phase : null);
   const related = links.filter(link => link.source_intersection_id === node.id || link.destination_intersection_id === node.id);
   return <aside className="panel mesh-inspector">
     <div className="panel-header"><div><h2>{node.label}</h2><p className="small-note"><code>{node.id}</code></p></div><button type="button" aria-expanded={true} aria-label="Collapse junction inspector" onClick={() => setCollapsed(true)}>{t("Collapse")}</button></div>
@@ -20,6 +22,8 @@ export function JunctionInspector({ node, current, statusAvailable, links, onVis
     <dl className="mesh-facts">
       <div><dt>{t("Source")}</dt><dd>{current ? live.source_id : t("Unavailable")}</dd></div>
       <div><dt>{t("Prototype phase")}</dt><dd>{current ? t(live.phase?.replaceAll("_", " ") ?? "Unavailable") : t("Unavailable")}</dd></div>
+      <div><dt>{t("Prototype vehicle lamp")}</dt><dd>{t(aspects.vehicle ?? "Unavailable")}</dd></div>
+      <div><dt>{t("Prototype pedestrian lamp")}</dt><dd>{t(current && live.phase === "pedestrian_flashing" ? "Flashing clearance" : aspects.pedestrian ?? "Unavailable")}</dd></div>
       <div><dt>{t("Vehicle demand")}</dt><dd>{current ? `${live.vehicle.total} observed · ${live.vehicle.waiting} waiting` : t("Unavailable")}</dd></div>
       <div><dt>{t("Pedestrian demand")}</dt><dd>{current ? `${live.pedestrian.total} observed · ${live.pedestrian.waiting} waiting · ${live.pedestrian.crossing} crossing` : t("Unavailable")}</dd></div>
       <div><dt>{t("Decision")}</dt><dd>{current ? live.decision?.replaceAll("_", " ") ?? t("Unavailable") : t("Unavailable")}</dd></div>
