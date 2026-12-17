@@ -20,12 +20,12 @@ export async function runSimulationExperiment(input: SimulationExperimentInput):
   });
 }
 
-export async function fetchSimulationExperiments(limit = 50): Promise<SimulationExperimentList> {
-  return requestJsonStrict<SimulationExperimentList>(`${API_BASE}/api/traffic/experiments?limit=${limit}`);
+export async function fetchSimulationExperiments(limit = 50, signal?: AbortSignal): Promise<SimulationExperimentList> {
+  return requestJsonStrict<SimulationExperimentList>(`${API_BASE}/api/traffic/experiments?limit=${limit}`, { signal });
 }
 
-export async function fetchSimulationExperiment(runId: string): Promise<SimulationExperiment> {
-  return requestJsonStrict<SimulationExperiment>(`${API_BASE}/api/traffic/experiments/${encodeURIComponent(runId)}`);
+export async function fetchSimulationExperiment(runId: string, signal?: AbortSignal): Promise<SimulationExperiment> {
+  return requestJsonStrict<SimulationExperiment>(`${API_BASE}/api/traffic/experiments/${encodeURIComponent(runId)}`, { signal });
 }
 
 export async function deleteSimulationExperiment(runId: string): Promise<{ deleted: boolean; run_id: string }> {

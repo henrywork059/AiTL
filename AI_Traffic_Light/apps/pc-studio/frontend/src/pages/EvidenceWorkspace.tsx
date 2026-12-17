@@ -1,0 +1,108 @@
+import { useEffect, useState } from "react";
+import { fetchSimulationExperiment, fetchSimulationExperiments, simulationExperimentEvidenceUrl } from "../experimentApi";
+import { fetchNetworkExperiment, fetchNetworkExperiments } from "../lib/networkExperimentsApi";
+import { useSerialPolling } from "../lib/useSerialPolling";
+import { NETWORK_METRICS, networkMetricValue, type NetworkExperiment, type NetworkMode } from "../types/networkExperiments";
+import type { SimulationExperiment } from "../types/experiments";
+import type { AppPageId } from "../types/app";
+
+type Entry = { id: string; kind: "single" | "network"; label: string; time: number };
+type Result = { kind: "single"; value: SimulationExperiment } | { kind: "network"; value: NetworkExperiment };
+const key = (e: Entry) => e.kind + ":" + e.id;
+const number = (v: unknown, unit: string) => typeof v === "number" && Number.isFinite(v) ? v.toLocaleString(undefined, { maximumFractionDigits: 2 }) + " " + unit : "Unavailable";
+export function EvidenceWorkspace({ onOpen, simulationTools }: { onOpen: (page: AppPageId) => void; simulationTools: boolean }) {
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [selected, setSelected] = useState("");
+  const [result, setResult] = useState<{ key: string; value: Result } | null>(null);
+  const [errors, setErrors] = useState<string[]>([]);
+  const [detailError, setDetailError] = useState<string | null>(null);
+  const { runNow } = useSerialPolling(async context => {
+    const [single, network] = await Promise.allSettled([fetchSimulationExperiments(50, context.signal), fetchNetworkExperiments(context.signal)]);
+    if (!context.isCurrent()) return;
+    const list: Entry[] = [];
+    if (single.status === "fulfilled" && single.value.prototype_only) list.push(...single.value.experiments.map(e => ({ id: e.run_id, kind: "single" as const, label: e.label, time: e.created_at_ms })));
+    if (network.status === "fulfilled") list.push(...network.value.experiments.map(e => ({ id: e.run_id, kind: "network" as const, label: e.label, time: e.created_at_ms })));
+    setEntries(list.sort((a, b) => b.time - a.time));
+    setErrors([single, network].flatMap((r, i) => r.status === "rejected" ? [`${i ? "Network" : "Single-junction"} records unavailable: ${r.reason instanceof Error ? r.reason.message : "request failed"}`] : []));
+  }, 30000);
+  const entry = entries.find(e => key(e) === selected) ?? entries[0];
+  const selectedKey = entry ? key(entry) : "";
+  useEffect(() => {
+    if (!entry) return;
+    const controller = new AbortController();
+    setDetailError(null);
+    const load = async () => {
+      try {
+        let value: Result;
+        if (entry.kind === "single") {
+          const v = await fetchSimulationExperiment(entry.id, controller.signal);
+          if (v.run_id !== entry.id || !v.prototype_only) throw new Error("Stored run identity or scope did not match.");
+          value = { kind: "single", value: v };
+        } else value = { kind: "network", value: await fetchNetworkExperiment(entry.id, controller.signal) };
+        if (!controller.signal.aborted) setResult({ key: selectedKey, value });
+      } catch (error) {
+        if (!controller.signal.aborted) setDetailError(error instanceof Error ? error.message : "Stored run unavailable.");
+      }
+    };
+    void load();
+    return () => controller.abort();
+  // The key identifies the stored immutable run.
+  }, [selectedKey]);
+  const detail = result?.key === selectedKey ? result.value : null;
+  return <div className="page-stack">
+    <section className="panel page-stack">
+      <h2>Stored evidence</h2>
+      <p>Inspect executed prototype simulations, their settings and limitations. Physical validation records are currently unavailable here.</p>
+      <div className="mesh-filter-row">
+        <label>Stored run<select value={selectedKey} onChange={e => setSelected(e.target.value)}>
+          {!entry && <option value="">No stored runs</option>}
+          {entries.map(e => <option key={key(e)} value={key(e)}>{e.label || e.id} · {e.kind} · {new Date(e.time).toLocaleString()}</option>)}
+        </select></label>
+        <button type="button" onClick={() => void runNow()}>Refresh records</button>
+        {simulationTools && <button type="button" onClick={() => onOpen("simulation_lab")}>Open research tools</button>}
+      </div>
+      {errors.map(e => <p key={e} className="error-message" role="alert">{e}</p>)}
+      {detailError && <p className="error-message" role="alert">{detailError}</p>}
+      {!entry && <p>No executed simulation record is available in the returned listing.</p>}
+      {entry && !detail && !detailError && <p role="status">Loading selected record…</p>}
+    </section>
+    {detail && <section className="panel page-stack">
+      <span className="status-pill">Executed simulation · prototype</span>
+      <h2>{detail.value.label || detail.value.run_id}</h2>
+      <dl className="mesh-description">
+        <dt>Run</dt><dd>{detail.value.run_id}</dd>
+        <dt>Created</dt><dd>{new Date(detail.value.created_at_ms).toLocaleString()}</dd>
+        <dt>Duration</dt><dd>{number(detail.value.scenario.duration_seconds, "s")}</dd>
+        <dt>Seed</dt><dd>{number(detail.value.scenario.seed, "")}</dd>
+        <dt>Density</dt><dd>{detail.value.scenario.density ?? "Unavailable"}</dd>
+        <dt>Sample interval</dt><dd>{number(detail.value.scenario.sample_interval_seconds, "s")}</dd>
+        <dt>Method</dt><dd>{detail.kind === "single" ? "Isolated fixed and adaptive passes using the same scenario settings." : "Stored two-intersection synthetic network comparison."}</dd>
+        <dt>Scope</dt><dd>{detail.value.scope_note || "Unavailable"}</dd>
+      </dl>
+      {detail.kind === "single" ? <SingleEvidence value={detail.value} /> : <NetworkEvidence value={detail.value} />}
+      <p className="small-note">Simulation results are conditional on the stored scenario. Independent field accuracy, uncertainty across seeds and hardware execution remain unverified.</p>
+      <details><summary>Full stored scenario and limitations</summary><pre>{JSON.stringify(detail.value.scenario, null, 2)}</pre></details>
+    </section>}
+  </div>;
+}
+
+function SingleEvidence({ value }: { value: SimulationExperiment }) {
+  return <>
+    <h3>Recorded waiting distributions</h3>
+    <table className="traffic-event-table"><thead><tr><th>Road user</th><th>Mode</th><th>Samples</th><th>Mean</th><th>95th percentile</th></tr></thead>
+      <tbody>{(["vehicle", "pedestrian"] as const).flatMap(group => (["fixed", "adaptive"] as const).map(mode => {
+        const w = value[mode].metrics.waiting[group];
+        return <tr key={group + mode}><td>{group}</td><td>{mode}</td><td>{w.count}</td><td>{w.count ? number(w.average_seconds, "s") : "Unavailable"}</td><td>{w.count ? number(w.p95_seconds, "s") : "Unavailable"}</td></tr>;
+      }))}</tbody>
+    </table>
+    <a href={simulationExperimentEvidenceUrl(value.run_id)}>Export stored evidence</a>
+  </>;
+}
+function NetworkEvidence({ value }: { value: NetworkExperiment }) {
+  return <>
+    <h3>Recorded network metrics</h3>
+    {value.scenario.comparison?.map(mode => <details key={mode}><summary>{mode}</summary>
+      <dl className="mesh-description">{NETWORK_METRICS.map(m => <div key={m.key}><dt>{m.label}</dt><dd>{number(networkMetricValue(value, mode as NetworkMode, m.key), m.unit)}</dd></div>)}</dl>
+    </details>)}
+  </>;
+}

@@ -51,6 +51,8 @@ const TrafficLogicPage = lazy(() => import("./pages/TrafficLogicPage").then(modu
 const TrainExportPage = lazy(() => import("./pages/TrainExportPage").then(module => ({ default: module.TrainExportPage })));
 const ZoneEditorPage = lazy(() => import("./pages/ZoneEditorPage").then(module => ({ default: module.ZoneEditorPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then(module => ({ default: module.SettingsPage })));
+const TechnologyWorkspace = lazy(() => import("./pages/TechnologyWorkspace").then(module => ({ default: module.TechnologyWorkspace })));
+const EvidenceWorkspace = lazy(() => import("./pages/EvidenceWorkspace").then(module => ({ default: module.EvidenceWorkspace })));
 const NetworkPage = lazy(() => import("./pages/NetworkPage").then(module => ({ default: module.NetworkPage })));
 
 const CAMERA_POLL_PAGES: AppPageId[] = ["network", "dashboard", "camera_sources", "camera_settings", "crosswalks", "junction_network", "dataset_capture", "zone_editor", "live_ai"];
@@ -226,9 +228,9 @@ export default function App() {
       case "network":
         return <NetworkPage onOpen={setActivePage} cameraStatus={cameraStatus} />;
       case "technology":
-        return <WorkspaceLanding title="Technology" description="Explore the system and its evidence." pages={["intelligence", "evidence"]} onOpen={setActivePage} />;
+        return <TechnologyWorkspace onOpen={setActivePage} />;
       case "evidence":
-        return <WorkspaceLanding title="Evidence" description="Inspect available experiment records." pages={["simulation_lab", "traffic_analytics"].filter(item => showSimulationTools || item !== "simulation_lab") as AppPageId[]} onOpen={setActivePage} />;
+        return <EvidenceWorkspace onOpen={setActivePage} simulationTools={showSimulationTools} />;
       case "intelligence":
         return <WorkspaceLanding title="Intelligence" description="Read-only perception and model inspection." pages={["live_ai", "model_registry"]} onOpen={setActivePage} />;
       case "architecture":
