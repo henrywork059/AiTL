@@ -4,6 +4,8 @@ export type MapSourceKind = "physical" | "simulation" | "mixed" | "unknown";
 export type NetworkMapNode = {
   id: string; label: string; position: JunctionPosition; kind: MapSourceKind;
   enabled: boolean; phase: string | null; warning: boolean; observed: boolean;
+  decision: string | null;
+  sourceState: "streaming" | "online" | "configured" | "offline" | "unknown";
 };
 export type MapLink = Pick<JunctionLink, "id" | "enabled" | "source_intersection_id" | "destination_intersection_id">;
 export type SignalAspects = { vehicle: "red" | "amber" | "green" | null; pedestrian: "red" | "green" | null };
@@ -18,7 +20,10 @@ export function mapNode(node: JunctionOverviewNode): NetworkMapNode {
   return {
     id: node.id, label: node.label, position: node.position, enabled: node.enabled,
     kind: sourceKind(node.cameras.map(camera => camera.kind)),
-    phase: observed ? node.live.phase : null, warning: node.warning_count > 0, observed,
+    phase: observed ? node.live.phase : null, decision: observed ? node.live.decision : null, warning: node.warning_count > 0, observed,
+    sourceState: node.cameras.some(c => c.stream_connected) ? "streaming" :
+      node.cameras.some(c => c.device_reachable) ? "online" :
+      node.cameras.some(c => c.saved) ? "configured" : node.cameras.length ? "offline" : "unknown",
   };
 }
 // These are the existing protected simulation phases. Unknown states stay dark.
@@ -27,6 +32,7 @@ export function phaseAspects(phase: string | null): SignalAspects {
     case "vehicle_green": return { vehicle: "green", pedestrian: "red" };
     case "vehicle_yellow": return { vehicle: "amber", pedestrian: "red" };
     case "pedestrian_green": return { vehicle: "red", pedestrian: "green" };
+    case "pedestrian_flashing": return { vehicle: "red", pedestrian: null };
     case "all_red": return { vehicle: "red", pedestrian: "red" };
     default: return { vehicle: null, pedestrian: null };
   }

@@ -1,0 +1,46 @@
+import { mapNode, type NetworkMapNode } from "./networkMapModel";
+import type { JunctionNetworkOverview, JunctionOverviewNode } from "../types/junctionNetwork";
+
+// The backend observation contract uses TRACKING_MAX_GAP_MS (5000).
+export const NETWORK_OBSERVATION_MAX_AGE_MS = 5000;
+
+export function currentNetworkObservation(node: JunctionOverviewNode, overview: JunctionNetworkOverview,
+  elapsedSinceReceiptMs: number): boolean {
+  const live = node.live;
+  if (!live.available || !live.source_mapping_matched || live.observation_provenance === "unavailable" ||
+      !live.source_id || live.source_id !== overview.current_frame_source_id ||
+      node.id !== overview.observation_intersection_id || !node.source_ids.includes(live.source_id) ||
+      live.source_timestamp_ms == null) return false;
+  const age = overview.generated_at_ms - live.source_timestamp_ms + Math.max(0, elapsedSinceReceiptMs);
+  return age >= 0 && age <= NETWORK_OBSERVATION_MAX_AGE_MS;
+}
+export function networkMapNodes(overview: JunctionNetworkOverview, elapsedMs: number, available: boolean): NetworkMapNode[] {
+  return overview.junctions.map(node => {
+    const mapped = mapNode(node);
+    return available && currentNetworkObservation(node, overview, elapsedMs) ? mapped :
+      { ...mapped, observed: false, phase: null, decision: null, ...(!available ? { sourceState: "unknown" as const } : {}) };
+  });
+}
+export type SeenNetworkEvent = { key: string; junction: string; label: string; detail: string | null;
+  provenance: string | null; severity: string; firstSeenMs: number };
+export function networkEvents(overview: JunctionNetworkOverview, elapsedMs: number): SeenNetworkEvent[] {
+  return overview.junctions.flatMap(node => currentNetworkObservation(node, overview, elapsedMs)
+    ? node.events.map(event => ({
+      key: JSON.stringify([node.id, node.live.source_id, event.type, event.label, event.detail, event.provenance]),
+      junction: node.label, label: event.label, detail: event.detail, provenance: event.provenance,
+      severity: event.severity, firstSeenMs: overview.generated_at_ms,
+    })) : []);
+}
+type SceneIdentity = { source_id: string; width: number; height: number;
+  observation?: { source_id: string; observation_kind: string; received_at_ms: number } };
+export function currentMapSimulation<T extends SceneIdentity>(scene: T | null, overview: JunctionNetworkOverview,
+  elapsedMs: number): { junctionId: string; scene: T } | null {
+  if (!scene || !overview.simulation_enabled || overview.observation_provenance !== "simulation" ||
+      !overview.source_mapping_matched || scene.source_id !== overview.current_frame_source_id ||
+      scene.observation?.source_id !== scene.source_id || scene.observation.observation_kind !== "synthetic_ground_truth" ||
+      scene.width <= 0 || scene.height <= 0) return null;
+  const age = overview.generated_at_ms - scene.observation.received_at_ms + Math.max(0, elapsedMs);
+  const node = overview.junctions.find(item => item.id === overview.observation_intersection_id);
+  return node && currentNetworkObservation(node, overview, elapsedMs) && age >= 0 && age <= NETWORK_OBSERVATION_MAX_AGE_MS
+    ? { junctionId: node.id, scene } : null;
+}

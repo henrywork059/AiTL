@@ -14,6 +14,7 @@ try {
   fs.copyFileSync(path.join(root, "src/types/app.ts"), path.join(temp, "types/app.ts"));
   fs.copyFileSync(path.join(root, "src/types/junctionNetwork.ts"), path.join(temp, "types/junctionNetwork.ts"));
   fs.copyFileSync(path.join(root, "src/lib/networkMapModel.ts"), path.join(temp, "lib/networkMapModel.ts"));
+  fs.copyFileSync(path.join(root, "src/lib/networkObservation.ts"), path.join(temp, "lib/networkObservation.ts"));
   fs.writeFileSync(path.join(temp, "package.json"), '{"type":"commonjs"}');
   fs.writeFileSync(path.join(temp, "tsconfig.json"), JSON.stringify({
     compilerOptions: { target: "ES2021", module: "CommonJS", types: [], strict: true, outDir: "dist" },
@@ -43,6 +44,19 @@ try {
   assert.equal(node.observed, false);
   assert.equal(node.phase, null);
   assert.equal(mapStructureKey([node], []), mapStructureKey([{ ...node, phase: "vehicle_green" }], []));
+  const { currentNetworkObservation, networkMapNodes, networkEvents, currentMapSimulation } = require(path.join(temp, "dist/lib/networkObservation.js"));
+  const liveNode = { ...node, source_ids: ["cam"], live: { available: true, source_id: "cam",
+    source_mapping_matched: true, observation_provenance: "ai_detection", source_timestamp_ms: 9000, phase: "vehicle_green" }, events: [] };
+  const overview = { generated_at_ms: 10000, current_frame_source_id: "cam", observation_intersection_id: "j", junctions: [liveNode] };
+  assert.equal(currentNetworkObservation(liveNode, overview, 0), true);
+  assert.equal(currentNetworkObservation(liveNode, overview, 4001), false);
+  assert.equal(currentNetworkObservation(liveNode, { ...overview, current_frame_source_id: "other" }, 0), false);
+  assert.equal(networkMapNodes(overview, 0, false)[0].phase, null);
+  assert.deepEqual(networkEvents(overview, 0), []);
+  const scene = { source_id: "cam", width: 1280, height: 720,
+    observation: { source_id: "cam", observation_kind: "synthetic_ground_truth", received_at_ms: 9000 } };
+  assert.equal(currentMapSimulation(scene, overview, 0), null);
+  assert.equal(currentMapSimulation(scene, { ...overview, simulation_enabled: true, observation_provenance: "simulation", source_mapping_matched: true }, 0).junctionId, "j");
   console.log("[PASS] M.E.S.H. workspace navigation contracts");
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });

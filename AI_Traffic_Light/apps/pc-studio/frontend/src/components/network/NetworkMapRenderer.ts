@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { makeSignalVisual } from "../signalMeshes";
 import { mapPosition, mapStructureKey, phaseAspects, type MapLink, type NetworkMapNode } from "../../lib/networkMapModel";
+import { NetworkSimulationVisuals, type MapSimulation } from "./NetworkSimulationVisuals";
 
 type NodeVisual = { group: THREE.Group; detail: THREE.Group; signals: THREE.Group; marker: THREE.Mesh; ring: THREE.Mesh; lamps: THREE.Mesh[] };
 type Move = { target: THREE.Vector3; position: THREE.Vector3 };
@@ -13,6 +14,7 @@ export class NetworkMapRenderer {
   private renderer: THREE.WebGLRenderer;
   private controls: OrbitControls;
   private root = new THREE.Group();
+  private simulation = new NetworkSimulationVisuals();
   private cube = new THREE.BoxGeometry(1, 1, 1);
   private disc = new THREE.CylinderGeometry(1, 1, 1, 28);
   private ringGeometry = new THREE.RingGeometry(1, 1.08, 48);
@@ -71,7 +73,7 @@ export class NetworkMapRenderer {
     this.ground = new THREE.Mesh(this.cube, this.materials.ground);
     this.ground.scale.set(300, .08, 300);
     this.ground.position.y = -.12;
-    this.scene.add(this.ground, this.grid, this.root, this.vehicleSignal.group, this.pedestrianSignal.group);
+    this.scene.add(this.ground, this.grid, this.root, this.simulation.group, this.vehicleSignal.group, this.pedestrianSignal.group);
     this.grid.position.y = -.065;
     this.vehicleSignal.group.visible = this.pedestrianSignal.group.visible = false;
     this.renderer.domElement.addEventListener("pointerdown", this.down);
@@ -164,6 +166,9 @@ export class NetworkMapRenderer {
     }
     this.root.children.filter(item => item.userData.link).forEach(item => { item.visible = linksVisible; });
     this.schedule();
+  }
+  updateSimulation(input: MapSimulation | null, nodes: NetworkMapNode[]) {
+    this.simulation.update(input, nodes, performance.now()); this.schedule();
   }
   private resize = () => {
     if (this.disposed) return;
@@ -273,6 +278,9 @@ export class NetworkMapRenderer {
       this.pedestrianSignal.group.rotation.y = Math.PI;
       this.vehicleSignal.setAspect(aspects.vehicle); this.pedestrianSignal.setAspect(aspects.pedestrian);
     }
+    this.simulation.group.visible = !far;
+    const animating = this.simulation.render(performance.now());
+    if (!far && animating) this.schedule();
     this.renderer.render(this.scene, this.camera);
     const width = this.host.clientWidth, height = this.host.clientHeight;
     const occupied: { x: number; y: number; w: number; h: number }[] = [];
@@ -301,7 +309,7 @@ export class NetworkMapRenderer {
     canvas.removeEventListener("pointerdown", this.down); canvas.removeEventListener("pointerup", this.up);
     canvas.removeEventListener("pointercancel", this.cancel); canvas.remove();
     this.clearRoot(); this.linkMaterials.forEach(m => m.dispose());
-    this.vehicleSignal.dispose(); this.pedestrianSignal.dispose();
+    this.vehicleSignal.dispose(); this.pedestrianSignal.dispose(); this.simulation.dispose();
     this.grid.geometry.dispose();
     (Array.isArray(this.grid.material) ? this.grid.material : [this.grid.material]).forEach(m => m.dispose());
     this.cube.dispose(); this.disc.dispose(); this.ringGeometry.dispose();

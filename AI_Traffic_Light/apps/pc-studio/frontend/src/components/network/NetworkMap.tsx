@@ -2,24 +2,30 @@ import { useEffect, useRef, useState } from "react";
 import { NetworkMapRenderer } from "./NetworkMapRenderer";
 import type { MapLink, NetworkMapNode } from "../../lib/networkMapModel";
 import "./networkMap.css";
+import type { MapSimulation } from "./NetworkSimulationVisuals";
 
 type Props = {
   nodes: NetworkMapNode[]; links: MapLink[]; selected: string | null;
   onSelect: (id: string) => void;
+  simulation?: MapSimulation | null;
 };
+type Overlay = "overview" | "intelligence" | "perception" | "cooperation";
 
-export function NetworkMap({ nodes, links, selected, onSelect }: Props) {
+export function NetworkMap({ nodes, links, selected, onSelect, simulation = null }: Props) {
   const surface = useRef<HTMLDivElement>(null);
   const renderer = useRef<NetworkMapRenderer | null>(null);
   const labels = useRef(new Map<string, HTMLButtonElement>());
   const selectRef = useRef(onSelect); selectRef.current = onSelect;
   const [failed, setFailed] = useState(false);
   const [linksVisible, setLinksVisible] = useState(true);
+  const [overlay, setOverlay] = useState<Overlay>("overview");
   useEffect(() => {
     if (!surface.current) return;
     let instance: NetworkMapRenderer | null = null;
     const host = surface.current;
-    const lost = (event: Event) => { event.preventDefault(); setFailed(true); };
+    const lost = (event: Event) => {
+      event.preventDefault(); renderer.current = null; instance?.dispose(); instance = null; setFailed(true);
+    };
     host.addEventListener("webglcontextlost", lost, true);
     try {
       instance = new NetworkMapRenderer(host, id => labels.current.get(id), id => selectRef.current(id));
@@ -33,10 +39,17 @@ export function NetworkMap({ nodes, links, selected, onSelect }: Props) {
   useEffect(() => {
     if (!failed) renderer.current?.update(nodes, links, selected, linksVisible);
   }, [nodes, links, selected, linksVisible, failed]);
+  useEffect(() => {
+    if (!failed) renderer.current?.updateSimulation(simulation, nodes);
+  }, [simulation, nodes, failed]);
 
   function focus(id: string) { onSelect(id); renderer.current?.focus(id); }
   return <section className="network-map" aria-label="Schematic junction network">
     <div className="network-map-toolbar">
+      <div className="network-map-overlays" aria-label="Map overlays">
+        {(["overview", "intelligence", "perception", "cooperation"] as const).map(item =>
+          <button type="button" key={item} aria-pressed={overlay === item} onClick={() => setOverlay(item)}>{item}</button>)}
+      </div>
       <div className="network-map-tools" aria-label="Map controls">
         <button type="button" onClick={() => renderer.current?.view(true)} disabled={failed}>Plan</button>
         <button type="button" onClick={() => renderer.current?.view(false)} disabled={failed}>Tilt</button>
@@ -64,11 +77,13 @@ export function NetworkMap({ nodes, links, selected, onSelect }: Props) {
           ref={el => { if (el) labels.current.set(node.id, el); else labels.current.delete(node.id); }}
           className={`network-map-label ${node.id === selected ? "is-selected" : ""} ${node.warning ? "has-warning" : ""}`}
           aria-pressed={node.id === selected} onClick={() => onSelect(node.id)}>
-          <strong>{node.label}</strong><span>{node.kind} · {node.observed ? "observed" : "no observation"}</span>
+          <strong>{node.label}</strong><span>{overlay === "perception" ? node.sourceState :
+            overlay === "intelligence" ? (node.decision?.replaceAll("_", " ") ?? "Decision unavailable") :
+            overlay === "cooperation" ? "Configured topology" : `${node.kind} · ${node.observed ? "observed" : "no observation"}`}</span>
         </button>)}
       </div>
       {!nodes.length && <div className="network-map-empty">No configured junctions</div>}
     </div>}
-    <p className="network-map-caption">Schematic positions · dashed lines are configured links · drag to rotate, right-drag to pan, scroll to zoom.</p>
+    <p className="network-map-caption">Schematic positions · dashed lines are configured links · drag to rotate, right-drag to pan, scroll to zoom. Signals show prototype phases where available.{simulation && " Road users show synthetic scene positions."}</p>
   </section>;
 }

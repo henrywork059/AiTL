@@ -221,8 +221,8 @@ export type SimulationScene = {
   }>;
 };
 
-export async function fetchSimulationScene(sourceId: string): Promise<SimulationScene> {
-  return requestJsonStrict<SimulationScene>(`${API_BASE}/api/camera/simulation/scene?source_id=${encodeURIComponent(sourceId)}`);
+export async function fetchSimulationScene(sourceId: string, signal?: AbortSignal): Promise<SimulationScene> {
+  return requestJsonStrict<SimulationScene>(`${API_BASE}/api/camera/simulation/scene?source_id=${encodeURIComponent(sourceId)}`, { signal });
 }
 
 export async function fetchRemoteCameraStatus(): Promise<RemoteCameraStatus> {

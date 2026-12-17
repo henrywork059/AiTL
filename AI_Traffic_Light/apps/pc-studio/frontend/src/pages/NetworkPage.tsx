@@ -1,32 +1,69 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { NetworkMap } from "../components/network/NetworkMap";
+import { JunctionInspector } from "../components/network/JunctionInspector";
 import { fetchJunctionNetworkOverview } from "../lib/junctionNetworkApi";
-import { mapNode } from "../lib/networkMapModel";
+import { currentMapSimulation, currentNetworkObservation, networkEvents, networkMapNodes, type SeenNetworkEvent } from "../lib/networkObservation";
+import { fetchSimulationScene, type SimulationScene } from "../lib/remoteCameraApi";
+import { ApiRequestError } from "../lib/apiClient";
+import { useSerialPolling } from "../lib/useSerialPolling";
 import type { JunctionNetworkOverview } from "../types/junctionNetwork";
 import type { AppPageId } from "../types/app";
 
 export function NetworkPage({ onOpen }: { onOpen: (page: AppPageId) => void }) {
-  const [overview, setOverview] = useState<JunctionNetworkOverview | null>(null);
+  const [snapshot, setSnapshot] = useState<{ data: JunctionNetworkOverview; receivedAt: number } | null>(null);
+  const [available, setAvailable] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    void fetchJunctionNetworkOverview(controller.signal).then(next => {
-      if (controller.signal.aborted) return;
-      setOverview(next); setSelected(next.network.active_intersection_id); setError(null);
-    }).catch(reason => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "Network unavailable."); });
-    return () => controller.abort();
-  }, []);
-  const nodes = useMemo(() => overview?.junctions.map(mapNode) ?? [], [overview]);
-  const current = overview?.junctions.find(node => node.id === selected);
+  const [feed, setFeed] = useState<SeenNetworkEvent[]>([]);
+  const [scene, setScene] = useState<SimulationScene | null>(null);
+  const previous = useRef(new Set<string>());
+  const { runNow } = useSerialPolling(async context => {
+    try {
+      const data = await fetchJunctionNetworkOverview(context.signal);
+      if (!context.isCurrent()) return;
+      setSnapshot({ data, receivedAt: Date.now() }); setAvailable(true); setError(null);
+      setSelected(current => current && data.junctions.some(node => node.id === current) ? current : data.network.active_intersection_id);
+      const events = networkEvents(data, 0);
+      const added = events.filter(event => !previous.current.has(event.key));
+      previous.current = new Set(events.map(event => event.key));
+      if (added.length) setFeed(current => [...added, ...current].slice(0, 40));
+      let nextScene: SimulationScene | null = null;
+      if (data.simulation_enabled && data.source_mapping_matched && data.observation_provenance === "simulation" && data.current_frame_source_id) {
+        try { nextScene = await fetchSimulationScene(data.current_frame_source_id, context.signal); } catch { /* Scene unavailable. */ }
+      }
+      if (context.isCurrent()) setScene(nextScene);
+    } catch (reason) {
+      if (!context.isCurrent()) return;
+      setAvailable(false); setScene(null);
+      const detail = reason instanceof ApiRequestError ? [reason.code, reason.requestId].filter(Boolean).join(" · ") : "";
+      setError(`${reason instanceof Error ? reason.message : "Network unavailable."}${detail ? " · " + detail : ""}`);
+    }
+  }, 1000);
+  const data = snapshot?.data;
+  const elapsed = snapshot ? Math.max(0, Date.now() - snapshot.receivedAt) : 0;
+  const nodes = useMemo(() => data ? networkMapNodes(data, elapsed, available) : [], [data, elapsed, available]);
+  const current = data?.junctions.find(node => node.id === selected);
+  const currentLive = Boolean(data && current && available && currentNetworkObservation(current, data, elapsed));
+  const simulation = data && available ? currentMapSimulation(scene, data, elapsed) : null;
   return <div className="page-stack">
-    {error && <p className="error-message" role="alert">{error}</p>}
-    {!overview && !error && <p role="status">Loading network…</p>}
-    <NetworkMap nodes={nodes} links={overview?.links ?? []} selected={selected} onSelect={setSelected} />
+    <div className="mesh-network-summary">
+      <span className="status-pill muted">{data ? `${data.summary.junction_count} configured junctions` : "Network unavailable"}</span>
+      <span className="status-pill muted">{available ? "Overview connected" : "Overview unavailable"}</span>
+      <button type="button" onClick={() => void runNow()}>Refresh</button>
+    </div>
+    {error && <p className="error-message" role="alert">{error} {data && "Showing last known topology only."}</p>}
+    <div className="mesh-network-layout">
+      <NetworkMap nodes={nodes} links={data?.links ?? []} selected={selected} onSelect={setSelected} simulation={simulation} />
+      <JunctionInspector node={current} current={currentLive} statusAvailable={available} links={data?.links ?? []}
+        onVision={() => onOpen("live_ai")} onConfigure={() => onOpen("junction_network")} onAnalytics={() => onOpen("traffic_analytics")} />
+    </div>
     <section className="panel">
-      <div className="panel-header"><h2>{current?.label ?? "Junction inspection"}</h2>
-        <button type="button" onClick={() => onOpen("junction_network")}>Open network builder</button></div>
-      {current ? <p>{current.id} · {current.camera_count} assigned sources</p> : <p>Select a configured junction to inspect it.</p>}
+      <div className="panel-header"><h2>Significant observations</h2><span className="status-pill muted">This view</span></div>
+      <p className="small-note">First seen in this view. Repeated evaluations are grouped. This feed is temporary and is not a historical decision log.</p>
+      {feed.length ? <ul className="mesh-event-list">{feed.map((event, index) => <li key={event.key + index}>
+        <strong>{event.label}</strong><span>{event.junction} · {event.provenance ?? "unknown"} · {new Date(event.firstSeenMs).toLocaleString()}</span>
+        {event.detail && <p>{event.detail}</p>}
+      </li>)}</ul> : <p>No qualifying observations have been seen.</p>}
     </section>
   </div>;
 }

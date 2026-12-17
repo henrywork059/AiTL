@@ -50,6 +50,21 @@
 .mesh-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px,100%),1fr)); gap: var(--mesh-gap); }
 .mesh-workspace-card { display: grid; gap: 6px; text-align: left; align-content: start; padding: 16px; border-radius: 14px; }
 .mesh-workspace-card span { color: var(--color-text-secondary); font-size: .875rem; }
+.mesh-network-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 300px); gap: var(--mesh-gap); align-items: start; }
+.mesh-network-summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mesh-inspector { display: grid; gap: 10px; max-height: 78dvh; overflow: auto; }
+.mesh-inspector :is(h2, h3, p, dl) { margin: 0; }
+.mesh-facts, .mesh-source-list, .mesh-event-list { margin: 0; padding: 0; }
+.mesh-facts > div, .mesh-source-list li, .mesh-event-list li { padding: 8px 0; border-bottom: 1px solid var(--color-border-subtle); }
+.mesh-facts dt, .mesh-source-list span, .mesh-event-list span { color: var(--color-text-secondary); font-size: .8rem; }
+.mesh-facts dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.mesh-source-list, .mesh-event-list { list-style: none; }
+.mesh-source-list li, .mesh-event-list li { display: grid; gap: 3px; overflow-wrap: anywhere; }
+.mesh-decision-reason { border-left: 3px solid var(--color-primary); padding-left: 10px; }
+@media (max-width: 1050px) {
+  .mesh-network-layout { grid-template-columns: minmax(0, 1fr); }
+  .mesh-inspector { max-height: none; }
+}
 @media (max-width: 900px) {
   .mesh-source, .mesh-brand span, .mesh-header-context button span { display: none; }
   .mesh-header { gap: 8px; padding-inline: 8px; }
