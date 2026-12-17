@@ -1,6 +1,6 @@
 # M.E.S.H. PC Studio — GUI plan and presentation guidance
 
-**Current design authority:** the owner-approved map-centred frontend, 17 December 2026. All FE00–FE11 work packages remain planned. This file is the single frontend design and migration plan; it does not own release state or certify implementation.
+**Current design authority:** the owner-approved map-centred frontend, 17 December 2026. See the implementation ledger in §15.7 for current progress. This file is the single frontend design and migration plan; it does not own release state or certify implementation.
 
 - [Current design and workspaces (§15.1)](#151-product-and-navigation-contract)
 - [Map and live source semantics (§15.2)](#152-map-and-live-source-semantics)
@@ -14,7 +14,7 @@ The active specification is intentionally placed first while retaining its origi
 
 ## 15. Owner-approved map-centred frontend target — 17 December 2026 (FE00–FE11)
 
-**Status: design approved by owner (“perfect, this will be our new front end”); implementation plan requested for Git. All FE packages planned, not started.** This section is the canonical new frontend target and supersedes conflicting earlier *future design/layout targets*, not their historical implementation/evidence or existing safety, API, data and release contracts. The approved interactive map-style preview is a design reference, not production code or evidence. Its SVG-style perspective, sample states, links and synthetic numbers must not be shipped as live data. Retain the existing [Carbon & Orange shared design system](PC_STUDIO_DESIGN_SYSTEM.md) and locally hosted Lato as the visual foundation; refine cartographic surfaces without private palettes. The 12–13 December UI00–UI06 implementation is the baseline to migrate, not a competing future frontend. Current capability availability belongs to [PC_STUDIO_FUNCTION_LIST](PC_STUDIO_FUNCTION_LIST.md); candidate state belongs to [VERSION](../VERSION) and [START_HERE](START_HERE.md). Exact dimensions, typography/accessibility adjustments and animation timing are implementation proposals to validate. Do not copy the preview's monolithic HTML/JS; use React/TypeScript, existing Three.js dependency and reusable owners. No new engine, parallel controller, registry or database by default.
+**Status: design approved by owner. Implementation and validation are tracked separately in §15.7.** This section is the canonical new frontend target and supersedes conflicting earlier *future design/layout targets*, not their historical implementation/evidence or existing safety, API, data and release contracts. The approved interactive map-style preview is a design reference, not production code or evidence. Its SVG-style perspective, sample states, links and synthetic numbers must not be shipped as live data. Retain the existing [Carbon & Orange shared design system](PC_STUDIO_DESIGN_SYSTEM.md) and locally hosted Lato as the visual foundation; refine cartographic surfaces without private palettes. The 12–13 December UI00–UI06 implementation is the baseline to migrate, not a competing future frontend. Current capability availability belongs to [PC_STUDIO_FUNCTION_LIST](PC_STUDIO_FUNCTION_LIST.md); candidate state belongs to [VERSION](../VERSION) and [START_HERE](START_HERE.md). Exact dimensions, typography/accessibility adjustments and animation timing are implementation proposals to validate. Do not copy the preview's monolithic HTML/JS; use React/TypeScript, existing Three.js dependency and reusable owners. No new engine, parallel controller, registry or database by default.
 
 ### 15.1 Product and navigation contract
 
@@ -106,7 +106,7 @@ Reuse App.tsx composition, layout/AppShell.tsx, constants/appNavigation.ts, type
 
 ### 15.5 Update sequence (FE package IDs, not version numbers)
 
-All rows PLANNED; no reservation of versions or change to the existing 39-objective accounting. Roadmap P4/U01/U02 follow-on; preserve other numbered dependencies and gates, CI/research freeze and reserved holdouts. FE00 baseline is a prerequisite; FE01 then FE02–04; FE05 can progress independently after source/metric audit; FE06 uses real available evidence, FE07 shares map; FE08–09 reuse existing tools; FE10–11 after core workflows. Each package separately reversible, scope-limited and independently tested. Do not remove working pages before equivalent access and parity evidence.
+The package scopes and gates below remain in force. See §15.7 for implementation status. No reservation of versions or change to the existing 39-objective accounting. Roadmap P4/U01/U02 follow-on; preserve other numbered dependencies and gates, CI/research freeze and reserved holdouts. FE00 baseline is a prerequisite; FE01 then FE02–04; FE05 can progress independently after source/metric audit; FE06 uses real available evidence, FE07 shares map; FE08–09 reuse existing tools; FE10–11 after core workflows. Each package separately reversible, scope-limited and independently tested. Do not remove working pages before equivalent access and parity evidence.
 
 | ID | Scope and deliverable | Acceptance gate |
 | --- | --- | --- |
@@ -128,6 +128,26 @@ All rows PLANNED; no reservation of versions or change to the existing 39-object
 For each authorized code patch: inspect actual branch/HEAD/VERSION/CI, smallest relevant owners/tests, preserve API/error/status/requests, targeted deterministic regressions, then npm run test:data-access, typecheck/build as applicable, affected backend/structure/seeded/CI checks. Compare actual browser screenshots at 1440×1000, 1920×1080 and 600×900/420px fallback, keyboard/focus, zoom, long names, reduced motion, no stream, stale/unknown, failure/fallback, empty data, unsaved drafts. Verify render disposal, stable frame cadence, memory/CPU/GPU versus FE00 baseline on target PC with one and multiple junctions (proposed stress 10/50 with semantic zoom; resource budgets to agree from measurements, not claim performance). Test source-switch races, camera errors, data integrity, presentation mode and safety non-mutation. No synthetic results represented as real. All 12 workspaces reachable, old action parity checklist complete or documented owner-approved exception. No premature removal of old UI: preserve compatible rollback path until integration passes; revert focused commits/config migration only, never force-push or erase runtime data.
 
 Normal owner test remains scripts/update_test_run.ps1 from project root; record actual commands/exit codes, exact SHA, screenshots, limitations and pending hardware acceptance. Every separately authorized next candidate increments Z by one under project rules, no version reservation here; maintain release bundle and passed_baseline, never promote without explicit owner PASS. The 17 December planning and consolidation commits are documentation only; no new runtime, experiment execution, firmware, physical signal actuation, branch changes, or acceptance. Public-road signal control remains out of scope.
+
+### 15.7 Implementation ledger
+
+Source inventory and outstanding validation are recorded in [FE_MIGRATION_INVENTORY](FE_MIGRATION_INVENTORY.md). Package status describes implementation, not owner acceptance. Mandatory CI remains enabled.
+
+| Package | Status |
+| --- | --- |
+| FE00 | IMPLEMENTED — UNTESTED |
+| FE01 | NOT STARTED |
+| FE02 | NOT STARTED |
+| FE03 | NOT STARTED |
+| FE04 | NOT STARTED |
+| FE05 | NOT STARTED |
+| FE06 | NOT STARTED |
+| FE07 | NOT STARTED |
+| FE08 | NOT STARTED |
+| FE09 | NOT STARTED |
+| FE10 | NOT STARTED |
+| FE11 | NOT STARTED |
+
 
 ## Historical redesign and implementation records (12–13 December 2026)
 
