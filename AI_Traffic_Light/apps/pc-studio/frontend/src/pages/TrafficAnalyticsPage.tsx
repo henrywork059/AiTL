@@ -211,7 +211,7 @@ export function TrafficAnalyticsPage() {
         ) : (
           <>
             <TrafficFlowChart buckets={flow?.buckets ?? []} series={flowRegionId ? "regions" : "passages"} />
-            <p className="small-note">A passage is counted when a stable prototype track crosses a configured counting line. Each track is counted at most once per line in the current session.</p>
+            <p className="small-note">A track-line event is recorded when a stable prototype track crosses a configured counting line. Each track is counted at most once per line in the current session; this does not establish a completed traversal.</p>
           </>
         )}
         {error && <p className="error-message">{error}</p>}
@@ -255,8 +255,8 @@ export function TrafficAnalyticsPage() {
       ) : (
         <>
           <div className="metric-grid traffic-analytics-metrics">
-            <div className="metric-card"><span>Vehicle passages</span><strong>{flowSummary?.unique_vehicle_passages ?? 0}</strong><small>unique line crossings</small></div>
-            <div className="metric-card"><span>Pedestrian passages</span><strong>{flowSummary?.unique_pedestrian_passages ?? 0}</strong><small>unique line crossings</small></div>
+            <div className="metric-card"><span>Vehicle track-line events</span><strong>{flowSummary?.unique_vehicle_passages ?? 0}</strong><small>one event per track and line</small></div>
+            <div className="metric-card"><span>Pedestrian track-line events</span><strong>{flowSummary?.unique_pedestrian_passages ?? 0}</strong><small>one event per track and line</small></div>
             <div className="metric-card"><span>Region entries</span><strong>{flowSummary?.region_entries ?? 0}</strong><small>outside → inside</small></div>
             <div className="metric-card"><span>Region exits</span><strong>{flowSummary?.region_exits ?? 0}</strong><small>inside → outside</small></div>
             <div className="metric-card"><span>Average dwell</span><strong>{durationLabel(flowSummary?.average_dwell_ms)}</strong><small>completed region visits</small></div>

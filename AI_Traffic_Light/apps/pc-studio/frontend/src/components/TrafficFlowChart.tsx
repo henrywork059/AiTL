@@ -71,8 +71,8 @@ export function TrafficFlowChart({ buckets, series = "passages" }: Props) {
         <polyline points={chart.secondPoints} className="traffic-chart-line traffic-chart-pedestrians" />
       </svg>
       <div className="traffic-chart-legend">
-        <span><i className="traffic-legend-line traffic-legend-vehicles" />{series === "regions" ? "Region entries/min" : "Unique vehicle passages/min"}</span>
-        <span><i className="traffic-legend-line traffic-legend-pedestrians" />{series === "regions" ? "Region exits/min" : "Unique pedestrian passages/min"}</span>
+        <span><i className="traffic-legend-line traffic-legend-vehicles" />{series === "regions" ? "Region entries/min" : "Vehicle track-line events/min"}</span>
+        <span><i className="traffic-legend-line traffic-legend-pedestrians" />{series === "regions" ? "Region exits/min" : "Pedestrian track-line events/min"}</span>
       </div>
     </div>
   );

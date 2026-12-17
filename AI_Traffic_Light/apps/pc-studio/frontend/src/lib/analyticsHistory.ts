@@ -88,28 +88,117 @@ export function directionalPassages(events: TrafficFlowEvent[]) {
  * Transitions, pauses, mode/profile changes and gaps remain unallocated. */
 export function reliabilitySummary(samples: ControllerTelemetrySample[], intervalMs: number, start: number, end: number) {
   const durations = { unavailable: 0, fixed: 0, test: 0, fallback: 0, adaptive_fresh: 0 };
-  let unallocated = 0, recoveryTransitions = 0, faultTransitions = 0;
+  let unallocated = 0, recoveryTransitions = 0, faultTransitions = 0, allocatedPairs = 0, unallocatedPairs = 0, invalidPairs = 0;
   for (let i = 1; i < samples.length; i++) {
     const a = samples[i-1], b = samples[i];
     const dt = b.monotonic_ms - a.monotonic_ms, wall = b.timestamp_ms - a.timestamp_ms;
-    if (!inTime(a.timestamp_ms,start,end) || !inTime(b.timestamp_ms,start,end) || !Number.isFinite(dt) || dt <= 0) continue;
-    const contiguous = dt <= intervalMs * 2 && wall > 0 && Math.abs(dt-wall) <= 250;
+    if (!inTime(a.timestamp_ms,start,end) || !inTime(b.timestamp_ms,start,end)) continue;
+    if (!Number.isFinite(dt) || dt <= 0) { invalidPairs++; continue; }
+    const contiguous = Number.isFinite(intervalMs) && intervalMs > 0 && dt <= intervalMs * 2 && wall > 0 && Math.abs(dt-wall) <= 250;
     const samePolicy = a.strategy === b.strategy && a.profile === b.profile;
-    if (contiguous && samePolicy && a.category === b.category && Object.prototype.hasOwnProperty.call(durations,a.category)) durations[a.category] += dt;
-    else {
-      unallocated += dt;
+    const sameObservationScope = !a.observation_available && !b.observation_available ||
+      a.observation_available === b.observation_available && a.source_id === b.source_id && a.intersection_id === b.intersection_id &&
+      a.provenance === b.provenance && a.session_generation === b.session_generation && a.source_epoch === b.source_epoch && a.mode_generation === b.mode_generation;
+    if (contiguous && samePolicy && sameObservationScope && a.category === b.category && Object.prototype.hasOwnProperty.call(durations,a.category)) {
+      durations[a.category] += dt; allocatedPairs++;
+    } else {
+      unallocated += dt; unallocatedPairs++;
       if (contiguous && samePolicy && a.category === "fallback" && b.category === "adaptive_fresh") recoveryTransitions++;
       if (contiguous && samePolicy && a.category === "adaptive_fresh" && b.category === "fallback") faultTransitions++;
     }
   }
-  return {durations, unallocated, recoveryTransitions, faultTransitions};
+  const allocatedMs = Object.values(durations).reduce((sum, value) => sum + value, 0);
+  return {durations, allocatedMs, unallocated, allocatedPairs, unallocatedPairs, invalidPairs, recoveryTransitions, faultTransitions};
 }
-export function matchingDecisionSample(event: SignalDecisionEvent, points: TrafficHistoryPoint[]) {
-  const scope = decisionScope(event), d = event.details;
-  if (!scope.source || !scope.junction || scope.provenance === "unknown" || !scope.session || !Number.isSafeInteger(d.session_generation) || !Number.isSafeInteger(d.mode_generation) || !Number.isFinite(d.source_timestamp_ms) || !Number.isFinite(d.source_frame_number)) return null;
-  return points.find(p => scopeKey(sampleScope(p)) === scopeKey(scope) && p.source_timestamp_ms === d.source_timestamp_ms && p.source_frame_number === d.source_frame_number) ?? null;
+/** An exact join needs a fully recorded observation identity, not a nearby timestamp.
+ * Simulation/external frames may explicitly have no camera epoch; physical sessions may not. */
+function exactFrameKey(v: Record<string, unknown>): string | null {
+  const validInt = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+  if (typeof v.source_id !== "string" || !v.source_id || typeof v.intersection_id !== "string" || !v.intersection_id ||
+      typeof v.provenance !== "string" || !["simulation", "esp32_stream", "external_upload"].includes(v.provenance) ||
+      !validInt(v.session_generation) || !validInt(v.mode_generation) ||
+      !(validInt(v.source_epoch) || (v.source_epoch === null && ["simulation", "external_upload"].includes(v.provenance))) ||
+      !validInt(v.source_timestamp_ms) || !validInt(v.source_frame_number)) return null;
+  return JSON.stringify([v.source_id, v.intersection_id, v.provenance, v.session_generation, v.source_epoch,
+    v.mode_generation, v.source_timestamp_ms, v.source_frame_number]);
+}
+/** Multiple retained matches are ambiguous and are intentionally not joined. */
+export function indexDecisionSamples(points: TrafficHistoryPoint[]) {
+  const index = new Map<string, TrafficHistoryPoint | null>();
+  for (const point of points) {
+    const key = exactFrameKey(point);
+    if (key !== null) index.set(key, index.has(key) ? null : point);
+  }
+  return index;
+}
+export function matchingDecisionSample(event: SignalDecisionEvent, points: TrafficHistoryPoint[] | ReadonlyMap<string, TrafficHistoryPoint | null>) {
+  const key = exactFrameKey(event.details);
+  if (key === null) return null;
+  return (Array.isArray(points) ? indexDecisionSamples(points) : points).get(key) ?? null;
 }
 export function uniqueEventRecords<T extends {event_id?: string}>(records: T[]): T[] {
   const seen = new Set<string>();
   return records.filter(record => { if (!record.event_id) return true; if (seen.has(record.event_id)) return false; seen.add(record.event_id); return true; });
+}
+
+/** Empty selector means all; the encoded null option selects unrecorded metadata explicitly. */
+export function policyKey(value: unknown): string {
+  return JSON.stringify(typeof value === "string" && value.length > 0 ? value : null);
+}
+export function policyOptions(values: unknown[]) {
+  return [...new Set(values.map(policyKey))].sort().map(key => ({
+    key, label: (JSON.parse(key) as string | null) ?? "Unknown / not recorded",
+  }));
+}
+export function policyMatches(value: unknown, selection: string): boolean {
+  return !selection || policyKey(value) === selection;
+}
+export function flowProfile(event: TrafficFlowEvent): unknown {
+  // Additive field only, if present on a recorded event. Never join or infer policy from another frame.
+  return (event as TrafficFlowEvent & { signal_profile?: unknown }).signal_profile;
+}
+export function flowSourceTimestamp(event: TrafficFlowEvent): number | null {
+  const value = (event as TrafficFlowEvent & { source_timestamp_ms?: unknown }).source_timestamp_ms;
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+export function flowFeature(event: TrafficFlowEvent): string {
+  return JSON.stringify(event.line_id ? ["line", event.line_id] : event.region_id ? ["region", event.region_id] : ["unknown", null]);
+}
+export function historicalPage<T>(records: T[], page: number, pageSize = 100) {
+  const count = Math.max(1, Math.ceil(records.length / pageSize));
+  const index = Math.max(0, Math.min(page, count - 1));
+  return { count, index, rows: records.slice(index * pageSize, (index + 1) * pageSize) };
+}
+export function retainedResponseNotice(returned: number, stored: number | null, cap: number, minutes: number) {
+  return `${returned} returned${stored === null ? "" : " / " + stored + " retained"}; request cap ${cap}` +
+    (returned >= cap ? " — cap reached; older matching records may be omitted" : "") +
+    (stored !== null && stored > returned && minutes > 0 ? " — time window and/or cap excludes retained records" : "") +
+    (stored !== null && stored > returned && minutes === 0 ? " — " + (stored - returned) + " retained records omitted" : "");
+}
+
+export type HistoricalFilters = { scope: string; start: number; end: number; strategy: string; profile: string;
+  className: string; feature: string; decisionCategory: string };
+/** All consumers use one retained, explicitly filtered set. No cross-source or nearest-time policy fill. */
+export function selectHistoricalRecords(history: TrafficHistoryPoint[], flow: TrafficFlowEvent[], decisionHistory: SignalDecisionEvent[], filters: HistoricalFilters) {
+  const {scope, start, end, strategy, profile, className, feature, decisionCategory} = filters;
+  const valid = Number.isFinite(start) && Number.isFinite(end) && start <= end;
+  const scopedPoints = valid ? historyPoints(history, scope, start, end) : [];
+  const scopedEvents = valid ? uniqueEventRecords(flow.filter(e => scopeKey(sampleScope(e)) === scope)).filter(e => inTime(e.timestamp_ms,start,end)) : [];
+  const scopedDecisions = valid ? uniqueEventRecords(decisionHistory.filter(e => scopeKey(decisionScope(e)) === scope)).filter(e => inTime(e.timestamp_ms,start,end)) : [];
+  return { scopedPoints, scopedEvents, scopedDecisions,
+    points: scopedPoints.filter(p => policyMatches(p.strategy,strategy) && policyMatches(p.signal_profile,profile)),
+    events: scopedEvents.filter(e => policyMatches(e.strategy,strategy) && policyMatches(flowProfile(e),profile) &&
+      (!className || e.class_name === className) && (!feature || flowFeature(e) === feature)),
+    decisions: scopedDecisions.filter(e => policyMatches(e.details.strategy,strategy) && policyMatches(e.details.signal_profile,profile) &&
+      (!decisionCategory || e.event_type === decisionCategory)) };
+}
+export function flowAnalytics(events: TrafficFlowEvent[]) {
+  const lineEvents = events.filter(e => e.event_type === "line_crossing");
+  const regionEvents = events.filter(e => e.event_type === "region_entry" || e.event_type === "region_exit");
+  const buckets = passageBuckets(lineEvents), regionBuckets = passageBuckets(regionEvents);
+  const vehicles = buckets.reduce((sum,b) => sum + b.vehicles,0), pedestrians = buckets.reduce((sum,b) => sum + b.pedestrians,0);
+  const waitEvents = regionEvents.filter(e => completedWaits([e]).length > 0);
+  return {buckets, regionBuckets, vehicles, pedestrians, lineEvents: lineEvents.length,
+    otherLineEvents: lineEvents.length - vehicles - pedestrians, otherEvents: events.length - lineEvents.length - regionEvents.length,
+    waitEvents, waits: waitSummary(completedWaits(waitEvents)), waitTrend: waitTrend(waitEvents), directions: directionalPassages(lineEvents)};
 }

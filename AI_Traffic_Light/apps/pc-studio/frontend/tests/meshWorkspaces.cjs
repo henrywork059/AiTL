@@ -177,6 +177,7 @@ try {
   assert.equal(matchingDecisionSample({details:{...event.details,mode_generation:null}},[{...sample,mode_generation:null}]),null);
   assert.equal(reliabilitySummary([status(0,"fallback"),status(1000,"fallback")],1000,500,1000).durations.fallback,0);
   assert.equal(uniqueEventRecords([{event_id:"a"},{event_id:"a"},{},{}]).length,3);
+  require("./fe05History.cjs")(require(path.join(temp,"dist/lib/analyticsHistory.js")));
   console.log("[PASS] M.E.S.H. workspace navigation, geometry, multi-crossing regions, qualified analytics and decision context");
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });

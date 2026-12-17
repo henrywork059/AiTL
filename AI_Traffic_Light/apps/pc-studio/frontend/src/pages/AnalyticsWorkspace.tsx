@@ -5,7 +5,7 @@ import { TrafficHistoryChart } from "../components/TrafficHistoryChart";
 import { usePresentation } from "../lib/PresentationContext";
 import { WorkspaceVisibility } from "../lib/WorkspaceVisibility";
 import { useSerialPolling } from "../lib/useSerialPolling";
-import { completedWaits, csvText, decisionScope, directionalPassages, historyPoints, inTime, passageBuckets, sampleScope, scopeKey, reliabilitySummary, matchingDecisionSample, uniqueEventRecords, waitSummary, waitTrend, type HistoryScope } from "../lib/analyticsHistory";
+import { csvText, decisionScope, inTime, sampleScope, scopeKey, reliabilitySummary, matchingDecisionSample, indexDecisionSamples, policyKey, policyOptions, flowProfile, flowSourceTimestamp, flowFeature, historicalPage, retainedResponseNotice, selectHistoricalRecords, flowAnalytics, waitTrend, type HistoryScope } from "../lib/analyticsHistory";
 import type { ControllerTelemetry, SignalDecisionEvent, TrafficFlow, TrafficHistory } from "../types";
 import "../pages/trafficAnalytics.css";
 
@@ -18,7 +18,7 @@ const localInput = (ms: number) => {
   return new Date(ms - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 };
 const scopeLabel = (scope: HistoryScope) => `${scope.junction ?? "Unassigned junction"} · ${scope.source ?? "Unknown source"} · ${scope.provenance} · ${scope.session ? "Session " + scope.session : "Session unknown"}`;
-const seconds = (value: number | undefined) => value === undefined ? "Unavailable" : (value / 1000).toFixed(2) + " s";
+const seconds = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= 0 ? (value / 1000).toFixed(2) + " s" : "Unavailable";
 function download(name: string, content: string) {
   const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a"); link.href = url; link.download = name; link.click();
@@ -53,11 +53,13 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
   const [to, setTo] = useState(() => localInput(Date.now()));
   const [scope, setScope] = useState("");
   const [junction, setJunction] = useState<string | null>(null);
-  useEffect(() => { if (target) { setJunction(target.id); setScope(""); setStrategy(""); setCategory(""); } }, [target]);
+  useEffect(() => { if (target) { setJunction(target.id); setScope(""); setStrategy(""); setCategory(""); setProfile(""); setClassFilter(""); setFeature(""); } }, [target]);
   const [category, setCategory] = useState("");
   const [strategy, setStrategy] = useState("");
   const [profile, setProfile] = useState("");
   const [classFilter, setClassFilter] = useState("");
+  const [feature, setFeature] = useState("");
+  const [decisionPage, setDecisionPage] = useState(0);
   const [eventPage, setEventPage] = useState(0);
   const [data, setData] = useState<Data | null>(null);
   const key = windowSize;
@@ -89,41 +91,40 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
   }, [current]);
   const visibleScopes = junction ? scopes.filter(([, value]) => value.scope.junction === junction && (!target?.sourceId || target.id !== junction || value.scope.source === target.sourceId)) : scopes;
   const selected = scope || visibleScopes[0]?.[0] || "";
-  useEffect(() => { setProfile(""); setClassFilter(""); setEventPage(0); }, [selected, windowSize, tab, target]);
+  useEffect(() => { if (!scope && selected) setScope(selected); }, [scope, selected]);
+  useEffect(() => { setEventPage(0); setDecisionPage(0); }, [selected, windowSize, tab, from, to, strategy, profile, classFilter, feature, category]);
   const now = Date.now();
   const start = windowSize === "custom" ? new Date(from).getTime() : minutes ? now - minutes * 60000 : 0;
   const end = windowSize === "custom" ? new Date(to).getTime() : now;
   const validRange = Number.isFinite(start) && Number.isFinite(end) && start <= end;
-  const scopedPoints = validRange ? historyPoints(current?.history?.points ?? [], selected, start, end) : [];
-  const points = scopedPoints.filter(p => (!strategy || p.strategy === strategy) && (!profile || p.signal_profile === profile));
-  const scopedEvents = validRange ? uniqueEventRecords(current?.flow?.events ?? []).filter(e => scopeKey(sampleScope(e)) === selected && inTime(e.timestamp_ms, start, end)) : [];
-  const events = scopedEvents.filter(e => (!strategy || e.strategy === strategy) && (!classFilter || e.class_name === classFilter));
-  const decisions = validRange ? uniqueEventRecords(current?.decisions ?? []).filter(e => scopeKey(decisionScope(e)) === selected && inTime(e.timestamp_ms, start, end)) : [];
+  const { scopedPoints, scopedEvents, scopedDecisions: decisions, points, events, decisions: filteredDecisions } =
+    selectHistoricalRecords(current?.history?.points ?? [], current?.flow?.events ?? [], current?.decisions ?? [],
+      {scope:selected,start,end,strategy,profile,className:classFilter,feature,decisionCategory:category});
+  const frameIndex = useMemo(() => indexDecisionSamples(current?.history?.points ?? []), [current?.history]);
   const categories = [...new Set(decisions.map(e => e.event_type))].sort();
-  const strategies = [...new Set([
-    ...(current?.history?.points ?? []).filter(p => scopeKey(sampleScope(p)) === selected).map(p => p.strategy),
-    ...(current?.flow?.events ?? []).filter(e => scopeKey(sampleScope(e)) === selected).map(e => e.strategy),
-    ...decisions.map(e => e.details.strategy)
-  ].filter((v): v is string => typeof v === "string"))].sort();
-  const filteredDecisions = decisions.filter(e => (!category || e.event_type === category) && (!strategy || e.details.strategy === strategy));
-  const profiles = [...new Set(scopedPoints.map(p=>p.signal_profile).filter((v): v is string => typeof v==="string"))].sort();
-  const classes = [...new Set(scopedEvents.map(e=>e.class_name))].sort();
+  const strategies = policyOptions([...scopedPoints.map(p => p.strategy), ...scopedEvents.map(e => e.strategy),
+    ...decisions.map(e => e.details.strategy), ...(strategy ? [JSON.parse(strategy)] : [])]);
+  const profiles = policyOptions([...scopedPoints.map(p => p.signal_profile), ...scopedEvents.map(flowProfile),
+    ...decisions.map(e => e.details.signal_profile), ...(profile ? [JSON.parse(profile)] : [])]);
+  const classes = [...new Set([...scopedEvents.map(e => e.class_name), ...(classFilter ? [classFilter] : [])])].sort();
+  const features = [...new Set([...scopedEvents.map(flowFeature), ...(feature ? [feature] : [])])].sort();
+  const featureLabel = (key: string) => { const [kind, id] = JSON.parse(key); return id === null ? "Unknown feature" : kind + ": " + id; };
   const telemetry = current?.telemetry;
   const telemetryRows = validRange ? (telemetry?.samples ?? []).filter(s=>inTime(s.timestamp_ms,start,end)) : [];
   const reliability = reliabilitySummary(telemetry?.samples ?? [],telemetry?.interval_ms ?? 0,start,end);
-  const eventPageCount = Math.max(1,Math.ceil(events.length/100));
-  const pageIndex = Math.min(eventPage,eventPageCount-1);
+  const reliabilityPairs = reliability.allocatedPairs + reliability.unallocatedPairs;
+  const eventRows = historicalPage(events.slice().reverse(), eventPage);
   const visibleDecisions = filteredDecisions.filter(e => tab !== "Reliability" || /incident|recovery|reset|reinitial|fallback|safety|hold/i.test(e.event_type));
-  const buckets = passageBuckets(events.filter(e => e.event_type === "line_crossing")), waits = waitSummary(completedWaits(events));
-  const vehicles = events.filter(e => e.event_type === "line_crossing" && ["car", "bus", "truck", "motorcycle", "bicycle"].includes(e.class_name)).length;
-  const pedestrians = events.filter(e => e.event_type === "line_crossing" && e.class_name === "person").length;
+  const decisionRows = historicalPage(visibleDecisions.slice().reverse(), decisionPage);
+  const { buckets, regionBuckets, vehicles, pedestrians, lineEvents, otherLineEvents, otherEvents, waitEvents, waits, waitTrend: visitTrend, directions } = flowAnalytics(events);
+  const filterKey = JSON.stringify([selected, windowSize, from, to, strategy, profile, classFilter, feature, category]);
   function exportRows() {
     if (tab === "Traffic") download("mesh-traffic-events.csv", csvText(
-      ["timestamp_ms", "source_id", "junction_id", "provenance", "session_generation", "source_epoch", "mode_generation", "strategy", "event_id", "event_type", "class", "line_id", "region_id", "direction", "dwell_ms"],
-      events.map(e => [e.timestamp_ms, e.source_id, e.intersection_id, e.provenance, e.session_generation, e.source_epoch, e.mode_generation, e.strategy, e.event_id, e.event_type, e.class_name, e.line_id, e.region_id, e.direction, e.dwell_ms])));
+      ["timestamp_ms", "source_id", "junction_id", "provenance", "session_generation", "source_epoch", "mode_generation", "source_frame_number", "source_timestamp_ms", "strategy", "signal_profile", "event_id", "event_type", "class", "line_id", "region_id", "direction", "dwell_ms"],
+      events.map(e => [e.timestamp_ms, e.source_id, e.intersection_id, e.provenance, e.session_generation, e.source_epoch, e.mode_generation, e.source_frame_number, flowSourceTimestamp(e), e.strategy, JSON.parse(policyKey(flowProfile(e))), e.event_id, e.event_type, e.class_name, e.line_id, e.region_id, e.direction, e.dwell_ms])));
     else if (tab === "Efficiency") download("mesh-wait-visits.csv", csvText(
-      ["timestamp_ms", "source_id", "junction_id", "provenance", "session_generation", "source_epoch", "mode_generation", "strategy", "event_id", "region_id", "dwell_ms"],
-      events.filter(e => completedWaits([e]).length).map(e => [e.timestamp_ms, e.source_id, e.intersection_id, e.provenance, e.session_generation, e.source_epoch, e.mode_generation, e.strategy, e.event_id, e.region_id, e.dwell_ms])));
+      ["timestamp_ms", "source_id", "junction_id", "provenance", "session_generation", "source_epoch", "mode_generation", "source_frame_number", "source_timestamp_ms", "strategy", "signal_profile", "event_id", "region_id", "dwell_ms"],
+      waitEvents.map(e => [e.timestamp_ms, e.source_id, e.intersection_id, e.provenance, e.session_generation, e.source_epoch, e.mode_generation, e.source_frame_number, flowSourceTimestamp(e), e.strategy, JSON.parse(policyKey(flowProfile(e))), e.event_id, e.region_id, e.dwell_ms])));
     else download("mesh-controller-events.csv", csvText(["timestamp_ms", "event_id", "event_type", "details", "scope"],
       visibleDecisions.map(e => [e.timestamp_ms, e.event_id, e.event_type, JSON.stringify(e.details), scopeKey(decisionScope(e))])));
   }
@@ -139,7 +140,7 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
   return <div className="page-stack">
     <div className="mesh-tool-nav" role="group" aria-label="Analytics views">
       {(["Traffic", "Efficiency", "Intelligence", "Reliability"] as const).map(t => <button type="button" key={t} aria-pressed={!tools && tab === t}
-        onClick={() => { setTab(t); setTools(false); setCategory(""); setStrategy(""); }}>{translate(t)}</button>)}
+        onClick={() => { setTab(t); setTools(false); }}>{translate(t)}</button>)}
       <button type="button" aria-pressed={tools} onClick={() => { setVisitedTools(true); setTools(!tools); }}>Measurement tools</button>
     </div>
     {!tools && <>
@@ -151,26 +152,29 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
           </select></label>
           {windowSize === "custom" && <><label>From<input type="datetime-local" value={from} onChange={e => setFrom(e.target.value)} /></label>
             <label>To<input type="datetime-local" value={to} onChange={e => setTo(e.target.value)} /></label></>}
-          {junction && <p className="small-note">Selected junction: {junction}{target?.id === junction && target.sourceId ? " · Source: " + target.sourceId : ""} <button type="button" onClick={() => { setJunction(null); setScope(""); }}>Show all junctions</button></p>}
-          <label>Junction / source / provenance<select value={selected} onChange={e => { setScope(e.target.value); setStrategy(""); setCategory(""); }}>
+          {junction && <p className="small-note">Selected junction: {junction}{target?.id === junction && target.sourceId ? " · Source: " + target.sourceId : ""} <button type="button" onClick={() => { setJunction(null); setScope(""); setStrategy(""); setCategory(""); setProfile(""); setClassFilter(""); setFeature(""); }}>Show all junctions</button></p>}
+          <label>Junction / source / provenance<select value={selected} onChange={e => { setScope(e.target.value); setStrategy(""); setCategory(""); setProfile(""); setClassFilter(""); setFeature(""); }}>
             {!visibleScopes.length && !selected && <option value="">No attributed records</option>}
-            {selected && !visibleScopes.some(([key]) => key === selected) && <option value={selected}>Selected scope — no retained records</option>}
+            {selected && !visibleScopes.some(([key]) => key === selected) && <option value={selected}>{scopeLabel({junction: JSON.parse(selected)[0], source: JSON.parse(selected)[1], provenance: JSON.parse(selected)[2], session: JSON.parse(selected)[3]})} — no retained records</option>}
             {visibleScopes.map(([k, s]) => <option key={k} value={k}>{scopeLabel(s.scope)}</option>)}
           </select></label>
           {(tab === "Intelligence" || tab === "Reliability") && <>
             <label>Event category<select value={category} onChange={e => setCategory(e.target.value)}><option value="">All recorded events</option>
-              {categories.map(c => <option key={c} value={c}>{c.replaceAll("_", " ")}</option>)}</select></label>
+              {category && !categories.includes(category) && <option value={category}>{category} — no matching records</option>}{categories.map(c => <option key={c} value={c}>{c.replaceAll("_", " ")}</option>)}</select></label>
           </>}
-          <label>Strategy<select value={strategy} onChange={e => setStrategy(e.target.value)}><option value="">All recorded strategies</option>
-            {strategies.map(s => <option key={s} value={s}>{s}</option>)}</select></label>
-          {tab==="Traffic" && <label>Occupancy profile<select value={profile} onChange={e=>setProfile(e.target.value)}><option value="">All recorded profiles</option>{profiles.map(p=><option key={p}>{p}</option>)}</select></label>}
-          {tab==="Traffic" && <label>Event class<select value={classFilter} onChange={e=>{setClassFilter(e.target.value);setEventPage(0);}}><option value="">All classes</option>{classes.map(c=><option key={c}>{c}</option>)}</select></label>}
+          <label>Strategy<select value={strategy} onChange={e => setStrategy(e.target.value)}><option value="">All strategies</option>
+            {strategies.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}</select></label>
+          <label>Signal profile<select value={profile} onChange={e=>setProfile(e.target.value)}><option value="">All profiles</option>{profiles.map(p=><option key={p.key} value={p.key}>{p.label}</option>)}</select></label>
+          {(tab==="Traffic" || tab==="Efficiency") && <><label>Event class<select value={classFilter} onChange={e=>setClassFilter(e.target.value)}><option value="">All classes</option>{classes.map(c=><option key={c}>{c}</option>)}</select></label><label>Track feature<select value={feature} onChange={e=>setFeature(e.target.value)}><option value="">All lines and regions</option>{features.map(f=><option key={f} value={f}>{featureLabel(f)}</option>)}</select></label></>}
           <button type="button" onClick={() => void runNow()}>Refresh</button>
           <button type="button" onClick={exportRows} disabled={!selected || !validRange || (tab==="Traffic"||tab==="Efficiency"?!current?.flow:!current?.decisions)}>Export filtered CSV</button>
-          {tab === "Traffic" && <button type="button" onClick={exportOccupancy} disabled={!points.length}>Export occupancy CSV</button>}
+          {tab === "Traffic" && <button type="button" onClick={exportOccupancy} disabled={!current?.history || !selected || !validRange}>Export occupancy CSV</button>}
         </div>
         <p className="small-note">Times use {zone}. Records are bounded to the latest 10,000 occupancy samples, 50,000 flow events and 2,000 controller events. Older records may be outside this view. Sources are kept separate.</p>
-        <p className="small-note">Returned before local filters: {current?.history?.points.length ?? "Unavailable"} occupancy samples · {current?.flow?.events.length ?? "Unavailable"} flow events · {current?.decisions?.length ?? "Unavailable"} controller events. A bounded response is not full observation coverage.</p>
+        <p className="small-note">Occupancy: {current?.history ? retainedResponseNotice(current.history.points.length,current.history.stored_samples,10000,minutes) : "Unavailable"}. Flow: {current?.flow ? retainedResponseNotice(current.flow.events.length,current.flow.stored_events,50000,minutes) : "Unavailable"}. Decisions: {current?.decisions ? retainedResponseNotice(current.decisions.length,null,2000,0) : "Unavailable"}.</p>
+        <p className="small-note">Strategy and signal profile are separate recorded fields. Unknown is not a known policy. The policy filters apply to all scoped records; flow records without a profile match only All profiles or Unknown. Event class and track feature apply only to flow/visits, not whole-frame occupancy; decision category applies only to decisions. Global controller sampling has its own scope below.</p>
+        <p className="small-note">Retention is global by record count, not a per-source expiry policy: occupancy configured cap {current?.history?.max_samples ?? "Unavailable"}, flow configured cap {current?.flow?.max_events ?? "Unavailable"}. Controller telemetry is session-local. These controls filter display/export only and do not delete saved records.</p>
+        <p className="small-note">Matched after local filters: {current?.history ? points.length : "Unavailable"} occupancy samples · {current?.flow ? events.length : "Unavailable"} flow events · {current?.decisions ? visibleDecisions.length : "Unavailable"} controller events. No full observation coverage is implied.</p>
         {!validRange && <p className="error-message">Choose a valid interval.</p>}
         {current?.errors.map(error => <p key={error} className="error-message" role="alert">{error}</p>)}
         {!current && <p role="status">Loading history…</p>}
@@ -181,16 +185,19 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
           <div className="metric-card"><span>Vehicle line crossings</span><strong>{buckets.length ? vehicles : "Unavailable"}</strong></div>
           <div className="metric-card"><span>Pedestrian line crossings</span><strong>{buckets.length ? pedestrians : "Unavailable"}</strong></div>
           <div className="metric-card"><span>Occupancy samples</span><strong>{current?.history ? points.length : "Unavailable"}</strong></div>
+          <div className="metric-card"><span>Completed traversals</span><strong>Unavailable</strong><small>No qualified traversal or coverage records</small></div>
         </div>
-        <h3>Tracked passages per minute</h3><TrafficFlowChart buckets={buckets} />
-        <p className="small-note">Counts represent track-line events within one source. Tracks may be lost or reused. Observation coverage is unavailable.</p>
-        <h3>Directional track-line events</h3><EventTable headings={["Line ID", "Direction", "Class", "Events"]} rows={directionalPassages(events).map(item => [item.line, item.direction, item.className, String(item.count)])} />
+        <h3>Track-line events per minute</h3><TrafficFlowChart buckets={buckets} />
+        <h3>Track-region events per minute</h3><TrafficFlowChart buckets={regionBuckets} series="regions" />
+        <p className="small-note">Counts represent track-line events within one source, not completed traversals. Multiple lines can count the same track; tracks may be lost or reused. Observation coverage is unavailable. {lineEvents} retained line events, including {otherLineEvents} outside vehicle/pedestrian series; {otherEvents} events of other types are present only in the record table and CSV.</p>
+        <h3>Directional track-line events</h3><EventTable headings={["Line ID", "Direction", "Class", "Events"]} rows={directions.map(item => [item.line, item.direction, item.className, String(item.count)])} />
         <h3>Sampled occupancy</h3><TrafficHistoryChart points={points} />
         <p className="small-note">Presence samples cannot be added to obtain throughput.</p>
-        <p className="small-note">Event class filters the event chart, directional totals, event table and event CSV; occupancy profile filters occupancy only.</p>
-        <div className="button-row"><button disabled={pageIndex===0} onClick={()=>setEventPage(pageIndex-1)}>Previous events</button><span>{pageIndex+1} / {eventPageCount} · {events.length} retained matching events</span><button disabled={pageIndex+1>=eventPageCount} onClick={()=>setEventPage(pageIndex+1)}>Next events</button></div>
-        <EventTable headings={["Time", "Class", "Event", "Scope", "Direction"]} rows={events.slice().reverse().slice(pageIndex*100,(pageIndex+1)*100).map(e =>
-          [new Date(e.timestamp_ms).toLocaleString(), e.class_name, e.event_type, e.line_label ?? e.region_label ?? "—", e.direction ?? "—"])} />
+        <PagedTable key={filterKey + ":occupancy"} records={points.slice().reverse()} headings={["Recorded time", "Frame", "Vehicles", "Pedestrians", "Strategy", "Signal profile"]} renderRow={p=>[new Date(p.recorded_at_ms).toLocaleString(),String(p.source_frame_number),String(p.vehicles),String(p.pedestrians),p.strategy ?? "Unknown",p.signal_profile ?? "Unknown"]} />
+        <h3>Retained flow records</h3>
+        <PageControl index={eventRows.index} count={eventRows.count} total={events.length} onPage={setEventPage} />
+        <EventTable headings={["Time", "Class", "Event", "Scope", "Direction", "Dwell"]} rows={eventRows.rows.map(e =>
+          [new Date(e.timestamp_ms).toLocaleString(), e.class_name, e.event_type, featureLabel(flowFeature(e)), e.direction ?? "—", seconds(e.dwell_ms)])} />
       </section>}
       {tab === "Efficiency" && <section className="panel page-stack">
         <h2>Completed pedestrian waiting visits</h2>
@@ -199,19 +206,20 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
             <div className="metric-card" key={String(label)}><span>{label}</span><strong>{seconds(typeof value === "number" ? value : undefined)}</strong></div>)}
           <div className="metric-card"><span>Completed visits</span><strong>{waits?.count ?? "Unavailable"}</strong></div>
         </div>
-        <WaitChart points={waitTrend(events)} />
+        <WaitChart points={visitTrend} />
+        <PagedTable key={filterKey + ":waits"} records={waitEvents.slice().reverse()} headings={["Exit time", "Region", "Frame", "Dwell"]} renderRow={e=>[new Date(e.timestamp_ms).toLocaleString(),e.region_id ?? "Unknown",String(e.source_frame_number),seconds(e.dwell_ms)]} />
         <p className="small-note">A wait is the recorded dwell of a person exiting a pedestrian waiting region. Incomplete or lost visits are excluded. Vehicle delay, true crossing duration and coverage are unavailable.</p>
       </section>}
       {(tab === "Intelligence" || tab === "Reliability") && <section className="panel page-stack">
         <h2>{tab === "Intelligence" ? "Controller decision records" : "Recorded safety and recovery events"}</h2>
         <p className="small-note">Controller history records prototype events. Unattributed records appear under Unknown source. Availability and physical execution are unverified.</p>
-        {tab === "Reliability" && <section className="page-stack"><h3>Controller sampling — current backend session</h3><p className="small-note">Global simulation-controller telemetry, independent of the junction/source and event/strategy filters above; only the time interval applies. Not hardware uptime. Samples are retained in memory until restart. Durations are estimates between adjacent same-state samples; transitions and gaps are excluded.</p>
-          <div className="metric-grid">{Object.entries(reliability.durations).map(([label,value])=><div className="metric-card" key={label}><span>{label.replaceAll("_"," ")}</span><strong>{telemetryRows.length>1?seconds(value):"Unavailable"}</strong></div>)}<div className="metric-card"><span>Unallocated intervals</span><strong>{telemetryRows.length>1?seconds(reliability.unallocated):"Unavailable"}</strong></div><div className="metric-card"><span>Observed fallback recoveries</span><strong>{telemetryRows.length>1?reliability.recoveryTransitions:"Unavailable"}</strong></div></div><p>{telemetryRows.length} sampled records · {telemetry?.session ?? "Session unavailable"}</p><p>Observed fallback entries: {telemetryRows.length>1?reliability.faultTransitions:"Unavailable"}. No availability percentage is inferred outside sampled intervals.</p><button disabled={!telemetryRows.length} onClick={exportTelemetry}>Export controller samples CSV</button></section>}
-        {visibleDecisions
-          .slice().reverse().slice(0, 200).map((event, i) => <details className="mesh-history-event" key={event.event_id ?? (event.timestamp_ms + ":" + event.event_type + ":" + i)}>
+        {tab === "Reliability" && <section className="page-stack"><h3>Controller sampling — current backend session</h3><p className="small-note">Global simulation-controller telemetry, independent of the junction/source, event, strategy and profile filters above; only the time interval applies. Not hardware uptime. Samples are retained in memory until restart. Durations are estimates between adjacent same-state samples; transitions and gaps are excluded.</p>
+          <div className="metric-grid">{Object.entries(reliability.durations).map(([label,value])=><div className="metric-card" key={label}><span>{label.replaceAll("_"," ")}</span><strong>{reliability.allocatedPairs>0?seconds(value):"Unavailable"}</strong></div>)}<div className="metric-card"><span>Unallocated intervals</span><strong>{reliabilityPairs>0?seconds(reliability.unallocated):"Unavailable"}</strong></div><div className="metric-card"><span>Observed fallback recoveries</span><strong>{reliabilityPairs>0?reliability.recoveryTransitions:"Unavailable"}</strong></div></div><p>{telemetryRows.length} sampled records · {telemetry?.session ?? "Session unavailable"}. {reliability.allocatedPairs} allocated intervals ({reliability.allocatedPairs ? seconds(reliability.allocatedMs) : "unavailable"}) · {reliability.unallocatedPairs} unallocated intervals · {reliability.invalidPairs} invalid monotonic intervals. The denominator is retained in-window adjacent samples only, not elapsed system uptime.</p><p>Observed fallback entries: {reliabilityPairs>0?reliability.faultTransitions:"Unavailable"}. No availability percentage is inferred outside sampled intervals.</p><button disabled={!telemetryRows.length} onClick={exportTelemetry}>Export controller samples CSV</button><PagedTable key={JSON.stringify([windowSize,from,to,telemetry?.session])} records={telemetryRows.slice().reverse()} headings={["Time", "State", "Strategy", "Profile", "Fallback reason"]} renderRow={s=>[new Date(s.timestamp_ms).toLocaleString(),s.category,s.strategy ?? "Unknown",s.profile ?? "Unknown",s.fallback_reason ?? "—"]} /></section>}
+        <PageControl index={decisionRows.index} count={decisionRows.count} total={visibleDecisions.length} onPage={setDecisionPage} />
+        {decisionRows.rows.map((event, i) => <details className="mesh-history-event" key={event.event_id ?? (event.timestamp_ms + ":" + event.event_type + ":" + i)}>
             <summary>{new Date(event.timestamp_ms).toLocaleString()} · {event.event_type.replaceAll("_", " ")}</summary>
             <p>Recorded outcome: {typeof event.details.outcome==="string"?event.details.outcome:"Unavailable / not recorded"} · Physical execution: unavailable.</p>
-            {(() => { const sample=matchingDecisionSample(event,scopedPoints);return sample?<p>Exact attributed occupancy frame {sample.source_frame_number}: {sample.vehicles} vehicles · {sample.pedestrians} pedestrians · {sample.output_kind??"output kind unknown"}</p>:<p>No matching retained source/session/frame sample.</p>; })()}
+            {(() => { const sample=matchingDecisionSample(event,frameIndex);return sample?<p>Exact attributed occupancy frame {sample.source_frame_number}: {sample.vehicles} vehicles · {sample.pedestrians} pedestrians · {sample.output_kind??"output kind unknown"}</p>:<p>No matching retained source/session/frame sample.</p>; })()}
             <pre>{JSON.stringify(event.details, null, 2)}</pre>
           </details>)}
         {!visibleDecisions.length && <p>No matching controller records.</p>}
@@ -219,6 +227,14 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
     </>}
     {visitedTools && <WorkspaceVisibility active={tools}><Suspense fallback={<p role="status">Loading measurement tools…</p>}><MeasurementTools /></Suspense></WorkspaceVisibility>}
   </div>;
+}
+function PageControl({index,count,total,onPage}: {index:number;count:number;total:number;onPage:(page:number)=>void}) {
+  return <div className="button-row"><button disabled={index===0} onClick={()=>onPage(index-1)}>Previous</button><span>{index+1} / {count} · {total} matching records</span><button disabled={index+1>=count} onClick={()=>onPage(index+1)}>Next</button></div>;
+}
+function PagedTable<T>({records,headings,renderRow}: {records:T[];headings:string[];renderRow:(record:T)=>string[]}) {
+  const [page,setPage]=useState(0);
+  const result=historicalPage(records,page);
+  return <><PageControl index={result.index} count={result.count} total={records.length} onPage={setPage} /><EventTable headings={headings} rows={result.rows.map(renderRow)} /></>;
 }
 function EventTable({ headings, rows }: { headings: string[]; rows: string[][] }) {
   if (!rows.length) return <p className="small-note">No matching events.</p>;
