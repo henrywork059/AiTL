@@ -11,6 +11,7 @@ from app.core.logging_config import get_logger
 from app.services.traffic_flow import TrafficFlowService, traffic_flow_service
 from app.services.intersection_network import intersection_network_service
 from app.services.observation_identity import ObservationIdentity
+from app.services.region_visit_lifecycle import RegionVisit
 from app.services.tracking_scope import TrackingContinuity, TrackingScope, TRACKING_MAX_GAP_MS
 from app.services.zones import REFERENCE_HEIGHT, REFERENCE_WIDTH
 from app.services.traffic_observations import (
@@ -109,6 +110,7 @@ class Track:
     missed_frames: int = 0
     inside_regions: set[str] = field(default_factory=set)
     region_entered_at_ms: dict[str, int] = field(default_factory=dict)
+    region_visits: dict[str, RegionVisit] = field(default_factory=dict)
     crossed_lines: set[str] = field(default_factory=set)
     stationary_anchor: tuple[float, float] | None = None
     stationary_since_ms: int = 0
@@ -153,6 +155,7 @@ class ObjectTrackingService:
         self._last_frame_number: int | None = None
         self._total_tracks_created = 0
         self._events_recorded = 0
+        self._region_geometry: dict[str, tuple] = {}
 
     def reset_active(self) -> None:
         with self._lock:
@@ -161,6 +164,7 @@ class ObjectTrackingService:
             self._last_frame_number = None
             self._continuity.reset_active()
             self._live_timestamp = None
+            self._region_geometry.clear()
 
     def _scope_for(self, source_id: str, width: int, height: int,
                    observation: ObservationIdentity | None) -> TrackingScope:
@@ -227,6 +231,11 @@ class ObjectTrackingService:
                 return self._without_tracking_locked(detection_frame)
             if decision == "reset":
                 self._tracks.clear()
+            geometry = {z['id']: (z.get('type'), tuple(tuple(p) for p in z.get('polygon', [])))
+                        for z in zones if z.get('type') not in {'ignore', 'counting_line'}}
+            changed_regions = {key for key in self._region_geometry.keys() | geometry.keys()
+                               if self._region_geometry.get(key) != geometry.get(key)}
+            self._region_geometry = geometry
             self._last_source_id = source_id
             self._last_frame_number = frame_number
             self._live_timestamp = timestamp_ms if observation is not None else None
@@ -263,14 +272,9 @@ class ObjectTrackingService:
                     for region_id in sorted(track.inside_regions):
                         zone = zone_by_id.get(region_id)
                         if zone is not None:
-                            events.append(self._region_event(
-                                track,
-                                zone,
-                                "region_entry",
-                                timestamp_ms,
-                                frame_number,
-                                dwell_ms=None,
-                            ))
+                            events.append({**self._region_event(
+                                track, zone, "region_entry", timestamp_ms, frame_number, dwell_ms=None,
+                            ), **track.region_visits[region_id].entry(track.track_id)})
                 else:
                     track = self._tracks[track_id]
                     previous_reference = track.reference_center
@@ -291,6 +295,8 @@ class ObjectTrackingService:
                             zones=zones,
                             timestamp_ms=timestamp_ms,
                             frame_number=frame_number,
+                            continuous=not had_gap,
+                            changed_regions=changed_regions,
                         )
                     )
                 if (track.stationary_anchor is None or had_gap
@@ -307,10 +313,19 @@ class ObjectTrackingService:
                 enriched["track_age_frames"] = track.age_frames
                 tracked_detections.append(enriched)
 
+            zone_by_id = {zone['id']: zone for zone in zones}
             for track_id, track in list(self._tracks.items()):
                 if track_id in matched_tracks:
                     continue
                 track.missed_frames += 1
+                for region_id, visit in sorted(track.region_visits.items()):
+                    metadata = visit.censor(track_id)
+                    zone = zone_by_id.get(region_id)
+                    if metadata is not None and zone is not None:
+                        events.append({**self._region_event(track, zone, 'region_censor', timestamp_ms,
+                                       frame_number, dwell_ms=None), **metadata,
+                                       'last_observed_ms': track.last_seen_ms,
+                                       'last_observed_frame_number': track.last_frame_number})
                 if track.missed_frames > MAX_MISSED_FRAMES:
                     self._tracks.pop(track_id, None)
 
@@ -456,6 +471,8 @@ class ObjectTrackingService:
             last_frame_number=frame_number,
             inside_regions=inside_regions,
             region_entered_at_ms={region_id: timestamp_ms for region_id in inside_regions},
+            region_visits={region_id: RegionVisit(region_id, frame_number, timestamp_ms, False)
+                           for region_id in inside_regions},
         )
         self._tracks[track_id] = track
         self._total_tracks_created += 1
@@ -470,8 +487,11 @@ class ObjectTrackingService:
         zones: list[dict[str, Any]],
         timestamp_ms: int,
         frame_number: int,
+        continuous: bool = True,
+        changed_regions: set[str] | None = None,
     ) -> list[dict[str, Any]]:
         events: list[dict[str, Any]] = []
+        changed_regions = changed_regions or set()
         current_regions = {
             zone["id"]
             for zone in zones
@@ -480,17 +500,32 @@ class ObjectTrackingService:
         }
         zone_by_id = {zone["id"]: zone for zone in zones}
 
+        for region_id in sorted(current_regions & previous_regions & changed_regions):
+            visit = track.region_visits.get(region_id)
+            if visit is not None:
+                metadata = visit.censor(track.track_id)
+                if metadata is not None:
+                    events.append({**self._region_event(track, zone_by_id[region_id], "region_censor",
+                                   timestamp_ms, frame_number, dwell_ms=None), **metadata,
+                                   "censor_reason": "region_geometry_changed"})
         for region_id in sorted(current_regions - previous_regions):
             zone = zone_by_id[region_id]
             track.region_entered_at_ms[region_id] = timestamp_ms
-            events.append(self._region_event(track, zone, "region_entry", timestamp_ms, frame_number, dwell_ms=None))
+            visit = RegionVisit(region_id, frame_number, timestamp_ms, continuous and region_id not in changed_regions)
+            track.region_visits[region_id] = visit
+            events.append({**self._region_event(track, zone, "region_entry", timestamp_ms, frame_number, dwell_ms=None),
+                           **visit.entry(track.track_id)})
         for region_id in sorted(previous_regions - current_regions):
             zone = zone_by_id.get(region_id)
+            visit = track.region_visits.pop(region_id, None)
+            entered_at = track.region_entered_at_ms.pop(region_id, track.first_seen_ms)
             if zone is None:
                 continue
-            entered_at = track.region_entered_at_ms.pop(region_id, track.first_seen_ms)
             dwell_ms = max(0, timestamp_ms - entered_at)
-            events.append(self._region_event(track, zone, "region_exit", timestamp_ms, frame_number, dwell_ms=dwell_ms))
+            qualification = visit.exit(track.track_id, timestamp_ms, continuous and region_id not in changed_regions) if visit else {
+                "visit_quality": "unknown", "qualified_dwell_ms": None}
+            events.append({**self._region_event(track, zone, "region_exit", timestamp_ms, frame_number, dwell_ms=dwell_ms),
+                           **qualification})
         track.inside_regions = current_regions
 
         for zone in zones:

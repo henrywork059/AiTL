@@ -143,6 +143,7 @@ class TrafficHistoryService:
         minutes: int = 15,
         limit: int = 2000,
         region_id: str | None = None,
+        source_id: str | None = None,
     ) -> dict[str, Any]:
         """Return a bounded time series plus summary statistics for the whole frame or one region."""
         zone_by_id = {zone["id"]: zone for zone in zones if zone.get("type") not in {"ignore", "counting_line"}}
@@ -155,10 +156,12 @@ class TrafficHistoryService:
             )
 
         all_records = self._read_all()
-        records = all_records
+        records = [record for record in all_records if record.get("source_id") == source_id] if source_id is not None else all_records
+        source_retained_count = len(records)
         if minutes > 0:
             cutoff_ms = int(time() * 1000) - minutes * 60_000
             records = [record for record in records if int(record.get("recorded_at_ms", 0)) >= cutoff_ms]
+        matched_before_limit = len(records)
         if limit > 0 and len(records) > limit:
             records = records[-limit:]
 
@@ -166,6 +169,9 @@ class TrafficHistoryService:
         scope_zone = zone_by_id.get(region_id) if region_id is not None else None
         return {
             **self._status_from_records(all_records),
+            "source_scope": {"source_id": source_id, "retained_count": source_retained_count,
+                             "matched_before_limit": matched_before_limit, "returned_count": len(records),
+                             "retention_policy": "global_record_count"},
             "scope": {
                 "region_id": region_id,
                 "label": scope_zone.get("label") if scope_zone else "Whole frame",
@@ -188,8 +194,9 @@ class TrafficHistoryService:
         minutes: int = 15,
         limit: int = 5000,
         region_id: str | None = None,
+        source_id: str | None = None,
     ) -> str:
-        data = self.query(zones=zones, minutes=minutes, limit=limit, region_id=region_id)
+        data = self.query(zones=zones, minutes=minutes, limit=limit, region_id=region_id, source_id=source_id)
         output = StringIO()
         writer = csv.writer(output, lineterminator="\n")
         writer.writerow([

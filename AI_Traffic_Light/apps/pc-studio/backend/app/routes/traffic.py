@@ -161,8 +161,9 @@ def traffic_history(
     minutes: int = Query(default=15, ge=0, le=360),
     limit: int = Query(default=2000, ge=1, le=10_000),
     region_id: str | None = Query(default=None, min_length=1, max_length=64),
+    source_id: str | None = Query(default=None, min_length=1, max_length=256),
 ) -> dict:
-    data = traffic_history_service.query(zones=zone_service.zones(), minutes=minutes, limit=limit, region_id=region_id)
+    data = traffic_history_service.query(zones=zone_service.zones(), minutes=minutes, limit=limit, region_id=region_id, source_id=source_id)
     logger.info(
         "Traffic history returned",
         extra={"request_id": request.state.request_id, "sample_count": len(data.get("points", [])), "minutes": minutes, "region_id": region_id},
@@ -176,8 +177,9 @@ def traffic_history_export(
     minutes: int = Query(default=15, ge=0, le=360),
     limit: int = Query(default=5000, ge=1, le=50_000),
     region_id: str | None = Query(default=None, min_length=1, max_length=64),
+    source_id: str | None = Query(default=None, min_length=1, max_length=256),
 ) -> Response:
-    csv_text = traffic_history_service.export_csv(zones=zone_service.zones(), minutes=minutes, limit=limit, region_id=region_id)
+    csv_text = traffic_history_service.export_csv(zones=zone_service.zones(), minutes=minutes, limit=limit, region_id=region_id, source_id=source_id)
     logger.info("Traffic history CSV exported", extra={"request_id": request.state.request_id, "minutes": minutes, "region_id": region_id})
     return Response(
         content=csv_text,
@@ -209,6 +211,7 @@ def traffic_flow(
     line_id: str | None = Query(default=None, min_length=1, max_length=64),
     region_id: str | None = Query(default=None, min_length=1, max_length=64),
     class_name: str | None = Query(default=None, min_length=1, max_length=64),
+    source_id: str | None = Query(default=None, min_length=1, max_length=256),
 ) -> dict:
     data = traffic_flow_service.query(
         zones=zone_service.zones(),
@@ -217,6 +220,7 @@ def traffic_flow(
         line_id=line_id,
         region_id=region_id,
         class_name=class_name,
+        source_id=source_id,
     )
     logger.info(
         "Traffic flow analytics returned",
@@ -240,6 +244,7 @@ def traffic_flow_export(
     line_id: str | None = Query(default=None, min_length=1, max_length=64),
     region_id: str | None = Query(default=None, min_length=1, max_length=64),
     class_name: str | None = Query(default=None, min_length=1, max_length=64),
+    source_id: str | None = Query(default=None, min_length=1, max_length=256),
 ) -> Response:
     csv_text = traffic_flow_service.export_csv(
         zones=zone_service.zones(),
@@ -248,6 +253,7 @@ def traffic_flow_export(
         line_id=line_id,
         region_id=region_id,
         class_name=class_name,
+        source_id=source_id,
     )
     logger.info("Traffic flow CSV exported", extra={"request_id": request.state.request_id, "minutes": minutes, "line_id": line_id, "region_id": region_id})
     return Response(

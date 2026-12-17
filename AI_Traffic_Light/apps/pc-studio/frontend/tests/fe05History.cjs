@@ -67,5 +67,18 @@ module.exports = function testFe05History(h) {
   assert.equal(scopeChange.allocatedMs,0);assert.equal(scopeChange.unallocated,1000);
   const invalid=h.reliabilitySummary([status(0,"fallback"),{...status(1000,"fallback"),monotonic_ms:0}],1000,0,1000);
   assert.equal(invalid.invalidPairs,1);assert.equal(invalid.allocatedPairs,0);
+  const observed={...exit,event_id:"obs",visit_id:"v1",visit_quality:"observed_entry_exit",qualified_dwell_ms:1234};
+  const censored={...exit,event_id:"censored",visit_id:"v2",visit_quality:"tracking_gap",qualified_dwell_ms:null};
+  const loss={...entry,event_id:"loss",event_type:"region_censor",visit_id:"v2",visit_quality:"right_censored"};
+  const open={...entry,event_id:"open",visit_id:"v3",visit_quality:"observed_entry"};
+  const life=h.qualifiedRegionAnalytics([observed,censored,loss,open,exit]);
+  assert.equal(life.completed.length,1); assert.equal(life.waits.mean,1234);
+  assert.equal(life.censoredExits,1); assert.equal(life.censorRecords,1);
+  assert.equal(life.unknownExits,1); assert.equal(life.unresolvedEntries,1);
+  assert.equal(h.qualifiedRegionAnalytics([observed,{...observed,event_id:"duplicate"}]).completed.length,0);
+  assert.equal(h.qualifiedRegionAnalytics([observed,{...loss,visit_id:"v1"}]).completed.length,0);
+  const coverage=h.sampledObservationEvidence([sample,sample,{...sample,source_timestamp_ms:2000,source_frame_number:6},{...sample,source_timestamp_ms:6000,source_frame_number:7},{...sample,source_id:"cam-b"},{...sample,source_epoch:null}],1000);
+  assert.equal(coverage.distinctFrames,4);assert.equal(coverage.unknown,1);
+  assert.equal(coverage.spanMs,5000);assert.equal(coverage.gaps,1);assert.equal(coverage.withinCadenceMs,1000);
   console.log("[PASS] FE05 exact identity, source/session policy and feature filters, retained projection/export parity, reliability denominator");
 };

@@ -6,7 +6,7 @@ import { usePresentation } from "../lib/PresentationContext";
 import { WorkspaceVisibility } from "../lib/WorkspaceVisibility";
 import { useSerialPolling } from "../lib/useSerialPolling";
 import { fetchAnalyticsTelemetry, type AnalyticsTelemetry } from "../lib/analyticsTelemetryApi";
-import { csvText, decisionScope, inTime, sampleScope, scopeKey, reliabilitySummary, matchingDecisionSample, indexDecisionSamples, policyKey, policyOptions, flowProfile, flowSourceTimestamp, flowFeature, historicalPage, retainedResponseNotice, selectHistoricalRecords, flowAnalytics, waitTrend, type HistoryScope } from "../lib/analyticsHistory";
+import { csvText, decisionScope, inTime, sampleScope, scopeKey, reliabilitySummary, matchingDecisionSample, indexDecisionSamples, policyKey, policyOptions, flowProfile, flowSourceTimestamp, flowFeature, historicalPage, retainedResponseNotice, selectHistoricalRecords, flowAnalytics, waitTrend, qualifiedRegionAnalytics, visitMetadata, sampledObservationEvidence, type HistoryScope } from "../lib/analyticsHistory";
 import type { SignalDecisionEvent, TrafficFlow, TrafficHistory } from "../types";
 import "../pages/trafficAnalytics.css";
 
@@ -120,15 +120,18 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
   const eventRows = historicalPage(events.slice().reverse(), eventPage);
   const visibleDecisions = filteredDecisions.filter(e => tab !== "Reliability" || /incident|recovery|reset|reinitial|fallback|safety|hold/i.test(e.event_type));
   const decisionRows = historicalPage(visibleDecisions.slice().reverse(), decisionPage);
-  const { buckets, regionBuckets, vehicles, pedestrians, lineEvents, otherLineEvents, otherEvents, waitEvents, waits, waitTrend: visitTrend, directions } = flowAnalytics(events);
+  const { buckets, regionBuckets, vehicles, pedestrians, lineEvents, otherLineEvents, otherEvents, directions } = flowAnalytics(events);
+  const lifecycle = qualifiedRegionAnalytics(events);
+  const { waitEvents, waits, visitTrend } = lifecycle;
+  const coverage = sampledObservationEvidence(points,current?.history?.sample_interval_ms ?? 0);
   const filterKey = JSON.stringify([selected, windowSize, from, to, strategy, profile, classFilter, feature, category]);
   function exportRows() {
     if (tab === "Traffic") download("mesh-traffic-events.csv", csvText(
-      ["timestamp_ms", "source_id", "junction_id", "provenance", "session_generation", "source_epoch", "mode_generation", "source_frame_number", "source_timestamp_ms", "strategy", "signal_profile", "event_id", "event_type", "class", "line_id", "region_id", "direction", "dwell_ms"],
-      events.map(e => [e.timestamp_ms, e.source_id, e.intersection_id, e.provenance, e.session_generation, e.source_epoch, e.mode_generation, e.source_frame_number, flowSourceTimestamp(e), e.strategy, JSON.parse(policyKey(flowProfile(e))), e.event_id, e.event_type, e.class_name, e.line_id, e.region_id, e.direction, e.dwell_ms])));
+      ["timestamp_ms", "source_id", "junction_id", "provenance", "session_generation", "source_epoch", "mode_generation", "source_frame_number", "source_timestamp_ms", "strategy", "signal_profile", "event_id", "event_type", "class", "line_id", "region_id", "direction", "dwell_ms", "visit_id", "visit_quality", "qualified_dwell_ms", "censor_reason"],
+      events.map(e => [e.timestamp_ms, e.source_id, e.intersection_id, e.provenance, e.session_generation, e.source_epoch, e.mode_generation, e.source_frame_number, flowSourceTimestamp(e), e.strategy, JSON.parse(policyKey(flowProfile(e))), e.event_id, e.event_type, e.class_name, e.line_id, e.region_id, e.direction, e.dwell_ms, visitMetadata(e).id, visitMetadata(e).quality, visitMetadata(e).dwell, visitMetadata(e).censorReason])));
     else if (tab === "Efficiency") download("mesh-wait-visits.csv", csvText(
-      ["timestamp_ms", "source_id", "junction_id", "provenance", "session_generation", "source_epoch", "mode_generation", "source_frame_number", "source_timestamp_ms", "strategy", "signal_profile", "event_id", "region_id", "dwell_ms"],
-      waitEvents.map(e => [e.timestamp_ms, e.source_id, e.intersection_id, e.provenance, e.session_generation, e.source_epoch, e.mode_generation, e.source_frame_number, flowSourceTimestamp(e), e.strategy, JSON.parse(policyKey(flowProfile(e))), e.event_id, e.region_id, e.dwell_ms])));
+      ["timestamp_ms", "source_id", "junction_id", "provenance", "session_generation", "source_epoch", "mode_generation", "source_frame_number", "source_timestamp_ms", "strategy", "signal_profile", "event_id", "region_id", "visit_id", "visit_quality", "qualified_dwell_ms"],
+      waitEvents.map(e => [e.timestamp_ms, e.source_id, e.intersection_id, e.provenance, e.session_generation, e.source_epoch, e.mode_generation, e.source_frame_number, flowSourceTimestamp(e), e.strategy, JSON.parse(policyKey(flowProfile(e))), e.event_id, e.region_id, visitMetadata(e).id, visitMetadata(e).quality, visitMetadata(e).dwell])));
     else download("mesh-controller-events.csv", csvText(["timestamp_ms", "event_id", "event_type", "details", "scope"],
       visibleDecisions.map(e => [e.timestamp_ms, e.event_id, e.event_type, JSON.stringify(e.details), scopeKey(decisionScope(e))])));
   }
@@ -189,30 +192,31 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
           <div className="metric-card"><span>Vehicle line crossings</span><strong>{buckets.length ? vehicles : "Unavailable"}</strong></div>
           <div className="metric-card"><span>Pedestrian line crossings</span><strong>{buckets.length ? pedestrians : "Unavailable"}</strong></div>
           <div className="metric-card"><span>Occupancy samples</span><strong>{current?.history ? points.length : "Unavailable"}</strong></div>
-          <div className="metric-card"><span>Completed traversals</span><strong>Unavailable</strong><small>No qualified traversal or coverage records</small></div>
+          <div className="metric-card"><span>Observed crossing-region visits</span><strong>{lifecycle.completed.length ? lifecycle.crossingVisits : "Unavailable"}</strong><small>Not completed physical traversals</small></div>
         </div>
         <h3>Track-line events per minute</h3><TrafficFlowChart buckets={buckets} />
         <h3>Track-region events per minute</h3><TrafficFlowChart buckets={regionBuckets} series="regions" />
-        <p className="small-note">Counts represent track-line events within one source, not completed traversals. Multiple lines can count the same track; tracks may be lost or reused. Observation coverage is unavailable. {lineEvents} retained line events, including {otherLineEvents} outside vehicle/pedestrian series; {otherEvents} events of other types are present only in the record table and CSV.</p>
+        <p className="small-note">Counts represent track-line events within one source, not completed traversals. Multiple lines can count the same track; tracks may be lost or reused. Physical traversal coverage is unavailable. {lineEvents} retained line events, including {otherLineEvents} outside vehicle/pedestrian series; {otherEvents} events of other types are present only in the record table and CSV.</p>
+        <p className="small-note">Retained sampled-frame evidence: {coverage.distinctFrames} distinct exactly attributed frames · {coverage.unknown} samples without complete identity · {coverage.distinctFrames > 1 ? seconds(coverage.spanMs) : "Unavailable"} sampled span. {coverage.validCadence ? coverage.gaps + " observed gaps exceeding twice the configured sampling cadence." : "Cadence unavailable."} Filtered/retained samples are not a detector uptime or coverage denominator.</p>
         <h3>Directional track-line events</h3><EventTable headings={["Line ID", "Direction", "Class", "Events"]} rows={directions.map(item => [item.line, item.direction, item.className, String(item.count)])} />
         <h3>Sampled occupancy</h3><TrafficHistoryChart points={points} />
         <p className="small-note">Presence samples cannot be added to obtain throughput.</p>
         <PagedTable key={filterKey + ":occupancy"} records={points.slice().reverse()} headings={["Recorded time", "Frame", "Vehicles", "Pedestrians", "Strategy", "Signal profile"]} renderRow={p=>[new Date(p.recorded_at_ms).toLocaleString(),String(p.source_frame_number),String(p.vehicles),String(p.pedestrians),p.strategy ?? "Unknown",p.signal_profile ?? "Unknown"]} />
         <h3>Retained flow records</h3>
         <PageControl index={eventRows.index} count={eventRows.count} total={events.length} onPage={setEventPage} />
-        <EventTable headings={["Time", "Class", "Event", "Scope", "Direction", "Dwell"]} rows={eventRows.rows.map(e =>
-          [new Date(e.timestamp_ms).toLocaleString(), e.class_name, e.event_type, featureLabel(flowFeature(e)), e.direction ?? "—", seconds(e.dwell_ms)])} />
+        <EventTable headings={["Time", "Class", "Event", "Scope", "Direction", "Recorded dwell", "Visit qualification", "Qualified dwell"]} rows={eventRows.rows.map(e =>
+          [new Date(e.timestamp_ms).toLocaleString(), e.class_name, e.event_type, featureLabel(flowFeature(e)), e.direction ?? "—", seconds(e.dwell_ms), visitMetadata(e).quality, seconds(visitMetadata(e).dwell ?? undefined)])} />
       </section>}
       {tab === "Efficiency" && <section className="panel page-stack">
-        <h2>Completed pedestrian waiting visits</h2>
+        <h2>Observed pedestrian waiting-region visits</h2>
         <div className="metric-grid">
           {[["Mean", waits?.mean], ["Median", waits?.p50], ["95th percentile", waits?.p95]].map(([label, value]) =>
             <div className="metric-card" key={String(label)}><span>{label}</span><strong>{seconds(typeof value === "number" ? value : undefined)}</strong></div>)}
-          <div className="metric-card"><span>Completed visits</span><strong>{waits?.count ?? "Unavailable"}</strong></div>
+          <div className="metric-card"><span>Qualified prototype visits</span><strong>{waits?.count ?? "Unavailable"}</strong></div>
         </div>
         <WaitChart points={visitTrend} />
-        <PagedTable key={filterKey + ":waits"} records={waitEvents.slice().reverse()} headings={["Exit time", "Region", "Frame", "Dwell"]} renderRow={e=>[new Date(e.timestamp_ms).toLocaleString(),e.region_id ?? "Unknown",String(e.source_frame_number),seconds(e.dwell_ms)]} />
-        <p className="small-note">A wait is the recorded dwell of a person exiting a pedestrian waiting region. Incomplete or lost visits are excluded. Vehicle delay, true crossing duration and coverage are unavailable.</p>
+        <PagedTable key={filterKey + ":waits"} records={waitEvents.slice().reverse()} headings={["Exit time", "Region", "Frame", "Dwell"]} renderRow={e=>[new Date(e.timestamp_ms).toLocaleString(),e.region_id ?? "Unknown",String(e.source_frame_number),seconds(visitMetadata(e).dwell ?? undefined)]} />
+        <p className="small-note">Only explicitly observed entry/exit visits without detected gaps or region geometry changes contribute. Recorded dwell is region presence, not proof of stationary waiting. Across the filtered flow records: {lifecycle.censorRecords} distinct censor records · {lifecycle.censoredExits} censored exits · {lifecycle.unknownExits} unknown exits · {lifecycle.ambiguousExits} ambiguous visits · {lifecycle.unresolvedEntries} unmatched retained entries. Unmatched entries may reflect retention, source reset or an ongoing visit, not proven losses. Physical traversal, vehicle delay and continuous observation coverage remain unavailable.</p>
       </section>}
       {(tab === "Intelligence" || tab === "Reliability") && <section className="panel page-stack">
         <h2>{tab === "Intelligence" ? "Controller decision records" : "Recorded safety and recovery events"}</h2>

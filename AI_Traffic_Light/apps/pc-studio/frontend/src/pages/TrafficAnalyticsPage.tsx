@@ -259,8 +259,8 @@ export function TrafficAnalyticsPage() {
             <div className="metric-card"><span>Pedestrian track-line events</span><strong>{flowSummary?.unique_pedestrian_passages ?? 0}</strong><small>one event per track and line</small></div>
             <div className="metric-card"><span>Region entries</span><strong>{flowSummary?.region_entries ?? 0}</strong><small>outside → inside</small></div>
             <div className="metric-card"><span>Region exits</span><strong>{flowSummary?.region_exits ?? 0}</strong><small>inside → outside</small></div>
-            <div className="metric-card"><span>Average dwell</span><strong>{durationLabel(flowSummary?.average_dwell_ms)}</strong><small>completed region visits</small></div>
-            <div className="metric-card"><span>Average pedestrian wait</span><strong>{durationLabel(flowSummary?.average_pedestrian_wait_ms)}</strong><small>pedestrian waiting regions</small></div>
+            <div className="metric-card"><span>Recorded dwell (legacy)</span><strong>{durationLabel(flowSummary?.average_dwell_ms)}</strong><small>raw exit dwell; qualification may be unknown</small></div>
+            <div className="metric-card"><span>Recorded waiting-region dwell (legacy)</span><strong>{durationLabel(flowSummary?.average_pedestrian_wait_ms)}</strong><small>pedestrian waiting regions</small></div>
           </div>
 
           <div className="two-column-grid">

@@ -202,3 +202,70 @@ export function flowAnalytics(events: TrafficFlowEvent[]) {
     otherLineEvents: lineEvents.length - vehicles - pedestrians, otherEvents: events.length - lineEvents.length - regionEvents.length,
     waitEvents, waits: waitSummary(completedWaits(waitEvents)), waitTrend: waitTrend(waitEvents), directions: directionalPassages(lineEvents)};
 }
+
+type VisitFields = { visit_id?: unknown; visit_quality?: unknown; qualified_dwell_ms?: unknown; censor_reason?: unknown };
+export function visitMetadata(event: TrafficFlowEvent) {
+  const v = event as TrafficFlowEvent & VisitFields;
+  return {
+    id: typeof v.visit_id === "string" && v.visit_id ? v.visit_id : null,
+    quality: typeof v.visit_quality === "string" ? v.visit_quality : "unknown",
+    dwell: typeof v.qualified_dwell_ms === "number" && Number.isFinite(v.qualified_dwell_ms) && v.qualified_dwell_ms >= 0 ? v.qualified_dwell_ms : null,
+    censorReason: typeof v.censor_reason === "string" ? v.censor_reason : null,
+  };
+}
+
+/** Prototype region visits, not unique journeys or confirmed physical traversal. */
+export function qualifiedRegionAnalytics(events: TrafficFlowEvent[]) {
+  const entries = new Set<string>(), terminal = new Set<string>(), censors = new Set<string>();
+  const exits = new Map<string, TrafficFlowEvent | null>();
+  let unknownExits = 0, censoredExits = 0;
+  for (const event of events) {
+    const meta = visitMetadata(event);
+    const key = meta.id ? JSON.stringify([scopeKey(sampleScope(event)), meta.id]) : null;
+    if (event.event_type === "region_entry" && key) entries.add(key);
+    if (event.event_type === "region_censor" && key) { terminal.add(key); censors.add(key); }
+    if (event.event_type !== "region_exit") continue;
+    if (key) terminal.add(key);
+    if (meta.quality === "left_censored" || meta.quality === "tracking_gap") { censoredExits++; continue; }
+    if (meta.quality !== "observed_entry_exit" || meta.dwell === null || !key) { unknownExits++; continue; }
+    exits.set(key, exits.has(key) ? null : event);
+  }
+  const completed = [...exits.entries()].flatMap(([key,event]) => event && !censors.has(key) ? [event] : []);
+  const waitEvents = completed.filter(e => e.class_name === "person" && e.region_type === "pedestrian_waiting");
+  const waitValues = waitEvents.map(e => visitMetadata(e).dwell!);
+  return {completed, waitEvents, waits: waitSummary(waitValues),
+    visitTrend: waitTrend(waitEvents.map(e => ({...e,dwell_ms:visitMetadata(e).dwell!}))),
+    crossingVisits: completed.filter(e => e.region_type === "crossing").length,
+    censorRecords: censors.size, unknownExits, censoredExits,
+    unresolvedEntries: [...entries].filter(key => !terminal.has(key)).length,
+    ambiguousExits: [...exits.values()].filter(event => event === null).length};
+}
+
+/** Coverage evidence is restricted to distinct retained, exactly attributed sampled frames.
+ * The elapsed span and cadence gaps are not continuous detection coverage or uptime. */
+export function sampledObservationEvidence(points: TrafficHistoryPoint[], intervalMs: number) {
+  const groups = new Map<string, Map<string, number>>();
+  let unknown = 0;
+  for (const point of points) {
+    const key = exactFrameKey(point);
+    if (key === null) { unknown++; continue; }
+    const scope = scopeKey(sampleScope(point)), group = groups.get(scope) ?? new Map<string, number>();
+    group.set(key,point.source_timestamp_ms); groups.set(scope,group);
+  }
+  let distinctFrames = 0, adjacentPairs = 0, gaps = 0, withinCadenceMs = 0, spanMs = 0;
+  const validCadence = Number.isFinite(intervalMs) && intervalMs > 0;
+  for (const group of groups.values()) {
+    const stamps = [...group.values()].sort((a,b)=>a-b);
+    distinctFrames += stamps.length;
+    spanMs += stamps.length > 1 ? stamps[stamps.length-1] - stamps[0] : 0;
+    if (!validCadence) continue;
+    for (let i=1; i<stamps.length; i++) {
+      const dt = stamps[i]-stamps[i-1];
+      if (dt <= 0) continue;
+      adjacentPairs++;
+      if (dt <= 2*intervalMs) withinCadenceMs += dt;
+      else gaps++;
+    }
+  }
+  return {distinctFrames, unknown, spanMs, adjacentPairs, gaps, withinCadenceMs, validCadence};
+}

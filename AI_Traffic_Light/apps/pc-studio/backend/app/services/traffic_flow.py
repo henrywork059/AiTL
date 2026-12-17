@@ -93,6 +93,7 @@ class TrafficFlowService:
         line_id: str | None = None,
         region_id: str | None = None,
         class_name: str | None = None,
+        source_id: str | None = None,
     ) -> dict[str, Any]:
         lines = {zone["id"]: zone for zone in zones if zone.get("type") == "counting_line"}
         regions = {
@@ -116,7 +117,8 @@ class TrafficFlowService:
             )
 
         all_records = self._read_all()
-        records = all_records
+        records = [record for record in all_records if record.get("source_id") == source_id] if source_id is not None else all_records
+        source_retained_count = len(records)
         if minutes > 0:
             cutoff_ms = int(time() * 1000) - minutes * 60_000
             records = [record for record in records if int(record.get("timestamp_ms", 0)) >= cutoff_ms]
@@ -126,11 +128,15 @@ class TrafficFlowService:
             records = [record for record in records if record.get("region_id") == region_id]
         if class_name is not None:
             records = [record for record in records if record.get("class_name") == class_name]
+        matched_before_limit = len(records)
         if limit > 0 and len(records) > limit:
             records = records[-limit:]
 
         return {
             **self._status_from_records(all_records),
+            "source_scope": {"source_id": source_id, "retained_count": source_retained_count,
+                             "matched_before_limit": matched_before_limit, "returned_count": len(records),
+                             "retention_policy": "global_record_count"},
             "minutes": minutes,
             "filters": {"line_id": line_id, "region_id": region_id, "class_name": class_name},
             "lines": [
@@ -159,6 +165,7 @@ class TrafficFlowService:
         line_id: str | None = None,
         region_id: str | None = None,
         class_name: str | None = None,
+        source_id: str | None = None,
     ) -> str:
         data = self.query(
             zones=zones,
@@ -167,6 +174,7 @@ class TrafficFlowService:
             line_id=line_id,
             region_id=region_id,
             class_name=class_name,
+            source_id=source_id,
         )
         output = StringIO()
         writer = csv.writer(output, lineterminator="\n")
@@ -280,25 +288,59 @@ class TrafficFlowService:
         pedestrians = [event for event in crossings if event.get("class_name") == "person"]
         directions = Counter(str(event.get("direction") or "unknown") for event in crossings)
         line_counts = Counter(str(event.get("line_id") or "unknown") for event in crossings)
-        dwell_values = [int(event.get("dwell_ms", 0)) for event in exits if int(event.get("dwell_ms", 0)) >= 0]
+        def valid_dwell(value):
+            return type(value) in (int, float) and 0 <= value < float("inf")
+
+        dwell_values = [event["dwell_ms"] for event in exits if valid_dwell(event.get("dwell_ms"))]
         pedestrian_waits = [
-            int(event.get("dwell_ms", 0))
-            for event in exits
+            event["dwell_ms"] for event in exits
             if event.get("region_type") == "pedestrian_waiting"
             and event.get("class_name") == "person"
-            and int(event.get("dwell_ms", 0)) >= 0
+            and valid_dwell(event.get("dwell_ms"))
         ]
-        per_region_dwell: dict[str, list[int]] = defaultdict(list)
+        per_region_dwell: dict[str, list[float]] = defaultdict(list)
         for event in exits:
             region_id = str(event.get("region_id") or "")
-            if region_id and event.get("dwell_ms") is not None:
-                per_region_dwell[region_id].append(int(event.get("dwell_ms") or 0))
+            if region_id and valid_dwell(event.get("dwell_ms")):
+                per_region_dwell[region_id].append(event["dwell_ms"])
+        def visit_key(event):
+            visit_id = event.get("visit_id")
+            if not isinstance(visit_id, str) or not visit_id:
+                return None
+            return (*event_attribution(event), event.get("session_generation"), event.get("source_epoch"),
+                    event.get("mode_generation"), visit_id)
+
+        qualified_by_visit = defaultdict(list)
+        censored_keys = {visit_key(event) for event in records if event.get("event_type") == "region_censor"}
+        for event in exits:
+            key = visit_key(event)
+            if key is not None and event.get("visit_quality") == "observed_entry_exit" and valid_dwell(event.get("qualified_dwell_ms")):
+                qualified_by_visit[key].append(event)
+        qualified = [items[0] for key, items in qualified_by_visit.items()
+                     if len(items) == 1 and key not in censored_keys]
+        qualified_waits = [event["qualified_dwell_ms"] for event in qualified
+                           if event.get("region_type") == "pedestrian_waiting" and event.get("class_name") == "person"]
+        terminal_visit_ids = {visit_key(event) for event in records
+                              if event.get("event_type") in ("region_exit", "region_censor")}
+        unresolved_entries = {visit_key(event) for event in entries
+                              if visit_key(event) is not None and visit_key(event) not in terminal_visit_ids}
         return {
             "unique_passages": len(crossings),
             "unique_vehicle_passages": len(vehicles),
             "unique_pedestrian_passages": len(pedestrians),
             "region_entries": len(entries),
             "region_exits": len(exits),
+            "visit_lifecycle": {
+                "qualified_region_visits": len(qualified),
+                "qualified_pedestrian_waits": len(qualified_waits),
+                "mean_qualified_pedestrian_wait_ms": round(sum(qualified_waits) / len(qualified_waits), 1) if qualified_waits else None,
+                "censored_exit_records": sum(event.get("visit_quality") in ("left_censored", "tracking_gap") for event in exits),
+                "unknown_exit_records": sum(event.get("visit_quality") not in ("observed_entry_exit", "left_censored", "tracking_gap") for event in exits),
+                "censor_records": len(censored_keys - {None}),
+                "ambiguous_exits": sum(len(items) > 1 for items in qualified_by_visit.values()),
+                "unresolved_retained_entries": len(unresolved_entries),
+                "semantics": "prototype_region_visits_not_physical_traversals; unresolved_entries_are_not_proven_losses"
+            },
             "average_dwell_ms": round(sum(dwell_values) / len(dwell_values), 1) if dwell_values else 0.0,
             "average_pedestrian_wait_ms": round(sum(pedestrian_waits) / len(pedestrian_waits), 1) if pedestrian_waits else 0.0,
             "direction_counts": dict(sorted(directions.items())),
