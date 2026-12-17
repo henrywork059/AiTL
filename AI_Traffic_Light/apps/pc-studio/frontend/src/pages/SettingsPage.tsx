@@ -21,6 +21,7 @@ export function SettingsPage({ apiState, health, settings, onSettingsChange }: P
   const [error, setError] = useState<string | null>(null);
 
   const [confirmed, setConfirmed] = useState<RuntimeSettings | null>(null);
+  const [previousApplied, setPreviousApplied] = useState<RuntimeSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
   useNotifications(error, message);
@@ -58,6 +59,7 @@ export function SettingsPage({ apiState, health, settings, onSettingsChange }: P
       const latest = await fetchRuntimeSettingsStrict();
       if (!sameConfig(latest, confirmed)) throw new Error("Applied runtime settings changed. Reload before saving; your draft is retained.");
       const next = await saveRuntimeSettings(draft);
+      setPreviousApplied(confirmed);
       setDraft(next);
       setConfirmed(next);
       onSettingsChange(next);
@@ -123,6 +125,7 @@ export function SettingsPage({ apiState, health, settings, onSettingsChange }: P
           <p className="small-note">Confidence affects the default detection threshold. The camera refresh interval controls status polling, not model inference speed.</p>
           <button type="button" disabled={saving || loading} onClick={async () => { if (!dirty || await confirmAction("Discard the draft and reload confirmed settings?")) setReload(n => n + 1); }}>Reload settings</button>
           <button type="button" disabled={saving || !dirty} onClick={() => void discard()}>Discard draft</button>
+          <button type="button" disabled={!confirmed || !previousApplied || saving || loading} onClick={async () => { if (previousApplied && (!dirty || await confirmAction("Replace unsaved settings with the previous applied values?"))) { setDraft(previousApplied); setMessage("Previous values staged; save explicitly to restore."); setError(null); } }}>Stage previous applied values</button>
           {!valid && <p role="alert" className="warning-box">Enter values within the supported limits before saving.</p>}
           <button className="primary" type="button" onClick={() => void save()} disabled={saving || loading || !dirty || !valid}>{saving ? "Saving..." : "Save settings"}</button>
           {message && <p className="success-message">{message}</p>}

@@ -18,7 +18,7 @@ try {
   fs.copyFileSync(path.join(root, "src/lib/analyticsHistory.ts"), path.join(temp, "lib/analyticsHistory.ts"));
   fs.copyFileSync(path.join(root, "src/lib/networkMapModel.ts"), path.join(temp, "lib/networkMapModel.ts"));
   fs.copyFileSync(path.join(root, "src/lib/networkObservation.ts"), path.join(temp, "lib/networkObservation.ts"));
-  for (const file of ["junctionNetworkView.ts", "regionCounts.ts", "inspectionSelection.ts"]) fs.copyFileSync(path.join(root, "src/lib", file), path.join(temp, "lib", file));
+  for (const file of ["junctionNetworkView.ts", "regionCounts.ts", "inspectionSelection.ts", "configComparison.ts"]) fs.copyFileSync(path.join(root, "src/lib", file), path.join(temp, "lib", file));
   fs.copyFileSync(path.join(root, "src/types/crosswalks.ts"), path.join(temp, "types/crosswalks.ts"));
   fs.writeFileSync(path.join(temp, "package.json"), '{"type":"commonjs"}');
   fs.writeFileSync(path.join(temp, "tsconfig.json"), JSON.stringify({
@@ -34,6 +34,10 @@ try {
   assert.equal(selection.preferredSourceId,"a");
   assert.equal(inspectionSelection({id:"other",source_ids:["a","b"],primary_source_id:"b"},selection).preferredSourceId,"b");
   assert.ok(sameInspection(selection,{...selection,sourceIds:["a","b"]}));
+  const { sameConfig } = require(path.join(temp,"dist/lib/configComparison.js"));
+  assert.ok(sameConfig({b:1,a:{x:1,y:2}},{a:{y:2,x:1},b:1}));
+  assert.ok(!sameConfig({ids:["a","b"]},{ids:["b","a"]}));
+  assert.ok(!sameConfig({x:1},{x:2}));
   const { LAYERS, WORKSPACES, workspaceForPage, layerForWorkspace } = require(path.join(temp, "dist/constants/workspaces.js"));
   assert.deepEqual(LAYERS.map(layer => layer.id), ["operation", "configuration", "engineering"]);
   assert.ok(LAYERS.every(layer => layer.workspaces.length === 4));

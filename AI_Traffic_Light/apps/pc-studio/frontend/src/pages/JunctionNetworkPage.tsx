@@ -51,6 +51,7 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
   const [overviewAvailable, setOverviewAvailable] = useState(false);
   const [overviewReceivedAt, setOverviewReceivedAt] = useState<number | null>(null);
   const [savedConfig, setSavedConfig] = useState<JunctionNetworkConfig | null>(null);
+  const [previousApplied, setPreviousApplied] = useState<JunctionNetworkConfig | null>(null);
   const [draft, setDraft] = useState<JunctionNetworkConfig | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedEdge, setSelectedEdge] = useState<JunctionEdge>("north");
@@ -251,6 +252,7 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
       await waitForOverviewIdle();
       setOverviewAvailable(false);
       const saved = await saveJunctionNetwork(draft, savedConfig);
+      setPreviousApplied(cloneJunctionNetworkConfig(savedConfig));
       setSavedConfig(cloneJunctionNetworkConfig(saved));
       setDraft(cloneJunctionNetworkConfig(saved));
       try { await load(false); } catch { setOverviewAvailable(false); }
@@ -274,6 +276,13 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
     setValidated(null); setError(null); setNotice("Unsaved junction changes discarded.");
   }
 
+  async function stageRollback() {
+    if (!previousApplied || saving || staleDraft || (dirty && !(await confirmAction("Replace the current unsaved draft with the previous applied configuration?")))) return;
+    setDraft(cloneJunctionNetworkConfig(previousApplied));
+    setSelectedId(current => previousApplied.intersections.some(item => item.id === current) ? current : previousApplied.active_intersection_id);
+    setValidated(null); setError(null); setNotice("Previous applied revision staged as a draft. Validate and apply explicitly to restore it.");
+  }
+
   async function reloadApplied() {
     if (saving || (dirty && !(await confirmAction("Discard unsaved junction changes and reload the latest applied configuration?")))) return;
     setSaving(true); setError(null);
@@ -292,6 +301,7 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
       const latest = await fetchJunctionNetworkOverview();
       if (!savedConfig || !sameConfig(savedConfig, latest.network)) throw new Error("Saved configuration changed. Reload before resetting.");
       const saved = await resetJunctionNetwork();
+      setPreviousApplied(cloneJunctionNetworkConfig(savedConfig));
       setSavedConfig(cloneJunctionNetworkConfig(saved));
       setDraft(cloneJunctionNetworkConfig(saved));
       setSelectedId(saved.active_intersection_id);
@@ -471,6 +481,7 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
             <button className="primary" type="button" onClick={() => void save()} disabled={!dirty || saving || !validationCurrent || staleDraft}>{saving ? "Applying..." : "Apply junction configuration"}</button>
             <button type="button" onClick={() => void discardDraft()} disabled={!dirty || saving}>Discard draft</button>
             <button type="button" onClick={() => void reloadApplied()} disabled={saving}>Reload applied configuration</button>
+            <button type="button" onClick={() => void stageRollback()} disabled={!previousApplied || saving || staleDraft}>Stage previous applied revision</button>
             <button type="button" onClick={() => void reset()} disabled={saving || staleDraft}>Reset</button>
           </div>
         </div>

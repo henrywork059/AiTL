@@ -65,8 +65,7 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
     setCameras(nextCameras);
     setModel(nextModel);
     setCrosswalks(nextCrosswalks);
-    setSourceId((current) => context ? (context.sourceIds.includes(current) ? current :
-      context.preferredSourceId && context.sourceIds.includes(context.preferredSourceId) ? context.preferredSourceId : context.sourceIds[0] ?? "") :
+    setSourceId((current) => context ? (context.junctionId ? chooseInspectionSource(network?.junctions.find(node => node.id === context.junctionId)?.source_ids ?? [], context.preferredSourceId, current) ?? "" : chooseInspectionSource(context.sourceIds, context.preferredSourceId, current) ?? "") :
       nextCameras.cameras.some((camera) => camera.source_id === current) ? current :
       nextCameras.active_source_id ?? nextCameras.cameras[0]?.source_id ?? "");
   }, 2000, { restartKey: context ? JSON.stringify([context.sourceIds, context.preferredSourceId, context.junctionId]) : null, onError: (reason) => { setVerifiedSources(null); setError(errorMessage(reason)); } });
