@@ -131,34 +131,24 @@ Normal owner test remains scripts/update_test_run.ps1 from project root; record 
 
 ### 15.7 Implementation ledger
 
-Source inventory and outstanding validation are recorded in [FE_MIGRATION_INVENTORY](FE_MIGRATION_INVENTORY.md). Package status describes implementation, not owner acceptance. Mandatory CI remains enabled.
+The [frontend completeness audit](FRONTEND_COMPLETENESS_AUDIT.md) reviews the source at `defca5f47fb446b271d3fd548f8866aa4d0098e3`. Candidate `0_7_0` has substantial implemented paths, with mandatory gaps in every package. The source assessment below supersedes the earlier package-level implementation claims. Runtime correctness, CI qualification, Windows, browser, hardware and owner acceptance remain separate and pending. The passed baseline remains `0_6_5`.
 
-| Package | Status |
-| --- | --- |
-| FE00 | IMPLEMENTED — UNTESTED |
-| FE01 | IMPLEMENTED — UNTESTED |
-| FE02 | IMPLEMENTED — UNTESTED |
-| FE03 | IMPLEMENTED — UNTESTED |
-| FE04 | IMPLEMENTED — UNTESTED |
-| FE05 | IMPLEMENTED — UNTESTED |
-| FE06 | IMPLEMENTED — UNTESTED |
-| FE07 | IMPLEMENTED — UNTESTED |
-| FE08 | IMPLEMENTED — UNTESTED |
-| FE09 | IMPLEMENTED — UNTESTED |
-| FE10 | IMPLEMENTED — UNTESTED |
-| FE11 | IMPLEMENTED — UNTESTED |
+| Package | Source status | Complete requirements |
+| --- | --- | ---: |
+| FE00 · Baseline and migration inventory | PARTIAL | 4/8 |
+| FE01 · Three-layer application shell | PARTIAL | 6/17 |
+| FE02 · Interactive 3D network map | PARTIAL | 8/20 |
+| FE03 · Live junction integration | PARTIAL | 2/14 |
+| FE04 · Junction and Vision inspection | PARTIAL | 4/13 |
+| FE05 · Historical traffic analytics | PARTIAL | 6/20 |
+| FE06 · Technology and Evidence | PARTIAL | 4/11 |
+| FE07 · Configuration workspaces | PARTIAL | 9/20 |
+| FE08 · Engineering intelligence | PARTIAL | 3/12 |
+| FE09 · Engineering tools, diagnostics and safety | PARTIAL | 8/18 |
+| FE10 · Competition presentation | PARTIAL | 3/11 |
+| FE11 · Integration and documentation | PARTIAL | 3/12 |
 
-- **FE01** Three-layer navigation, twelve workspaces, retained tool owners and visibility-aware serial polling implemented. Browser and owner validation pending.
-- **FE02** Shared Three.js schematic with independent local roads, crossings, signals, logical links, selection, camera controls, semantic detail and accessible list fallback. Resource and browser checks pending.
-- **FE03** Network overview uses the existing serial polling and strict API. Source identity and age gate phase, metrics, event feed and synthetic scene positions. Physical feedback and cooperation remain unavailable without evidence.
-- **FE04** Contextual Vision pins or expands the existing camera inspector without restarting it. Assigned sources, frame identity, freshness and canonical overlays are preserved; no global source selection is changed.
-- **FE05** Source- and session-scoped passages, completed pedestrian wait trends, decision and reliability records, filters and CSV exports implemented. Additive history metadata preserves older records and existing exports. Focused regressions added; execution pending.
-- **FE06** Feature gallery reflects the existing function registry. Evidence inspects stored single and network simulation records with scenario settings, units, sample counts and limitations. Physical validation remains unavailable in this view; no runs are launched.
-- **FE07** Network builder uses the shared 3D map, draft position editing, junction selection, existing camera/crosswalk/link editors and local validation before server apply. Settings preserve unsaved drafts across refreshes. Existing device and control tools remain accessible; backup and retention controls are unavailable in the current API.
-- **FE08** Read-only intelligence inspection shows selected-source perception, qualified experimental tracking and predictions, supplied decision context and configured cooperation links. Missing or stale evidence is unavailable. Model mutations remain in Research Lab.
-- **FE09** Architecture traces existing code owners and their inputs and outputs. Research groups the existing capture, review, training, model and gated simulation tools. Diagnostics reads strict safety status and links to explicit diagnostic actions; no automatic test or physical control is enabled.
-- **FE10** Global Presentation View enlarges the interface and attempts full screen with a visible fallback. English and Traditional Chinese audience labels and a manual guide cover network, source, technology and evidence. View changes never call control APIs; safety and source warnings remain visible. Technical tools retain their existing English text.
-- **FE11** Integrated the twelve workspaces and retained legacy tools, added source freshness expiry and structural regression guards, and reconciled the design, roadmap, testing and candidate records. Focused source checks were run. Exact-commit CI, Windows, browser, resource and owner acceptance remain separate.
+The audit contains the requirement-level evidence, existing-action preservation map and prioritized corrective work. In particular, source classification, stale and fallback displays, decision attribution, contextual navigation and unavailable supporting interfaces need attention. No runtime change or promotion is authorized by this record.
 
 ## Historical redesign and implementation records (12–13 December 2026)
 

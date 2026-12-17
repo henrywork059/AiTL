@@ -8,7 +8,11 @@ Stable version/passed baseline 0_6_5. Exact stable-promotion commit `27e10a838d5
 
 ### Owner-approved map-centred PC Studio frontend — 17 December 2026 (FE00–FE11)
 
-The owner-approved map-centred specification is [GUI_PLAN §15](GUI_PLAN.md#15-owner-approved-map-centred-frontend-target--17-december-2026-fe00fe11). FE00–FE11 implementation is recorded in [§15.7](GUI_PLAN.md#157-implementation-ledger) and the [migration inventory](FE_MIGRATION_INVENTORY.md). The three-layer shell, interactive map, source-aware inspection, historical analytics, Technology and Evidence, configuration and engineering workspaces, and Presentation View are implemented in candidate 0_7_0. Exact-commit CI and owner acceptance are tracked separately. The passed baseline remains 0_6_5. Preserve numbered roadmap accounting and all safety, research, migration and release gates.
+[GUI_PLAN §15](GUI_PLAN.md#15-owner-approved-map-centred-frontend-target--17-december-2026-fe00fe11) remains the approved specification. The [source completeness audit](FRONTEND_COMPLETENESS_AUDIT.md) of candidate `0_7_0` at `defca5f47fb446b271d3fd548f8866aa4d0098e3` classified every FE package as partial. 60/176 applicable requirements are complete in source (34.1%). This is an unweighted implementation measure, not a runtime or acceptance result.
+
+Correct source provenance and safety/freshness displays first, followed by historical attribution and qualified metric contracts. Complete map geometry and overlays, contextual inspection, configuration workflows and engineering evidence after their supporting interfaces are available. Finish navigation, presentation and documentation reconciliation. Follow the audit’s P0–P3 priorities and preserve the existing safety, privacy, data and release gates.
+
+Exact-commit CI, Windows, browser, resource and authorised physical-bench acceptance remain pending for the frontend. The passed baseline remains `0_6_5`. Numbered roadmap accounting and specialised dependency gates are unchanged.
 
 ## 1. Approved decisions
 
