@@ -1,3 +1,19 @@
+# 0_7_0 — Map-centred frontend candidate
+
+Candidate `0_7_0`; previous version `0_6_13`; passed baseline `0_6_5`; owner PASS pending.
+
+See [PATCH_0_7_0](PATCH_0_7_0.md) for scope and acceptance. Run the normal Windows runner from the repository root.
+
+```powershell
+& ".\AI_Traffic_Light\scripts\update_test_run.ps1"
+```
+
+Review the exact candidate CI and complete the [acceptance checklist](TEST_READY_CHECKLIST.md). Use `-SkipTests` only for a launch without runner checks. No public-road actuation is authorized.
+
+---
+
+## Previous 0_6_13 testing record
+
 # 0_6_13 — Six-model fleet consolidation
 
 Candidate `0_6_13`; previous version `0_6_12`; passed baseline `0_6_5`; owner PASS pending.

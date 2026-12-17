@@ -1,5 +1,5 @@
-version: 0_6_13
+version: 0_7_0
 status: Candidate - owner PASS pending
-previous_version: 0_6_12
+previous_version: 0_6_13
 passed_baseline: 0_6_5
-notes: Six active vehicle meshes; generic and legacy single-deck bus labels use LP-DB01-R1, legacy heavy goods labels use LP-LG01-R1 visual surrogate. Preserve observation contract, movement and safety. Fix native fixture type error; exact CI and Windows acceptance pending.
+notes: Owner-requested 0_7_0 candidate for the FE00–FE11 map-centred frontend and existing six-model fleet. Preserve safety restrictions and saved data. Exact candidate CI and Windows owner acceptance pending.

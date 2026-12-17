@@ -1,7 +1,7 @@
-# 0_6_13 — Six-model fleet consolidation
+# 0_7_0 — Map-centred frontend candidate
 
 **M.E.S.H. — Multi-intersection Ecosystem for Smart Harmony (路有靈犀).**
-Version `0_6_13`; previous version `0_6_12`; passed baseline `0_6_5`. Owner PASS pending. [VERSION](../VERSION) is the release authority.
+Version `0_7_0`; previous version `0_6_13`; passed baseline `0_6_5`. Owner PASS pending. [VERSION](../VERSION) is the release authority.
 
 
 ## Current frontend
@@ -17,7 +17,7 @@ Network opens by default. Use Operation for Network, Analytics, Technology and E
 | Traffic intelligence | [WL01–WL12](WORKING_LOGIC.md), [LC01–LC18](LOGIC_CONFLICT_AUDIT.md), [implementation plan](WORKING_LOGIC_IMPLEMENTATION_PLAN.md) |
 | Architecture / interface | [Architecture](ARCHITECTURE.md), [API contracts](API_CONTRACTS.md), [GUI plan](GUI_PLAN.md) |
 | Test and diagnose | [Local testing](LOCAL_TESTING.md), [acceptance checklist](TEST_READY_CHECKLIST.md), [debugging](DEBUGGING_AND_LOGGING.md) |
-| Release evidence | [Current patch](PATCH_0_6_13.md), [changelog](../CHANGELOG.md), [documentation map](DOCUMENTATION_MAP.md) |
+| Release evidence | [Current patch](PATCH_0_7_0.md), [changelog](../CHANGELOG.md), [documentation map](DOCUMENTATION_MAP.md) |
 
 ## Run and develop
 
@@ -27,7 +27,7 @@ Use main only for authorized work; other branches require explicit instruction. 
 & ".\AI_Traffic_Light\scripts\update_test_run.ps1" -SkipTests
 ```
 
-Expected label: `0_6_13 Candidate`. Enable simulation tools in Camera Sources; the isolated SUMO midblock workspace opens first and defaults to native Three.js. Start evaluation, then Play evaluation; use Return to selected camera for Python with detailed Three.js by default. Native shadow opens in Three.js when enabled and after bounded startup catch-up; see current patch for optional SUMO startup flags. No manual legacy view switch; editor/overlay and WebGL fallbacks remain. The production camera/AI source remains unchanged. A candidate on main is not automatically accepted.
+Expected label: `0_7_0 Candidate`. Enable simulation tools in Camera Sources; the isolated SUMO midblock workspace opens first and defaults to native Three.js. Start evaluation, then Play evaluation; use Return to selected camera for Python with detailed Three.js by default. Native shadow opens in Three.js when enabled and after bounded startup catch-up; see [the SUMO startup patch](PATCH_0_6_11.md) for optional startup flags. No manual legacy view switch; editor/overlay and WebGL fallbacks remain. The production camera/AI source remains unchanged. A candidate on main is not automatically accepted.
 
 ## Prior accepted baseline evidence (0_6_5)
 

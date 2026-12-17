@@ -8,7 +8,7 @@ Stable version/passed baseline 0_6_5. Exact stable-promotion commit `27e10a838d5
 
 ### Owner-approved map-centred PC Studio frontend — 17 December 2026 (FE00–FE11)
 
-The owner-approved map-centred specification is [GUI_PLAN §15](GUI_PLAN.md#15-owner-approved-map-centred-frontend-target--17-december-2026-fe00fe11). FE00–FE11 implementation is recorded in [§15.7](GUI_PLAN.md#157-implementation-ledger) and the [migration inventory](FE_MIGRATION_INVENTORY.md). The three-layer shell, interactive map, source-aware inspection, historical analytics, Technology and Evidence, configuration and engineering workspaces, and Presentation View are implemented in candidate 0_6_13. Exact-commit CI and owner acceptance are tracked separately. The passed baseline remains 0_6_5. Preserve numbered roadmap accounting and all safety, research, migration and release gates.
+The owner-approved map-centred specification is [GUI_PLAN §15](GUI_PLAN.md#15-owner-approved-map-centred-frontend-target--17-december-2026-fe00fe11). FE00–FE11 implementation is recorded in [§15.7](GUI_PLAN.md#157-implementation-ledger) and the [migration inventory](FE_MIGRATION_INVENTORY.md). The three-layer shell, interactive map, source-aware inspection, historical analytics, Technology and Evidence, configuration and engineering workspaces, and Presentation View are implemented in candidate 0_7_0. Exact-commit CI and owner acceptance are tracked separately. The passed baseline remains 0_6_5. Preserve numbered roadmap accounting and all safety, research, migration and release gates.
 
 ## 1. Approved decisions
 

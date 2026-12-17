@@ -1,3 +1,16 @@
+# 0_7_0 — Map-centred frontend candidate
+
+Candidate `0_7_0`; previous version `0_6_13`; passed baseline `0_6_5`; owner PASS pending.
+
+- [ ] Review mandatory CI for the exact candidate commit.
+- [ ] Run the full Windows runner and live smoke checks.
+- [ ] Complete the FE00–FE11 owner acceptance checks below, including source freshness, configuration persistence, safety and Presentation View.
+- [ ] Record owner PASS before any promotion. Controlled hardware checks require separate authorization.
+
+---
+
+## Previous 0_6_13 acceptance record
+
 # 0_6_13 — Six-model fleet consolidation
 
 Candidate `0_6_13`; previous version `0_6_12`; passed baseline `0_6_5`; owner PASS pending.

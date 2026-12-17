@@ -1,3 +1,7 @@
+## 0_7_0 — Map-centred frontend candidate
+
+Candidate `0_7_0`; previous `0_6_13`; passed baseline `0_6_5`. Owner-requested version change. Includes the FE00–FE11 implementation and six-model fleet consolidation. No new control or hardware behavior. Exact candidate CI and owner acceptance remain separate. See [PATCH_0_7_0](docs/PATCH_0_7_0.md).
+
 ## 0_6_13 — Map-centred frontend implementation
 
 FE00–FE11 add the three-layer shell, interactive network map, source-aware inspection and Vision, historical analytics, Technology and Evidence, configuration and engineering workspaces, and global Presentation View. Existing services, saved data and safety restrictions are preserved. Candidate and passed baseline remain 0_6_13 and 0_6_5 respectively. Exact CI and owner acceptance remain separate. See [GUI_PLAN](docs/GUI_PLAN.md) and [candidate record](docs/PATCH_0_6_13.md).
