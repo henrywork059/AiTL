@@ -7,7 +7,7 @@ Candidate 0_6_13; previous 0_6_12; passed baseline 0_6_5; owner PASS pending. Ba
 
 FE00–FE11 are implemented on the existing candidate. The implementation retains existing service owners and data, adds source-scoped history metadata, and keeps physical control restrictions unchanged. [GUI_PLAN §15.7](GUI_PLAN.md#157-implementation-ledger) records package status. [FE_ANALYTICS_CONTRACT](FE_ANALYTICS_CONTRACT.md) describes history semantics. [TEST_READY_CHECKLIST](TEST_READY_CHECKLIST.md) records remaining acceptance work.
 
-Focused source and traffic-history checks were executed during implementation. Full Windows, browser, resource profiling and controlled-hardware acceptance remain pending. Review mandatory CI for the exact published commit. No owner PASS or promotion is implied. The passed baseline remains 0_6_5.
+Focused source and traffic-history checks were executed during implementation. The first exact CI found a camera-context variable shadowing error and an incomplete network-node test fixture. Both were corrected. Full Windows, browser, resource profiling and controlled-hardware acceptance remain pending. Review mandatory CI for the exact published commit. No owner PASS or promotion is implied. The passed baseline remains 0_6_5.
 
 Rollback requires an authorized revert of the frontend package commits on main, preserving saved runtime data and the passed baseline. Review the additive history fields and compatibility before reverting. No force-push is permitted.
 

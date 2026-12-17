@@ -45,11 +45,11 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
   const [showRegions, setShowRegions] = useState(true);
   const [imageTick, setImageTick] = useState(0);
 
-  useSerialPolling(async (context) => {
+  useSerialPolling(async (poll) => {
     const [nextCameras, nextModel, nextCrosswalks] = await Promise.all([
       fetchRemoteCameraStatus(), fetchInferenceStatus(), fetchCrosswalks(),
     ]);
-    if (!context.isCurrent()) return;
+    if (!poll.isCurrent()) return;
     setCameras(nextCameras);
     setModel(nextModel);
     setCrosswalks(nextCrosswalks);

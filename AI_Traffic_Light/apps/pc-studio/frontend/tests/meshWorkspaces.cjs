@@ -42,13 +42,14 @@ try {
   assert.deepEqual(phaseAspects("unknown"), { vehicle: null, pedestrian: null });
   assert.deepEqual(phaseAspects("pedestrian_green"), { vehicle: "red", pedestrian: "green" });
   assert.deepEqual(mapPosition({ x: 50, y: 50 }), { x: 0, z: 0 });
-  const node = mapNode({ id: "j", label: "J", position: { x: 50, y: 50 }, enabled: true,
-    cameras: [], warning_count: 0, live: { available: true, source_mapping_matched: false, observation_provenance: "ai_detection", phase: "vehicle_green" } });
+  const rawNode = { id: "j", label: "J", position: { x: 50, y: 50 }, enabled: true,
+    cameras: [], warning_count: 0, live: { available: true, source_mapping_matched: false, observation_provenance: "ai_detection", phase: "vehicle_green" } };
+  const node = mapNode(rawNode);
   assert.equal(node.observed, false);
   assert.equal(node.phase, null);
   assert.equal(mapStructureKey([node], []), mapStructureKey([{ ...node, phase: "vehicle_green" }], []));
   const { currentNetworkObservation, networkMapNodes, networkEvents, currentMapSimulation } = require(path.join(temp, "dist/lib/networkObservation.js"));
-  const liveNode = { ...node, source_ids: ["cam"], live: { available: true, source_id: "cam",
+  const liveNode = { ...rawNode, source_ids: ["cam"], live: { available: true, source_id: "cam",
     source_mapping_matched: true, observation_provenance: "ai_detection", source_timestamp_ms: 9000, phase: "vehicle_green" }, events: [] };
   const overview = { generated_at_ms: 10000, current_frame_source_id: "cam", observation_intersection_id: "j", junctions: [liveNode] };
   assert.equal(currentNetworkObservation(liveNode, overview, 0), true);
