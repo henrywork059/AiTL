@@ -11,6 +11,8 @@ import {WorkspaceVisibility} from "../src/lib/WorkspaceVisibility";
 import {NetworkPage} from "../src/pages/NetworkPage";
 import {LiveAiPage} from "../src/pages/LiveAiPage";
 import {TechnologyWorkspace} from "../src/pages/TechnologyWorkspace";
+import {IntelligenceWorkspace} from "../src/pages/IntelligenceWorkspace";
+import type {ExperimentalTracking} from "../src/types/experimentalTracking";
 import {FEATURES} from "../src/lib/technologyFeatures";
 import {FUNCTION_REGISTRY} from "../src/constants/functionRegistry";
 import {validDetectionFrame,engineeringMotion} from "../src/lib/engineeringEvidence";
@@ -40,7 +42,7 @@ import "../src/styles.css";
 const page=new URLSearchParams(location.search).get("page")??"dashboard";
 const presentationPage=page.startsWith("presentation-");
 const nativeWorkspacePage=page==="simulation-desktop"||page==="simulation-narrow";
-const routes:Record<string,AppPageId>={"vision-capture":"live_ai",research:"research_lab",architecture:"architecture","presentation-desktop":"network","presentation-narrow":"network",dashboard:"dashboard",cameras:"camera_settings",diagnostics:"camera_diagnostics",network:"junction_network",junctions:"junction_network",crosswalks:"crosswalks",models:"model_registry",review:"dataset_review",capture:"dataset_capture",training:"train_export",experiments:"simulation_lab","simulation-desktop":"simulation_lab","simulation-narrow":"simulation_lab"};
+const routes:Record<string,AppPageId>={technology:"technology",intelligence:"intelligence","vision-capture":"live_ai",research:"research_lab",architecture:"architecture","presentation-desktop":"network","presentation-narrow":"network",dashboard:"dashboard",cameras:"camera_settings",diagnostics:"camera_diagnostics",network:"junction_network",junctions:"junction_network",crosswalks:"crosswalks",models:"model_registry",review:"dataset_review",capture:"dataset_capture",training:"train_export",experiments:"simulation_lab","simulation-desktop":"simulation_lab","simulation-narrow":"simulation_lab"};
 const fixture:CrosswalkConfig={schema_version:1,crosswalks:["North crossing","South crossing"].map((label,i)=>({id:"crossing_"+i,label,location:"Synthetic fixture",camera_side_a_id:i===0?"fixture_a":null,camera_side_b_id:null,regions:[]}))};
 const model={model_id:"fixture_model",model_path:"outputs/training/fixture_model/weights/best.pt",modified_at_ms:0,size_bytes:1048576,is_active:false,is_default:true,is_latest:true};
 const classes=[{id:0,name:"vehicle"}];
@@ -57,6 +59,7 @@ const datasetStatus=()=>{const reviewed=captureList.filter(c=>c.labeled);return 
 // Encode once synchronously: canvas.toBlob callbacks can be delayed by headless virtual time.
 const fixtureImage=(width=1280,height=720)=>{const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;const ctx=canvas.getContext("2d")!;ctx.fillStyle="#dae4e8";ctx.fillRect(0,0,width,height);ctx.fillStyle="#59636c";ctx.fillRect(0,250,width,220);ctx.fillStyle="#ffffff";ctx.font="32px sans-serif";ctx.fillText("Synthetic empty road fixture",40,100);const bytes=Uint8Array.from(atob(canvas.toDataURL("image/png").split(",")[1]),char=>char.charCodeAt(0));return new Blob([bytes],{type:"image/png"});};
 const validFixtureImage=fixtureImage(), wrongSizeFixtureImage=fixtureImage(640,360), invalidFixtureImage=new Blob(["not an image"],{type:"image/png"});
+let engineeringPredictionExpiry=0;
 let activeModel=false, modelFailure=false, failModelRefreshAfterLoad=false, savedNetwork=fixture;
 let modelRegistryReads=0;
 let diagnosticSelectionAvailable=false, diagnosticRuns=0;
@@ -172,6 +175,11 @@ window.fetch=async (input,init)=>{
   else if(path==="/api/models"){modelRegistryReads++;await new Promise(r=>setTimeout(r,200));if(modelFailure)return new Response(JSON.stringify({ok:false,error:{code:"FIXTURE",message:"Model registry unavailable"}}),{status:503,headers:{"Content-Type":"application/json"}});data={total:1,models:[{...model,is_active:activeModel}],default_model_id:model.model_id,active_model_id:activeModel?model.model_id:null};}
   else if(path==="/api/inference/load"){check(JSON.parse(String(init?.body)).model_id===model.model_id,"Wrong load model");activeModel=true;if(failModelRefreshAfterLoad)modelFailure=true;data={model_loaded:true,backend_available:true,active_model_id:model.model_id};}
   else if(path==="/api/crosswalks"){if(init?.method==="PUT"){const next=JSON.parse(String(init.body)).config;if(page==="crosswalks"&&next.crosswalks[0]?.regions.length){await new Promise(r=>setTimeout(r,350));if(failRegionSave)return fixtureError("Fixture region save rejected");}savedNetwork=next;savedCount++;}else{readCount++;}data=savedNetwork;}
+  else if(path.startsWith("/api/inference/cameras/")&&page==="intelligence"){
+    const source=path.split("/").pop()!;const stamp=Date.now();const observation={source_id:source,frame_number:17,received_at_ms:stamp,width:100,height:100,provenance:"ai_detection"};
+    const tracking:ExperimentalTracking={enabled:true,experimental:true,authoritative:false,physical_output_allowed:false,state:"current",algorithm:"fixture",source_id:source,model_id:model.model_id,observation,tracks:[{track_id:"t1",state:"observed",box:[1,2,30,40],label:"car",observed_at_ms:stamp,observation}],analytics:{state:"current",tracks:[{track_id:"t1",trail_px:[[1,2],[3,4]],speed_kmh:null,waiting_seconds:null,behavior:"unknown",position_m:null,uncertainty_m:null,prediction_px:{state:"predicted",points:[[3,4],[5,6]],horizon_ms:1000,expires_at_ms:engineeringPredictionExpiry,uncertainty_m:null}}],queue:{state:"unavailable",count:null,length_m:null,discharge_count:null},associations:{state:"unavailable",pairs:[]},conflicts:{state:"unavailable",advisories:[]}}};
+    data={source_id:source,model_id:model.model_id,frame:{frame_id:"eng-17",source_id:source==="camera_b"?"camera_a":source,source_frame_number:17,timestamp_ms:stamp,image_width:100,image_height:100,detections:[{id:"a",class_id:1,class_name:"car",confidence:.9,box_xyxy:[1,2,30,40]}]},diagnostics:{fresh:true,frame_age_ms:0,inference_latency_ms:12},experimental_tracking:tracking,error:null};
+  }
   else if(path.startsWith("/api/inference/cameras/")&&page==="vision-capture")data={source_id:path.split("/").pop(),model_id:null,frame:null,error:null,diagnostics:{fresh:false,frame_age_ms:null}};
   else if(path==="/api/inference/status")data={model_loaded:activeModel,backend_available:true,active_model_id:activeModel?model.model_id:null};
   else if(path==="/api/traffic/network/overview"){if(junctionFailure)return fixtureError("Fixture junction observation unavailable");data=junctionOverview();}
@@ -203,7 +211,7 @@ function CameraFixture(){
   }
   return <><button type="button" onClick={()=>setTools(value=>!value)}>Fixture simulation tools</button>{modeError&&<p role="alert">{modeError}</p>}<CameraSettingsPage status={status} showSimulationTools={tools} onSimulationChange={changeMode} onStatusChange={setStatus} changingMode={changing}/></>;
 }
-const waitFor=async (predicate:()=>unknown,reason:string)=>{for(let i=0;i<(presentationPage||page==="architecture"||page==="vision-capture"||page==="research"?150:["review","crosswalks","junctions","capture","training","cameras","experiments","models","diagnostics","dashboard","simulation-desktop","simulation-narrow"].includes(page)?120:30);i++){if(predicate())return;await pause();}throw Error(reason+(page==="review"?"; image requests="+captureBImageRequests+"; state="+document.querySelector(".label-empty-state")?.textContent:""));};
+const waitFor=async (predicate:()=>unknown,reason:string)=>{for(let i=0;i<(presentationPage||page==="architecture"||page==="vision-capture"||page==="research"||page==="intelligence"?220:["review","crosswalks","junctions","capture","training","cameras","experiments","models","diagnostics","dashboard","simulation-desktop","simulation-narrow"].includes(page)?120:30);i++){if(predicate())return;await pause();}throw Error(reason+(page==="review"?"; image requests="+captureBImageRequests+"; state="+document.querySelector(".label-empty-state")?.textContent:""));};
 const findButton=(label:string)=>[...document.querySelectorAll("button")].find(b=>b.textContent===label);
 let dragSerial=0;
 async function dragImagePoint(selector:string,start:[number,number],end:[number,number],done:()=>unknown){const svg=document.querySelector<SVGSVGElement>(selector)!;svg.scrollIntoView({block:"center"});await pause();const matrix=svg.getScreenCTM()!;const toScreen=(point:[number,number])=>{const p=new DOMPoint(...point).matrixTransform(matrix);return [p.x,p.y];};const id=++dragSerial;result.dataset.drag=JSON.stringify({id,from:toScreen(start),to:toScreen(end),target:selector===".crosswalk-region-overlay"?".crosswalk-region-vertex":".label-canvas",svgSelector:selector,logicalFrom:start,logicalTo:end});await waitFor(()=>result.dataset.dragDone===String(id)&&done(),"Real pointer drag not committed: "+selector+"; released="+result.dataset.dragDone+"; vertices="+[...svg.querySelectorAll("circle")].map(c=>c.getAttribute("cx")+","+c.getAttribute("cy")).join(";"));delete result.dataset.drag;}
@@ -211,6 +219,21 @@ const vertexNear=(x:number,y:number)=>{const c=document.querySelector(".crosswal
 function CaptureFixture(){const [status,setStatus]=useState<CameraStatus>({mode:"receiver",simulation_enabled:false,simulation_paused:false,simulation_density:"normal",frame_available:true,streaming:true,active_source_id:"camera_a",resolution:{width:1280,height:720},content_type:"image/png",received_at_ms:123456,age_ms:50,frame_number:7,size_bytes:500,origin:"upload",stale:false,frame_url:null,upload_endpoint:""});useEffect(()=>{const image=document.querySelector<HTMLImageElement>(".camera-preview-panel img");if(image)image.src=location.origin+"/api/camera/frame";},[status.stale]);return <><button id="fixture-source-stale" type="button" onClick={()=>setStatus(current=>({...current,stale:!current.stale}))}>Toggle fixture stale</button><DatasetCapturePage cameraStatus={status}/></>;}
 function CrosswalkFixture(){const [status,setStatus]=useState<CameraStatus>({mode:"receiver",simulation_enabled:false,simulation_paused:false,simulation_density:"normal",frame_available:false,streaming:true,active_source_id:"camera_a",resolution:null,content_type:null,received_at_ms:null,age_ms:null,frame_number:0,size_bytes:0,origin:null,stale:false,frame_url:null,upload_endpoint:""});return <CrosswalksPage cameraStatus={status} showSimulationTools={false} changingMode={false} onSimulationChange={async()=>{}} onCameraStatusChange={setStatus}/>;}
 async function main(){
+  if(page==="intelligence"){
+    activeModel=true;engineeringPredictionExpiry=Date.now()+7000;
+    flushSync(()=>root.render(<IntelligenceWorkspace onOpen={id=>{selected=id;}}/>));
+    await waitFor(()=>document.querySelector('svg[aria-label="Recorded detection box coordinates, not camera imagery"] rect'),"Qualified geometry unavailable");
+    check(document.body.textContent?.includes("90.0%")&&document.body.textContent?.includes("eng-17"),"Frame identity or confidence missing");
+    flushSync(()=>findButton("Tracking")!.click());
+    await waitFor(()=>document.querySelector("[data-engineering-observed]")&&document.querySelector("[data-engineering-prediction]"),"Observed/predicted motion missing");
+    engineeringPredictionExpiry=Date.now()+500; // next poll returns short expiry; no new prediction after it.
+    await waitFor(()=>!document.querySelector("[data-engineering-prediction]")&&document.querySelector("[data-engineering-observed]"),"Prediction did not expire independently");
+    flushSync(()=>findButton("Perception")!.click());
+    const junction=document.querySelector<HTMLSelectElement>(".mesh-filter-row select")!;junction.value="j_b";flushSync(()=>junction.dispatchEvent(new Event("change",{bubbles:true})));
+    await waitFor(()=>!document.querySelector('svg[aria-label="Recorded detection box coordinates, not camera imagery"]')&&document.body.textContent?.includes("camera_b"),"Wrong-source frame remained visible");
+    check(document.body.textContent?.includes("Physical feedback — unavailable"),"Evidence stages imply physical confirmation");
+    result.textContent="MESH_WORKSPACE_PASS · synthetic API fixture";return;
+  }
   if(page==="technology"){
     check(FEATURES.length===FUNCTION_REGISTRY.length&&new Set(FEATURES.map(f=>f.id)).size===FEATURES.length&&FUNCTION_REGISTRY.every(r=>FEATURES.some(f=>f.id===r.id&&f.problem&&f.approach&&f.benefit)),"Feature coverage mismatch");
     const frame={frame_id:"f",source_id:"camera_a",source_frame_number:1,timestamp_ms:100,image_width:100,image_height:100,detections:[{id:"a",class_id:1,class_name:"car",confidence:.9,box_xyxy:[1,2,30,40] as [number,number,number,number]}]};
