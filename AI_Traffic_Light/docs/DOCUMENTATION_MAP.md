@@ -54,7 +54,7 @@ These should stay useful across version changes:
 | `docs/ERROR_CODES.md` | Stable error-code contract |
 | `docs/DATA_FORMAT.md` | Persisted/data-coordinate semantics |
 | `docs/DEBUGGING_AND_LOGGING.md` | Diagnostic/logging guidance |
-| `docs/GUI_PLAN.md` | Durable PC Studio UI structure/presentation guidance |
+| [`docs/GUI_PLAN.md`](GUI_PLAN.md#15-owner-approved-map-centred-frontend-target--17-december-2026-fe00fe11) | Single approved map-centred frontend design and FE00–FE11 migration/acceptance plan (§15 first); earlier UI00–UI06 decisions and implementation history retained in §§13–14 |
 | [`docs/VEHICLE_DESIGN_REGISTER.md`](VEHICLE_DESIGN_REGISTER.md) | Canonical low-poly vehicle design decisions, standalone references, delegated concepts and validation gates; not runtime authority |
 | `apps/pc-studio/backend/README.md` | Backend responsibilities/run guidance |
 | `apps/pc-studio/frontend/README.md` | Frontend responsibilities/run/presentation guidance |

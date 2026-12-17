@@ -1,126 +1,137 @@
-# PC Studio UI Structure and Presentation Guidance
+# M.E.S.H. PC Studio — GUI plan and presentation guidance
 
-This is durable UI guidance for the current PC Studio architecture. It is not an old placeholder plan and does not own release state.
+**Current design authority:** the owner-approved map-centred frontend, 17 December 2026. All FE00–FE11 work packages remain planned. This file is the single frontend design and migration plan; it does not own release state or certify implementation.
 
-## 1. Product role
+- [Current design and workspaces (§15.1)](#151-product-and-navigation-contract)
+- [Map and live source semantics (§15.2)](#152-map-and-live-source-semantics)
+- [Historical analytics (§15.3)](#153-historical-analytics-contract)
+- [Migration inventory and workflow preservation (§15.4)](#154-migration-inventory-and-source-evidence)
+- [Update sequence FE00–FE11 (§15.5)](#155-update-sequence-fe-package-ids-not-version-numbers)
+- [Verification and release discipline (§15.6)](#156-verification-and-release-discipline)
+- [Historical UI00–UI06 decisions and validation (§13)](#13-owner-selected-interface-redesign--12-december-2026-u01u02)
 
-PC Studio is the local operator/developer/reviewer interface for:
+The active specification is intentionally placed first while retaining its original §15 number and anchors so the existing roadmap and external references continue to work. Earlier general guidance is consolidated into the new target; dated implementation records remain intact below. The [ROADMAP](ROADMAP.md) owns overall sequencing, [PC_STUDIO_DESIGN_SYSTEM](PC_STUDIO_DESIGN_SYSTEM.md) owns the implemented shared visual system, and [VERSION](../VERSION) owns candidate/baseline status.
 
-- camera receiver and simulation;
-- live inference/overlays;
-- zones;
-- traffic logic and decision explanation;
-- occupancy/flow analytics;
-- Simulation Lab experiments;
-- dataset capture/review;
-- training/model registry;
-- settings/logs.
+## 15. Owner-approved map-centred frontend target — 17 December 2026 (FE00–FE11)
 
-Future multi-intersection UI should extend these patterns rather than create a separate unrelated application.
+**Status: design approved by owner (“perfect, this will be our new front end”); implementation plan requested for Git. All FE packages planned, not started.** This section is the canonical new frontend target and supersedes conflicting earlier *future design/layout targets*, not their historical implementation/evidence or existing safety, API, data and release contracts. The approved interactive map-style preview is a design reference, not production code or evidence. Its SVG-style perspective, sample states, links and synthetic numbers must not be shipped as live data. Retain the existing [Carbon & Orange shared design system](PC_STUDIO_DESIGN_SYSTEM.md) and locally hosted Lato as the visual foundation; refine cartographic surfaces without private palettes. The 12–13 December UI00–UI06 implementation is the baseline to migrate, not a competing future frontend. Current capability availability belongs to [PC_STUDIO_FUNCTION_LIST](PC_STUDIO_FUNCTION_LIST.md); candidate state belongs to [VERSION](../VERSION) and [START_HERE](START_HERE.md). Exact dimensions, typography/accessibility adjustments and animation timing are implementation proposals to validate. Do not copy the preview's monolithic HTML/JS; use React/TypeScript, existing Three.js dependency and reusable owners. No new engine, parallel controller, registry or database by default.
 
-## 2. Navigation/page ownership
+### 15.1 Product and navigation contract
 
-`App.tsx` coordinates navigation/top-level shared state. Page-specific state/behavior belongs in `src/pages/`, reusable presentation in `src/components/`, API access in the typed API layer, and common scheduling/error behavior in shared libraries.
+One application, three layers, four top-level destinations each. Default launch: Operation / Network. Top bar switches layers; compact context-dependent left rail; central canvas; collapsible right inspector; persistent status/failure information. Use smoothly animated panel and camera transitions without remounting renderers, restarting streams or changing controller state; respect reduced motion, keyboard and touch. Preserve selected junction/camera, map pose, filters, runtime session, and uncommitted draft state (prompt if necessary). Presentation is a global visual mode (larger type, less chrome, full-screen where supported, still shows safety warnings, provenance, freshness and failures), never a control mode or permission escalation. Audience-facing text explains what happened, why, response, underlying technology and benefit; avoid redundant labels such as Cars go/stop. Show actual signal lamps and accessible equivalent movement-specific text on demand. Distinguish capability status (implemented/foundation/simulation-only/planned/out of scope) from evidence class (measured/executed simulation/estimate with assumptions/external literature/proposed/illustrative). English and Traditional Chinese presentation strings; no unsupported competition claims.
 
-Current function availability belongs in `PC_STUDIO_FUNCTION_LIST.md`; exact candidate details belong in `START_HERE.md`.
+| Layer | Primary workspace | Required contextual functions |
+| --- | --- | --- |
+| Operation | Network | Map, junction detail, pinned/expanded Vision, current decisions, local metrics, feature overlays, significant-event feed |
+| Operation | Analytics | Traffic, Efficiency, Intelligence, Reliability; historical filters and drill-down, exports |
+| Operation | Technology | Interactive feature gallery, problem/innovation/benefit, status, links to live event, inspector and evidence |
+| Operation | Evidence | Verified physical/experiment records, baselines, methods, units, sample size, seeds, uncertainty and limitations |
+| Configuration | Network builder | Shared map editor, local geometry, positions, crosswalk assignment, logical topology |
+| Configuration | Devices | Saved hardware/camera profiles, source assignment, transport/connection checks and calibration |
+| Configuration | Control setup | Regions, protected signal timing and mappings, rules, cooperation relationships |
+| Configuration | System settings | Demo profiles, source/presentation preferences, data retention, backup/recovery |
+| Engineering | Intelligence | Perception/model inspection, tracking, prediction, decisions, cooperation and actual intermediate evidence |
+| Engineering | Architecture | Inspect actual components, inputs/outputs, links and health; explanatory diagrams clearly labeled |
+| Engineering | Research Lab | Existing simulation controls, experiments, datasets/capture/review/labels, training/export, model registry, benchmarks and validation |
+| Engineering | Diagnostics & Safety | Existing device/camera/service/log inspection, request IDs, freshness, interlocks, fallback/recovery and isolated tests |
 
-## 3. Live AI / camera presentation
+Junction/Vision are contextual, not separate primary navigation groups. Read-only Engineering inspection default; explicit development context for mutations, preserve original guards. Configuration draft/validated/applied states, rollback and destructive confirmation. The UI must not turn a visual mode into an actuation permission.
 
-The live frame is the primary visual surface. Preserve alignment between:
+#### Shared visual system and reconciliation of earlier approved elements
 
-- source frame;
-- detection boxes/labels;
-- saved zone geometry;
-- simulated signal overlay.
+Retain the approved shared primitives, semantic colour roles and existing accessible behavior. The approved map-centred information architecture changes the shell and workspace composition; it does not automatically approve new numerical dimensions, fonts, semantic colours or unrelated control changes. Use the implemented design-system reference for the starting layout and §13 for historical decisions. Resolve material conflicting dimensions at FE00/FE01 before implementation; preserve intrinsic hit targets and accessibility floors. Do not re-open settled visual decisions unless the new architecture genuinely requires an exception.
 
-Canonical boxes/zones must not be overwritten with browser/canvas coordinates. Display scaling is presentation-only.
+| Earlier design elements (§13) | New frontend disposition |
+| --- | --- |
+| 01–02: left rail and header | Retain compact icons/labels, accessible toggles and smooth transitions; repurpose header for three-layer selection and presentation, left rail for four destinations per layer. Historical section/page ordering and shell proportions are not a second active target; validate updated sizing and expansion against the approved preview. Preserve Simulation tools access/gating. |
+| 03: bottom status | Retain persistent safety, connection, source and failure visibility in every layout, including presentation and collapsed states. Do not add unsupported health/CPU/RAM/model metrics or polling merely for visual completeness. |
+| 04: right rail | Consolidate old secondary-page navigation and contextual action groups into the selected workspace's inspector; collapse when unnecessary. Preserve access to existing actions, their original guards and full readable labels. |
+| 05–06: workspace and heading | Central map/media/diagram canvas takes priority; consistent responsive spacing, toolbar, accessible title and contained scrolling. Historical panel-only arrangement is not required for the map. |
+| 07–11: panel, actions, inputs, tables, status | Reuse shared components, callbacks, disabled/busy/validation/focus states, data semantics, sortable tables, stable IDs and non-colour status cues. |
+| 12–14: alerts, dialogs, tooltips | Retain bounded stacking/deduplication, focus restoration, destructive/dirty confirmation and persistent critical alerts. Essential information is never tooltip-only; reduced motion and keyboard/touch access preserved. |
+| 15–16: appearance and typography | Preserve Carbon & Orange dark-only palette, licensed local Lato, scalable text, tabular numerals and independent traffic/detection/chart/semantic colours. No silent font substitution; cartographic styling is subordinate to shared tokens. |
 
-Useful controls/status should be compact and task-oriented: source state, model/confidence/visibility, zones, phase/decision, capture, and diagnostic status. Avoid covering important roadway/crossing regions with oversized chrome.
+Use one reusable primitive per role (toolbar, panel, action/icon button, field, tabs, table/list, status, loading/empty/error, notification, dialog and tooltip). Specialized camera, region, SVG and renderer interactions retain their geometry and owner. No duplicate generic CSS or arbitrary neon/gradient page chrome. Normal text contrast target 4.5:1 and meaningful non-text controls 3:1; verify actual derived states, browser zoom, forced colours, offline font loading and reduced motion.
 
-## 4. Traffic Logic presentation
+For every data-dependent view, distinguish loading/refreshing, empty/unconfigured, stale, unavailable, backend/API error and destructive-action result. Keep actual error codes/request IDs visible; fallback content must not hide mutation failures. Critical warnings remain independent of dismissible notifications. Visual navigation, panel expansion and presentation must not cause a source change, save, stream restart, controller reset or renderer remount. Preserve uncommitted drafts and give explicit confirmation before discarding. Presentation mode never grants write access.
 
-Traffic Logic should separate concerns with compact tabs/panels:
+### 15.2 Map and live source semantics
 
-- Live Decision;
-- Signal Timing;
-- Scenario Rules;
-- Test & Safety;
-- History.
+- Continuous, map-like spatial canvas, independent local road geometries, not a forced continuous road network or a real geographic basemap. Pan/zoom/rotate/fit, select/focus, accessible node list/search, optional links and overlays (Overview/Intelligence/Perception/Cooperation). Schematic positions are UI coordinates, not GPS or inferred road adjacency. Geographic coordinates optional future scope; no external map dependency required.
+- Semantic zoom: far = nodes, source/health and significant events; middle = local road geometry, vehicle and pedestrian signals, observed/simulated road-user representations and active feature; near = local details, decision trace, region overlays and pinned camera access. Keep labels legible and collision-aware; selected junction and critical alerts stay discoverable. No gratuitous camera movement when events arrive. Use viewport culling, bounded render resources and a single shared rendering lifecycle rather than independent WebGL contexts per node.
+- Competition prototype: two physical-source junctions, each one road axis and one pedestrian crossing, no perpendicular vehicle road. Lane count/direction and sensor placement are configurable/verify against actual model; two-way road shown in preview is illustrative. Simulated node count and geometry configurable, including more complex intersections; no hard-coded IDs/counts. Reuse approved vehicle/pedestrian/signal/device assets from current accepted implementations when available. Do not conflate crossing registry and advanced junction registry; resolve mapping and identity before UI integration, avoid duplicate nodes, preserve saved config and independent local controllers.
+- Physical and virtual sources may be shown together even when not simultaneously available; distinguish connected, observed, commanded, confirmed hardware feedback, estimated, stale, disconnected, manual and simulated state. Do not present controller virtual phase as measured physical signal. Existing global source selection and simulation pause/resume semantics must be preserved until a separately tested additive multi-source design exists. Combined view is not proof of concurrent physical inference, hybrid traffic-flow coupling or cooperative control. No virtual event drives physical output. Real observations never replaced by mock values. Logical link != verified road adjacency, transfer, or message; animate only actual verified exchange and label simulated/illustrative activity. Preserve safe fallback (protected transition, fixed-time where authorised and safe, persistent failure warning; unknown clearance is not clearance).
+- Vision uses existing backend relay, selected/assigned source IDs, original-image boxes and canonical region coordinates; no additional browser-to-ESP sessions; no fake camera feed. Pin preview alongside map, expand to raw/detection/tracking/regions. Match frame and observation identity/age; discard late results. Missing positions show region-level occupancy/counts rather than invented tracks. Keep source image, detection labels/boxes, saved region geometry and simulated signal overlay aligned at every aspect ratio, zoom and device pixel ratio. Browser transforms are display-only; preserve canonical source geometry. Compact model/confidence/visibility, capture (where authorized), source/phase/decision and diagnostic controls must not obscure key crossing areas.
+- Junction inspector: show source/ID/profile, current evidence, demand, vehicle classes, pedestrian service/clearance, emergency request/verification lifecycle, neighbor context and bounded response/timing when supported. Show actual decision reasons and constraints first, raw values on demand; do not invent an explanation. Group repeated evaluations into significant events. For link configuration distinguish source/destination approaches, enabled state and configured travel-time assumptions from live messages, transfers, predictions and measured traffic. Use generic N-junction topology; no forced A/B pair.
+- Signal graphics, phase labels and priority examples are prototype/virtual representations unless independently confirmed and appropriately sourced. Keep measured hardware feedback distinct from a command, an estimate, manual evidence or simulation. No public-road signal authority or bypass of protected transitions.
 
-Scenario editing should use a list + selected editor rather than expanding every scenario into one long form. Show rank, trigger conditions, response, target phases, persistence/cooldown, and current eligibility/winner explanation.
+### 15.3 Historical analytics contract
 
-Explainability should be readable first, with detailed observed values/context available on demand. Do not dump raw controller state into the main view.
+No whole-junction recording/reconstruction or mandatory continuous video. Extend current analytics/decision evidence owners; audit data availability first. Store structured timestamped events and bounded aggregates, source/session/junction/strategy/provenance, schema version and units. Preserve occupancy (sampled presence), detector class counts (per frame), flow (qualified line/region events), and completed passage semantics separately. A passage is a deduplicated completed crossing/vehicle traversal under a documented direction/region rule, not frame detections or unique persons across the network. Report observation coverage, valid sample count, missing/censored/ambiguous observations; distinguish zero from unavailable. Define start/end of waits, track loss, re-entry and completion; if physical tracking is unqualified, display unavailable or explicitly estimated rather than borrowing simulation ground truth. Weighted aggregates from event counts, not mean of means; median/percentiles from appropriate samples; time bins with explicit timezone/session clock and actual observation duration. Never multiply an example day into real history. Physical/simulation/manual sources separated by default; no misleading combined totals. Provide date/time, junction, source, feature and strategy filters; charts and exported CSV reconcile with raw events and units.
 
-## 5. Simulation Lab presentation
+Decision event schema: stable ID, timestamp, source/session/junction, category, triggering evidence/ref, actual reason if provided, requested/accepted/rejected/executed/confirmed outcome (distinct), constraints, source age. Count actual events, not repeated polling or unchanged controller evaluations; group repeats without destroying evidence. Categories: adaptive timing, pedestrian demand/priority, clearance protection, emergency priority, cooperation, prediction, safety restriction, fallback, other; only expose implemented categories with actual data, no invented rationale. Reliability records include failures, availability and recovery, with defined denominators. Preserve existing history/export/clear semantics and explicit confirmation. Set bounded retention/privacy policy; no persistent personal identifiers or unnecessary footage. Research records remain separate from operational analytics.
 
-Keep the experiment workspace bounded to one practical page using:
+#### Data display and interpretation
 
-- top-level run controls;
-- stored-run selector;
-- Summary / Waiting & queues / Throughput / Signal behavior / Raw samples tabs;
-- toggles/dropdowns for mode/sample display;
-- pagination/internal scrolling for raw samples.
+Traffic: completed pedestrian/vehicle passages, classifications, directional flow, demand and queues. Efficiency: wait distributions and trends, crossing duration, vehicle delay and throughput with documented definitions. Intelligence: actual decision types, reasons, execution/outcomes and intervention history. Reliability: faults, safety restrictions, fallback duration, availability and recovery. Keep sampled occupancy and track-derived flow as separately labelled views; never sum sampled presence into throughput. Support meaningful filters, bounded tables and export with time interval, units, sample count and observation coverage. Missing values remain unavailable, not zeros. Compare network metrics only where the underlying observation and source contracts are comparable.
 
-Prefer comparisons that show Fixed vs Adaptive (and later Independent vs Cooperative) with clear metric direction/units and configuration snapshot. Do not imply synthetic results are public-road performance evidence.
+### 15.4 Migration inventory and source evidence
 
-## 6. Analytics presentation
+Planning snapshot: main 76882e7b10200d19b92aaf8c4ed11565d2fdf0c2, VERSION 0_6_13 candidate owner PASS pending; passed_baseline 0_6_5. Existing exact source CI runs 49685726180 and 49685726291 succeeded, not Windows/hardware PASS. Feature branch is divergent and must be left untouched under current owner main-only policy; no merge or branch creation. Recheck actual HEAD/version/CI before execution.
 
-Keep **Occupancy** separate from **Flow / Tracks** because they have different semantics. Make units/data source clear and avoid combining sampled counts into throughput.
+Inspected App.tsx, AppShell.tsx, appNavigation.ts, JunctionNetworkPage.tsx (initial sections), frontend package.json, AGENTS and function catalog: App owns activePage (dashboard default), global source/refresh state; current six navigation sections; JunctionNetworkPage loads typed overview and crosswalk data and owns config draft; React/Vite/Three.js 0.187.0 available. Legacy analytics selected-source-only; background shared worker provides assigned-camera preview/class observations and virtual crosswalk controllers; no proven independent physical wait/flow/cooperation from these facts. Existing frontend mock fallback must never populate new live analytics/maps without explicit illustrative designation. Full current baseline screenshot/API/test inventory remains FE00, not completed by this planning read.
 
-When future network metrics appear, distinguish configured topology, transfer events, arrival predictions, and network aggregates.
+| Existing owner/page IDs | New access path (reuse existing behavior, not rewrite) |
+| --- | --- |
+| dashboard; logs | Network system status; Diagnostics & Safety |
+| junction_network; crosswalks | Network and Network builder; preserve current crossing-first monitoring/advanced junction tools |
+| camera_settings; camera_sources (legacy) | Devices; retain compatibility access, global source behavior |
+| camera_diagnostics | Diagnostics & Safety / Devices connection checks |
+| live_ai | Network Vision; Engineering Intelligence read-only |
+| zone_editor (legacy); CrosswalkRegionEditor | Control setup; compatibility and polygon/side-coordinate semantics |
+| signal_timing; live_signal_adjustments; traffic_logic | Control setup; Network decision explanation and Engineering inspection; preserve manual-test provenance and guards |
+| traffic_analytics | Analytics; preserve existing occupancy/flow/filter/export/clear behaviors |
+| simulation_lab; NativeSimulationWorkspace; FakeJunctionDemoPage | Research Lab and authorized demonstration shortcuts, preserve simulation-tool visibility and isolation |
+| dataset_capture; dataset_review; train_export; model_registry | Research Lab development tools; read-only model inspection in Intelligence |
 
-## 7. Dataset/training/model tools
+#### Preserve working workflow details during migration
 
-Dataset Capture, Review/Label, Training, and Model Registry are working prototype workflows, not placeholder pages. UI changes should preserve explicit destructive confirmation, status/error visibility, and separation between source captures, labels, managed datasets, training runs, and model registry state.
+- Signal Control: retain Live Decision, Signal Timing, Scenario Rules, Test & Safety and History workflows as contextual tools in Control setup and read-only inspection where appropriate. Keep scenario list plus selected editor (rather than one unbounded form), rank, trigger, response, target phases, persistence/cooldown, eligibility/winner reasoning, manual test provenance, timing bounds, safety validation and history actions. UI must use existing authoritative callbacks.
+- Research Lab: retain run controls, stored-run selector, Summary / Waiting & queues / Throughput / Signal behavior / Raw samples views, mode/sample selection, raw-data pagination/scrolling, run lifecycle and exports. Compare fixed/adaptive/cooperative strategies using comparable scenarios, explicit units, metric direction, seeds and configuration snapshots. Executed simulation is not field evidence.
+- Dataset and model tools: preserve capture identity and source metadata, annotation/label editing and dirty state, dataset construction, model registry load/unload/default/delete/upload, training/export lifecycle and explicit destructive confirmations. Do not conflate raw captures, labels, managed datasets, runs and model registry state. Do not remove or replace working advanced workflows with static Technology descriptions.
+- Device/region tools: preserve saved connection profiles, source selection, calibration, paired crosswalk sides, region editor transforms/undo/save, source switching/retirement, and actual transport diagnostics. Configuration draft updates must not be overwritten by live polling.
+- Reuse overview/list-detail, spatial editor, rules editor, registry, visual inspection/capture and experiment/analysis templates from the earlier UI unification (§14.2). Keep current IDs and compatibility access, while the new twelve-workspace navigation deliberately replaces historical ordering. Maintain simulation gating. For each existing action track inventoried/migrated/tested/owner accepted independently; log justified exceptions and screenshot/regression evidence.
 
-## 8. Network/cooperation UI direction
+Reuse App.tsx composition, layout/AppShell.tsx, constants/appNavigation.ts, types/app, shared styles/tokens, AppStatusBar and overlays. Reuse junctionNetworkApi/view/types, intersection_network.py, junction_network_overview.py, crosswalk config, camera_frames.py, remote_camera_manager.py, signal_rules.py, decision_context.py, decision_evidence.py, existing analytics and experiment owners. Keep typed lib/*Api.ts, apiClient.ts envelopes/errors/request IDs, useSerialPolling and source-generation guards. Reuse existing renderer/meshes after inspecting actual current source owners; avoid duplicating physics, transport or timing. Any additive schema/endpoint change requires API_CONTRACTS/DATA_FORMAT/error docs and deterministic tests; backward-compatible saved data and migration rollback, no destructive cleanup. Protect capture, dataset, labels, model weights, config, logs and output data from commits/overwrite.
 
-The current network foundation is API/config-first. A later network UI should support generic N-intersection topology without hard-coding exactly A/B.
+### 15.5 Update sequence (FE package IDs, not version numbers)
 
-Recommended grouped views:
+All rows PLANNED; no reservation of versions or change to the existing 39-objective accounting. Roadmap P4/U01/U02 follow-on; preserve other numbered dependencies and gates, CI/research freeze and reserved holdouts. FE00 baseline is a prerequisite; FE01 then FE02–04; FE05 can progress independently after source/metric audit; FE06 uses real available evidence, FE07 shares map; FE08–09 reuse existing tools; FE10–11 after core workflows. Each package separately reversible, scope-limited and independently tested. Do not remove working pages before equivalent access and parity evidence.
 
-- **Intersections** — ID, label, sources, zones/profile, enabled state;
-- **Links** — source/destination approaches and prototype travel time;
-- **Live network** — per-intersection state + neighbour/arrival context;
-- **Decision details** — why a local/cooperative scenario won;
-- **Network experiment** — same-seed comparison and aggregate metrics.
+| ID | Scope and deliverable | Acceptance gate |
+| --- | --- | --- |
+| FE00 | Audit current navigation, API/source contracts, renderer/geometry, persistence, historical events and every existing action; capture rendered baseline and parity checklist, plan owner boundaries | All 18 current IDs plus nested/legacy routes accounted; actual baseline CI/Windows/browser evidence and gaps recorded; no runtime behavior change |
+| FE01 | Shared three-layer shell, 12 destinations, context store and preserved compatibility routes; accessible chrome and global presentation foundation | Default Network route safe; all old actions reachable; layer/selection/drafts and polling stable; no duplicate controller or streams; persistent warnings |
+| FE02 | Reusable real 3D schematic map component, plan/tilted perspectives, pan/zoom/rotate/focus/fit, logical links and semantic detail; independent geometry | Two single-axis physical placeholders and configurable virtual nodes; no forced road adjacency; deterministic selection/layout, disposal, keyboard and responsive tests; no source claims |
+| FE03 | Bind map to actual overview/renderer/source contracts and state provenance, live traffic/pedestrian lamps and feature feed | No stale/wrong-source substitution; actual/commanded/unknown distinguished; link/decision overlays grounded; source disconnect/reconnect tests; no physical actuation |
+| FE04 | Contextual junction detail and Vision, camera pin/expand, raw/AI/tracking/region toggles, local details and analytics links | Correct camera identity, freshness, canonical geometry, no duplicated relay/polling; rapid switching and unavailable states tested |
+| FE05 | Historical metric/event schema audit, additive persistence/aggregation if needed, Analytics charts/filters/decision drilldown/exports | Deterministic passage, wait, censoring, dedup, timezone, zero/unavailable and weighted aggregate tests; source separation and chart/table/CSV parity; no invented historical data |
+| FE06 | Technology gallery and Evidence workspace connected to actual feature status, inspectors and available study records | Every feature tagged and traceable; unavailable/proposed cases honest; methods, baseline, seeds, uncertainty/limitations; no new research implied |
+| FE07 | Shared map Network builder and guided create/connect/map/configure/validate/apply workflow; Devices, Control setup, Settings | Existing config roundtrip, draft preservation, validation/rollback and edit guards; source geometry and control parity; no live/public-road output |
+| FE08 | Intelligence inspector with actual perception, tracking, predictions, decision/evidence and cooperation traces | Read-only default, actual trace vs explanatory diagram distinct; unavailable candidate reasoning remains unavailable; stale/wrong-source and safety rejection tests |
+| FE09 | Architecture, Research Lab and Diagnostics & Safety; preserve capture/annotation/training/models, experiments, logs and diagnostic tools | All current action parity, training/run lifecycle and exports; architecture derived from code; interlocks/fallback visible; isolated tests only |
+| FE10 | Global presentation mode, larger type, EN/Traditional Chinese, guided physical–virtual demo flow, useful shortcuts and failure states | Full-screen/exit, no hidden safety warning, no control mutation on view change; audiences see source, feature, decision, evidence; no automatic scenario claims |
+| FE11 | Complete regression, browser/Windows acceptance, resource and lifecycle profiling, rollback and documentation reconciliation | Exact candidate CI, frontend tests/typecheck/build, offline/seeded/smoke, local UI and authorised physical bench acceptance separately; owner PASS required; no automatic promotion |
 
-Do not show configured links as animated measured traffic until explicit transfer events exist.
+### 15.6 Verification and release discipline
 
-## 9. Emergency/pedestrian/class explanation direction
+For each authorized code patch: inspect actual branch/HEAD/VERSION/CI, smallest relevant owners/tests, preserve API/error/status/requests, targeted deterministic regressions, then npm run test:data-access, typecheck/build as applicable, affected backend/structure/seeded/CI checks. Compare actual browser screenshots at 1440×1000, 1920×1080 and 600×900/420px fallback, keyboard/focus, zoom, long names, reduced motion, no stream, stale/unknown, failure/fallback, empty data, unsaved drafts. Verify render disposal, stable frame cadence, memory/CPU/GPU versus FE00 baseline on target PC with one and multiple junctions (proposed stress 10/50 with semantic zoom; resource budgets to agree from measurements, not claim performance). Test source-switch races, camera errors, data integrity, presentation mode and safety non-mutation. No synthetic results represented as real. All 12 workspaces reachable, old action parity checklist complete or documented owner-approved exception. No premature removal of old UI: preserve compatible rollback path until integration passes; revert focused commits/config migration only, never force-push or erase runtime data.
 
-Future views should expose context without adding a separate dashboard for each capability. Reuse structured decision details with compact sections for:
+Normal owner test remains scripts/update_test_run.ps1 from project root; record actual commands/exit codes, exact SHA, screenshots, limitations and pending hardware acceptance. Every separately authorized next candidate increments Z by one under project rules, no version reservation here; maintain release bundle and passed_baseline, never promote without explicit owner PASS. The 17 December planning and consolidation commits are documentation only; no new runtime, experiment execution, firmware, physical signal actuation, branch changes, or acceptance. Public-road signal control remains out of scope.
 
-- pedestrian demand/service/clearance;
-- vehicle classes;
-- neighbour context;
-- emergency event/priority lifecycle;
-- resulting bounded action and timing.
+## Historical redesign and implementation records (12–13 December 2026)
 
-Every source should show provenance where confusion between AI/simulation/manual input is possible.
-
-## 10. Design-system rules
-
-Use the shared design-system tokens/components. The implemented runtime uses the approved dark-only Carbon & Orange design in §13 with Lato typography; earlier light/dark/system targets are historical. Preserve semantic action states, readable contrast and bounded density.
-
-Avoid page-local neon/gradient styling, giant decorative cards, excessive rounded containers, or color used without semantic meaning.
-
-## 11. Loading/error/empty states
-
-Every data-dependent page should have meaningful states for:
-
-- loading/refreshing;
-- no source/data/config;
-- stale/unavailable observation;
-- backend/API error with useful error/request context;
-- destructive-action confirmation/result;
-- simulation/manual source labeling where relevant.
-
-Fallback presentation must not hide a real backend mutation error.
-
-## 12. Safety wording
-
-Signal graphics, phase labels, network links, emergency test events, and decisions are simulation/prototype displays. UI copy must not imply physical/public-road signal authority.
+Sections 13–14 are retained as the dated approved decisions, planning records and software-validation history of UI00–UI06. Their old shell dimensions, six-group navigation, branch instructions, candidate/baseline statements and provisional approvals describe those checkpoints, not current execution instructions. In particular, the pending-acceptance language at the local implementation checkpoint predates the documented owner acceptance of stable 0_6_5. Use §15 for the new target, [AGENTS](../AGENTS.md) for branch/authorization rules and [VERSION](../VERSION) for current release state. This consolidation does not retroactively change historical records or reopen completed UI00–UI06.
 
 ## 13. Owner-selected interface redesign — 12 December 2026 (U01/U02)
 
@@ -265,87 +276,54 @@ CSS owners: shared tokens/base/layout/components plus page-local crosswalksPage,
 
 Rollback: documentation checkpoint only; reverse the documentation change if needed, preserve runtime and accepted baseline. Subsequent application candidates must follow existing version and release-bundle rules, exact-SHA tests, owner PASS and safety gates.
 
-## 15. Owner-approved map-centred frontend target — 17 December 2026 (FE00–FE11)
+## Earlier guidance index (sections 1–12)
 
-**Status: design approved by owner (“perfect, this will be our new front end”); implementation plan requested for Git. All FE packages planned, not started.** This section is the canonical new frontend target and supersedes conflicting earlier *future design/layout targets*, not their historical implementation/evidence or existing safety, API, data and release contracts. The approved interactive map-style preview is a design reference, not production code or evidence. Its SVG-style perspective, sample states, links and synthetic numbers must not be shipped as live data. The existing Carbon & Orange shared design system and Lato remain the starting visual tokens; refine cartographic surfaces without private palettes. Exact dimensions, typography/accessibility adjustments and animation timing are implementation proposals to validate. Do not copy the preview's monolithic HTML/JS; use React/TypeScript, existing Three.js dependency and reusable owners. No new engine, parallel controller, registry or database by default.
+The original general guidance has been merged into §15. These headings remain as compatibility references for older documentation; they are not a second active plan.
 
-### 15.1 Product and navigation contract
+## 1. Product role
 
-One application, three layers, four top-level destinations each. Default launch: Operation / Network. Top bar switches layers; compact context-dependent left rail; central canvas; collapsible right inspector; persistent status/failure information. Use smoothly animated panel and camera transitions without remounting renderers, restarting streams or changing controller state; respect reduced motion, keyboard and touch. Preserve selected junction/camera, map pose, filters, runtime session, and uncommitted draft state (prompt if necessary). Presentation is a global visual mode (larger type, less chrome, full-screen where supported, still shows safety warnings, provenance, freshness and failures), never a control mode or permission escalation. Audience-facing text explains what happened, why, response, underlying technology and benefit; avoid redundant labels such as Cars go/stop. Show actual signal lamps and accessible equivalent movement-specific text on demand. Distinguish capability status (implemented/foundation/simulation-only/planned/out of scope) from evidence class (measured/executed simulation/estimate with assumptions/external literature/proposed/illustrative). English and Traditional Chinese presentation strings; no unsupported competition claims.
+Consolidated into [§15.1, target product and navigation](#151-product-and-navigation-contract).
 
-| Layer | Primary workspace | Required contextual functions |
-| --- | --- | --- |
-| Operation | Network | Map, junction detail, pinned/expanded Vision, current decisions, local metrics, feature overlays, significant-event feed |
-| Operation | Analytics | Traffic, Efficiency, Intelligence, Reliability; historical filters and drill-down, exports |
-| Operation | Technology | Interactive feature gallery, problem/innovation/benefit, status, links to live event, inspector and evidence |
-| Operation | Evidence | Verified physical/experiment records, baselines, methods, units, sample size, seeds, uncertainty and limitations |
-| Configuration | Network builder | Shared map editor, local geometry, positions, crosswalk assignment, logical topology |
-| Configuration | Devices | Saved hardware/camera profiles, source assignment, transport/connection checks and calibration |
-| Configuration | Control setup | Regions, protected signal timing and mappings, rules, cooperation relationships |
-| Configuration | System settings | Demo profiles, source/presentation preferences, data retention, backup/recovery |
-| Engineering | Intelligence | Perception/model inspection, tracking, prediction, decisions, cooperation and actual intermediate evidence |
-| Engineering | Architecture | Inspect actual components, inputs/outputs, links and health; explanatory diagrams clearly labeled |
-| Engineering | Research Lab | Existing simulation controls, experiments, datasets/capture/review/labels, training/export, model registry, benchmarks and validation |
-| Engineering | Diagnostics & Safety | Existing device/camera/service/log inspection, request IDs, freshness, interlocks, fallback/recovery and isolated tests |
+## 2. Navigation/page ownership
 
-Junction/Vision are contextual, not separate primary navigation groups. Read-only Engineering inspection default; explicit development context for mutations, preserve original guards. Configuration draft/validated/applied states, rollback and destructive confirmation. The UI must not turn a visual mode into an actuation permission.
+Consolidated into [§15.1 and §15.4, shared navigation and existing owner mapping](#151-product-and-navigation-contract).
 
-### 15.2 Map and live source semantics
+## 3. Live AI / camera presentation
 
-- Continuous, map-like spatial canvas, independent local road geometries, not a forced continuous road network or a real geographic basemap. Pan/zoom/rotate/fit, select/focus, accessible node list/search, optional links and overlays (Overview/Intelligence/Perception/Cooperation). Schematic positions are UI coordinates, not GPS or inferred road adjacency. Geographic coordinates optional future scope; no external map dependency required.
-- Semantic zoom: far = nodes, source/health and significant events; middle = local road geometry, vehicle and pedestrian signals, observed/simulated road-user representations and active feature; near = local details, decision trace, region overlays and pinned camera access. Keep labels legible and collision-aware; selected junction and critical alerts stay discoverable. No gratuitous camera movement when events arrive. Use viewport culling, bounded render resources and a single shared rendering lifecycle rather than independent WebGL contexts per node.
-- Competition prototype: two physical-source junctions, each one road axis and one pedestrian crossing, no perpendicular vehicle road. Lane count/direction and sensor placement are configurable/verify against actual model; two-way road shown in preview is illustrative. Simulated node count and geometry configurable, including more complex intersections; no hard-coded IDs/counts. Reuse approved vehicle/pedestrian/signal/device assets from current accepted implementations when available. Do not conflate crossing registry and advanced junction registry; resolve mapping and identity before UI integration, avoid duplicate nodes, preserve saved config and independent local controllers.
-- Physical and virtual sources may be shown together even when not simultaneously available; distinguish connected, observed, commanded, confirmed hardware feedback, estimated, stale, disconnected, manual and simulated state. Do not present controller virtual phase as measured physical signal. Existing global source selection and simulation pause/resume semantics must be preserved until a separately tested additive multi-source design exists. Combined view is not proof of concurrent physical inference, hybrid traffic-flow coupling or cooperative control. No virtual event drives physical output. Real observations never replaced by mock values. Logical link != verified road adjacency, transfer, or message; animate only actual verified exchange and label simulated/illustrative activity. Preserve safe fallback (protected transition, fixed-time where authorised and safe, persistent failure warning; unknown clearance is not clearance).
-- Vision uses existing backend relay, selected/assigned source IDs, original-image boxes and canonical region coordinates; no additional browser-to-ESP sessions; no fake camera feed. Pin preview alongside map, expand to raw/detection/tracking/regions. Match frame and observation identity/age; discard late results. Missing positions show region-level occupancy/counts rather than invented tracks.
+Consolidated into [§15.2, Vision and canonical coordinates](#152-map-and-live-source-semantics).
 
-### 15.3 Historical analytics contract
+## 4. Traffic Logic presentation
 
-No whole-junction recording/reconstruction or mandatory continuous video. Extend current analytics/decision evidence owners; audit data availability first. Store structured timestamped events and bounded aggregates, source/session/junction/strategy/provenance, schema version and units. Preserve occupancy (sampled presence), detector class counts (per frame), flow (qualified line/region events), and completed passage semantics separately. A passage is a deduplicated completed crossing/vehicle traversal under a documented direction/region rule, not frame detections or unique persons across the network. Report observation coverage, valid sample count, missing/censored/ambiguous observations; distinguish zero from unavailable. Define start/end of waits, track loss, re-entry and completion; if physical tracking is unqualified, display unavailable or explicitly estimated rather than borrowing simulation ground truth. Weighted aggregates from event counts, not mean of means; median/percentiles from appropriate samples; time bins with explicit timezone/session clock and actual observation duration. Never multiply an example day into real history. Physical/simulation/manual sources separated by default; no misleading combined totals. Provide date/time, junction, source, feature and strategy filters; charts and exported CSV reconcile with raw events and units.
+Consolidated into [§15.2 and §15.4, decision inspection and protected workflows](#152-map-and-live-source-semantics).
 
-Decision event schema: stable ID, timestamp, source/session/junction, category, triggering evidence/ref, actual reason if provided, requested/accepted/rejected/executed/confirmed outcome (distinct), constraints, source age. Count actual events, not repeated polling or unchanged controller evaluations; group repeats without destroying evidence. Categories: adaptive timing, pedestrian demand/priority, clearance protection, emergency priority, cooperation, prediction, safety restriction, fallback, other; only expose implemented categories with actual data, no invented rationale. Reliability records include failures, availability and recovery, with defined denominators. Preserve existing history/export/clear semantics and explicit confirmation. Set bounded retention/privacy policy; no persistent personal identifiers or unnecessary footage. Research records remain separate from operational analytics.
+## 5. Simulation Lab presentation
 
-### 15.4 Migration inventory and source evidence
+Consolidated into [§15.4, preserved research and experiment workflows](#154-migration-inventory-and-source-evidence).
 
-Planning snapshot: main 76882e7b10200d19b92aaf8c4ed11565d2fdf0c2, VERSION 0_6_13 candidate owner PASS pending; passed_baseline 0_6_5. Existing exact source CI runs 49685726180 and 49685726291 succeeded, not Windows/hardware PASS. Feature branch is divergent and must be left untouched under current owner main-only policy; no merge or branch creation. Recheck actual HEAD/version/CI before execution.
+## 6. Analytics presentation
 
-Inspected App.tsx, AppShell.tsx, appNavigation.ts, JunctionNetworkPage.tsx (initial sections), frontend package.json, AGENTS and function catalog: App owns activePage (dashboard default), global source/refresh state; current six navigation sections; JunctionNetworkPage loads typed overview and crosswalk data and owns config draft; React/Vite/Three.js 0.187.0 available. Legacy analytics selected-source-only; background shared worker provides assigned-camera preview/class observations and virtual crosswalk controllers; no proven independent physical wait/flow/cooperation from these facts. Existing frontend mock fallback must never populate new live analytics/maps without explicit illustrative designation. Full current baseline screenshot/API/test inventory remains FE00, not completed by this planning read.
+Consolidated into [§15.3, historical data and metric semantics](#153-historical-analytics-contract).
 
-| Existing owner/page IDs | New access path (reuse existing behavior, not rewrite) |
-| --- | --- |
-| dashboard; logs | Network system status; Diagnostics & Safety |
-| junction_network; crosswalks | Network and Network builder; preserve current crossing-first monitoring/advanced junction tools |
-| camera_settings; camera_sources (legacy) | Devices; retain compatibility access, global source behavior |
-| camera_diagnostics | Diagnostics & Safety / Devices connection checks |
-| live_ai | Network Vision; Engineering Intelligence read-only |
-| zone_editor (legacy); CrosswalkRegionEditor | Control setup; compatibility and polygon/side-coordinate semantics |
-| signal_timing; live_signal_adjustments; traffic_logic | Control setup; Network decision explanation and Engineering inspection; preserve manual-test provenance and guards |
-| traffic_analytics | Analytics; preserve existing occupancy/flow/filter/export/clear behaviors |
-| simulation_lab; NativeSimulationWorkspace; FakeJunctionDemoPage | Research Lab and authorized demonstration shortcuts, preserve simulation-tool visibility and isolation |
-| dataset_capture; dataset_review; train_export; model_registry | Research Lab development tools; read-only model inspection in Intelligence |
+## 7. Dataset/training/model tools
 
-Reuse App.tsx composition, layout/AppShell.tsx, constants/appNavigation.ts, types/app, shared styles/tokens, AppStatusBar and overlays. Reuse junctionNetworkApi/view/types, intersection_network.py, junction_network_overview.py, crosswalk config, camera_frames.py, remote_camera_manager.py, signal_rules.py, decision_context.py, decision_evidence.py, existing analytics and experiment owners. Keep typed lib/*Api.ts, apiClient.ts envelopes/errors/request IDs, useSerialPolling and source-generation guards. Reuse existing renderer/meshes after inspecting actual current source owners; avoid duplicating physics, transport or timing. Any additive schema/endpoint change requires API_CONTRACTS/DATA_FORMAT/error docs and deterministic tests; backward-compatible saved data and migration rollback, no destructive cleanup. Protect capture, dataset, labels, model weights, config, logs and output data from commits/overwrite.
+Consolidated into [§15.4, preserved dataset and model lifecycle](#154-migration-inventory-and-source-evidence).
 
-### 15.5 Update sequence (FE package IDs, not version numbers)
+## 8. Network/cooperation UI direction
 
-All rows PLANNED; no reservation of versions or change to the existing 39-objective accounting. Roadmap P4/U01/U02 follow-on; preserve other numbered dependencies and gates, CI/research freeze and reserved holdouts. FE00 baseline is a prerequisite; FE01 then FE02–04; FE05 can progress independently after source/metric audit; FE06 uses real available evidence, FE07 shares map; FE08–09 reuse existing tools; FE10–11 after core workflows. Each package separately reversible, scope-limited and independently tested. Do not remove working pages before equivalent access and parity evidence.
+Consolidated into [§15.2, schematic map, relationships and source semantics](#152-map-and-live-source-semantics).
 
-| ID | Scope and deliverable | Acceptance gate |
-| --- | --- | --- |
-| FE00 | Audit current navigation, API/source contracts, renderer/geometry, persistence, historical events and every existing action; capture rendered baseline and parity checklist, plan owner boundaries | All 18 current IDs plus nested/legacy routes accounted; actual baseline CI/Windows/browser evidence and gaps recorded; no runtime behavior change |
-| FE01 | Shared three-layer shell, 12 destinations, context store and preserved compatibility routes; accessible chrome and global presentation foundation | Default Network route safe; all old actions reachable; layer/selection/drafts and polling stable; no duplicate controller or streams; persistent warnings |
-| FE02 | Reusable real 3D schematic map component, plan/tilted perspectives, pan/zoom/rotate/focus/fit, logical links and semantic detail; independent geometry | Two single-axis physical placeholders and configurable virtual nodes; no forced road adjacency; deterministic selection/layout, disposal, keyboard and responsive tests; no source claims |
-| FE03 | Bind map to actual overview/renderer/source contracts and state provenance, live traffic/pedestrian lamps and feature feed | No stale/wrong-source substitution; actual/commanded/unknown distinguished; link/decision overlays grounded; source disconnect/reconnect tests; no physical actuation |
-| FE04 | Contextual junction detail and Vision, camera pin/expand, raw/AI/tracking/region toggles, local details and analytics links | Correct camera identity, freshness, canonical geometry, no duplicated relay/polling; rapid switching and unavailable states tested |
-| FE05 | Historical metric/event schema audit, additive persistence/aggregation if needed, Analytics charts/filters/decision drilldown/exports | Deterministic passage, wait, censoring, dedup, timezone, zero/unavailable and weighted aggregate tests; source separation and chart/table/CSV parity; no invented historical data |
-| FE06 | Technology gallery and Evidence workspace connected to actual feature status, inspectors and available study records | Every feature tagged and traceable; unavailable/proposed cases honest; methods, baseline, seeds, uncertainty/limitations; no new research implied |
-| FE07 | Shared map Network builder and guided create/connect/map/configure/validate/apply workflow; Devices, Control setup, Settings | Existing config roundtrip, draft preservation, validation/rollback and edit guards; source geometry and control parity; no live/public-road output |
-| FE08 | Intelligence inspector with actual perception, tracking, predictions, decision/evidence and cooperation traces | Read-only default, actual trace vs explanatory diagram distinct; unavailable candidate reasoning remains unavailable; stale/wrong-source and safety rejection tests |
-| FE09 | Architecture, Research Lab and Diagnostics & Safety; preserve capture/annotation/training/models, experiments, logs and diagnostic tools | All current action parity, training/run lifecycle and exports; architecture derived from code; interlocks/fallback visible; isolated tests only |
-| FE10 | Global presentation mode, larger type, EN/Traditional Chinese, guided physical–virtual demo flow, useful shortcuts and failure states | Full-screen/exit, no hidden safety warning, no control mutation on view change; audiences see source, feature, decision, evidence; no automatic scenario claims |
-| FE11 | Complete regression, browser/Windows acceptance, resource and lifecycle profiling, rollback and documentation reconciliation | Exact candidate CI, frontend tests/typecheck/build, offline/seeded/smoke, local UI and authorised physical bench acceptance separately; owner PASS required; no automatic promotion |
+## 9. Emergency/pedestrian/class explanation direction
 
-### 15.6 Verification and release discipline
+Consolidated into [§15.2, contextual intelligence and verified evidence](#152-map-and-live-source-semantics).
 
-For each authorized code patch: inspect actual branch/HEAD/VERSION/CI, smallest relevant owners/tests, preserve API/error/status/requests, targeted deterministic regressions, then npm run test:data-access, typecheck/build as applicable, affected backend/structure/seeded/CI checks. Compare actual browser screenshots at 1440×1000, 1920×1080 and 600×900/420px fallback, keyboard/focus, zoom, long names, reduced motion, no stream, stale/unknown, failure/fallback, empty data, unsaved drafts. Verify render disposal, stable frame cadence, memory/CPU/GPU versus FE00 baseline on target PC with one and multiple junctions (proposed stress 10/50 with semantic zoom; resource budgets to agree from measurements, not claim performance). Test source-switch races, camera errors, data integrity, presentation mode and safety non-mutation. No synthetic results represented as real. All 12 workspaces reachable, old action parity checklist complete or documented owner-approved exception. No premature removal of old UI: preserve compatible rollback path until integration passes; revert focused commits/config migration only, never force-push or erase runtime data.
+## 10. Design-system rules
 
-Normal owner test remains scripts/update_test_run.ps1 from project root; record actual commands/exit codes, exact SHA, screenshots, limitations and pending hardware acceptance. Every separately authorized next candidate increments Z by one under project rules, no version reservation here; maintain release bundle and passed_baseline, never promote without explicit owner PASS. Planning commit changes documentation only; no new runtime, experiment execution, firmware, physical signal actuation, branch changes, or acceptance. Public-road signal control remains out of scope.
+Consolidated into [§15.1, shared visual system and earlier decision reconciliation](#151-product-and-navigation-contract).
+
+## 11. Loading/error/empty states
+
+Consolidated into [§15.1, shared state and accessibility rules](#151-product-and-navigation-contract).
+
+## 12. Safety wording
+
+Consolidated into [§15.2 and §15.6, source/authority boundaries and release discipline](#152-map-and-live-source-semantics).
