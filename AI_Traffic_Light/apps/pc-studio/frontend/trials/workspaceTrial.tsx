@@ -10,6 +10,10 @@ import {PresentationProvider} from "../src/lib/PresentationContext";
 import {WorkspaceVisibility} from "../src/lib/WorkspaceVisibility";
 import {NetworkPage} from "../src/pages/NetworkPage";
 import {LiveAiPage} from "../src/pages/LiveAiPage";
+import {TechnologyWorkspace} from "../src/pages/TechnologyWorkspace";
+import {FEATURES} from "../src/lib/technologyFeatures";
+import {FUNCTION_REGISTRY} from "../src/constants/functionRegistry";
+import {validDetectionFrame,engineeringMotion} from "../src/lib/engineeringEvidence";
 import {ArchitectureWorkspace,ResearchWorkspace} from "../src/pages/EngineeringWorkspaces";
 import {NetworkMap} from "../src/components/network/NetworkMap";
 import {mapNode} from "../src/lib/networkMapModel";
@@ -207,6 +211,18 @@ const vertexNear=(x:number,y:number)=>{const c=document.querySelector(".crosswal
 function CaptureFixture(){const [status,setStatus]=useState<CameraStatus>({mode:"receiver",simulation_enabled:false,simulation_paused:false,simulation_density:"normal",frame_available:true,streaming:true,active_source_id:"camera_a",resolution:{width:1280,height:720},content_type:"image/png",received_at_ms:123456,age_ms:50,frame_number:7,size_bytes:500,origin:"upload",stale:false,frame_url:null,upload_endpoint:""});useEffect(()=>{const image=document.querySelector<HTMLImageElement>(".camera-preview-panel img");if(image)image.src=location.origin+"/api/camera/frame";},[status.stale]);return <><button id="fixture-source-stale" type="button" onClick={()=>setStatus(current=>({...current,stale:!current.stale}))}>Toggle fixture stale</button><DatasetCapturePage cameraStatus={status}/></>;}
 function CrosswalkFixture(){const [status,setStatus]=useState<CameraStatus>({mode:"receiver",simulation_enabled:false,simulation_paused:false,simulation_density:"normal",frame_available:false,streaming:true,active_source_id:"camera_a",resolution:null,content_type:null,received_at_ms:null,age_ms:null,frame_number:0,size_bytes:0,origin:null,stale:false,frame_url:null,upload_endpoint:""});return <CrosswalksPage cameraStatus={status} showSimulationTools={false} changingMode={false} onSimulationChange={async()=>{}} onCameraStatusChange={setStatus}/>;}
 async function main(){
+  if(page==="technology"){
+    check(FEATURES.length===FUNCTION_REGISTRY.length&&new Set(FEATURES.map(f=>f.id)).size===FEATURES.length&&FUNCTION_REGISTRY.every(r=>FEATURES.some(f=>f.id===r.id&&f.problem&&f.approach&&f.benefit)),"Feature coverage mismatch");
+    const frame={frame_id:"f",source_id:"camera_a",source_frame_number:1,timestamp_ms:100,image_width:100,image_height:100,detections:[{id:"a",class_id:1,class_name:"car",confidence:.9,box_xyxy:[1,2,30,40] as [number,number,number,number]}]};
+    check(validDetectionFrame(frame,"camera_a")&&!validDetectionFrame(frame,"camera_b"),"Frame identity qualification failed");
+    check(!validDetectionFrame({...frame,detections:[{...frame.detections[0],box_xyxy:[1,2,101,40]}]},"camera_a"),"Out-of-plane geometry accepted");
+    check(engineeringMotion(null,100).length===0,"Missing tracking produced movement");
+    flushSync(()=>root.render(<TechnologyWorkspace onOpen={id=>{selected=id;}}/>));
+    const buttons=Array.from(document.querySelectorAll<HTMLButtonElement>(".mesh-feature-grid button"));
+    check(buttons.length===FEATURES.length,"Rendered gallery coverage mismatch");
+    for(let i=0;i<buttons.length;i++){flushSync(()=>buttons[i].click());check(document.body.textContent?.includes(FEATURES[i].problem)&&document.body.textContent?.includes(FEATURES[i].benefit),"Feature description missing "+FEATURES[i].id);flushSync(()=>findButton("Inspect capability")!.click());check(selected===FEATURES[i].inspect,"Feature navigation mismatch");}
+    result.textContent="MESH_WORKSPACE_PASS · synthetic API fixture";return;
+  }
   if(page==="vision-capture"){
     const status:CameraStatus={mode:"receiver",simulation_enabled:false,simulation_paused:false,simulation_density:"normal",frame_available:true,streaming:true,active_source_id:"camera_a",resolution:{width:1280,height:720},content_type:"image/png",received_at_ms:Date.now(),age_ms:0,frame_number:7,size_bytes:500,origin:"upload",stale:false,frame_url:null,upload_endpoint:""};
     flushSync(()=>root.render(<LiveAiPage zones={[]} cameraStatus={status} context={{sourceIds:["camera_a"],preferredSourceId:"camera_a"}}/>));

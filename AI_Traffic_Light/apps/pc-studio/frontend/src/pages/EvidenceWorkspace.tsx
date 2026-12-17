@@ -25,7 +25,7 @@ export function EvidenceWorkspace({ onOpen, simulationTools, target }: { onOpen:
     if (!context.isCurrent()) return;
     const list: Entry[] = [];
     if (single.status === "fulfilled" && single.value.prototype_only) list.push(...single.value.experiments.map(e => ({ id: e.run_id, kind: "single" as const, label: e.label, time: e.created_at_ms })));
-    if (network.status === "fulfilled") list.push(...network.value.experiments.map(e => ({ id: e.run_id, kind: "network" as const, label: e.label, time: e.created_at_ms })));
+    if (network.status === "fulfilled" && network.value.prototype_only === true) list.push(...network.value.experiments.map(e => ({ id: e.run_id, kind: "network" as const, label: e.label, time: e.created_at_ms })));
     setEntries(list.sort((a, b) => b.time - a.time));
     setErrors([single, network].flatMap((r, i) => r.status === "rejected" ? [`${i ? "Network" : "Single-junction"} records unavailable: ${r.reason instanceof Error ? r.reason.message : "request failed"}`] : []));
   }, 30000);
@@ -77,6 +77,10 @@ export function EvidenceWorkspace({ onOpen, simulationTools, target }: { onOpen:
       <span className="status-pill">{t("Executed simulation · prototype")}</span>
       <h2>{detail.value.label || detail.value.run_id}</h2>
       <dl className="mesh-description">
+        <dt>Evidence class</dt><dd>Actually executed stored simulation (producer record; not independently verified physical evidence)</dd>
+        <dt>Baseline and method</dt><dd>{detail.kind==="single"?"Fixed timing baseline; adaptive comparison, same recorded scenario":"Fixed timing baseline plus recorded adaptive/cooperative variants; same seeded synthetic arrival plan within this run"}</dd>
+        <dt>Independent seeds in this record</dt><dd>1 — no across-seed confidence interval</dd>
+        <dt>Profile</dt><dd>{detail.kind==="single"?detail.value.scenario.profile:detail.value.scenario.profile_override??"Per-junction configured profiles"}</dd>
         <dt>{t("Run")}</dt><dd>{detail.value.run_id}</dd>
         <dt>{t("Created")}</dt><dd>{new Date(detail.value.created_at_ms).toLocaleString()}</dd>
         <dt>{t("Duration")}</dt><dd>{number(detail.value.scenario.duration_seconds, "s")}</dd>
@@ -103,6 +107,8 @@ function SingleEvidence({ value }: { value: SimulationExperiment }) {
         return <tr key={group + mode}><td>{t(group)}</td><td>{t(mode)}</td><td>{w.count}</td><td>{w.count ? number(w.average_seconds, "s") : "Unavailable"}</td><td>{w.count ? number(w.p95_seconds, "s") : "Unavailable"}</td></tr>;
       }))}</tbody>
     </table>
+    <div className="table-scroll"><table className="traffic-event-table"><thead><tr><th>Mode</th><th>Retained timeline rows</th><th>Vehicle queue samples</th><th>Pedestrian queue samples</th><th>Vehicle passages</th><th>Pedestrian crossings</th></tr></thead><tbody>{(["fixed","adaptive"] as const).map(mode=><tr key={mode}><td>{mode}</td><td>{value[mode].timeline?.length ?? "Unavailable"}</td><td>{value[mode].metrics.queues?.vehicle?.sample_count ?? "Unavailable"}</td><td>{value[mode].metrics.queues?.pedestrian?.sample_count ?? "Unavailable"}</td><td>{value[mode].metrics.throughput?.vehicle_passages ?? "Unavailable"}</td><td>{value[mode].metrics.throughput?.pedestrian_crossings ?? "Unavailable"}</td></tr>)}</tbody></table></div>
+    <p className="small-note">Wait distributions refer to recorded waiting samples, not all arrivals. Percentiles describe within-run distributions, not confidence intervals.</p>
     <a href={simulationExperimentEvidenceUrl(value.run_id)}>{t("Export stored evidence")}</a>
   </>;
 }
@@ -114,7 +120,18 @@ function NetworkEvidence({ value }: { value: NetworkExperiment }) {
     <p>Decision evidence records: {number(value.decision_evidence?.record_count, "")} · Applied: {number(value.decision_evidence?.applied_count, "")}</p>
     <div className="button-row wrap-row"><a href={networkExperimentExportUrl(value.run_id)}>{t("Export network metrics")}</a><a href={networkExperimentExportUrl(value.run_id, true)}>{t("Export network evidence")}</a></div>
     {value.scenario.comparison?.map(mode => <details key={mode}><summary>{mode}</summary>
+      <p>Retained timeline rows: {value[mode as NetworkMode]?.timeline?.length ?? "Unavailable"}. Completed corridor travel samples: {number((value[mode as NetworkMode]?.network_metrics?.corridor_travel_time as {count?:number}|undefined)?.count,"")}.</p>
+      <NetworkSampleSupport value={value} mode={mode as NetworkMode}/>
       <dl className="mesh-description">{NETWORK_METRICS.map(m => <div key={m.key}><dt>{m.label}</dt><dd>{number(networkMetricValue(value, mode as NetworkMode, m.key), m.unit)}</dd></div>)}</dl>
     </details>)}
   </>;
+}
+
+function NetworkSampleSupport({value,mode}:{value:NetworkExperiment;mode:NetworkMode}) {
+  const row=value[mode] as (import("../types/networkExperiments").NetworkModeResult & {intersections?:Record<string,{intersection_id?:string;profile?:string;metrics?:{waiting?:Record<string,{count?:number;p95_seconds?:number}>;queues?:Record<string,{sample_count?:number}>}}>})|undefined;
+  const intersections=row?.mode===mode ? row.intersections : undefined;
+  return <div className="table-scroll"><table className="traffic-event-table"><thead><tr><th>Junction / profile</th><th>Road user</th><th>Waiting samples</th><th>Wait p95 (s)</th><th>Queue samples</th></tr></thead><tbody>{[value.scenario.source_intersection.id,value.scenario.destination_intersection.id].flatMap(id=>["vehicle","pedestrian"].map(group=>{
+    const item=intersections?.[id];const metrics=item?.intersection_id===id?item.metrics:undefined;const wait=metrics?.waiting?.[group];
+    return <tr key={id+group}><td>{id} / {item?.profile??"Unavailable"}</td><td>{group}</td><td>{number(wait?.count,"")}</td><td>{wait?.count&&wait.count>0?number(wait.p95_seconds,""):"Unavailable"}</td><td>{number(metrics?.queues?.[group]?.sample_count,"")}</td></tr>;
+  }))}</tbody></table><p className="small-note">Sample support is reported per junction; repeated corridor vehicles are not unique independent road users. Missing legacy support is unavailable.</p></div>;
 }

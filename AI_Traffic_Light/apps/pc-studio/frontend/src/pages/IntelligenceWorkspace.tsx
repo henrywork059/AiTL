@@ -6,6 +6,7 @@ import { TrackingDetails } from "../components/TrackingPresentation";
 import { fetchJunctionNetworkOverview } from "../lib/junctionNetworkApi";
 import { currentNetworkObservation, qualifiedDecisionContext } from "../lib/networkObservation";
 import { inspectionSelection, chooseInspectionSource, type InspectionSelection } from "../lib/inspectionSelection";
+import { validDetectionFrame, engineeringMotion } from "../lib/engineeringEvidence";
 import { currentTracking } from "../lib/trackingPreviewState";
 import { useObservationFreshness } from "../lib/useObservationFreshness";
 import { useSerialPolling } from "../lib/useSerialPolling";
@@ -43,15 +44,17 @@ export function IntelligenceWorkspace({ onOpen, inspection, onInspection }: { on
   const matching = snapshot && snapshot.source === source ? snapshot.inference : null;
   const observed = snapshot?.overview.junctions.find(j => j.id === snapshot?.overview.observation_intersection_id);
   const observedAge = snapshot && observed?.live.source_timestamp_ms != null ? snapshot.overview.generated_at_ms - observed.live.source_timestamp_ms : null;
-  const observationFresh = useObservationFreshness(snapshot?.received ?? null, observedAge);
+  const observationFresh = useObservationFreshness(snapshot?.requestStarted ?? null, observedAge);
   const frameFresh = useObservationFreshness(snapshot?.requestStarted ?? null, matching?.diagnostics?.frame_age_ms ?? null);
   const topologyFresh = useObservationFreshness(snapshot?.requestStarted ?? null, 0);
-  const frame = topologyFresh && frameFresh && snapshot?.model?.model_loaded && matching?.frame?.source_id === source && matching?.diagnostics?.fresh && matching.diagnostics.frame_age_ms != null && matching.diagnostics.frame_age_ms <= 5000 ? matching.frame : null;
+  const frame = topologyFresh && frameFresh && snapshot?.model?.model_loaded && matching?.model_id === snapshot.model.active_model_id && validDetectionFrame(matching?.frame,source) && matching?.diagnostics?.fresh ? matching.frame : null;
   const tracking = currentTracking(matching?.experimental_tracking, frame, source ?? "", snapshot?.model?.active_model_id ?? null);
-  const predictions = tracking?.analytics?.tracks.filter(track => track.prediction_px && track.prediction_px.expires_at_ms > Date.now()) ?? [];
-  const nextExpiry = predictions.length ? Math.min(...predictions.map(track => track.prediction_px!.expires_at_ms)) : null;
+  const motion = engineeringMotion(tracking,Date.now());
+  const predictions = motion.filter(track=>track.prediction);
+  const nextExpiry = predictions.length ? Math.min(...predictions.map(track => track.prediction!.expires_at_ms)) : null;
   useObservationFreshness(nextExpiry, 0, 0); // Re-render when the next reported prediction expires.
-  const live = Boolean(node && snapshot && source === node.live.source_id && observationFresh && currentNetworkObservation(node, snapshot.overview, Date.now() - snapshot.received));
+  const live = Boolean(node && snapshot && source === node.live.source_id && observationFresh && currentNetworkObservation(node, snapshot.overview, Date.now() - snapshot.requestStarted));
+  const decision = qualifiedDecisionContext(node,live,source);
   const crossingFresh = useObservationFreshness(snapshot?.requestStarted ?? null, 0);
   const crossingIds = Object.values(snapshot?.overview.network.intersections.find(j => j.id === node?.id)?.crosswalk_edges ?? {}).filter((id): id is string => typeof id === "string");
   const crossings = crossingFresh && snapshot?.crossings ? crossingIds.flatMap(id => snapshot.crossings?.crosswalks[id] ? [snapshot.crossings.crosswalks[id]] : []) : [];
@@ -79,30 +82,34 @@ export function IntelligenceWorkspace({ onOpen, inspection, onInspection }: { on
     </div>
     {tab === "Perception" && <section className="panel page-stack"><h2>Perception evidence</h2>
       <dl className="mesh-description">
-        <dt>Model</dt><dd>{snapshot?.model?.active_model_id ?? "Unavailable"}</dd>
-        <dt>Backend</dt><dd>{snapshot?.model?.backend ?? "Unavailable"}</dd>
+        <dt>Model</dt><dd>{topologyFresh ? snapshot?.model?.active_model_id ?? "Unavailable" : "Unavailable"}</dd>
+        <dt>Backend</dt><dd>{topologyFresh ? snapshot?.model?.backend ?? "Unavailable" : "Unavailable"}</dd>
         <dt>Source</dt><dd>{source ?? "Unavailable"}</dd>
         <dt>Frame</dt><dd>{frame ? frame.source_frame_number ?? "Unavailable" : "Unavailable or stale"}</dd>
         <dt>Inference latency</dt><dd>{frame && matching?.diagnostics?.inference_latency_ms != null ? matching.diagnostics.inference_latency_ms.toFixed(1) + " ms" : "Unavailable"}</dd>
         <dt>Detections</dt><dd>{frame ? frame.detections.length : "Unavailable"}</dd>
       </dl>
       {matching?.error && <p className="warning-box">{matching.error}</p>}
-      <p className="small-note">Detection boxes and image coordinates can be inspected in the camera view. A detection is not a verified road-user identity.</p>
+      {frame && <><p>Frame identity: {frame.frame_id} · {new Date(frame.timestamp_ms).toLocaleString()} · {frame.image_width} × {frame.image_height} px</p><svg role="img" aria-label="Recorded detection box coordinates, not camera imagery" viewBox={`0 0 ${frame.image_width} ${frame.image_height}`} style={{width:"100%",maxHeight:340,border:"1px solid currentColor"}}>{frame.detections.map(d=><rect key={d.id} x={d.box_xyxy[0]} y={d.box_xyxy[1]} width={d.box_xyxy[2]-d.box_xyxy[0]} height={d.box_xyxy[3]-d.box_xyxy[1]} fill="none" stroke="var(--color-primary)" vectorEffect="non-scaling-stroke"/>)}</svg><div className="table-scroll"><table className="data-table"><thead><tr><th>Class</th><th>Confidence</th><th>Original box (px)</th></tr></thead><tbody>{frame.detections.map(d=><tr key={d.id}><td>{d.class_name}</td><td>{(100*d.confidence).toFixed(1)}%</td><td>{d.box_xyxy.map(v=>v.toFixed(1)).join(", ")}</td></tr>)}</tbody></table></div></>}
+      <p className="small-note">The coordinate plot renders recorded boxes, not camera imagery or calibrated road positions. A detection is not a verified road-user identity. Open camera inspection for the matching image when available.</p>
     </section>}
     {tab === "Tracking" && <><TrackingDetails data={matching?.experimental_tracking} available={tracking} />
       <section className="panel"><h2>Prediction</h2><p>Predictions are advisory and available only with a current qualified experimental track and its recorded horizon.</p>
-        {predictions.length ? <div className="table-scroll"><table className="data-table"><thead><tr><th>Track</th><th>Horizon (ms)</th><th>Expiry</th><th>Uncertainty (m)</th></tr></thead><tbody>{predictions.map(track => <tr key={track.track_id}><td>{track.track_id}</td><td>{track.prediction_px!.horizon_ms}</td><td>{new Date(track.prediction_px!.expires_at_ms).toLocaleTimeString()}</td><td>{track.prediction_px!.uncertainty_m ?? "Unavailable"}</td></tr>)}</tbody></table></div> : <p>Prediction evidence unavailable or expired.</p>}
+        {tracking?.observation && <svg role="img" aria-label="Observed trails (solid) and unexpired predictions (dashed)" viewBox={`0 0 ${tracking.observation.width} ${tracking.observation.height}`} style={{width:"100%",maxHeight:340,border:"1px solid currentColor"}}>{motion.map(track=><g key={track.trackId}>{track.observed.length>1 && <polyline data-engineering-observed points={track.observed.map(p=>p.join(",")).join(" ")} fill="none" stroke="var(--color-chart-vehicle)" strokeWidth="3"/>}{track.prediction && <polyline data-engineering-prediction points={track.prediction.points.map(p=>p.join(",")).join(" ")} fill="none" stroke="var(--color-primary)" strokeWidth="3" strokeDasharray="8 6"/>}</g>)}</svg>}
+        {predictions.length ? <div className="table-scroll"><table className="data-table"><thead><tr><th>Track</th><th>Horizon (ms)</th><th>Expiry</th><th>Uncertainty (m)</th></tr></thead><tbody>{predictions.map(track => <tr key={track.trackId}><td>{track.trackId}</td><td>{track.prediction!.horizon_ms}</td><td>{new Date(track.prediction!.expires_at_ms).toLocaleTimeString()}</td><td>{track.prediction!.uncertainty_m ?? "Unavailable"}</td></tr>)}</tbody></table></div> : <p>Prediction evidence unavailable or expired.</p>}
       </section></>}
     {tab === "Decisions" && <section className="panel page-stack"><h2>Current decision evidence</h2>
       {live && node ? <><p className="status-pill">{node.live.observation_provenance}</p>
         <dl className="mesh-description"><dt>Source</dt><dd>{node.live.source_id}</dd><dt>Phase</dt><dd>{node.live.phase ?? "Unavailable"}</dd>
           <dt>Decision</dt><dd>{node.live.decision ?? "Unavailable"}</dd><dt>Reason</dt><dd>{node.live.decision_reason ?? "Unavailable"}</dd>
           <dt>Observed at</dt><dd>{node.live.source_timestamp_ms ? new Date(node.live.source_timestamp_ms).toLocaleString() : "Unavailable"}</dd></dl>
-        <DecisionEvidenceDetails context={qualifiedDecisionContext(node, live, source)} expanded />
+        <DecisionEvidenceDetails context={decision} expanded />
+        {decision && <dl className="mesh-description"><dt>Recorded decision ID</dt><dd>{String(decision.decision_id ?? "Unavailable")}</dd><dt>Attributed frame</dt><dd>{String(decision.source_frame_number ?? "Unavailable")}</dd><dt>Recommended decision</dt><dd>{String(decision.recommended_decision ?? "Unavailable")}</dd><dt>Reported prototype decision</dt><dd>{String(decision.decision ?? "Unavailable")}</dd><dt>Accepted request / causal application</dt><dd>Not independently established by this live explanation</dd><dt>Physical execution</dt><dd>Unavailable</dd></dl>}
       </> : <p>No current junction observation. Candidate reasoning and execution confirmation are unavailable.</p>}
       <button type="button" onClick={() => { publishSelection(); onOpen("traffic_analytics"); }}>Open decision history</button>
       <p className="small-note">Prototype phase and decision data do not confirm physical signal execution.</p>
     </section>}
+    <section className="panel page-stack" aria-label="Evidence stages"><h2>Inspection stages</h2><p className="small-note">Explanatory structure only. The following independently qualified records are not proof of causal transfer between stages.</p><ol><li>Perception — {frame ? `recorded frame ${frame.source_frame_number}, ${frame.detections.length} detections` : "unavailable"}</li><li>Tracking — {tracking ? `experimental record for frame ${tracking.observation?.frame_number}` : "unavailable"}</li><li>Policy — {decision ? `attributed live explanation ${String(decision.decision_id ?? "(ID unavailable)")}` : "unavailable"}</li><li>Physical feedback — unavailable</li></ol></section>
     {(tab === "Decisions" || tab === "Cooperation") && <section className="panel page-stack"><h2>Mapped crossing verification and virtual priority</h2>
       {crossings.length && snapshot ? crossings.map(crossing => <CrossingEvidence key={crossing.crosswalk_id} crossing={crossing} receivedAt={snapshot.requestStarted} />) : <p>No current mapped crossing controller evidence.</p>}
       <p className="small-note">Crossing evidence belongs to its own assigned cameras; it is not the selected global camera observation.</p>

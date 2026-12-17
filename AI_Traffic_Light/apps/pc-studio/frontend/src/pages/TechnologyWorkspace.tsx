@@ -11,8 +11,8 @@ export function TechnologyWorkspace({ onOpen, onEvidence }: { onOpen: (page: App
   const feature = FEATURES.find(item => item.id === selected)!;
   const registry = FUNCTION_REGISTRY.find(item => item.id === feature.id);
   const status = registry?.status === "later" || registry?.status === "planned" ? "Planned" :
-    registry?.status === "placeholder" ? "Foundation" : feature.id.startsWith("traffic.experiment") || feature.id === "traffic.signal_timing" || feature.id === "traffic.adaptive_rules" ? "Simulation only" : registry?.status === "implemented" ? "Implemented" : "Unavailable";
-  const evidenceKind = feature.id === "traffic.experiment_compare" || feature.id === "traffic.adaptive_rules" || feature.id === "traffic.signal_timing" ? "single" : feature.id === "traffic.junction_network" ? "network" : null;
+    registry?.status === "placeholder" ? "Foundation" : feature.id.startsWith("traffic.experiment") || feature.id.startsWith("camera.simulation") || ["traffic.signal_timing","traffic.adaptive_rules","traffic.rule_test","traffic.decide","traffic.live_signal"].includes(feature.id) ? "Simulation only" : registry?.status === "implemented" ? "Implemented" : "Unavailable";
+  const evidenceKind = feature.id.startsWith("traffic.experiment") || feature.id === "traffic.adaptive_rules" || feature.id === "traffic.signal_timing" ? "single" : feature.id === "traffic.junction_network" ? "network" : null;
   return <div className="page-stack">
     <section className="panel page-stack">
       <h2>{t("Technology gallery")}</h2>
@@ -25,6 +25,7 @@ export function TechnologyWorkspace({ onOpen, onEvidence }: { onOpen: (page: App
     <section className="panel page-stack">
       <span className="status-pill">{t("Capability status")}: {t(status)}</span>
       <p className="small-note"><strong>{t("Evidence classification")}: </strong>{t(evidenceKind ? "Related executed simulation records may be available; independent validation is not established." : "Capability description only; validation not established.")}</p>
+      <p className="small-note">Registry ID: {feature.id} · Source status: {registry?.status ?? "Unavailable"} · Runtime readiness: inspect the owning workspace.</p>
       <h2>{t(registry?.label ?? feature.id)}</h2>
       <dl className="mesh-description"><dt>{t("Problem")}</dt><dd>{t(feature.problem)}</dd><dt>{t("Approach")}</dt><dd>{t(feature.approach)}</dd><dt>{t("Benefit")}</dt><dd>{t(feature.benefit)}</dd></dl>
       <p className="small-note">{t("Capability status comes from the existing function registry. Benefits describe the intended use and require evidence.")} Runtime availability must be checked in the owning workspace; implementation status is not validation.</p>
