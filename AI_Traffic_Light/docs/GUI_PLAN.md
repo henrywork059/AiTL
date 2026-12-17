@@ -354,3 +354,5 @@ Corrective status through update 08 (source-review level, not acceptance): see F
 Corrective status through update 09 (source review only): 75/176 complete, 93 partial, 1 missing, 7 blocked. FE03/FE05 now expose qualified class demand, explicit prototype outcomes, exact recorded frame joins and session-local controller reliability estimates. No hardware uptime or field measurements inferred. See FRONTEND_COMPLETENESS_AUDIT.md for requirement-level evidence.
 
 Corrective status through update 10: 75/176 source complete; 93 partial; 1 missing; 7 blocked. Configuration compare-and-write and view-only preference persistence advanced; durable recovery and full shared data ownership remain open. See FRONTEND_COMPLETENESS_AUDIT.md.
+
+Corrective status through update 11 (source review only): 78/176 complete, 90 partial, 1 missing, 7 blocked. The audit now reconciles all 93 formerly partial requirements with explicit closure gates. Pinned Vision, alert discovery and guided junction configuration advanced to source completion; exact CI and Windows/physical acceptance remain distinct.

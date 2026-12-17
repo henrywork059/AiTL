@@ -484,3 +484,124 @@ Conservative cumulative assessment **75/176 (42.6%)**, FE03 4/14, other counts u
 | FE11.09 / FE11.12 | PARTIAL — advanced | Added deterministic preference validation and concurrent expected-settings conflict, stale reset and staged restoration checks; presentation remount regression preserves language without restoring active mode. Browser/Windows acceptance separate. |
 
 Conservative cumulative assessment **75/176 (42.6%)**, 93 partial, 0 placeholder, 1 missing, 7 blocked. All packages remain partial; no requirement promoted solely because one subfeature advanced. Update 09 exact standard/renderer CI 50056614171 / 50056614189 passed. Local Node 22.16.0 / TypeScript 5.8.3 strict ES2021 compilation and 14/14 assertions passed against Git-blob-verified viewPreferences.ts (84c2364b1937f8bca97750d845c7ad2c19fc6278). Tests cover invalid IDs, stripping cached assignments/control fields, invalid/blocked/oversized local storage, language and boolean validation. First tenth-batch renderer CI 50057705302 passed; remaining exact CI pending at audit creation. Full local checkout blocked by github.com DNS resolution. Candidate 0_7_0 and passed baseline 0_6_5 unchanged; no runtime configuration migration, saved-data deletion, physical actuation or promotion.
+
+### Eleventh corrective batch — requirement closure and reconciliation
+
+Reviewed the original 176-row matrix and all single-ID status deltas through update 10. Exactly 93 partial requirements were present; no count drift. This is a ledger-level reassessment, not a fresh independent full-repository source or acceptance audit of every unchanged row. The following three requirements have a source-level closure implementation; integration evidence is a separate gate.
+
+| Requirement | Source delta | Evidence and limits |
+|---|---|---|
+| FE02.13 | COMPLETE — SOURCE REVIEWED | Selected summary and critical-priority list outside canvas/search; qualified critical events and stale alert withdrawal. Local helper 10/10; integration CI pending. |
+| FE04.05 | COMPLETE — SOURCE REVIEWED | Wide two-column pin and narrow stacked layout; expansion/return preserves one mounted Vision owner. Browser assertions submitted; pending. |
+| FE07.06 | COMPLETE — SOURCE REVIEWED | Six-step interactive guide focuses existing controls, connects through Devices navigation, preserves explicit validate/apply. Browser assertions submitted; pending. |
+
+Update 10 renderer CI 50058662426 passed; standard CI 50058662504 failed in the legacy Camera Settings polling assertion; dependent shadow gate failed as expected. Update 11 first commit 00f843b88406188a169870106633891ae21b0c99 corrected that assertion and implemented pin/alert discovery. Its renderer CI 50061299795 failed due to a newline after return in networkObservation.ts; fixed in b2290737f76070706459f81ba1772a3b88b89f1b, which also adds the guided builder. Its first standard CI 50061299699 failed the remaining legacy Crosswalks polling-list assertion; corrected in this batch. Search of CAMERA_POLL_PAGES found only those executable assertions. New exact CI remains pending. Node 22.16.0 local 10/10 synthetic assertions ran against Git-blob-verified networkMapModel.ts (66d642c59e09c752e944355b959757151d5040ea), covering priority, immutable ordering, exclusion, warning metadata and unknown phase. Full local checkout attempted again and failed github.com DNS resolution. No physical, Windows owner or release qualification claimed.
+
+**Reconciled source assessment: 78/176 (44.3%), 90 partial, 0 placeholders, 1 missing, 7 blocked.** FE02 13/20, FE04 7/13, FE07 11/20; all packages remain partial. Candidate 0_7_0; passed baseline 0_6_5 unchanged.
+
+#### Reassessment of all 93 previously partial requirements
+
+The following specific closure gates are derived from each original requirement and recorded corrective evidence. CLOSED here means source review only, not verified owner acceptance; other entries remain PARTIAL. No requirement is closed by this ledger alone.
+
+| Requirement | Current classification | Remaining gate or closure evidence |
+|---|---|---|
+| FE00.03 — Trace every previous action to its new entry point | PARTIAL | Trace each legacy action and state to the actual new control and regression. |
+| FE00.06 — Inventory actual source and metric contracts | PARTIAL | Inventory every producer, unit, identity, age limit and unsupported metric. |
+| FE00.07 — Reconcile nested actions and preserve migration evidence | PARTIAL | Complete nested action/state migration matrix; retain original evidence without reconstructing it. |
+| FE01.05 — Keep safety, source and failures visible in every layout | PARTIAL | Exercise all layouts with stale source, critical warning and API failure; no hidden status. |
+| FE01.06 — Preserve context across workspace navigation | PARTIAL | Verify junction/source selection across all relevant tools, removal, remount and navigation. |
+| FE01.07 — Retain drafts and runtime session while navigating | PARTIAL | Protect every editable owner and active session across navigation and unsaved changes. |
+| FE01.08 — Animate panels and camera transitions | PARTIAL | Animate rail, inspector and camera transitions without disturbing camera coordinates or reduced motion. |
+| FE01.10 — Avoid stream and renderer restarts on visual navigation | PARTIAL | Prove no unrelated navigation/visual expansion restarts stream, inference or evaluation. |
+| FE01.11 — Provide accessible navigation and interaction | PARTIAL | Keyboard, touch, focus order, accessible names and responsive controls throughout application. |
+| FE01.12 — Reuse shared visual roles, controls and typography | PARTIAL | Migrate remaining bespoke controls to common tokens/visual roles with exceptions documented. |
+| FE01.13 — Distinguish loading, stale, error and mutation outcomes | PARTIAL | Exercise unavailable/loading/stale/failed/saved states per data owner and mutation. |
+| FE01.14 — Use shared dialogs, notifications, controls and tooltips | PARTIAL | Verify shared dialogs, notification, tooltip and control parity across all routes. |
+| FE01.17 — Apply shared controls and semantic states consistently | PARTIAL | Complete semantic state/control consistency and contrast regression review. |
+| FE02.06 — Configure physical lane count, direction and sensor placement | PARTIAL | Store and render explicit lane direction and sensor placement; separate calibration and schematic dimensions. |
+| FE02.12 — Show far, middle and near semantic detail | PARTIAL | Qualify far source/health/events, middle signals/road users, near decision/region/camera detail. |
+| FE02.13 — Keep selected nodes and critical alerts discoverable | COMPLETE — SOURCE REVIEWED | Selected summary and critical-priority list outside canvas/search; qualified critical events and stale alert withdrawal. Local helper 10/10; integration CI pending. |
+| FE02.14 — Reuse approved visual assets | PARTIAL | Trace and use approved asset variants and check scene consistency. |
+| FE02.15 — Display road users only from qualified source positions | PARTIAL | Only render positions with valid source/scene/frame identity and projection; prove all stale cases. |
+| FE02.17 — Provide feature overlays on the 3D map | PARTIAL | Render source-qualified feature overlays, with unavailable projection and unverified transfer explicit. |
+| FE02.18 — Bound rendering resources and cull off-screen nodes | PARTIAL | Measure and bound culling, GPU/CPU resources and repeated map lifecycle. |
+| FE02.19 — Use a single shared map lifecycle and dispose resources | PARTIAL | Verify exclusive active map renderer across Network/Builder switches, retries and disposal. |
+| FE03.04 — Distinguish connection, observation, command and confirmation | PARTIAL | Show separate connection, current observation, requested command and confirmed execution state. |
+| FE03.06 — Display vehicle and pedestrian lamps with accessible movement text | PARTIAL | Exercise movement text/lamps for every protected phase, unknown and flashing states. |
+| FE03.08 — Explain the current decision and constraints | PARTIAL | Trace decision reason and safety constraints against exact selected source and controller output. |
+| FE03.09 — Group significant events without inventing a historical log | PARTIAL | Prove grouping and bounded feed behavior across repeated evaluations, stale input and source switches. |
+| FE03.10 — Expose feature and cooperation overlays from actual evidence | PARTIAL | Link actual feature evidence to selected source, map and inspector; never infer live exchange. |
+| FE03.11 — Preserve multiple-source and simulation switching semantics | PARTIAL | Exercise source switching, simulation pause/resume and observation invalidation end-to-end. |
+| FE03.12 — Keep failure and fallback warnings visible | PARTIAL | Keep current and unresolved fallback/failure warnings visible independently of selection and layout. |
+| FE03.14 — Preserve safe fallback and distinguish observed from requested state | PARTIAL | Verify fallback policy, requested/reported phases and protected transition interlocks end-to-end. |
+| FE04.01 — Inspect a selected junction and its source | PARTIAL | Complete selected-junction source/profile, evidence and controls across inspection views. |
+| FE04.03 — Show emergency lifecycle and neighbour response in inspection | PARTIAL | Expose emergency verification lifecycle, expiry and actual neighbour status, not inferred cooperation. |
+| FE04.05 — Pin Vision alongside the map and expand it | COMPLETE — SOURCE REVIEWED | Wide two-column pin and narrow stacked layout; expansion/return preserves one mounted Vision owner. Browser assertions submitted; pending. |
+| FE04.10 — Align canonical regions for every assigned crossing and aspect ratio | PARTIAL | Test all side-qualified crossing regions, canonical mapping, actual image sizes and aspect ratios. |
+| FE04.11 — Show accurate signal and observation freshness in Vision | PARTIAL | Expose qualified selected-source signal/observation identity and age in Vision. |
+| FE04.12 — Expose compact diagnostics and authorised capture without obscuring the scene | PARTIAL | Provide compact diagnostics and explicit source-qualified capture without covering scene. |
+| FE04.13 — Preserve selection and avoid redundant streams on context changes | PARTIAL | Exercise same-source selection transitions and shared stream/request ownership. |
+| FE05.03 — Separate sampled occupancy, track events and completed passages | PARTIAL | Separate occupancy, track-line events and completed traversals with distinct units/denominators. |
+| FE05.06 — Account for lost tracks, censoring, re-entry and coverage | PARTIAL | Implement explicit lost-track, re-entry, censoring and coverage accounting. |
+| FE05.08 — Provide queue, crossing duration, vehicle delay and throughput metrics | PARTIAL | Qualify calibrated queue/delay/crossing/throughput metrics or withhold unmeasured metrics. |
+| FE05.09 — Store stable attributed decision events and outcomes | PARTIAL | Record stable decision identity, source/session and actual outcome with no fabricated execution. |
+| FE05.10 — Join decision history to the matching source and session | PARTIAL | Verify exact joins across source, session, epoch, frame/time and missing legacy metadata. |
+| FE05.11 — Filter by date, junction, source, feature and strategy | PARTIAL | Apply supported time/junction/source/feature/strategy filters consistently and disclose scope. |
+| FE05.12 — Use consistent strategy and profile semantics | PARTIAL | Align strategy and profile identifiers with producer contracts and legacy unknown values. |
+| FE05.14 — Show intelligence decision drill-down and requested versus executed outcomes | PARTIAL | Navigate exact attributed history to intelligence evidence and distinguish request/outcome. |
+| FE05.15 — Report reliability faults, fallback duration and recovery | PARTIAL | Bound durable fault/recovery records and denominator; distinguish observed coverage from uptime. |
+| FE05.16 — Reconcile filtered charts, tables and CSV with bounded records | PARTIAL | Prove chart/table/export parity including filters, truncation and missing endpoints. |
+| FE05.20 — Retain source-specific privacy and bounded retention policies | PARTIAL | Review retention bounds, source isolation, privacy and owner-approved record handling. |
+| FE06.02 — Explain problem, approach and benefit for every feature | PARTIAL | Complete per-feature problem, approach, intended benefit and limitations from registry. |
+| FE06.03 — Show actual capability status and separate evidence class | PARTIAL | Bind each capability status and independent evidence classification to actual source. |
+| FE06.04 — Link a feature to its actual live event, inspector and evidence | PARTIAL | Link each supported feature to exact qualified live event/inspection and stored evidence. |
+| FE06.07 — Show method, baseline, sample size, seeds and limitations | PARTIAL | Display baseline, method, seeds, sample size and limitations for both experiment types. |
+| FE06.08 — Expose physical evidence and its verification class | PARTIAL | Expose authorized physical records with provenance, verification class and missing evidence explicit. |
+| FE07.06 — Guide create, connect, map, configure, validate and apply | COMPLETE — SOURCE REVIEWED | Six-step interactive guide focuses existing controls, connects through Devices navigation, preserves explicit validate/apply. Browser assertions submitted; pending. |
+| FE07.08 — Preserve drafts through polling and provide rollback | PARTIAL | Prove draft persistence and rollback across configuration owners; durable recovery remains separate. |
+| FE07.09 — Configure a real signal profile for the selected junction | PARTIAL | Bind real selected-junction signal-profile configuration to existing supported controller authority. |
+| FE07.11 — Provide transport checks and camera calibration | PARTIAL | Complete device transport checks and calibrated camera geometry with evidence. |
+| FE07.13 — Preserve side-specific region editing and undo | PARTIAL | Exercise side-specific canonical edits and undo across source, navigation and persistence. |
+| FE07.15 — Expose cooperation configuration and its limits | PARTIAL | Expose actual cooperation configuration with bounds and distinguish unverified live exchange. |
+| FE07.16 — Provide system defaults, demo/source and presentation preferences | PARTIAL | Complete supported system, demo/source and presentation preferences without auto-actuation. |
+| FE07.18 — Protect unsaved and destructive configuration actions | PARTIAL | Guard every dirty/destructive configuration owner, cancellation and failed mutation. |
+| FE07.19 — Load only confirmed settings and safety status | PARTIAL | Require confirmed reads, current safety status and stale/conflicting mutation handling across all owners. |
+| FE08.02 — Inspect the selected junction and camera consistently across workspaces | PARTIAL | Exercise shared inspection selection through all engineering and operation views. |
+| FE08.04 — Inspect actual detection evidence and image geometry in context | PARTIAL | Show qualified frame/detection geometry and diagnostic context. |
+| FE08.06 — Inspect track states, measurements, queue and association evidence | PARTIAL | Expose actual track states, queue, measurements and association confidence/limitations. |
+| FE08.07 — Distinguish observed and predicted movement and expiry | PARTIAL | Separate observed and predicted movement with independently enforced expiry. |
+| FE08.08 — Inspect actual decision evidence and constraints | PARTIAL | Expose actual decision rules, evidence and constraints with exact source identity. |
+| FE08.09 — Inspect emergency verification and lifecycle | PARTIAL | Inspect fresh emergency verification, lifecycle and observed outcome. |
+| FE08.10 — Inspect configured cooperation and distinguish real exchange | PARTIAL | Show configured topology and actual supported messages separately; no fabricated transfer. |
+| FE08.12 — Keep explanatory diagrams and actual intermediate evidence distinct | PARTIAL | Separate explanatory diagrams from recorded intermediate evidence and verify labels. |
+| FE09.02 — Show actual component health and connections in Architecture | PARTIAL | Complete component health and actual connections across owners; no causal inference. |
+| FE09.03 — Group research tools while retaining explicit simulation access | PARTIAL | Verify research navigation, gated simulation entry and original tool access in production shell. |
+| FE09.10 — Provide benchmark and validation evidence with clear scope | PARTIAL | Display benchmark method, scope, version and validation limitations with actual evidence. |
+| FE09.11 — Inspect device, service and log diagnostics | PARTIAL | Unify current device/service/log diagnostics and request/error IDs. |
+| FE09.13 — Keep safety and freshness truthful after polling stalls | PARTIAL | Exercise stalls, stale data and disconnect safety state across diagnostic views. |
+| FE09.14 — Expose recovery and bounded reliability evidence | PARTIAL | Record bounded recovery/reliability coverage; no hardware uptime inference. |
+| FE09.15 — Offer isolated diagnostics without automatic hardware actions | PARTIAL | Exercise authorized isolated diagnostics and ensure no automatic physical commands. |
+| FE09.16 — Retain training and export lifecycle without conflating model packages | PARTIAL | Verify training and export lifecycle separately from deployment qualification. |
+| FE09.17 — Export a model runtime package from training | PARTIAL | Pin runtime preprocessing/format metadata and validate deployment artifact without activating it. |
+| FE09.18 — Expose source-grounded safety information in legacy rule previews | PARTIAL | Qualify legacy rule previews against source identity and real safety constraints. |
+| FE10.04 — Provide English and Traditional Chinese audience text | PARTIAL | Complete English/Traditional Chinese audience text and dynamic/unknown field treatment. |
+| FE10.05 — Keep provenance, freshness and failure warnings visible in presentation | PARTIAL | Keep provenance, freshness and failures visible in all presentation layouts. |
+| FE10.08 — Show actual capability status separately from evidence class | PARTIAL | Bind actual capability status and evidence classes for every presented feature. |
+| FE10.09 — Preserve readability and accessible navigation during presentation | PARTIAL | Complete responsive, focus, accessibility and competition-display acceptance. |
+| FE10.10 — Keep live physical prototype and simulation claims distinct | PARTIAL | Verify physical camera, manual, simulation and unavailable states across presentation routes. |
+| FE11.02 — Preserve context, map and stream lifecycles across navigation | PARTIAL | Exercise context, stream and renderer lifecycle across actual app navigation. |
+| FE11.03 — Use shared data owners and avoid duplicate pollers | PARTIAL | Consolidate shared overview/status/inference owners without duplicate polling. |
+| FE11.04 — Preserve API, error and provenance semantics end to end | PARTIAL | Audit all API errors, cancellation, request IDs and evidence provenance end-to-end. |
+| FE11.06 — Reconcile implementation claims with the approved requirements | PARTIAL | Reconcile complete matrix against source and executed evidence; retain unresolved exceptions. |
+| FE11.07 — Document migrated actions, limitations and rollback | PARTIAL | Complete migrated action traceability, limitations and rollback instructions. |
+| FE11.09 — Cover full integration, lifecycle and safety requirements in validation sources | PARTIAL | Execute requirement-level integration and mandatory safety regressions for exact candidate. |
+| FE11.10 — Document outstanding CI, Windows, browser and hardware gates | PARTIAL | Maintain exact-commit CI, browser, Windows owner and physical bench gates explicitly. |
+| FE11.11 — Provide rollback without losing saved data or losing prior access | PARTIAL | Prove source rollback preserves saved data and all prior tool access. |
+| FE11.12 — Provide evidence for responsive, resource and presentation acceptance | PARTIAL | Execute responsive, resource/endurance and presentation acceptance evidence. |
+
+#### Acceptance gates
+
+- Exact HEAD standard CI (offline regressions, frontend build/typecheck, mandatory qualification, seeded evidence and shadow classification) and renderer/browser CI must pass on the relevant functional revision. Do not infer from earlier commits.
+- Windows owner must launch/update/run the candidate, exercise actual navigation, camera/region mapping, persistence, fallback, responsive layout and saved-data parity. Source rollback is not data restoration; preserve local files and use the existing runner without destructive cleanup.
+- Physical-model bench qualification requires authorized hardware, independent feedback, source identity, protected interlocks and recorded evidence. It does not permit public-road actuation. No existing physical or field-result gaps are reclassified.
+- Original rendered baseline FE00.08 remains missing; the seven blocked requirements retain their original gates. Do not substitute synthetic fixtures or retrospective screenshots.

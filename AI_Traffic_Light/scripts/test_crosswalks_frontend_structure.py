@@ -55,8 +55,11 @@ def main() -> None:
     assert "crosswalk-edge-marker" in page and '["1", 422, 18]' in page
     assert "simulation_camera_b" in page and "crosswalk-simulation-previews" in page
     assert "onSimulationChange(!simulated)" in editor
-    poll_pages = read("App.tsx").split("const CAMERA_POLL_PAGES:", 1)[1].split("];", 1)[0]
-    assert all(f'"{page}"' in poll_pages for page in ("crosswalks", "dataset_capture"))
+    app = read("App.tsx")
+    assert "fetchCameraStatusStrict(context.signal)" in app
+    assert "enabled: !changingCameraMode && !refreshing" in app
+    assert "CAMERA_POLL_PAGES" not in app
+    assert all(f'case "{page}":' in app for page in ("crosswalks", "dataset_capture"))
     assert "onCameraStatusChange={setCameraStatus}" in read("App.tsx")
     assert ".crosswalk-region-overlay" in read("pages/crosswalkRegionEditor.css")
     assert 'method: "PUT"' in read("lib/crosswalksApi.ts")
