@@ -11,6 +11,7 @@ BACKEND_ROOT = PROJECT_ROOT / "apps" / "pc-studio" / "backend"
 sys.path.insert(0, str(BACKEND_ROOT))
 
 from app.core.logging_config import configure_logging, get_logger, recent_log_entries  # noqa: E402
+from app.core.exceptions import AppError
 from app.services.runtime_settings import RuntimeSettingsService  # noqa: E402
 
 
@@ -39,6 +40,26 @@ def main() -> int:
         assert settings_path.is_file()
         assert RuntimeSettingsService(settings_path=settings_path).get()["live_poll_interval_ms"] == 750
         assert logging.getLogger().level == logging.WARNING
+        from concurrent.futures import ThreadPoolExecutor
+        def attempt(value):
+            try:
+                service.save({**saved, "training_patience": value}, expected_settings=saved)
+                return 200
+            except AppError as exc:
+                return exc.status_code
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            assert sorted(pool.map(attempt, [8, 9])) == [200, 409]
+        current = service.get()
+        assert current["training_patience"] in (8, 9)
+        assert service.save(saved, expected_settings=current) == saved
+        before = settings_path.read_bytes()
+        try:
+            service.save(defaults, expected_settings={})
+        except AppError as exc:
+            assert exc.status_code == 422
+        else:
+            raise AssertionError("Incomplete expected settings accepted")
+        assert settings_path.read_bytes() == before
 
     print("[PASS] real backend logging records are captured with request/error metadata")
     print("[PASS] runtime settings persist and reload")

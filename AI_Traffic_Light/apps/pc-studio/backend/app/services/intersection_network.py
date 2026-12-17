@@ -90,8 +90,8 @@ class IntersectionNetworkService:
             ) from exc
         return deepcopy(validated)
 
-    def reset(self) -> dict[str, Any]:
-        return self.save(self.defaults())
+    def reset(self, *, expected_config: dict[str, Any] | None = None) -> dict[str, Any]:
+        return self.save(self.defaults(), expected_config=expected_config)
 
     def resolve_source(self, source_id: str | None) -> dict[str, Any]:
         """Resolve one camera/source id to a configured intersection.

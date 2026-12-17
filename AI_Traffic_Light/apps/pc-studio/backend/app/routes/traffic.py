@@ -3,7 +3,7 @@ from pydantic import BaseModel, ConfigDict, StrictBool
 
 from app.core.api_response import ok
 from app.core.logging_config import get_logger
-from app.models import IntersectionNetworkConfigRequest, SignalRulesConfigRequest, SignalRulesPreviewRequest, SignalTestInputsRequest
+from app.models import IntersectionNetworkResetRequest, IntersectionNetworkConfigRequest, SignalRulesConfigRequest, SignalRulesPreviewRequest, SignalTestInputsRequest
 from app.services.camera_frames import camera_frame_service
 from app.services.fake_junction_demo import DemoScenario, run_fake_junction_demo
 from app.services.decision_context import build_decision_context
@@ -133,8 +133,8 @@ def save_intersection_network(payload: IntersectionNetworkConfigRequest, request
 
 
 @router.post("/network/reset")
-def reset_intersection_network(request: Request) -> dict:
-    data = intersection_network_service.reset()
+def reset_intersection_network(request: Request, payload: IntersectionNetworkResetRequest | None = None) -> dict:
+    data = intersection_network_service.reset(expected_config=payload.expected_config if payload else None)
     logger.info("Intersection network configuration reset", extra={"request_id": request.state.request_id})
     return ok(data, request_id=request.state.request_id)
 

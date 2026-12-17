@@ -299,9 +299,8 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
     try {
       await waitForOverviewIdle();
       setOverviewAvailable(false);
-      const latest = await fetchJunctionNetworkOverview();
-      if (!savedConfig || !sameConfig(savedConfig, latest.network)) throw new Error("Saved configuration changed. Reload before resetting.");
-      const saved = await resetJunctionNetwork();
+      if (!savedConfig) throw new Error("Applied configuration unavailable.");
+      const saved = await resetJunctionNetwork(savedConfig);
       setPreviousApplied(cloneJunctionNetworkConfig(savedConfig));
       setSavedConfig(cloneJunctionNetworkConfig(saved));
       setDraft(cloneJunctionNetworkConfig(saved));

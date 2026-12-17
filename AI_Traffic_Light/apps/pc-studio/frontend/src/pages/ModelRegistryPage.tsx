@@ -1,5 +1,7 @@
 import { confirmAction, useNotifications } from "../components/Overlays";
 import { useEffect, useRef, useState } from "react";
+import { useDraftExitGuard } from "../lib/useDraftExitGuard";
+import { fetchRuntimeSettingsStrict } from "../api";
 import { createExperimentOperationGate as createOperationGate } from "../lib/experimentRunState";
 import { deleteModel, fetchInferenceStatusStrict, fetchModelRegistryStrict, loadInferenceModel, saveRuntimeSettings, uploadInferenceModel, setDefaultModel, unloadInferenceModel } from "../api";
 import type { InferenceStatus, ModelRegistryStatus, RuntimeSettings } from "../types";
@@ -26,6 +28,7 @@ export function ModelRegistryPage({ runtimeSettings, onSettingsChange }: Props) 
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   useNotifications(error, notice);
+  const [settingsBase, setSettingsBase] = useState<RuntimeSettings | null>(null);
   const [defaultConfidence, setDefaultConfidence] = useState(runtimeSettings.default_confidence);
   const [savingConfidence, setSavingConfidence] = useState(false);
   const [inferenceInterval, setInferenceInterval] = useState(runtimeSettings.inference_interval_ms);
@@ -40,8 +43,14 @@ export function ModelRegistryPage({ runtimeSettings, onSettingsChange }: Props) 
   const fileInput = useRef<HTMLInputElement>(null);
   const visibleModels = (registry?.models ?? []).filter(model => model.model_id.toLowerCase().includes(modelFilter.trim().toLowerCase())).sort((a,b) => Number(b.is_active)-Number(a.is_active) || Number(b.is_default)-Number(a.is_default) || a.model_id.localeCompare(b.model_id));
 
-  useEffect(() => setDefaultConfidence(runtimeSettings.default_confidence), [runtimeSettings.default_confidence]);
-  useEffect(() => setInferenceInterval(runtimeSettings.inference_interval_ms), [runtimeSettings.inference_interval_ms]);
+  const settingsDirty = settingsBase !== null && (defaultConfidence !== settingsBase.default_confidence || inferenceInterval !== settingsBase.inference_interval_ms);
+  useDraftExitGuard(settingsDirty || savingConfidence);
+  async function reloadSettings() {
+    if (settingsDirty && !(await confirmAction("Discard unsaved AI defaults and reload applied settings?"))) return;
+    try { const next = await fetchRuntimeSettingsStrict(); setSettingsBase(next); setDefaultConfidence(next.default_confidence); setInferenceInterval(next.inference_interval_ms); onSettingsChange(next); }
+    catch (reason) { setError(errorMessage(reason)); }
+  }
+  useEffect(() => { const controller = new AbortController(); void fetchRuntimeSettingsStrict(controller.signal).then(next => { if (!controller.signal.aborted) { setSettingsBase(next); setDefaultConfidence(next.default_confidence); setInferenceInterval(next.inference_interval_ms); } }).catch(reason => { if (!controller.signal.aborted) setError(errorMessage(reason)); }); return () => controller.abort(); }, []);
 
   async function refreshSnapshots(isCurrent: () => boolean) {
     const [nextRegistry, nextInference] = await Promise.allSettled([fetchModelRegistryStrict(), fetchInferenceStatusStrict()]);
@@ -150,7 +159,7 @@ export function ModelRegistryPage({ runtimeSettings, onSettingsChange }: Props) 
   }
 
   async function handleSaveConfidence() {
-    if (busy) return;
+    if (busy || !settingsBase) return;
     if (!Number.isFinite(defaultConfidence) || defaultConfidence < 0.01 || defaultConfidence > 1) {
       setError("Detection confidence must be between 0.01 and 1.");
       return;
@@ -160,10 +169,11 @@ export function ModelRegistryPage({ runtimeSettings, onSettingsChange }: Props) 
     setSavingConfidence(true); setError(null); setNotice(null);
     try {
       const saved = await saveRuntimeSettings({
-        ...runtimeSettings, default_confidence: defaultConfidence,
+        ...settingsBase, default_confidence: defaultConfidence,
         inference_interval_ms: inferenceInterval,
-      });
+      }, settingsBase);
       if (operation.isCurrent()) {
+        setSettingsBase(saved); setDefaultConfidence(saved.default_confidence); setInferenceInterval(saved.inference_interval_ms);
         onSettingsChange(saved);
         setNotice("Global AI settings saved for all cameras.");
       }
@@ -285,8 +295,9 @@ export function ModelRegistryPage({ runtimeSettings, onSettingsChange }: Props) 
           </label>
         </div>
         <div className="button-row">
+          <button type="button" disabled={busy} onClick={()=>void reloadSettings()}>Reload applied AI defaults</button>
           <button className="primary" type="button"
-            disabled={busy || (defaultConfidence === runtimeSettings.default_confidence && inferenceInterval === runtimeSettings.inference_interval_ms)
+            disabled={busy || !settingsBase || !settingsDirty
               || !Number.isFinite(defaultConfidence) || defaultConfidence < 0.01 || defaultConfidence > 1}
             onClick={() => void handleSaveConfidence()}>
             {savingConfidence ? "Saving..." : "Save AI settings"}

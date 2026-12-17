@@ -33,37 +33,39 @@ class RuntimeSettingsService:
         self._settings_path = self._settings_path.expanduser().resolve()
         self._lock = Lock()
 
+    def _load_locked(self) -> dict[str, Any]:
+        if not self._settings_path.is_file():
+            settings = dict(DEFAULT_SETTINGS)
+        else:
+            try:
+                payload = read_json(self._settings_path)
+            except (OSError, ValueError) as exc:
+                raise AppError(ErrorCode.SETTINGS_READ_FAILED, "Failed to read the persisted runtime settings.", status_code=500) from exc
+            if not isinstance(payload, dict):
+                raise AppError(ErrorCode.SETTINGS_READ_FAILED, "Persisted runtime settings must be an object.", status_code=500)
+            settings = {**DEFAULT_SETTINGS, **payload}
+        return self._validate(settings, error_code=ErrorCode.SETTINGS_READ_FAILED)
+
     def get(self) -> dict[str, Any]:
         with self._lock:
-            if not self._settings_path.is_file():
-                settings = dict(DEFAULT_SETTINGS)
-            else:
-                try:
-                    payload = read_json(self._settings_path)
-                except (OSError, ValueError) as exc:
-                    raise AppError(
-                        ErrorCode.SETTINGS_READ_FAILED,
-                        "Failed to read the persisted runtime settings.",
-                        status_code=500,
-                    ) from exc
-                settings = {**DEFAULT_SETTINGS, **(payload if isinstance(payload, dict) else {})}
-            settings = self._validate(settings, error_code=ErrorCode.SETTINGS_READ_FAILED)
-        set_runtime_log_level(settings["log_level"])
-        return settings
+            settings = self._load_locked()
+            set_runtime_log_level(settings["log_level"])
+            return settings
 
-    def save(self, settings: dict[str, Any]) -> dict[str, Any]:
+    def save(self, settings: dict[str, Any], *, expected_settings: dict[str, Any] | None = None) -> dict[str, Any]:
         validated = self._validate(settings, error_code=ErrorCode.SETTINGS_WRITE_FAILED)
+        if expected_settings is not None and set(expected_settings) != set(DEFAULT_SETTINGS):
+            raise AppError(ErrorCode.SETTINGS_WRITE_FAILED, "Expected settings must contain the full applied configuration.", status_code=422)
+        expected = self._validate(expected_settings, error_code=ErrorCode.SETTINGS_WRITE_FAILED) if expected_settings is not None else None
         try:
             with self._lock:
+                if expected is not None and self._load_locked() != expected:
+                    raise AppError(ErrorCode.SETTINGS_WRITE_FAILED, "Applied runtime settings changed. Reload before saving.", status_code=409)
                 write_json_atomic(self._settings_path, validated)
+                set_runtime_log_level(validated["log_level"])
         except (OSError, TypeError, ValueError) as exc:
             logger.exception("Runtime settings save failed", extra={"error_code": ErrorCode.SETTINGS_WRITE_FAILED.value})
-            raise AppError(
-                ErrorCode.SETTINGS_WRITE_FAILED,
-                "Failed to save runtime settings.",
-                status_code=500,
-            ) from exc
-        set_runtime_log_level(validated["log_level"])
+            raise AppError(ErrorCode.SETTINGS_WRITE_FAILED, "Failed to save runtime settings.", status_code=500) from exc
         logger.info("Runtime settings saved", extra={"log_level": validated["log_level"]})
         return validated
 

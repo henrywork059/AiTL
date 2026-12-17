@@ -14,6 +14,6 @@ export async function saveJunctionNetwork(config: JunctionNetworkConfig, expecte
   });
 }
 
-export async function resetJunctionNetwork(): Promise<JunctionNetworkConfig> {
-  return requestJsonStrict<JunctionNetworkConfig>(`${API_BASE}/api/traffic/network/reset`, { method: "POST" });
+export async function resetJunctionNetwork(expectedConfig?: JunctionNetworkConfig): Promise<JunctionNetworkConfig> {
+  return requestJsonStrict<JunctionNetworkConfig>(`${API_BASE}/api/traffic/network/reset`, { method: "POST", ...(expectedConfig ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ expected_config: expectedConfig }) } : {}) });
 }

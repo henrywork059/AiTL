@@ -277,6 +277,16 @@ def main() -> None:
         assert decision["decision_id"].startswith("dec_")
         assert "highest-ranked eligible scenario" in decision["explanation"]
 
+        before = service.get()
+        try:
+            service.reset(expected_config=service.defaults())
+        except AppError as exc:
+            assert exc.status_code == 409
+        else:
+            raise AssertionError("Stale reset was accepted")
+        assert service.get() == before
+        assert service.reset(expected_config=before) == service.defaults()
+
     print("intersection network foundation tests passed")
 
 

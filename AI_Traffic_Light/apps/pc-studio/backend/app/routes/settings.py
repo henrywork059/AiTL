@@ -30,6 +30,6 @@ def runtime_settings(request: Request) -> dict:
 
 @router.put("/runtime")
 def save_runtime_settings(payload: RuntimeSettingsRequest, request: Request) -> dict:
-    data = runtime_settings_service.save(payload.model_dump())
+    data = runtime_settings_service.save(payload.model_dump(exclude={"expected_settings"}), expected_settings=payload.expected_settings)
     logger.info("Runtime settings API updated", extra={"request_id": request.state.request_id})
     return ok(data, request_id=request.state.request_id)

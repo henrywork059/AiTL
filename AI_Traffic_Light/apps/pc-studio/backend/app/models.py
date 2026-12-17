@@ -113,6 +113,7 @@ class RuntimeSettingsRequest(BaseModel):
     inference_interval_ms: int = Field(default=500, ge=100, le=2000)
     training_patience: int = Field(default=5, ge=1, le=100)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    expected_settings: dict[str, Any] | None = None
 
 
 class SignalRulesConfigRequest(BaseModel):
@@ -122,6 +123,10 @@ class SignalRulesConfigRequest(BaseModel):
 class IntersectionNetworkConfigRequest(BaseModel):
     config: dict[str, Any]
     expected_config: dict[str, Any] | None = None
+
+
+class IntersectionNetworkResetRequest(BaseModel):
+    expected_config: dict[str, Any]
 
 
 class SignalTestInputsRequest(BaseModel):

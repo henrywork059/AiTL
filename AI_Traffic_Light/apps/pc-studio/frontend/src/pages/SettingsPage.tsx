@@ -31,7 +31,6 @@ export function SettingsPage({ apiState, health, settings, onSettingsChange }: P
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
-    setConfirmed(null);
     setError(null);
     void fetchRuntimeSettingsStrict(controller.signal).then(next => {
       if (controller.signal.aborted) return;
@@ -56,9 +55,7 @@ export function SettingsPage({ apiState, health, settings, onSettingsChange }: P
     setError(null);
     setMessage(null);
     try {
-      const latest = await fetchRuntimeSettingsStrict();
-      if (!sameConfig(latest, confirmed)) throw new Error("Applied runtime settings changed. Reload before saving; your draft is retained.");
-      const next = await saveRuntimeSettings(draft);
+      const next = await saveRuntimeSettings(draft, confirmed);
       setPreviousApplied(confirmed);
       setDraft(next);
       setConfirmed(next);
@@ -127,7 +124,7 @@ export function SettingsPage({ apiState, health, settings, onSettingsChange }: P
           <button type="button" disabled={saving || !dirty} onClick={() => void discard()}>Discard draft</button>
           <button type="button" disabled={!confirmed || !previousApplied || saving || loading} onClick={async () => { if (previousApplied && (!dirty || await confirmAction("Replace unsaved settings with the previous applied values?"))) { setDraft(previousApplied); setMessage("Previous values staged; save explicitly to restore."); setError(null); } }}>Stage previous applied values</button>
           {!valid && <p role="alert" className="warning-box">Enter values within the supported limits before saving.</p>}
-          <button className="primary" type="button" onClick={() => void save()} disabled={saving || loading || !dirty || !valid}>{saving ? "Saving..." : "Save settings"}</button>
+          <button className="primary" type="button" onClick={() => void save()} disabled={!confirmed || saving || loading || !dirty || !valid}>{saving ? "Saving..." : "Save settings"}</button>
           {message && <p className="success-message">{message}</p>}
           {error && <p className="error-message">{error}</p>}
         </section>
