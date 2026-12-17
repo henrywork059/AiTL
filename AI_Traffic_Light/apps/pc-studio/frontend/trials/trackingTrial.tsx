@@ -6,7 +6,7 @@ import '../src/styles.css';
 
 const fixture={mode:'normal',defer:false,release:null as null | (()=>void)};
 Object.assign(window,{trackingFixture:fixture});
-const camera=(id:string)=>({source_id:id,kind:'esp32',stream_connected:true,streaming:true,label:id});
+const camera=(id:string)=>({source_id:id,kind:'esp32',stream_connected:true,streaming:true,frame_stale:false,frame_age_ms:0,label:id});
 function sample(source:string){
   const stamp=Date.now()-(fixture.mode==='stale'?6000:0);
   const observation={source_id:source,frame_number:1,received_at_ms:stamp,width:1280,height:720,provenance:'esp32_stream',session_generation:2,source_epoch:1,mode_generation:0};
@@ -19,6 +19,7 @@ window.fetch=async(input)=>{
  let data:unknown={};
  if(path==='/api/camera/remote/status')data={cameras:[camera('camera_a'),camera('camera_b')],active_source_id:'camera_a'};
  else if(path==='/api/inference/status')data={model_loaded:true,active_model_id:'fixture',backend_available:true,last_latency_ms:null};
+ else if(path==='/api/traffic/network/overview')data={generated_at_ms:Date.now(),junctions:[],observation_intersection_id:null};
  else if(path==='/api/crosswalks')data={schema_version:1,crosswalks:[]};
  else if(path.startsWith('/api/inference/cameras/')){const source=path.split('/').pop()!;if(fixture.defer&&source==='camera_a'){fixture.defer=false;await new Promise<void>(resolve=>fixture.release=resolve);}data=sample(source);}
  else if(path==='/api/traffic/history')data={recording:false,sample_interval_ms:1000,max_samples:10000,stored_samples:0,history_path:'synthetic-fixture',oldest_recorded_at_ms:null,newest_recorded_at_ms:null,scope:{region_id:null,label:'Whole frame',type:'whole_frame'},minutes:15,points:[],regions:[],summary:{sample_count:0,average_pedestrians:0,average_vehicles:0,peak_pedestrians:{count:0,recorded_at_ms:null},peak_vehicles:{count:0,recorded_at_ms:null},phase_change_count:0,latest_phase_change:null,busiest_region:null}};

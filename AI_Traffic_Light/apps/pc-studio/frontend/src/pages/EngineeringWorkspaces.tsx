@@ -95,7 +95,7 @@ export function ResearchWorkspace({ onOpen, simulationTools }: { onOpen: Open; s
           dataset_capture: "Capture", dataset_review: "Review and annotate", train_export: "Train and export",
           model_registry: "Model registry", evidence: "Stored evidence", simulation_lab: "Simulation tools"
         } as Partial<Record<AppPageId, string>>)[page] ?? page}</button>)}</div>
-      {group.pages.includes("simulation_lab") && !simulationTools && <p className="small-note">Use Simulation tools in the header to access isolated experiments, benchmarks and the fake-only demonstration.</p>}
+      {group.pages.includes("simulation_lab") && !simulationTools && <p className="small-note">Simulation execution is hidden. Use the Simulation tools toggle in the header, then choose Simulation tools here. Viewing stored evidence never starts a run.</p>}
     </section>)}
   </div>;
 }

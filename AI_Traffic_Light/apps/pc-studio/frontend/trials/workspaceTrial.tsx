@@ -9,7 +9,9 @@ import {AppShell} from "../src/layout/AppShell";
 import {PresentationProvider} from "../src/lib/PresentationContext";
 import {WorkspaceVisibility} from "../src/lib/WorkspaceVisibility";
 import {NetworkPage} from "../src/pages/NetworkPage";
-import {ArchitectureWorkspace} from "../src/pages/EngineeringWorkspaces";
+import {ArchitectureWorkspace,ResearchWorkspace} from "../src/pages/EngineeringWorkspaces";
+import {NetworkMap} from "../src/components/network/NetworkMap";
+import {mapNode} from "../src/lib/networkMapModel";
 import {WORKSPACES,workspaceForPage} from "../src/constants/workspaces";
 import {DashboardPage} from "../src/pages/DashboardPage";
 import {CameraSettingsPage} from "../src/pages/CameraSourcesPage";
@@ -33,7 +35,7 @@ import "../src/styles.css";
 const page=new URLSearchParams(location.search).get("page")??"dashboard";
 const presentationPage=page.startsWith("presentation-");
 const nativeWorkspacePage=page==="simulation-desktop"||page==="simulation-narrow";
-const routes:Record<string,AppPageId>={architecture:"architecture","presentation-desktop":"network","presentation-narrow":"network",dashboard:"dashboard",cameras:"camera_settings",diagnostics:"camera_diagnostics",network:"junction_network",junctions:"junction_network",crosswalks:"crosswalks",models:"model_registry",review:"dataset_review",capture:"dataset_capture",training:"train_export",experiments:"simulation_lab","simulation-desktop":"simulation_lab","simulation-narrow":"simulation_lab"};
+const routes:Record<string,AppPageId>={research:"research_lab",architecture:"architecture","presentation-desktop":"network","presentation-narrow":"network",dashboard:"dashboard",cameras:"camera_settings",diagnostics:"camera_diagnostics",network:"junction_network",junctions:"junction_network",crosswalks:"crosswalks",models:"model_registry",review:"dataset_review",capture:"dataset_capture",training:"train_export",experiments:"simulation_lab","simulation-desktop":"simulation_lab","simulation-narrow":"simulation_lab"};
 const fixture:CrosswalkConfig={schema_version:1,crosswalks:["North crossing","South crossing"].map((label,i)=>({id:"crossing_"+i,label,location:"Synthetic fixture",camera_side_a_id:i===0?"fixture_a":null,camera_side_b_id:null,regions:[]}))};
 const model={model_id:"fixture_model",model_path:"outputs/training/fixture_model/weights/best.pt",modified_at_ms:0,size_bytes:1048576,is_active:false,is_default:true,is_latest:true};
 const classes=[{id:0,name:"vehicle"}];
@@ -201,6 +203,23 @@ const vertexNear=(x:number,y:number)=>{const c=document.querySelector(".crosswal
 function CaptureFixture(){const [status,setStatus]=useState<CameraStatus>({mode:"receiver",simulation_enabled:false,simulation_paused:false,simulation_density:"normal",frame_available:true,streaming:true,active_source_id:"camera_a",resolution:{width:1280,height:720},content_type:"image/png",received_at_ms:123456,age_ms:50,frame_number:7,size_bytes:500,origin:"upload",stale:false,frame_url:null,upload_endpoint:""});useEffect(()=>{const image=document.querySelector<HTMLImageElement>(".camera-preview-panel img");if(image)image.src=location.origin+"/api/camera/frame";},[status.stale]);return <><button id="fixture-source-stale" type="button" onClick={()=>setStatus(current=>({...current,stale:!current.stale}))}>Toggle fixture stale</button><DatasetCapturePage cameraStatus={status}/></>;}
 function CrosswalkFixture(){const [status,setStatus]=useState<CameraStatus>({mode:"receiver",simulation_enabled:false,simulation_paused:false,simulation_density:"normal",frame_available:false,streaming:true,active_source_id:"camera_a",resolution:null,content_type:null,received_at_ms:null,age_ms:null,frame_number:0,size_bytes:0,origin:null,stale:false,frame_url:null,upload_endpoint:""});return <CrosswalksPage cameraStatus={status} showSimulationTools={false} changingMode={false} onSimulationChange={async()=>{}} onCameraStatusChange={setStatus}/>;}
 async function main(){
+  if(page==="research"){
+    function ResearchFixture(){
+      const [enabled,setEnabled]=useState(false);
+      const [route,setRoute]=useState<AppPageId>("research_lab");
+      const open=(id:AppPageId)=>{selected=id;setRoute(id);};
+      return <AppShell activePage={route} workspace="research" onWorkspaceChange={id=>open(WORKSPACES.find(w=>w.id===id)!.first)} onPageChange={open} showSimulationTools={enabled} onSimulationToolsToggle={()=>{setEnabled(v=>!v);if(route==="simulation_lab")open("research_lab");}} apiState={apiState} cameraStatus={null}><ResearchWorkspace onOpen={open} simulationTools={enabled}/></AppShell>;
+    }
+    flushSync(()=>root.render(<ResearchFixture/>));
+    const tool=(name:string)=>Array.from(document.querySelectorAll<HTMLButtonElement>(".workspace-page button")).find(b=>b.textContent===name);
+    check(!tool("Simulation tools"),"Research exposes disabled simulation");
+    for(const [label,id] of [["Capture","dataset_capture"],["Review and annotate","dataset_review"],["Train and export","train_export"],["Model registry","model_registry"],["Stored evidence","evidence"]]){flushSync(()=>tool(label)!.click());check(selected===id,"Wrong research route: "+id);}
+    const toggle=document.querySelector<HTMLButtonElement>("button[aria-label='Simulation tools']")!;
+    flushSync(()=>toggle.click());check(Boolean(tool("Simulation tools")),"Gated research entry missing");flushSync(()=>tool("Simulation tools")!.click());check(selected==="simulation_lab","Wrong simulation owner");
+    flushSync(()=>toggle.click());check(!tool("Simulation tools")&&String(selected)==="research_lab","Gate did not retire simulation navigation");
+    check(modeRequests===0&&demoRequests===0&&trainingStartCount===0,"Navigation triggered execution");
+    result.textContent="MESH_WORKSPACE_PASS · synthetic API fixture";return;
+  }
   if(page==="architecture"){
     flushSync(()=>root.render(<ArchitectureWorkspace onOpen={id=>{selected=id;}}/>));
     await waitFor(()=>document.body.textContent?.includes("2 streaming / 2 assigned ESP32 cameras"),"Architecture did not expose actual overview counts");
@@ -217,7 +236,7 @@ async function main(){
     Object.defineProperty(document.documentElement,"requestFullscreen",{value:()=>Promise.reject(new Error("Fixture fullscreen unavailable")),configurable:true});
     function PresentationFixture(){
       const [visible,setVisible]=useState(true);
-      return <PresentationProvider><AppShell activePage="network" workspace="network" onWorkspaceChange={id=>{selected=WORKSPACES.find(w=>w.id===id)!.first;}} onPageChange={id=>{selected=id;}} apiState={apiState} cameraStatus={null} showSimulationTools={false} onSimulationToolsToggle={()=>{throw Error("Presentation changed simulation tools");}}><button id="fixture-map-visibility" onClick={()=>setVisible(v=>!v)}>Toggle fixture map visibility</button><WorkspaceVisibility active={visible}><NetworkPage cameraStatus={null} onOpen={id=>{selected=id;}} onConfigure={()=>{throw Error("Unexpected configuration mutation");}} onAnalytics={()=>{selected="traffic_analytics";}} /></WorkspaceVisibility></AppShell></PresentationProvider>;
+      return <PresentationProvider><AppShell activePage="network" workspace="network" onWorkspaceChange={id=>{selected=WORKSPACES.find(w=>w.id===id)!.first;}} onPageChange={id=>{selected=id;}} apiState={apiState} cameraStatus={null} showSimulationTools={false} onSimulationToolsToggle={()=>{throw Error("Presentation changed simulation tools");}}><button id="fixture-map-visibility" onClick={()=>setVisible(v=>!v)}>Toggle fixture map visibility</button><WorkspaceVisibility active={visible}><NetworkPage cameraStatus={null} onOpen={id=>{selected=id;}} onConfigure={()=>{throw Error("Unexpected configuration mutation");}} onAnalytics={()=>{selected="traffic_analytics";}} /></WorkspaceVisibility><WorkspaceVisibility active={!visible}><div id="fixture-builder-map"><NetworkMap nodes={junctionOverview().junctions.map(mapNode)} links={[]} selected="j_a" onSelect={()=>{}}/></div></WorkspaceVisibility></AppShell></PresentationProvider>;
     }
     flushSync(()=>root.render(<PresentationFixture/>));
     await waitFor(()=>findButton("Presentation View"),"Presentation entry unavailable");
@@ -230,6 +249,10 @@ async function main(){
     flushSync(()=>findButton("Inspect assigned camera")!.click());
     await waitFor(()=>document.querySelector(".mesh-vision-panel"),"Pinned Vision unavailable");
     const visionOwner=document.querySelector(".mesh-vision-panel")!;
+    await waitFor(()=>visionOwner.querySelector("[data-vision-signal=qualified]")?.textContent?.includes("camera_a"),"Vision did not expose qualified signal");
+    junctionObservationAge=6000;await waitFor(()=>visionOwner.querySelector("[data-vision-signal=unavailable]"),"Vision retained stale signal");
+    junctionObservationAge=0;await waitFor(()=>visionOwner.querySelector("[data-vision-signal=qualified]"),"Vision signal did not recover");
+    check(Array.from(visionOwner.querySelectorAll("button")).find(b=>b.textContent==="Capture latest receiver frame")?.disabled,"Capture without active receiver was enabled");
     const mapOwner=document.querySelector(".mesh-map-primary")!;
     if(innerWidth>=1100)check(visionOwner.getBoundingClientRect().left>=mapOwner.getBoundingClientRect().right-1,"Wide pinned Vision is not alongside map");
     else check(visionOwner.getBoundingClientRect().top>=mapOwner.getBoundingClientRect().bottom-1,"Narrow pinned Vision does not stack");
@@ -260,9 +283,9 @@ async function main(){
     const canvas=document.querySelector(".network-map-surface canvas");
     const chosen=document.querySelector<HTMLSelectElement>(".network-map-picker select")?.value;
     flushSync(()=>document.getElementById("fixture-map-visibility")!.click());
-    await waitFor(()=>!document.querySelector(".network-map-surface canvas"),"Hidden map retained renderer canvas");
+    await waitFor(()=>document.querySelector("#fixture-builder-map canvas")&&document.querySelectorAll(".network-map-surface canvas").length===1&&!canvas?.isConnected,"Hidden map retained renderer canvas or builder did not acquire context");
     flushSync(()=>document.getElementById("fixture-map-visibility")!.click());
-    await waitFor(()=>document.querySelector(".network-map-surface canvas")&&document.querySelector(".network-map-surface canvas")!==canvas,"Map renderer was not recreated");
+    await waitFor(()=>document.querySelector(".network-map-surface canvas")&&document.querySelector(".network-map-surface canvas")!==canvas&&document.querySelectorAll(".network-map-surface canvas").length===1&&!document.querySelector("#fixture-builder-map canvas"),"Map renderer was not recreated exclusively");
     check(document.querySelector<HTMLSelectElement>(".network-map-picker select")?.value===chosen,"Map selection lost across visibility change");
     check(junctionSaves===0&&demoRequests===0,"Read-only demonstration issued a write");
     flushSync(()=>root.render(<PresentationFixture key="remount"/>));

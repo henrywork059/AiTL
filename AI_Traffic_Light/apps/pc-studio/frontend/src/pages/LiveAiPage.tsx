@@ -46,7 +46,7 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
   const [localOverview,setLocalOverview] = useState<VisionOverview | null>(null);
   const overview = suppliedOverview === undefined ? localOverview : suppliedOverview;
   const mappingFresh = useObservationFreshness(overview?.receivedAt ?? null,0);
-  const mappedNode = overview?.data.junctions.find(node=>node.id===context?.junctionId);
+  const mappedNode = overview?.data.junctions?.find(node=>node.id===context?.junctionId);
   const allowed = context?.junctionId ? mappingFresh ? mappedNode?.source_ids ?? [] : [] : context?.sourceIds;
   const [contextReceived,setContextReceived] = useState<number|null>(null);
   const contextFresh = useObservationFreshness(contextReceived,0);
@@ -78,7 +78,7 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
     setCameras(nextCameras);
     setModel(nextModel);
     setCrosswalks(nextCrosswalks);
-    setSourceId((current) => context ? (context.junctionId ? chooseInspectionSource((suppliedOverview === undefined ? network : suppliedOverview?.data)?.junctions.find(node => node.id === context.junctionId)?.source_ids ?? [], context.preferredSourceId, current) ?? "" : chooseInspectionSource(context.sourceIds, context.preferredSourceId, current) ?? "") :
+    setSourceId((current) => context ? (context.junctionId ? chooseInspectionSource((suppliedOverview === undefined ? network : suppliedOverview?.data)?.junctions?.find(node => node.id === context.junctionId)?.source_ids ?? [], context.preferredSourceId, current) ?? "" : chooseInspectionSource(context.sourceIds, context.preferredSourceId, current) ?? "") :
       nextCameras.cameras.some((camera) => camera.source_id === current) ? current :
       nextCameras.active_source_id ?? nextCameras.cameras[0]?.source_id ?? "");
   }, 2000, { restartKey: context ? JSON.stringify([context.sourceIds, context.preferredSourceId, context.junctionId]) : null, onError: (reason) => { setLocalOverview(null); setContextReceived(null); setCameras(null); setModel(null); setCrosswalks(null); setError(errorMessage(reason)); } });
@@ -108,7 +108,7 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
   const simulated = camera?.kind === "simulation" || Boolean(cameraStatus?.simulation_enabled && cameraStatus.active_source_id === sourceId);
   const feedFresh = useObservationFreshness(contextReceived,camera?.frame_age_ms ?? (camera?.frame_stale === false ? 0 : null));
   const hasFeed = contextFresh && (!allowed || allowed.includes(sourceId)) && Boolean(camera?.stream_connected && !camera.frame_stale && feedFresh);
-  const controllerAge = mappedNode?.live.source_timestamp_ms ?? overview?.data.junctions.find(n=>n.id===overview.data.observation_intersection_id)?.live.source_timestamp_ms;
+  const controllerAge = mappedNode?.live.source_timestamp_ms ?? overview?.data.junctions?.find(n=>n.id===overview.data.observation_intersection_id)?.live.source_timestamp_ms;
   const controllerFresh = useObservationFreshness(overview?.receivedAt ?? null,overview && controllerAge != null ? overview.data.generated_at_ms-controllerAge : null);
   const signalEvidence = controllerFresh && mappingFresh ? visionSignalEvidence(overview,sourceId,context?.junctionId,Date.now()) : null;
   const observationFresh = useObservationFreshness(imageTick || null, diagnostics?.frame_age_ms ?? null);
