@@ -220,8 +220,10 @@ export class NetworkMapRenderer {
     const bounds = new THREE.Box3();
     for (const node of this.nodes) {
       const p = mapPosition(node.position);
-      bounds.expandByPoint(new THREE.Vector3(p.x - 10, 0, p.z - 5));
-      bounds.expandByPoint(new THREE.Vector3(p.x + 10, 0, p.z + 5));
+      const geometry = node.geometry ?? DEFAULT_JUNCTION_GEOMETRY;
+      const radius = Math.max(10, geometry.length * .6, geometry.width * 1.1, geometry.shape && geometry.shape !== "midblock" ? geometry.width * 1.8 : 0);
+      bounds.expandByPoint(new THREE.Vector3(p.x - radius, 0, p.z - radius));
+      bounds.expandByPoint(new THREE.Vector3(p.x + radius, 0, p.z + radius));
     }
     if (bounds.isEmpty()) bounds.set(new THREE.Vector3(-20, 0, -20), new THREE.Vector3(20, 0, 20));
     const center = bounds.getCenter(new THREE.Vector3());
@@ -235,7 +237,7 @@ export class NetworkMapRenderer {
     if (!node) return;
     const p = mapPosition(node.position), target = new THREE.Vector3(p.x, 0, p.z);
     const direction = this.camera.position.clone().sub(this.controls.target).normalize();
-    this.go(target, target.clone().addScaledVector(direction, 27));
+    this.go(target, target.clone().addScaledVector(direction, Math.max(27, (node.geometry?.length ?? 18) * 1.6)));
   }
   view(plan: boolean) {
     const distance = this.camera.position.distanceTo(this.controls.target);

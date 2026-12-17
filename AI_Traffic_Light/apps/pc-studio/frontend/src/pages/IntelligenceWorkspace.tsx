@@ -44,9 +44,13 @@ export function IntelligenceWorkspace({ onOpen, inspection, onInspection }: { on
   const observed = snapshot?.overview.junctions.find(j => j.id === snapshot?.overview.observation_intersection_id);
   const observedAge = snapshot && observed?.live.source_timestamp_ms != null ? snapshot.overview.generated_at_ms - observed.live.source_timestamp_ms : null;
   const observationFresh = useObservationFreshness(snapshot?.received ?? null, observedAge);
-  const frameFresh = useObservationFreshness(snapshot?.received ?? null, matching?.diagnostics?.frame_age_ms ?? null);
-  const frame = frameFresh && matching?.diagnostics?.fresh && matching.diagnostics.frame_age_ms != null && matching.diagnostics.frame_age_ms <= 5000 ? matching.frame : null;
+  const frameFresh = useObservationFreshness(snapshot?.requestStarted ?? null, matching?.diagnostics?.frame_age_ms ?? null);
+  const topologyFresh = useObservationFreshness(snapshot?.requestStarted ?? null, 0);
+  const frame = topologyFresh && frameFresh && snapshot?.model?.model_loaded && matching?.frame?.source_id === source && matching?.diagnostics?.fresh && matching.diagnostics.frame_age_ms != null && matching.diagnostics.frame_age_ms <= 5000 ? matching.frame : null;
   const tracking = currentTracking(matching?.experimental_tracking, frame, source ?? "", snapshot?.model?.active_model_id ?? null);
+  const predictions = tracking?.analytics?.tracks.filter(track => track.prediction_px && track.prediction_px.expires_at_ms > Date.now()) ?? [];
+  const nextExpiry = predictions.length ? Math.min(...predictions.map(track => track.prediction_px!.expires_at_ms)) : null;
+  useObservationFreshness(nextExpiry, 0, 0); // Re-render when the next reported prediction expires.
   const live = Boolean(node && snapshot && source === node.live.source_id && observationFresh && currentNetworkObservation(node, snapshot.overview, Date.now() - snapshot.received));
   const crossingFresh = useObservationFreshness(snapshot?.requestStarted ?? null, 0);
   const crossingIds = Object.values(snapshot?.overview.network.intersections.find(j => j.id === node?.id)?.crosswalk_edges ?? {}).filter((id): id is string => typeof id === "string");
@@ -87,7 +91,7 @@ export function IntelligenceWorkspace({ onOpen, inspection, onInspection }: { on
     </section>}
     {tab === "Tracking" && <><TrackingDetails data={matching?.experimental_tracking} available={tracking} />
       <section className="panel"><h2>Prediction</h2><p>Predictions are advisory and available only with a current qualified experimental track and its recorded horizon.</p>
-        {tracking?.analytics?.tracks.length ? <pre>{JSON.stringify(tracking.analytics.tracks.map(t => ({ track_id: t.track_id, prediction: t.prediction_px && t.prediction_px.expires_at_ms > Date.now() ? t.prediction_px : null })), null, 2)}</pre> : <p>Prediction evidence unavailable.</p>}
+        {predictions.length ? <div className="table-scroll"><table className="data-table"><thead><tr><th>Track</th><th>Horizon (ms)</th><th>Expiry</th><th>Uncertainty (m)</th></tr></thead><tbody>{predictions.map(track => <tr key={track.track_id}><td>{track.track_id}</td><td>{track.prediction_px!.horizon_ms}</td><td>{new Date(track.prediction_px!.expires_at_ms).toLocaleTimeString()}</td><td>{track.prediction_px!.uncertainty_m ?? "Unavailable"}</td></tr>)}</tbody></table></div> : <p>Prediction evidence unavailable or expired.</p>}
       </section></>}
     {tab === "Decisions" && <section className="panel page-stack"><h2>Current decision evidence</h2>
       {live && node ? <><p className="status-pill">{node.live.observation_provenance}</p>

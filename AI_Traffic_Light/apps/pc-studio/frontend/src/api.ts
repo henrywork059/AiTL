@@ -164,6 +164,7 @@ const fallbackZoneStatus: ZoneStatus = {
   config_path: "config/zones.json",
 };
 
+export async function fetchHealthStrict(signal?: AbortSignal): Promise<BackendHealth> { return requestJsonStrict<BackendHealth>(`${API_BASE}/health`, { signal, cache: "no-store" }); }
 export async function fetchHealth(): Promise<BackendHealth> { return requestJson<BackendHealth>(`${API_BASE}/health`, fallbackHealth); }
 export async function fetchSmokeStatus(): Promise<SmokeStatus> { return requestJson<SmokeStatus>(`${API_BASE}/api/smoke/status`, fallbackSmokeStatus); }
 export async function fetchMockFrame(): Promise<DetectionFrame> { return requestJson<DetectionFrame>(`${API_BASE}/api/mock/frame`, mockFrame); }

@@ -1,8 +1,12 @@
 import { useState } from "react";
 import { CrossingEvidence } from "../components/CrossingEvidence";
-import { fetchCrosswalkSignalNetwork, fetchSignalStatus } from "../api";
+import { fetchCrosswalkSignalNetwork, fetchSignalStatus, fetchHealthStrict, fetchInferenceStatusStrict, fetchCameraInference } from "../api";
 import { useObservationFreshness } from "../lib/useObservationFreshness";
 import { useSerialPolling } from "../lib/useSerialPolling";
+import { fetchJunctionNetworkOverview } from "../lib/junctionNetworkApi";
+import { fetchNetworkExperiments } from "../lib/networkExperimentsApi";
+import { currentNetworkObservation } from "../lib/networkObservation";
+import { currentTracking } from "../lib/trackingPreviewState";
 import type { SignalStatus } from "../types";
 import type { AppPageId } from "../types/app";
 
@@ -18,14 +22,63 @@ const COMPONENTS: { name: string; owner: string; input: string; output: string; 
 export function ArchitectureWorkspace({ onOpen }: { onOpen: Open }) {
   const [selected, setSelected] = useState(0);
   const item = COMPONENTS[selected];
+  const [snapshot, setSnapshot] = useState<{ received: number; rows: string[]; links: string[]; errors: string[] } | null>(null);
+  const { runNow } = useSerialPolling(async context => {
+    const received = Date.now();
+    const [health, network, model, signal, research] = await Promise.allSettled([
+      fetchHealthStrict(context.signal), fetchJunctionNetworkOverview(context.signal), fetchInferenceStatusStrict(context.signal),
+      fetchSignalStatus(context.signal), selected === 5 ? fetchNetworkExperiments(context.signal) : Promise.resolve(null),
+    ]);
+    if (!context.isCurrent()) return;
+    const overview = network.status === "fulfilled" ? network.value : null;
+    const inference = model.status === "fulfilled" ? model.value : null;
+    const controller = signal.status === "fulfilled" ? signal.value : null;
+    const node = overview?.junctions.find(j => j.id === overview.observation_intersection_id);
+    const elapsed = Date.now() - received;
+    const observed = overview && node && currentNetworkObservation(node, overview, elapsed);
+    const camera = observed && node ? node.cameras.find(c => c.source_id === node.live.source_id) : null;
+    let tracked = false;
+    if (selected === 2 && observed && node?.live.source_id && inference?.model_loaded) {
+      try {
+        const result = await fetchCameraInference(node.live.source_id, context.signal);
+        tracked = Boolean(result.diagnostics?.fresh && currentTracking(result.experimental_tracking, result.frame, node.live.source_id, inference.active_model_id));
+      } catch { /* Missing tracking is not healthy. */ }
+    }
+    if (!context.isCurrent()) return;
+    const rows = [overview ? `Reported ${overview.summary.streaming_esp_camera_count} streaming / ${overview.summary.assigned_esp_camera_count} assigned ESP32 cameras` : "Unavailable",
+      inference ? inference.backend_available ? inference.model_loaded ? "Model loaded; source observation separately qualified" : "Inference backend available; no model loaded" : "Inference backend unavailable" : "Unavailable",
+      selected === 2 && tracked ? "Qualified experimental tracking snapshot" : "Tracking health not established",
+      controller ? controller.data_fresh ? "Fresh prototype policy data" : "Fallback or stale prototype data" : "Unavailable",
+      overview ? `${overview.summary.junction_count} configured junctions; ${overview.summary.link_count} configured links` : "Unavailable",
+      research.status === "fulfilled" && research.value?.prototype_only ? `${research.value.total} stored network simulation records; not execution health` : "Simulation execution health not established"];
+    const links = [observed && camera?.stream_connected && inference?.model_loaded ? "Qualified observation from " + node?.live.source_id + " reported" : "Camera-to-perception transfer not established",
+      tracked ? "Current source-matched experimental tracking reported" : "Perception-to-tracking transfer not established",
+      observed && controller?.data_fresh ? "Current observation and prototype policy reported separately; causal transfer not established" : "Policy input transfer not established",
+      overview ? "Configured topology only; live cooperation not established" : "Network topology unavailable"];
+    const names = ["Backend", "Network", "Perception", "Signal", "Research"];
+    const errors = [health, network, model, signal, research].flatMap((value, index) => value.status === "rejected" ? [names[index] + ": " + (value.reason instanceof Error ? value.reason.message : "unavailable")] : []);
+    if (health.status === "fulfilled" && health.value.status !== "ok") errors.push("Backend health not confirmed.");
+    if (health.status === "fulfilled" && health.value.safe_mode !== true) errors.push("Backend safe-mode status not confirmed.");
+    setSnapshot({ received, rows, links, errors });
+  }, 3000, {restartKey:selected});
+  const recent = useObservationFreshness(snapshot?.received ?? null, 0);
+  const rows = recent ? snapshot?.rows : undefined;
+  const links = recent ? snapshot?.links : undefined;
   return <div className="page-stack">
     <section className="panel page-stack"><h2>System components</h2>
       <p>Explanatory view of existing software owners. Connections describe code responsibilities and do not establish live data transfer.</p>
-      <div className="mesh-feature-grid">{COMPONENTS.map((c, index) => <button type="button" key={c.name} aria-pressed={selected === index} onClick={() => setSelected(index)}>{c.name}</button>)}</div>
+      <div className="mesh-feature-grid">{COMPONENTS.map((c, index) => <button type="button" key={c.name} aria-pressed={selected === index} onClick={() => setSelected(index)}><strong>{c.name}</strong><span>{rows?.[index] ?? "Status unavailable or stale"}</span></button>)}</div>
     </section>
     <section className="panel page-stack"><h2>{item.name}</h2>
       <dl className="mesh-description"><dt>Code owner</dt><dd><code>{item.owner}</code></dd><dt>Inputs</dt><dd>{item.input}</dd><dt>Outputs</dt><dd>{item.output}</dd></dl>
+      <p role="status">Reported status: {rows?.[selected] ?? "Unavailable or stale"}</p>
       <button type="button" onClick={() => onOpen(item.page)}>Open related workspace</button>
+    </section>
+    <section className="panel page-stack"><h2>Reported connection evidence</h2>
+      <ul>{(["Camera → perception","Perception → tracking","Observation → policy","Junction relationships"]).map((label,index) => <li key={label}><strong>{label}: </strong>{links?.[index] ?? "Unavailable or stale"}</li>)}</ul>
+      {snapshot?.errors.map(error => <p role="alert" className="error-message" key={error}>{error}</p>)}
+      <button type="button" onClick={() => void runNow()}>Refresh component status</button>
+      <p className="small-note">Read-only endpoint reports, not a service-level benchmark. No physical execution or unrecorded causal transfer is inferred.</p>
     </section>
   </div>;
 }

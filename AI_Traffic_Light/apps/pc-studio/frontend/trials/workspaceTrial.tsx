@@ -8,6 +8,7 @@ import {flushSync} from "react-dom";
 import {AppShell} from "../src/layout/AppShell";
 import {PresentationProvider} from "../src/lib/PresentationContext";
 import {NetworkPage} from "../src/pages/NetworkPage";
+import {ArchitectureWorkspace} from "../src/pages/EngineeringWorkspaces";
 import {WORKSPACES,workspaceForPage} from "../src/constants/workspaces";
 import {DashboardPage} from "../src/pages/DashboardPage";
 import {CameraSettingsPage} from "../src/pages/CameraSourcesPage";
@@ -31,7 +32,7 @@ import "../src/styles.css";
 const page=new URLSearchParams(location.search).get("page")??"dashboard";
 const presentationPage=page.startsWith("presentation-");
 const nativeWorkspacePage=page==="simulation-desktop"||page==="simulation-narrow";
-const routes:Record<string,AppPageId>={"presentation-desktop":"network","presentation-narrow":"network",dashboard:"dashboard",cameras:"camera_settings",diagnostics:"camera_diagnostics",network:"junction_network",junctions:"junction_network",crosswalks:"crosswalks",models:"model_registry",review:"dataset_review",capture:"dataset_capture",training:"train_export",experiments:"simulation_lab","simulation-desktop":"simulation_lab","simulation-narrow":"simulation_lab"};
+const routes:Record<string,AppPageId>={architecture:"architecture","presentation-desktop":"network","presentation-narrow":"network",dashboard:"dashboard",cameras:"camera_settings",diagnostics:"camera_diagnostics",network:"junction_network",junctions:"junction_network",crosswalks:"crosswalks",models:"model_registry",review:"dataset_review",capture:"dataset_capture",training:"train_export",experiments:"simulation_lab","simulation-desktop":"simulation_lab","simulation-narrow":"simulation_lab"};
 const fixture:CrosswalkConfig={schema_version:1,crosswalks:["North crossing","South crossing"].map((label,i)=>({id:"crossing_"+i,label,location:"Synthetic fixture",camera_side_a_id:i===0?"fixture_a":null,camera_side_b_id:null,regions:[]}))};
 const model={model_id:"fixture_model",model_path:"outputs/training/fixture_model/weights/best.pt",modified_at_ms:0,size_bytes:1048576,is_active:false,is_default:true,is_latest:true};
 const classes=[{id:0,name:"vehicle"}];
@@ -190,7 +191,7 @@ function CameraFixture(){
   }
   return <><button type="button" onClick={()=>setTools(value=>!value)}>Fixture simulation tools</button>{modeError&&<p role="alert">{modeError}</p>}<CameraSettingsPage status={status} showSimulationTools={tools} onSimulationChange={changeMode} onStatusChange={setStatus} changingMode={changing}/></>;
 }
-const waitFor=async (predicate:()=>unknown,reason:string)=>{for(let i=0;i<(presentationPage?150:["review","crosswalks","junctions","capture","training","cameras","experiments","models","diagnostics","dashboard","simulation-desktop","simulation-narrow"].includes(page)?120:30);i++){if(predicate())return;await pause();}throw Error(reason+(page==="review"?"; image requests="+captureBImageRequests+"; state="+document.querySelector(".label-empty-state")?.textContent:""));};
+const waitFor=async (predicate:()=>unknown,reason:string)=>{for(let i=0;i<(presentationPage||page==="architecture"?150:["review","crosswalks","junctions","capture","training","cameras","experiments","models","diagnostics","dashboard","simulation-desktop","simulation-narrow"].includes(page)?120:30);i++){if(predicate())return;await pause();}throw Error(reason+(page==="review"?"; image requests="+captureBImageRequests+"; state="+document.querySelector(".label-empty-state")?.textContent:""));};
 const findButton=(label:string)=>[...document.querySelectorAll("button")].find(b=>b.textContent===label);
 let dragSerial=0;
 async function dragImagePoint(selector:string,start:[number,number],end:[number,number],done:()=>unknown){const svg=document.querySelector<SVGSVGElement>(selector)!;svg.scrollIntoView({block:"center"});await pause();const matrix=svg.getScreenCTM()!;const toScreen=(point:[number,number])=>{const p=new DOMPoint(...point).matrixTransform(matrix);return [p.x,p.y];};const id=++dragSerial;result.dataset.drag=JSON.stringify({id,from:toScreen(start),to:toScreen(end),target:selector===".crosswalk-region-overlay"?".crosswalk-region-vertex":".label-canvas",svgSelector:selector,logicalFrom:start,logicalTo:end});await waitFor(()=>result.dataset.dragDone===String(id)&&done(),"Real pointer drag not committed: "+selector+"; released="+result.dataset.dragDone+"; vertices="+[...svg.querySelectorAll("circle")].map(c=>c.getAttribute("cx")+","+c.getAttribute("cy")).join(";"));delete result.dataset.drag;}
@@ -198,6 +199,16 @@ const vertexNear=(x:number,y:number)=>{const c=document.querySelector(".crosswal
 function CaptureFixture(){const [status,setStatus]=useState<CameraStatus>({mode:"receiver",simulation_enabled:false,simulation_paused:false,simulation_density:"normal",frame_available:true,streaming:true,active_source_id:"camera_a",resolution:{width:1280,height:720},content_type:"image/png",received_at_ms:123456,age_ms:50,frame_number:7,size_bytes:500,origin:"upload",stale:false,frame_url:null,upload_endpoint:""});useEffect(()=>{const image=document.querySelector<HTMLImageElement>(".camera-preview-panel img");if(image)image.src=location.origin+"/api/camera/frame";},[status.stale]);return <><button id="fixture-source-stale" type="button" onClick={()=>setStatus(current=>({...current,stale:!current.stale}))}>Toggle fixture stale</button><DatasetCapturePage cameraStatus={status}/></>;}
 function CrosswalkFixture(){const [status,setStatus]=useState<CameraStatus>({mode:"receiver",simulation_enabled:false,simulation_paused:false,simulation_density:"normal",frame_available:false,streaming:true,active_source_id:"camera_a",resolution:null,content_type:null,received_at_ms:null,age_ms:null,frame_number:0,size_bytes:0,origin:null,stale:false,frame_url:null,upload_endpoint:""});return <CrosswalksPage cameraStatus={status} showSimulationTools={false} changingMode={false} onSimulationChange={async()=>{}} onCameraStatusChange={setStatus}/>;}
 async function main(){
+  if(page==="architecture"){
+    flushSync(()=>root.render(<ArchitectureWorkspace onOpen={id=>{selected=id;}}/>));
+    await waitFor(()=>document.body.textContent?.includes("2 streaming / 2 assigned ESP32 cameras"),"Architecture did not expose actual overview counts");
+    check(document.body.textContent?.includes("live cooperation not established"),"Configured topology presented as live cooperation");
+    junctionFailure=true;flushSync(()=>findButton("Refresh component status")!.click());
+    await waitFor(()=>document.body.textContent?.includes("Fixture junction observation unavailable")&&!document.body.textContent?.includes("2 streaming / 2 assigned ESP32 cameras"),"Failed overview retained camera status");
+    junctionFailure=false;flushSync(()=>findButton("Refresh component status")!.click());
+    await waitFor(()=>document.body.textContent?.includes("2 streaming / 2 assigned ESP32 cameras"),"Architecture did not recover");
+    result.textContent="MESH_WORKSPACE_PASS · synthetic API fixture";return;
+  }
   if(presentationPage){
     // Fullscreen is optional; explicitly exercise the fallback presentation layout.
     Object.defineProperty(document.documentElement,"requestFullscreen",{value:()=>Promise.reject(new Error("Fixture fullscreen unavailable")),configurable:true});

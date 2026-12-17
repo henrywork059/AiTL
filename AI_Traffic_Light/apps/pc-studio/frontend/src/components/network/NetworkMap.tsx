@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useWorkspaceVisible } from "../../lib/WorkspaceVisibility";
 import { usePresentation } from "../../lib/PresentationContext";
 import { NetworkMapRenderer } from "./NetworkMapRenderer";
 import type { MapLink, MapOverlay, NetworkMapNode } from "../../lib/networkMapModel";
@@ -16,6 +17,7 @@ type Props = {
 
 export function NetworkMap({ nodes, links, selected, onSelect, simulation = null, onMove }: Props) {
   const { t } = usePresentation();
+  const visible = useWorkspaceVisible();
   const surface = useRef<HTMLDivElement>(null);
   const renderer = useRef<NetworkMapRenderer | null>(null);
   const labels = useRef(new Map<string, HTMLButtonElement>());
@@ -31,7 +33,7 @@ export function NetworkMap({ nodes, links, selected, onSelect, simulation = null
   const alerts = nodes.filter(node => node.warning);
   const matches = nodes.filter(node => `${node.label} ${node.id}`.toLowerCase().includes(query.trim().toLowerCase()) || node.id === selected);
   useEffect(() => {
-    if (!surface.current) return;
+    if (!visible || failed || !surface.current) return;
     let instance: NetworkMapRenderer | null = null;
     const host = surface.current;
     const lost = (event: Event) => {
@@ -46,13 +48,13 @@ export function NetworkMap({ nodes, links, selected, onSelect, simulation = null
       host.removeEventListener("webglcontextlost", lost, true);
       renderer.current = null; instance?.dispose();
     };
-  }, []);
+  }, [visible, failed]);
   useEffect(() => {
-    if (!failed) renderer.current?.update(nodes, links, selected, linksVisible, overlay);
-  }, [nodes, links, selected, linksVisible, overlay, failed]);
+    if (visible && !failed) renderer.current?.update(nodes, links, selected, linksVisible, overlay);
+  }, [nodes, links, selected, linksVisible, overlay, failed, visible]);
   useEffect(() => {
-    if (!failed) renderer.current?.updateSimulation(simulation, nodes);
-  }, [simulation, nodes, failed]);
+    if (visible && !failed) renderer.current?.updateSimulation(simulation, nodes);
+  }, [simulation, nodes, failed, visible]);
 
   function focus(id: string) { onSelect(id); renderer.current?.focus(id); }
   return <section className="network-map" aria-label="Schematic junction network">
@@ -80,7 +82,7 @@ export function NetworkMap({ nodes, links, selected, onSelect, simulation = null
     </div>
     {alerts.length > 0 && <div className="button-row wrap-row" aria-label="Junctions with warnings"><strong>Junction warnings</strong>{alerts.map(node => <button type="button" key={node.id} onClick={() => focus(node.id)}>{node.label}</button>)}</div>}
     {failed ? <div className="network-map-fallback" role="status">
-      <strong>3D map unavailable</strong><p>Select a junction from the list to continue.</p>
+      <strong>3D map unavailable</strong><p>Select a junction from the list to continue.</p><button type="button" onClick={() => setFailed(false)}>Retry 3D map</button>
       {matches.map(node => <button key={node.id} type="button" onClick={() => onSelect(node.id)}>{node.label} · {node.kind}</button>)}
     </div> : <div ref={surface} className="network-map-surface" tabIndex={0}
       aria-label="Interactive schematic. Use arrow keys to pan, plus or minus to zoom, and Home to fit."
