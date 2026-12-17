@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { makeSignalVisual } from "../signalMeshes";
-import { mapPosition, mapStructureKey, overlayMarker, phaseAspects, type MapLink, type MapOverlay, type NetworkMapNode } from "../../lib/networkMapModel";
+import { customGeometry, DEFAULT_JUNCTION_GEOMETRY, mapPosition, mapStructureKey, overlayMarker, phaseAspects, type MapLink, type MapOverlay, type NetworkMapNode } from "../../lib/networkMapModel";
 import { NetworkSimulationVisuals, type MapSimulation } from "./NetworkSimulationVisuals";
 
 type NodeVisual = { group: THREE.Group; detail: THREE.Group; signals: THREE.Group; marker: THREE.Mesh; ring: THREE.Mesh; lamps: THREE.Mesh[] };
@@ -100,18 +100,23 @@ export class NetworkMapRenderer {
   private buildNode(node: NetworkMapNode) {
     const p = mapPosition(node.position);
     const group = new THREE.Group(), detail = new THREE.Group();
+    const geometry = node.geometry ?? DEFAULT_JUNCTION_GEOMETRY;
+    const road = new THREE.Group(); group.add(road);
+    road.scale.set(geometry.length / 18, 1, geometry.width / 5.8);
+    road.rotation.y = -geometry.rotation_deg * Math.PI / 180;
     group.position.set(p.x, 0, p.z);
     group.userData.junctionId = node.id;
     // Each local road is independent. The crossing spans its single road axis.
-    this.box(group, 0, .02, 0, 18, .12, 5.8, "road");
+    this.box(road, 0, .02, 0, 18, .12, 5.8, "road");
     for (const z of [-3.65, 3.65]) {
-      this.box(group, 0, .12, z, 18, .3, 1.5, "pavement");
-      this.box(group, 0, .22, Math.sign(z) * 2.94, 18, .24, .16, "kerb");
+      this.box(road, 0, .12, z, 18, .3, 1.5, "pavement");
+      this.box(road, 0, .22, Math.sign(z) * 2.94, 18, .24, .16, "kerb");
     }
     for (let z = -2.5; z <= 2.5; z += .72) this.box(detail, 0, .105, z, 2.4, .035, .38, "stripe");
     for (const side of [-1, 1]) {
       this.box(detail, side * 1.8, .11, side * 1.45, .12, .04, 2.7, "stripe");
-      for (let x = 3; x < 8; x += 2.4) this.box(detail, side * x, .11, 0, 1.35, .035, .1, "lane");
+      for (let lane = 1; lane < geometry.lanes; lane++) for (let x = 3; x < 8; x += 2.4)
+        this.box(detail, side * x, .11, -2.9 + 5.8 * lane / geometry.lanes, 1.35, .035, .1, "lane");
     }
     // A schematic roadside device marks the sensing location.
     this.box(detail, 4.7, .6, -3.8, .16, 1.1, .16, "kerb");
@@ -126,11 +131,11 @@ export class NetworkMapRenderer {
       ...[2.68, 2.35, 2.02].map(y => this.box(signals, 2.1, y, -3.61, .22, .22, .06, "lampOff")),
       ...[2.23, 1.89].map(y => this.box(signals, -2.1, y, 3.99, .22, .22, .06, "lampOff")),
     ];
-    group.add(detail);
+    road.add(detail);
     const marker = new THREE.Mesh(this.disc, this.materials.marker);
     marker.position.y = .25; marker.scale.set(1.6, .3, 1.6);
     const ring = new THREE.Mesh(this.ringGeometry, this.materials.accent);
-    ring.rotation.x = -Math.PI / 2; ring.position.y = .04; ring.scale.setScalar(10.5);
+    ring.rotation.x = -Math.PI / 2; ring.position.y = .04; ring.scale.setScalar(Math.max(10.5, geometry.length / 2 + 1));
     group.add(marker, ring);
     this.root.add(group);
     this.visuals.set(node.id, { group, detail, signals, marker, ring, lamps });
@@ -286,15 +291,15 @@ export class NetworkMapRenderer {
       v.marker.visible = far || this.overlay !== "overview";
       v.marker.material = this.materials[overlayMarker(node, this.overlay, this.linked.has(node.id))];
       v.ring.visible = node.id === this.selected || node.warning;
-      v.signals.visible = !(node.id === this.selected && near);
+      v.signals.visible = !(node.id === this.selected && near && !customGeometry(node.geometry));
       const aspects = phaseAspects(node.observed ? node.phase : null);
       const lit = [aspects.vehicle === "red" ? "red" : null, aspects.vehicle === "amber" ? "amber" : null,
         aspects.vehicle === "green" ? "green" : null, aspects.pedestrian === "red" ? "red" : null,
         aspects.pedestrian === "green" ? "green" : null];
       v.lamps.forEach((lamp, index) => { lamp.material = this.materials[lit[index] ?? "lampOff"]; });
     }
-    this.vehicleSignal.group.visible = this.pedestrianSignal.group.visible = Boolean(selected && near);
-    if (selected && near) {
+    this.vehicleSignal.group.visible = this.pedestrianSignal.group.visible = Boolean(selected && near && !customGeometry(selected.geometry));
+    if (selected && near && !customGeometry(selected.geometry)) {
       const p = mapPosition(selected.position), aspects = phaseAspects(selected.observed ? selected.phase : null);
       this.vehicleSignal.group.position.set(p.x + 2, .15, p.z - 3.8);
       this.pedestrianSignal.group.position.set(p.x - 2, .15, p.z + 3.8);

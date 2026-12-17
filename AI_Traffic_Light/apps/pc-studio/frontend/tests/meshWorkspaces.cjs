@@ -18,6 +18,8 @@ try {
   fs.copyFileSync(path.join(root, "src/lib/analyticsHistory.ts"), path.join(temp, "lib/analyticsHistory.ts"));
   fs.copyFileSync(path.join(root, "src/lib/networkMapModel.ts"), path.join(temp, "lib/networkMapModel.ts"));
   fs.copyFileSync(path.join(root, "src/lib/networkObservation.ts"), path.join(temp, "lib/networkObservation.ts"));
+  for (const file of ["junctionNetworkView.ts", "regionCounts.ts"]) fs.copyFileSync(path.join(root, "src/lib", file), path.join(temp, "lib", file));
+  fs.copyFileSync(path.join(root, "src/types/crosswalks.ts"), path.join(temp, "types/crosswalks.ts"));
   fs.writeFileSync(path.join(temp, "package.json"), '{"type":"commonjs"}');
   fs.writeFileSync(path.join(temp, "tsconfig.json"), JSON.stringify({
     compilerOptions: { target: "ES2021", module: "CommonJS", types: [], strict: true, outDir: "dist" },
@@ -78,7 +80,21 @@ try {
   assert.deepEqual(validateJunctionDraft(draft), []);
   assert.ok(validateJunctionDraft({ ...draft, links: [{ id: "l", source_intersection_id: "a", destination_intersection_id: "missing", travel_time_seconds: 1 }] }).length);
   assert.ok(validateJunctionDraft({ ...draft, intersections: [{ ...draft.intersections[0], primary_source_id: "other" }] }).length);
-  console.log("[PASS] M.E.S.H. workspace navigation contracts");
+  const { cameraRegions, regionClassCounts } = require(path.join(temp, "dist/lib/regionCounts.js"));
+  const poly = [[0,0],[100,0],[100,100],[0,100]], farPoly = [[400,0],[500,0],[500,100],[400,100]];
+  const zones = cameraRegions({crosswalks:[
+    {id:"a",label:"A",camera_side_a_id:"cam",regions:[{id:"r",label:"R",vertices:poly}]},
+    {id:"b",label:"B",camera_side_b_id:"cam",regions:[{id:"r",label:"R",vertices:poly,vertices_by_side:{b:farPoly}}]},
+    {id:"c",label:"C",camera_side_a_id:"other",regions:[{id:"r",label:"R",vertices:poly}]}
+  ]}, "cam");
+  assert.equal(zones.length, 2); assert.notEqual(zones[0].id, zones[1].id);
+  assert.deepEqual(zones[1].polygon, farPoly);
+  assert.equal(regionClassCounts(zones,[{class_name:"car",box_xyxy:[210,0,240,25]}],640,360)[zones[1].id].car,1);
+  const geom = {length:24,width:8,lanes:3,rotation_deg:90};
+  assert.notEqual(mapStructureKey([node],[]),mapStructureKey([{...node,geometry:geom}],[]));
+  assert.deepEqual(validateJunctionDraft({...draft,intersections:[{...draft.intersections[0],geometry:geom}]}),[]);
+  assert.ok(validateJunctionDraft({...draft,intersections:[{...draft.intersections[0],geometry:{...geom,lanes:2.5}}]}).length);
+  console.log("[PASS] M.E.S.H. workspace navigation, geometry and multi-crossing regions");
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });
 }

@@ -12,6 +12,9 @@ export type JunctionPosition = {
   y: number;
 };
 
+// Schematic dimensions only; never a signal-control or simulator geometry input.
+export type JunctionGeometry = { length: number; width: number; lanes: number; rotation_deg: number };
+
 export type JunctionConfig = {
   id: string;
   label: string;
@@ -22,6 +25,7 @@ export type JunctionConfig = {
   signal_profile: string;
   position: JunctionPosition;
   crosswalk_edges: JunctionCrosswalkEdges;
+  geometry?: JunctionGeometry;
 };
 
 export type JunctionLink = {
@@ -103,6 +107,7 @@ export type JunctionOverviewNode = {
   enabled: boolean;
   active_intersection: boolean;
   position: JunctionPosition;
+  geometry?: JunctionGeometry;
   source_ids: string[];
   primary_source_id: string | null;
   signal_profile: string;

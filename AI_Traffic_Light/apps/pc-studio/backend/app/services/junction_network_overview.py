@@ -341,6 +341,7 @@ class JunctionNetworkOverviewService:
                     "enabled": bool(intersection.get("enabled", True)),
                     "active_intersection": intersection_id == network["active_intersection_id"],
                     "position": dict(intersection["position"]),
+                    **({"geometry": dict(intersection["geometry"])} if "geometry" in intersection else {}),
                     "source_ids": list(intersection.get("source_ids", [])),
                     "primary_source_id": primary_source_id,
                     "signal_profile": intersection.get("signal_profile"),

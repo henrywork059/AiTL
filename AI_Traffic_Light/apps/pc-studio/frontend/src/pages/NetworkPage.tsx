@@ -3,6 +3,7 @@ import { NetworkMap } from "../components/network/NetworkMap";
 import { JunctionInspector } from "../components/network/JunctionInspector";
 import { VisionPanel, type VisionMode } from "../components/network/VisionPanel";
 import { fetchJunctionNetworkOverview } from "../lib/junctionNetworkApi";
+import { customGeometry } from "../lib/networkMapModel";
 import { currentMapSimulation, currentNetworkObservation, networkEvents, networkMapNodes, type SeenNetworkEvent } from "../lib/networkObservation";
 import { fetchSimulationScene, type SimulationScene } from "../lib/remoteCameraApi";
 import { ApiRequestError } from "../lib/apiClient";
@@ -66,6 +67,7 @@ export function NetworkPage({ cameraStatus, onConfigure, onAnalytics }: { onOpen
     {error && <p className="error-message" role="alert">{error} {data && "Showing last known topology only."}</p>}
     <div className="mesh-network-layout">
       <div className="mesh-map-column">
+        {observed && data?.simulation_enabled && customGeometry(observed.geometry) && <p className="small-note">Synthetic road users are hidden on custom schematic geometry because its coordinates do not match the simulator.</p>}
         <NetworkMap nodes={nodes} links={data?.links ?? []} selected={selected} onSelect={setSelected} simulation={simulation} />
         {vision !== "closed" && current && <VisionPanel key={current.id} node={current} mode={vision}
           cameraStatus={cameraStatus} sourceId={visionSources[current.id] ?? null} onMode={setVision}

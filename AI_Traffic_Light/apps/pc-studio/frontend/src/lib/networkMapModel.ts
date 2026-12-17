@@ -1,12 +1,16 @@
-import type { JunctionLink, JunctionOverviewNode, JunctionPosition } from "../types/junctionNetwork";
+import type { JunctionGeometry, JunctionLink, JunctionOverviewNode, JunctionPosition } from "../types/junctionNetwork";
 
 export type MapSourceKind = "physical" | "simulation" | "mixed" | "unknown";
 export type NetworkMapNode = {
-  id: string; label: string; position: JunctionPosition; kind: MapSourceKind;
+  id: string; label: string; position: JunctionPosition; kind: MapSourceKind; geometry?: JunctionGeometry;
   enabled: boolean; phase: string | null; warning: boolean; observed: boolean;
   decision: string | null;
   sourceState: "streaming" | "online" | "configured" | "offline" | "unknown";
 };
+export const DEFAULT_JUNCTION_GEOMETRY: JunctionGeometry = { length: 18, width: 5.8, lanes: 2, rotation_deg: 0 };
+export function customGeometry(geometry?: JunctionGeometry): boolean {
+  return Boolean(geometry && (Object.keys(DEFAULT_JUNCTION_GEOMETRY) as (keyof JunctionGeometry)[]).some(key => geometry[key] !== DEFAULT_JUNCTION_GEOMETRY[key]));
+}
 export type MapOverlay = "overview" | "intelligence" | "perception" | "cooperation";
 export function overlayMarker(node: NetworkMapNode, overlay: MapOverlay, linked: boolean): "marker" | "overlayAvailable" | "overlayUnknown" | "overlayConfigured" {
   if (overlay === "intelligence") return node.observed && node.decision ? "overlayAvailable" : "overlayUnknown";
@@ -25,7 +29,7 @@ export function sourceKind(kinds: string[]): MapSourceKind {
 export function mapNode(node: JunctionOverviewNode): NetworkMapNode {
   const observed = node.live.available && node.live.source_mapping_matched && node.live.observation_provenance !== "unavailable";
   return {
-    id: node.id, label: node.label, position: node.position, enabled: node.enabled,
+    id: node.id, label: node.label, position: node.position, enabled: node.enabled, geometry: node.geometry,
     kind: sourceKind(node.cameras.map(camera => camera.kind)),
     phase: observed ? node.live.phase : null, decision: observed ? node.live.decision : null, warning: node.warning_count > 0, observed,
     sourceState: node.cameras.some(c => c.stream_connected) ? "streaming" :
@@ -49,6 +53,6 @@ export function mapPosition(position: JunctionPosition): { x: number; z: number 
   return { x: (position.x - 50) * 1.3, z: (position.y - 50) * 1.3 };
 }
 export function mapStructureKey(nodes: NetworkMapNode[], links: MapLink[]): string {
-  return JSON.stringify([nodes.map(n => [n.id, n.position.x, n.position.y, n.kind]),
+  return JSON.stringify([nodes.map(n => [n.id, n.position.x, n.position.y, n.kind, n.geometry ?? DEFAULT_JUNCTION_GEOMETRY]),
     links.map(l => [l.id, l.enabled, l.source_intersection_id, l.destination_intersection_id])]);
 }

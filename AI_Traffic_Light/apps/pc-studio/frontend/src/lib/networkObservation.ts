@@ -1,5 +1,5 @@
 import { fallbackJunctionNode } from "./junctionNetworkView";
-import { mapNode, type NetworkMapNode } from "./networkMapModel";
+import { customGeometry, mapNode, type NetworkMapNode } from "./networkMapModel";
 import type { JunctionConfig, JunctionNetworkOverview, JunctionOverviewNode } from "../types/junctionNetwork";
 
 // The backend observation contract uses TRACKING_MAX_GAP_MS (5000).
@@ -42,7 +42,7 @@ export function currentMapSimulation<T extends SceneIdentity>(scene: T | null, o
       scene.width <= 0 || scene.height <= 0) return null;
   const age = overview.generated_at_ms - scene.observation.received_at_ms + Math.max(0, elapsedMs);
   const node = overview.junctions.find(item => item.id === overview.observation_intersection_id);
-  return node && currentNetworkObservation(node, overview, elapsedMs) && age >= 0 && age <= NETWORK_OBSERVATION_MAX_AGE_MS
+  return node && !customGeometry(node.geometry) && currentNetworkObservation(node, overview, elapsedMs) && age >= 0 && age <= NETWORK_OBSERVATION_MAX_AGE_MS
     ? { junctionId: node.id, scene } : null;
 }
 

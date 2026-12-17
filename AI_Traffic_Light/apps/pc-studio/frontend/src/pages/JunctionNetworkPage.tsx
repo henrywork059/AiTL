@@ -2,7 +2,7 @@ import { confirmAction, useNotifications } from "../components/Overlays";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { NetworkMap } from "../components/network/NetworkMap";
-import { mapNode } from "../lib/networkMapModel";
+import { DEFAULT_JUNCTION_GEOMETRY, mapNode } from "../lib/networkMapModel";
 import { draftObservationNode, networkMapNodes, qualifiedLegacyOverview } from "../lib/networkObservation";
 import { useObservationFreshness } from "../lib/useObservationFreshness";
 import { validateJunctionDraft } from "../lib/junctionDraftValidation";
@@ -147,7 +147,7 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
     const sameSources = actual && JSON.stringify(actual.source_ids) === JSON.stringify(config.source_ids);
     const mapped = sameSources ? currentMapNodes.get(config.id) : null;
     const node = mapped ?? mapNode(fallbackJunctionNode(config, draft?.active_intersection_id ?? ""));
-    return { ...node, label: config.label, position: config.position, enabled: config.enabled };
+    return { ...node, label: config.label, position: config.position, enabled: config.enabled, geometry: config.geometry };
   }), [draft, overviewById, currentMapNodes]);
 
   const configById = useMemo(
@@ -563,6 +563,11 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
                 </div>
                 <label>Junction label<input value={selectedConfig.label} maxLength={120} onChange={(event) => mutateJunction(selectedConfig.id, (junction) => { junction.label = event.target.value; })} /></label>
                 <label className="junction-check-row"><input type="checkbox" checked={selectedConfig.enabled} onChange={(event) => mutateJunction(selectedConfig.id, (junction) => { junction.enabled = event.target.checked; })} />Enabled</label>
+                <fieldset className="junction-form-grid"><legend>Schematic road geometry</legend>
+                  {([["length", "Road length", 12, 36, 0.5], ["width", "Road width", 4, 12, 0.1], ["lanes", "Lane count", 1, 4, 1], ["rotation_deg", "Rotation (degrees)", 0, 359, 1]] as const).map(([key, label, min, max, step]) => <label key={key}>{label}<input type="number" min={min} max={max} step={step} value={(selectedConfig.geometry ?? DEFAULT_JUNCTION_GEOMETRY)[key]} onChange={event => { const value = event.target.valueAsNumber; if (Number.isFinite(value)) mutateJunction(selectedConfig.id, junction => { junction.geometry = { ...(junction.geometry ?? DEFAULT_JUNCTION_GEOMETRY), [key]: value }; }); }} /></label>)}
+                  <button type="button" onClick={() => mutateJunction(selectedConfig.id, junction => { delete junction.geometry; })} disabled={!selectedConfig.geometry}>Restore default schematic</button>
+                  <p className="small-note">Visual units only; not calibrated road dimensions. Custom geometry does not change signals, camera coordinates or simulator routes.</p>
+                </fieldset>
                 <label>Signal profile<input value={selectedConfig.signal_profile} maxLength={64} onChange={(event) => mutateJunction(selectedConfig.id, (junction) => { junction.signal_profile = event.target.value; })} /></label>
               </div>
               <div className="junction-inline-actions">

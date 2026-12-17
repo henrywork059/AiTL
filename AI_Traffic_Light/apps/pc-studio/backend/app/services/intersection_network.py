@@ -232,6 +232,7 @@ class IntersectionNetworkService:
                     "signal_profile": signal_profile,
                     "position": cls._position(raw.get("position"), index=index, total=total_intersections),
                     "crosswalk_edges": crosswalk_edges,
+                    **({"geometry": cls._geometry(raw["geometry"])} if "geometry" in raw else {}),
                 }
             )
 
@@ -294,6 +295,19 @@ class IntersectionNetworkService:
             "intersections": intersections,
             "links": links,
         }
+
+    @classmethod
+    def _geometry(cls, value: Any) -> dict[str, float | int]:
+        bounds = {"length": (12, 36), "width": (4, 12), "lanes": (1, 4), "rotation_deg": (0, 359)}
+        if not isinstance(value, dict) or set(value) != set(bounds):
+            cls._invalid("geometry must contain length, width, lanes and rotation_deg.")
+        for key, (minimum, maximum) in bounds.items():
+            number = value[key]
+            if (isinstance(number, bool) or not isinstance(number, (int, float))
+                    or not minimum <= number <= maximum or not math.isfinite(number)
+                    or (key == "lanes" and int(number) != number)):
+                cls._invalid(f"geometry {key} must be between {minimum} and {maximum}; lanes must be integral.")
+        return {**{key: float(value[key]) for key in ("length", "width", "rotation_deg")}, "lanes": int(value["lanes"])}
 
     @classmethod
     def _position(cls, value: Any, *, index: int, total: int) -> dict[str, float]:

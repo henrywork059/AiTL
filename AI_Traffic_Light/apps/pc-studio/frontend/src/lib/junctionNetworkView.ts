@@ -57,6 +57,7 @@ export function fallbackJunctionNode(config: JunctionConfig, activeId: string): 
     enabled: config.enabled,
     active_intersection: config.id === activeId,
     position: config.position,
+    geometry: config.geometry,
     source_ids: config.source_ids,
     primary_source_id: config.primary_source_id,
     signal_profile: config.signal_profile,

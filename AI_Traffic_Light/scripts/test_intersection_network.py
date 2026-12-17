@@ -118,6 +118,15 @@ def main() -> None:
         }
         assert context_b["cooperative_control_active"] is False
 
+        geometry_config = deepcopy(config)
+        geometry_config["intersections"][0]["geometry"] = {"length": 24, "width": 8, "lanes": 3, "rotation_deg": 90}
+        assert service.save(geometry_config)["intersections"][0]["geometry"] == geometry_config["intersections"][0]["geometry"]
+        assert IntersectionNetworkService(config_path=path).get()["intersections"][0]["geometry"]["lanes"] == 3
+        invalid_geometry = deepcopy(geometry_config)
+        invalid_geometry["intersections"][0]["geometry"]["lanes"] = 2.5
+        expect_invalid(service, invalid_geometry)
+        assert "geometry" not in service.save(config)["intersections"][0]
+
         reloaded = IntersectionNetworkService(config_path=path)
         assert reloaded.get() == saved
 
