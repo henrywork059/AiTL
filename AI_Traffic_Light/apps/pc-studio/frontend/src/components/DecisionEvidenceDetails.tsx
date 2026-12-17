@@ -6,7 +6,7 @@ export function DecisionEvidenceDetails({ context, expanded = false }: { context
   if (!context) return <p className="small-note">{t("Source-qualified decision explanation unavailable.")}</p>;
   const constraints = record(context.constraints), timing = record(context.timing), scenario = record(context.scenario), emergency = record(context.emergency_context);
   const fields = [
-    ["Recommended phase", context.recommended_phase], ["Prototype phase", context.phase],
+    ["Recommended phase", context.recommended_phase], ["Output kind", context.output_kind], ["Physical confirmation", context.physical_confirmation], ["Prototype phase", context.phase],
     ["Ranked scenario", scenario.label], ["Active service request", context.requested_service],
     ["Controller mode", constraints.mode], ["Active controller profile", constraints.active_profile],
     ["Dry run", constraints.dry_run], ["Data fresh", constraints.data_fresh],

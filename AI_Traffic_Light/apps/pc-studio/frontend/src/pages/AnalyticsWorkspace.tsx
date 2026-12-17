@@ -1,17 +1,17 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { fetchSignalDecisionHistory, fetchTrafficFlow, fetchTrafficHistory } from "../api";
+import { fetchSignalDecisionHistory, fetchTrafficFlow, fetchTrafficHistory, fetchControllerTelemetry } from "../api";
 import { TrafficFlowChart } from "../components/TrafficFlowChart";
 import { TrafficHistoryChart } from "../components/TrafficHistoryChart";
 import { usePresentation } from "../lib/PresentationContext";
 import { WorkspaceVisibility } from "../lib/WorkspaceVisibility";
 import { useSerialPolling } from "../lib/useSerialPolling";
-import { completedWaits, csvText, decisionScope, directionalPassages, historyPoints, inTime, passageBuckets, sampleScope, scopeKey, waitSummary, waitTrend, type HistoryScope } from "../lib/analyticsHistory";
-import type { SignalDecisionEvent, TrafficFlow, TrafficHistory } from "../types";
+import { completedWaits, csvText, decisionScope, directionalPassages, historyPoints, inTime, passageBuckets, sampleScope, scopeKey, reliabilitySummary, matchingDecisionSample, uniqueEventRecords, waitSummary, waitTrend, type HistoryScope } from "../lib/analyticsHistory";
+import type { ControllerTelemetry, SignalDecisionEvent, TrafficFlow, TrafficHistory } from "../types";
 import "../pages/trafficAnalytics.css";
 
 const MeasurementTools = lazy(() => import("./TrafficAnalyticsPage").then(module => ({ default: module.TrafficAnalyticsPage })));
 type Tab = "Traffic" | "Efficiency" | "Intelligence" | "Reliability";
-type Data = { key: string; history: TrafficHistory | null; flow: TrafficFlow | null; decisions: SignalDecisionEvent[] | null; errors: string[] };
+type Data = { key: string; history: TrafficHistory | null; flow: TrafficFlow | null; decisions: SignalDecisionEvent[] | null; telemetry: ControllerTelemetry | null; errors: string[] };
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const localInput = (ms: number) => {
   const d = new Date(ms);
@@ -56,6 +56,9 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
   useEffect(() => { if (target) { setJunction(target.id); setScope(""); setStrategy(""); setCategory(""); } }, [target]);
   const [category, setCategory] = useState("");
   const [strategy, setStrategy] = useState("");
+  const [profile, setProfile] = useState("");
+  const [classFilter, setClassFilter] = useState("");
+  const [eventPage, setEventPage] = useState(0);
   const [data, setData] = useState<Data | null>(null);
   const key = windowSize;
   const minutes = windowSize === "custom" ? 0 : Number(windowSize);
@@ -64,12 +67,13 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
       fetchTrafficHistory(minutes, null, context.signal),
       fetchTrafficFlow(minutes, null, null, null, context.signal),
       fetchSignalDecisionHistory(2000, context.signal),
+      fetchControllerTelemetry(context.signal),
     ]);
     if (!context.isCurrent()) return;
-    const errors = results.flatMap((r, i) => r.status === "rejected" ? [`${["Occupancy", "Flow", "Controller history"][i]} · ${r.reason instanceof Error ? r.reason.message : "unavailable"}`] : []);
+    const errors = results.flatMap((r, i) => r.status === "rejected" ? [`${["Occupancy", "Flow", "Controller history", "Controller telemetry"][i]} · ${r.reason instanceof Error ? r.reason.message : "unavailable"}`] : []);
     setData({ key, history: results[0].status === "fulfilled" ? results[0].value : null,
       flow: results[1].status === "fulfilled" ? results[1].value : null,
-      decisions: results[2].status === "fulfilled" ? results[2].value.events : null, errors });
+      decisions: results[2].status === "fulfilled" ? results[2].value.events : null, telemetry: results[3].status === "fulfilled" ? results[3].value : null, errors });
   }, windowSize === "custom" ? 30000 : 10000, { enabled: !tools, restartKey: key });
   const current = data?.key === key ? data : null;
   const scopes = useMemo(() => {
@@ -85,13 +89,16 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
   }, [current]);
   const visibleScopes = junction ? scopes.filter(([, value]) => value.scope.junction === junction && (!target?.sourceId || target.id !== junction || value.scope.source === target.sourceId)) : scopes;
   const selected = scope || visibleScopes[0]?.[0] || "";
+  useEffect(() => { setProfile(""); setClassFilter(""); setEventPage(0); }, [selected, windowSize, tab, target]);
   const now = Date.now();
   const start = windowSize === "custom" ? new Date(from).getTime() : minutes ? now - minutes * 60000 : 0;
   const end = windowSize === "custom" ? new Date(to).getTime() : now;
   const validRange = Number.isFinite(start) && Number.isFinite(end) && start <= end;
-  const points = validRange ? historyPoints(current?.history?.points ?? [], selected, start, end).filter(p => !strategy || p.strategy === strategy) : [];
-  const events = validRange ? (current?.flow?.events ?? []).filter(e => scopeKey(sampleScope(e)) === selected && inTime(e.timestamp_ms, start, end) && (!strategy || e.strategy === strategy)) : [];
-  const decisions = validRange ? (current?.decisions ?? []).filter(e => scopeKey(decisionScope(e)) === selected && inTime(e.timestamp_ms, start, end)) : [];
+  const scopedPoints = validRange ? historyPoints(current?.history?.points ?? [], selected, start, end) : [];
+  const points = scopedPoints.filter(p => (!strategy || p.strategy === strategy) && (!profile || p.signal_profile === profile));
+  const scopedEvents = validRange ? uniqueEventRecords(current?.flow?.events ?? []).filter(e => scopeKey(sampleScope(e)) === selected && inTime(e.timestamp_ms, start, end)) : [];
+  const events = scopedEvents.filter(e => (!strategy || e.strategy === strategy) && (!classFilter || e.class_name === classFilter));
+  const decisions = validRange ? uniqueEventRecords(current?.decisions ?? []).filter(e => scopeKey(decisionScope(e)) === selected && inTime(e.timestamp_ms, start, end)) : [];
   const categories = [...new Set(decisions.map(e => e.event_type))].sort();
   const strategies = [...new Set([
     ...(current?.history?.points ?? []).filter(p => scopeKey(sampleScope(p)) === selected).map(p => p.strategy),
@@ -99,6 +106,11 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
     ...decisions.map(e => e.details.strategy)
   ].filter((v): v is string => typeof v === "string"))].sort();
   const filteredDecisions = decisions.filter(e => (!category || e.event_type === category) && (!strategy || e.details.strategy === strategy));
+  const profiles = [...new Set(scopedPoints.map(p=>p.signal_profile).filter((v): v is string => typeof v==="string"))].sort();
+  const classes = [...new Set(scopedEvents.map(e=>e.class_name))].sort();
+  const telemetry = current?.telemetry;
+  const telemetryRows = validRange ? (telemetry?.samples ?? []).filter(s=>inTime(s.timestamp_ms,start,end)) : [];
+  const reliability = reliabilitySummary(telemetryRows,telemetry?.interval_ms ?? 0,start,end);
   const visibleDecisions = filteredDecisions.filter(e => tab !== "Reliability" || /incident|recovery|reset|reinitial|fallback|safety|hold/i.test(e.event_type));
   const buckets = passageBuckets(events.filter(e => e.event_type === "line_crossing")), waits = waitSummary(completedWaits(events));
   const vehicles = events.filter(e => e.event_type === "line_crossing" && ["car", "bus", "truck", "motorcycle", "bicycle"].includes(e.class_name)).length;
@@ -113,10 +125,14 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
     else download("mesh-controller-events.csv", csvText(["timestamp_ms", "event_id", "event_type", "details", "scope"],
       visibleDecisions.map(e => [e.timestamp_ms, e.event_id, e.event_type, JSON.stringify(e.details), scopeKey(decisionScope(e))])));
   }
+  function exportTelemetry() {
+    if (!telemetry) return;
+    download("mesh-controller-telemetry.csv",csvText(["backend_session","timestamp_ms","monotonic_ms","category","strategy","profile","phase","incident_hold","fallback_reason","observation_available","source_id","junction_id","provenance","session_generation","source_epoch","mode_generation"],telemetryRows.map(s=>[telemetry.session,s.timestamp_ms,s.monotonic_ms,s.category,s.strategy,s.profile,s.phase,s.incident_hold==null?null:String(s.incident_hold),s.fallback_reason,String(s.observation_available),s.source_id,s.intersection_id,s.provenance,s.session_generation,s.source_epoch,s.mode_generation])));
+  }
   function exportOccupancy() {
     download("mesh-occupancy-samples.csv", csvText(
-      ["recorded_at_ms", "source_timestamp_ms", "source_id", "junction_id", "provenance", "session_generation", "source_epoch", "mode_generation", "strategy", "schema_version", "frame_number", "vehicles", "pedestrians", "phase", "decision"],
-      points.map(p => [p.recorded_at_ms, p.source_timestamp_ms, p.source_id, p.intersection_id, p.provenance, p.session_generation, p.source_epoch, p.mode_generation, p.strategy, p.schema_version, p.source_frame_number, p.vehicles, p.pedestrians, p.phase, p.decision])));
+      ["recorded_at_ms", "source_timestamp_ms", "source_id", "junction_id", "provenance", "session_generation", "source_epoch", "mode_generation", "strategy", "signal_profile", "schema_version", "frame_number", "vehicles", "pedestrians", "vehicles_waiting", "pedestrians_waiting", "pedestrians_crossing", "class_counts", "phase", "decision", "output_kind", "recommended_phase", "recommended_decision"],
+      points.map(p => [p.recorded_at_ms, p.source_timestamp_ms, p.source_id, p.intersection_id, p.provenance, p.session_generation, p.source_epoch, p.mode_generation, p.strategy, p.signal_profile, p.schema_version, p.source_frame_number, p.vehicles, p.pedestrians, p.vehicles_waiting, p.pedestrians_waiting, p.pedestrians_crossing, p.class_counts==null?null:JSON.stringify(p.class_counts), p.phase, p.decision,p.output_kind,p.recommended_phase,p.recommended_decision])));
   }
   return <div className="page-stack">
     <div className="mesh-tool-nav" role="group" aria-label="Analytics views">
@@ -145,8 +161,10 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
           </>}
           <label>Strategy<select value={strategy} onChange={e => setStrategy(e.target.value)}><option value="">All recorded strategies</option>
             {strategies.map(s => <option key={s} value={s}>{s}</option>)}</select></label>
+          {tab==="Traffic" && <label>Occupancy profile<select value={profile} onChange={e=>setProfile(e.target.value)}><option value="">All recorded profiles</option>{profiles.map(p=><option key={p}>{p}</option>)}</select></label>}
+          {tab==="Traffic" && <label>Event class<select value={classFilter} onChange={e=>{setClassFilter(e.target.value);setEventPage(0);}}><option value="">All classes</option>{classes.map(c=><option key={c}>{c}</option>)}</select></label>}
           <button type="button" onClick={() => void runNow()}>Refresh</button>
-          <button type="button" onClick={exportRows} disabled={!selected || !validRange}>Export filtered CSV</button>
+          <button type="button" onClick={exportRows} disabled={!selected || !validRange || (tab==="Traffic"||tab==="Efficiency"?!current?.flow:!current?.decisions)}>Export filtered CSV</button>
           {tab === "Traffic" && <button type="button" onClick={exportOccupancy} disabled={!points.length}>Export occupancy CSV</button>}
         </div>
         <p className="small-note">Times use {zone}. Records are bounded to the latest 10,000 occupancy samples, 50,000 flow events and 2,000 controller events. Older records may be outside this view. Sources are kept separate.</p>
@@ -166,7 +184,9 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
         <h3>Directional track-line events</h3><EventTable headings={["Line ID", "Direction", "Class", "Events"]} rows={directionalPassages(events).map(item => [item.line, item.direction, item.className, String(item.count)])} />
         <h3>Sampled occupancy</h3><TrafficHistoryChart points={points} />
         <p className="small-note">Presence samples cannot be added to obtain throughput.</p>
-        <EventTable headings={["Time", "Class", "Event", "Scope", "Direction"]} rows={events.slice(-100).reverse().map(e =>
+        <p className="small-note">Event class filters the event chart, directional totals, event table and event CSV; occupancy profile filters occupancy only.</p>
+        <div className="button-row"><button disabled={eventPage===0} onClick={()=>setEventPage(p=>Math.max(0,p-1))}>Previous events</button><span>{Math.min(eventPage+1,Math.max(1,Math.ceil(events.length/100)))} / {Math.max(1,Math.ceil(events.length/100))} · {events.length} retained matching events</span><button disabled={(eventPage+1)*100>=events.length} onClick={()=>setEventPage(p=>p+1)}>Next events</button></div>
+        <EventTable headings={["Time", "Class", "Event", "Scope", "Direction"]} rows={events.slice().reverse().slice(eventPage*100,(eventPage+1)*100).map(e =>
           [new Date(e.timestamp_ms).toLocaleString(), e.class_name, e.event_type, e.line_label ?? e.region_label ?? "—", e.direction ?? "—"])} />
       </section>}
       {tab === "Efficiency" && <section className="panel page-stack">
@@ -182,10 +202,13 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
       {(tab === "Intelligence" || tab === "Reliability") && <section className="panel page-stack">
         <h2>{tab === "Intelligence" ? "Controller decision records" : "Recorded safety and recovery events"}</h2>
         <p className="small-note">Controller history records prototype events. Unattributed records appear under Unknown source. Availability and physical execution are unverified.</p>
-        {tab === "Reliability" && <p className="small-note">Only recorded incident, recovery, reset and fallback events are shown. A time-based availability denominator is unavailable.</p>}
+        {tab === "Reliability" && <section className="page-stack"><h3>Controller sampling — current backend session</h3><p className="small-note">Global simulation-controller telemetry, independent of the junction/source and event/strategy filters above; only the time interval applies. Not hardware uptime. Samples are retained in memory until restart. Durations are estimates between adjacent same-state samples; transitions and gaps are excluded.</p>
+          <div className="metric-grid">{Object.entries(reliability.durations).map(([label,value])=><div className="metric-card" key={label}><span>{label.replaceAll("_"," ")}</span><strong>{telemetryRows.length>1?seconds(value):"Unavailable"}</strong></div>)}<div className="metric-card"><span>Unallocated intervals</span><strong>{telemetryRows.length>1?seconds(reliability.unallocated):"Unavailable"}</strong></div><div className="metric-card"><span>Observed fallback recoveries</span><strong>{telemetryRows.length>1?reliability.recoveryTransitions:"Unavailable"}</strong></div></div><p>{telemetryRows.length} sampled records · {telemetry?.session ?? "Session unavailable"}</p><button disabled={!telemetryRows.length} onClick={exportTelemetry}>Export controller samples CSV</button></section>}
         {visibleDecisions
           .slice().reverse().slice(0, 200).map((event, i) => <details className="mesh-history-event" key={event.event_id ?? (event.timestamp_ms + ":" + event.event_type + ":" + i)}>
             <summary>{new Date(event.timestamp_ms).toLocaleString()} · {event.event_type.replaceAll("_", " ")}</summary>
+            <p>Recorded outcome: {typeof event.details.outcome==="string"?event.details.outcome:"Unavailable / not recorded"} · Physical execution: unavailable.</p>
+            {(() => { const sample=matchingDecisionSample(event,scopedPoints);return sample?<p>Exact attributed occupancy frame {sample.source_frame_number}: {sample.vehicles} vehicles · {sample.pedestrians} pedestrians · {sample.output_kind??"output kind unknown"}</p>:<p>No matching retained source/session/frame sample.</p>; })()}
             <pre>{JSON.stringify(event.details, null, 2)}</pre>
           </details>)}
         {!visibleDecisions.length && <p>No matching controller records.</p>}

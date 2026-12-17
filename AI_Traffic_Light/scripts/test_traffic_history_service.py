@@ -131,6 +131,16 @@ def main() -> int:
         assert cleared["stored_samples"] == 0
         assert not history_path.exists()
 
+    from app.services.controller_telemetry import ControllerTelemetry
+    telemetry = ControllerTelemetry(1000, capacity=3)
+    telemetry.record({"data_source":"simulation_signal+no_camera_frame","signal_policy":{"mode":"adaptive","data_fresh":False}},timestamp_ms=1000,monotonic_ms=1000)
+    assert telemetry.query()["samples"][0]["category"] == "fallback"
+    assert telemetry.query()["samples"][0]["source_id"] is None
+    telemetry.record({"data_source":"simulation_signal+live_zone_evaluation","signal_policy":{"mode":"fixed","data_fresh":False}},timestamp_ms=2000,monotonic_ms=2000)
+    assert telemetry.query()["samples"][-1]["category"] == "fixed"
+    telemetry.record({"signal_policy":{"mode":"adaptive","data_fresh":True}},timestamp_ms=3000,monotonic_ms=3000)
+    telemetry.record(timestamp_ms=4000,monotonic_ms=4000)
+    assert len(telemetry.query()["samples"]) == 3 and telemetry.query()["samples"][-1]["category"] == "unavailable"
     print("[PASS] detection-backed occupancy samples persist as bounded JSONL runtime data")
     print("[PASS] whole-frame and named-region queries resolve pedestrian/vehicle series")
     print("[PASS] peak/average/phase-change/busiest-region summaries are generated")

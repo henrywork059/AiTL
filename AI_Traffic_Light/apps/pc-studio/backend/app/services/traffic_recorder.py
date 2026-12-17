@@ -5,6 +5,9 @@ from threading import Event, Lock, Thread
 from app.core.logging_config import get_logger
 from app.services.traffic_history import traffic_history_service
 from app.services.traffic_logic import get_live_traffic_state
+from app.services.controller_telemetry import ControllerTelemetry
+
+controller_telemetry = ControllerTelemetry(traffic_history_service.sample_interval_ms)
 
 logger = get_logger(__name__)
 
@@ -43,7 +46,12 @@ class TrafficRecorderService:
         interval_seconds = traffic_history_service.sample_interval_ms / 1000
         while not self._stop_event.wait(interval_seconds):
             try:
-                state = get_live_traffic_state()
+                try:
+                    state = get_live_traffic_state()
+                except Exception:
+                    controller_telemetry.record()
+                    raise
+                controller_telemetry.record(state)
                 traffic_history_service.record_state(state)
             except Exception:  # noqa: BLE001 - background recorder must not terminate the API process.
                 logger.exception("Traffic history background sample failed")

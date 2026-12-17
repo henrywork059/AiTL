@@ -14,6 +14,7 @@ from app.services.signal_rules import signal_rules_service
 from app.services.crosswalk_signals import crosswalk_signal_service
 from app.services.traffic_flow import traffic_flow_service
 from app.services.traffic_history import traffic_history_service
+from app.services.traffic_recorder import controller_telemetry
 from app.services.traffic_logic import get_live_traffic_state
 from app.services.zones import zone_service
 
@@ -144,6 +145,11 @@ def intersection_network_context(
     intersection_id: str | None = Query(default=None, min_length=1, max_length=64),
 ) -> dict:
     return ok(intersection_network_service.context(intersection_id), request_id=request.state.request_id)
+
+
+@router.get("/controller-telemetry")
+def controller_telemetry_history(request: Request, limit: int = Query(default=10000, ge=1, le=21600)) -> dict:
+    return ok(controller_telemetry.query(limit), request_id=request.state.request_id)
 
 
 @router.get("/history")

@@ -138,6 +138,15 @@ try {
   assert.equal(qualifiedDecisionContext(explained,true,"other"),null);
   assert.equal(qualifiedDecisionContext(explained,false,"cam"),null);
   assert.equal(qualifiedDecisionContext({...explained,live:{...explained.live,source_timestamp_ms:9001}},true,"cam"),null);
+  const { reliabilitySummary, matchingDecisionSample, uniqueEventRecords } = require(path.join(temp,"dist/lib/analyticsHistory.js"));
+  const status=(t,category)=>({timestamp_ms:t,monotonic_ms:t,category,strategy:"adaptive",profile:"Normal"});
+  const rel=reliabilitySummary([status(0,"fallback"),status(1000,"fallback"),status(2000,"adaptive_fresh"),status(3000,"adaptive_fresh"),status(9000,"adaptive_fresh")],1000,0,9000);
+  assert.equal(rel.durations.fallback,1000);assert.equal(rel.durations.adaptive_fresh,1000);assert.equal(rel.unallocated,7000);assert.equal(rel.recoveryTransitions,1);
+  const event={details:{...attribution,source_timestamp_ms:123,source_frame_number:7}};
+  const sample={...attribution,source_timestamp_ms:123,source_frame_number:7};
+  assert.equal(matchingDecisionSample(event,[{...sample,source_epoch:3},sample]),sample);
+  assert.equal(matchingDecisionSample(event,[{...sample,source_frame_number:8}]),null);
+  assert.equal(uniqueEventRecords([{event_id:"a"},{event_id:"a"},{},{}]).length,3);
   console.log("[PASS] M.E.S.H. workspace navigation, geometry, multi-crossing regions, qualified analytics and decision context");
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });

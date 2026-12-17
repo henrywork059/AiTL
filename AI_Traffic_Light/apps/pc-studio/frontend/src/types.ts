@@ -600,3 +600,13 @@ export type InferenceStatus = {
   default_confidence: number;
   models: InferenceModelSummary[];
 };
+
+export type ControllerTelemetrySample = {
+  timestamp_ms: number; monotonic_ms: number;
+  category: "unavailable" | "fixed" | "test" | "fallback" | "adaptive_fresh";
+  strategy: string | null; profile: string | null; phase: string | null; incident_hold: boolean | null;
+  fallback_reason: string | null; observation_available: boolean;
+  source_id: string | null; intersection_id: string | null; provenance: string | null;
+  session_generation: number | null; source_epoch: number | null; mode_generation: number | null;
+};
+export type ControllerTelemetry = {session: string; interval_ms: number; capacity: number; samples: ControllerTelemetrySample[]; scope: string; persistent: false; prototype_only: true};

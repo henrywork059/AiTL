@@ -49,7 +49,7 @@ export function TrafficFlowChart({ buckets, series = "passages" }: Props) {
 
   return (
     <div className="traffic-chart-wrap">
-      <svg className="traffic-history-chart" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={series === "regions" ? "Tracked region entries and exits per minute" : "Unique tracked vehicle and pedestrian passages per minute"}>
+      <svg className="traffic-history-chart" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={series === "regions" ? "Tracked region entries and exits per minute" : "Recorded vehicle and pedestrian track-line events per minute"}>
         <line x1={PAD_LEFT} y1={PAD_TOP} x2={PAD_LEFT} y2={HEIGHT - PAD_BOTTOM} className="traffic-chart-axis" />
         <line x1={PAD_LEFT} y1={HEIGHT - PAD_BOTTOM} x2={WIDTH - PAD_RIGHT} y2={HEIGHT - PAD_BOTTOM} className="traffic-chart-axis" />
         {[0, 0.5, 1].map((ratio) => {

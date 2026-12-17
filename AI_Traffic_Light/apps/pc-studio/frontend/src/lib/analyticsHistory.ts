@@ -1,4 +1,4 @@
-import type { SignalDecisionEvent, TrafficFlowEvent, TrafficHistoryPoint } from "../types";
+import type { ControllerTelemetrySample, SignalDecisionEvent, TrafficFlowEvent, TrafficHistoryPoint } from "../types";
 
 export type HistoryScope = { source: string | null; junction: string | null; provenance: string; session: string | null };
 export function scopeKey(scope: HistoryScope) { return JSON.stringify([scope.junction, scope.source, scope.provenance, scope.session]); }
@@ -82,4 +82,34 @@ export function directionalPassages(events: TrafficFlowEvent[]) {
     item.count++; groups.set(key, item);
   }
   return [...groups.values()].sort((a,b) => a.line.localeCompare(b.line) || a.direction.localeCompare(b.direction) || a.className.localeCompare(b.className));
+}
+
+/** Only adjacent, same-state samples within twice the cadence contribute an estimate.
+ * Transitions, pauses, mode/profile changes and gaps remain unallocated. */
+export function reliabilitySummary(samples: ControllerTelemetrySample[], intervalMs: number, start: number, end: number) {
+  const durations = { unavailable: 0, fixed: 0, test: 0, fallback: 0, adaptive_fresh: 0 };
+  let unallocated = 0, recoveryTransitions = 0, faultTransitions = 0;
+  for (let i = 1; i < samples.length; i++) {
+    const a = samples[i-1], b = samples[i];
+    const dt = b.monotonic_ms - a.monotonic_ms, wall = b.timestamp_ms - a.timestamp_ms;
+    if (!inTime(a.timestamp_ms,start,end) || !inTime(b.timestamp_ms,start,end) || !Number.isFinite(dt) || dt <= 0) continue;
+    const contiguous = dt <= intervalMs * 2 && wall > 0 && Math.abs(dt-wall) <= 250;
+    const samePolicy = a.strategy === b.strategy && a.profile === b.profile;
+    if (contiguous && samePolicy && a.category === b.category && Object.hasOwn(durations,a.category)) durations[a.category] += dt;
+    else {
+      unallocated += dt;
+      if (contiguous && samePolicy && a.category === "fallback" && b.category === "adaptive_fresh") recoveryTransitions++;
+      if (contiguous && samePolicy && a.category === "adaptive_fresh" && b.category === "fallback") faultTransitions++;
+    }
+  }
+  return {durations, unallocated, recoveryTransitions, faultTransitions};
+}
+export function matchingDecisionSample(event: SignalDecisionEvent, points: TrafficHistoryPoint[]) {
+  const scope = decisionScope(event), d = event.details;
+  if (!scope.source || !scope.junction || scope.provenance === "unknown" || !scope.session || !Number.isFinite(d.source_timestamp_ms) || !Number.isFinite(d.source_frame_number)) return null;
+  return points.find(p => scopeKey(sampleScope(p)) === scopeKey(scope) && p.source_timestamp_ms === d.source_timestamp_ms && p.source_frame_number === d.source_frame_number) ?? null;
+}
+export function uniqueEventRecords<T extends {event_id?: string}>(records: T[]): T[] {
+  const seen = new Set<string>();
+  return records.filter(record => { if (!record.event_id) return true; if (seen.has(record.event_id)) return false; seen.add(record.event_id); return true; });
 }

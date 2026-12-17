@@ -1,6 +1,7 @@
 import type { ExperimentalTracking } from "./types/experimentalTracking";
 import type {
   BackendHealth,
+  ControllerTelemetry,
   CameraStatus,
   CaptureDeleteResult,
   CaptureLabelDocument,
@@ -249,6 +250,7 @@ export async function clearSignalDecisionHistory(): Promise<{ cleared: boolean; 
   return requestJsonStrict<{ cleared: boolean; removed_events: number; history_path: string }>(`${API_BASE}/api/traffic/signal-rules/history`, { method: "DELETE" });
 }
 
+export async function fetchControllerTelemetry(signal?: AbortSignal): Promise<ControllerTelemetry> { return requestJsonStrict<ControllerTelemetry>(`${API_BASE}/api/traffic/controller-telemetry`, { signal, cache: "no-store" }); }
 export async function fetchTrafficHistory(minutes = 15, regionId: string | null = null, signal?: AbortSignal): Promise<TrafficHistory> {
   const params = new URLSearchParams({ minutes: String(minutes), limit: "10000" });
   if (regionId) params.set("region_id", regionId);
