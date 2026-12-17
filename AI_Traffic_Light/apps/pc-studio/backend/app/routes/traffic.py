@@ -148,8 +148,11 @@ def intersection_network_context(
 
 
 @router.get("/controller-telemetry")
-def controller_telemetry_history(request: Request, limit: int = Query(default=10000, ge=1, le=21600)) -> dict:
-    return ok(controller_telemetry.query(limit), request_id=request.state.request_id)
+def controller_telemetry_history(
+    request: Request, limit: int = Query(default=10000, ge=1, le=21600),
+    session: str | None = Query(default=None, pattern=r"^[0-9a-f]{32}$"),
+) -> dict:
+    return ok(controller_telemetry.query(limit, session=session), request_id=request.state.request_id)
 
 
 @router.get("/history")

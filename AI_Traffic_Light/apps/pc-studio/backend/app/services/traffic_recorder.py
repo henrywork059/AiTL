@@ -7,7 +7,10 @@ from app.services.traffic_history import traffic_history_service
 from app.services.traffic_logic import get_live_traffic_state
 from app.services.controller_telemetry import ControllerTelemetry
 
-controller_telemetry = ControllerTelemetry(traffic_history_service.sample_interval_ms)
+controller_telemetry = ControllerTelemetry(
+    traffic_history_service.sample_interval_ms,
+    archive_path=traffic_history_service.history_path.parent / "controller_telemetry.sqlite3",
+)
 
 logger = get_logger(__name__)
 

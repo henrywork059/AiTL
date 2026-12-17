@@ -1,17 +1,18 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { fetchSignalDecisionHistory, fetchTrafficFlow, fetchTrafficHistory, fetchControllerTelemetry } from "../api";
+import { fetchSignalDecisionHistory, fetchTrafficFlow, fetchTrafficHistory } from "../api";
 import { TrafficFlowChart } from "../components/TrafficFlowChart";
 import { TrafficHistoryChart } from "../components/TrafficHistoryChart";
 import { usePresentation } from "../lib/PresentationContext";
 import { WorkspaceVisibility } from "../lib/WorkspaceVisibility";
 import { useSerialPolling } from "../lib/useSerialPolling";
+import { fetchAnalyticsTelemetry, type AnalyticsTelemetry } from "../lib/analyticsTelemetryApi";
 import { csvText, decisionScope, inTime, sampleScope, scopeKey, reliabilitySummary, matchingDecisionSample, indexDecisionSamples, policyKey, policyOptions, flowProfile, flowSourceTimestamp, flowFeature, historicalPage, retainedResponseNotice, selectHistoricalRecords, flowAnalytics, waitTrend, type HistoryScope } from "../lib/analyticsHistory";
-import type { ControllerTelemetry, SignalDecisionEvent, TrafficFlow, TrafficHistory } from "../types";
+import type { SignalDecisionEvent, TrafficFlow, TrafficHistory } from "../types";
 import "../pages/trafficAnalytics.css";
 
 const MeasurementTools = lazy(() => import("./TrafficAnalyticsPage").then(module => ({ default: module.TrafficAnalyticsPage })));
 type Tab = "Traffic" | "Efficiency" | "Intelligence" | "Reliability";
-type Data = { key: string; history: TrafficHistory | null; flow: TrafficFlow | null; decisions: SignalDecisionEvent[] | null; telemetry: ControllerTelemetry | null; errors: string[] };
+type Data = { key: string; history: TrafficHistory | null; flow: TrafficFlow | null; decisions: SignalDecisionEvent[] | null; telemetry: AnalyticsTelemetry | null; errors: string[] };
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const localInput = (ms: number) => {
   const d = new Date(ms);
@@ -62,14 +63,15 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
   const [decisionPage, setDecisionPage] = useState(0);
   const [eventPage, setEventPage] = useState(0);
   const [data, setData] = useState<Data | null>(null);
-  const key = windowSize;
+  const [telemetrySession, setTelemetrySession] = useState("");
+  const key = JSON.stringify([windowSize,telemetrySession]);
   const minutes = windowSize === "custom" ? 0 : Number(windowSize);
   const { runNow } = useSerialPolling(async context => {
     const results = await Promise.allSettled([
       fetchTrafficHistory(minutes, null, context.signal),
       fetchTrafficFlow(minutes, null, null, null, context.signal),
       fetchSignalDecisionHistory(2000, context.signal),
-      fetchControllerTelemetry(context.signal),
+      fetchAnalyticsTelemetry(telemetrySession, context.signal),
     ]);
     if (!context.isCurrent()) return;
     const errors = results.flatMap((r, i) => r.status === "rejected" ? [`${["Occupancy", "Flow", "Controller history", "Controller telemetry"][i]} · ${r.reason instanceof Error ? r.reason.message : "unavailable"}`] : []);
@@ -110,6 +112,8 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
   const features = [...new Set([...scopedEvents.map(flowFeature), ...(feature ? [feature] : [])])].sort();
   const featureLabel = (key: string) => { const [kind, id] = JSON.parse(key); return id === null ? "Unknown feature" : kind + ": " + id; };
   const telemetry = current?.telemetry;
+  const archive = data?.telemetry?.archive;
+  const archivedSessions = (archive?.sessions ?? []).filter(item=>item.session !== data?.telemetry?.current_session);
   const telemetryRows = validRange ? (telemetry?.samples ?? []).filter(s=>inTime(s.timestamp_ms,start,end)) : [];
   const reliability = reliabilitySummary(telemetry?.samples ?? [],telemetry?.interval_ms ?? 0,start,end);
   const reliabilityPairs = reliability.allocatedPairs + reliability.unallocatedPairs;
@@ -130,7 +134,7 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
   }
   function exportTelemetry() {
     if (!telemetry) return;
-    download("mesh-controller-telemetry.csv",csvText(["backend_session","timestamp_ms","monotonic_ms","category","strategy","profile","phase","incident_hold","fallback_reason","observation_available","source_id","junction_id","provenance","session_generation","source_epoch","mode_generation"],telemetryRows.map(s=>[telemetry.session,s.timestamp_ms,s.monotonic_ms,s.category,s.strategy,s.profile,s.phase,s.incident_hold==null?null:String(s.incident_hold),s.fallback_reason,String(s.observation_available),s.source_id,s.intersection_id,s.provenance,s.session_generation,s.source_epoch,s.mode_generation])));
+    download("mesh-controller-telemetry.csv",csvText(["backend_session","timestamp_ms","monotonic_ms","category","strategy","profile","phase","incident_hold","fallback_reason","observation_available","source_id","junction_id","provenance","session_generation","source_epoch","mode_generation","source_timestamp_ms","source_frame_number"],telemetryRows.map(s=>[telemetry.session,s.timestamp_ms,s.monotonic_ms,s.category,s.strategy,s.profile,s.phase,s.incident_hold==null?null:String(s.incident_hold),s.fallback_reason,String(s.observation_available),s.source_id,s.intersection_id,s.provenance,s.session_generation,s.source_epoch,s.mode_generation,s.source_timestamp_ms,s.source_frame_number])));
   }
   function exportOccupancy() {
     download("mesh-occupancy-samples.csv", csvText(
@@ -173,7 +177,7 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
         <p className="small-note">Times use {zone}. Records are bounded to the latest 10,000 occupancy samples, 50,000 flow events and 2,000 controller events. Older records may be outside this view. Sources are kept separate.</p>
         <p className="small-note">Occupancy: {current?.history ? retainedResponseNotice(current.history.points.length,current.history.stored_samples,10000,minutes) : "Unavailable"}. Flow: {current?.flow ? retainedResponseNotice(current.flow.events.length,current.flow.stored_events,50000,minutes) : "Unavailable"}. Decisions: {current?.decisions ? retainedResponseNotice(current.decisions.length,null,2000,0) : "Unavailable"}.</p>
         <p className="small-note">Strategy and signal profile are separate recorded fields. Unknown is not a known policy. The policy filters apply to all scoped records; flow records without a profile match only All profiles or Unknown. Event class and track feature apply only to flow/visits, not whole-frame occupancy; decision category applies only to decisions. Global controller sampling has its own scope below.</p>
-        <p className="small-note">Retention is global by record count, not a per-source expiry policy: occupancy configured cap {current?.history?.max_samples ?? "Unavailable"}, flow configured cap {current?.flow?.max_events ?? "Unavailable"}. Controller telemetry is session-local. These controls filter display/export only and do not delete saved records.</p>
+        <p className="small-note">Retention is global by record count, not a per-source expiry policy: occupancy configured cap {current?.history?.max_samples ?? "Unavailable"}, flow configured cap {current?.flow?.max_events ?? "Unavailable"}. Controller telemetry is separated by backend session. These controls filter display/export only and do not delete saved records.</p>
         <p className="small-note">Matched after local filters: {current?.history ? points.length : "Unavailable"} occupancy samples · {current?.flow ? events.length : "Unavailable"} flow events · {current?.decisions ? visibleDecisions.length : "Unavailable"} controller events. No full observation coverage is implied.</p>
         {!validRange && <p className="error-message">Choose a valid interval.</p>}
         {current?.errors.map(error => <p key={error} className="error-message" role="alert">{error}</p>)}
@@ -213,7 +217,7 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
       {(tab === "Intelligence" || tab === "Reliability") && <section className="panel page-stack">
         <h2>{tab === "Intelligence" ? "Controller decision records" : "Recorded safety and recovery events"}</h2>
         <p className="small-note">Controller history records prototype events. Unattributed records appear under Unknown source. Availability and physical execution are unverified.</p>
-        {tab === "Reliability" && <section className="page-stack"><h3>Controller sampling — current backend session</h3><p className="small-note">Global simulation-controller telemetry, independent of the junction/source, event, strategy and profile filters above; only the time interval applies. Not hardware uptime. Samples are retained in memory until restart. Durations are estimates between adjacent same-state samples; transitions and gaps are excluded.</p>
+        {tab === "Reliability" && <section className="page-stack"><h3>Controller sampling — {telemetrySession ? "archived backend session" : "current backend session"}</h3><label>Backend session<select value={telemetrySession} onChange={e=>setTelemetrySession(e.target.value)}><option value="">Current backend session</option>{telemetrySession && !archivedSessions.some(item=>item.session===telemetrySession) && <option value={telemetrySession}>{telemetrySession} — session not listed</option>}{archivedSessions.map(item=><option key={item.session} value={item.session}>{new Date(item.newest_timestamp_ms).toLocaleString()} · {item.session.slice(0,8)} · {item.retained_samples} samples</option>)}</select></label><p className="small-note">Global simulation-controller telemetry, independent of the junction/source, event, strategy and profile filters above; only the selected session and time interval apply. Not hardware uptime. Durations are estimates between adjacent same-state samples; transitions and gaps are excluded. Monotonic clocks are never joined across sessions.</p><p className="small-note">{telemetry?.archive?.available ? "Durable metadata archive: " + telemetry.archive.retained_samples + " / " + telemetry.archive.capacity + " samples, " + telemetry.archive.retained_session_count + " retained sessions." : "Durable archive unavailable or not supported by backend."} {telemetry?.archive?.write_failures_current_session ? "Current backend session archive write failures: " + telemetry.archive.write_failures_current_session + "." : ""} {telemetry?.retained_samples !== undefined && telemetry.retained_samples > telemetry.samples.length ? "Response limited to " + telemetry.samples.length + " of " + telemetry.retained_samples + " retained session samples." : ""} {telemetrySession && !telemetryRows.length ? "No samples in this interval; select All retained or a different time interval." : ""}</p>
           <div className="metric-grid">{Object.entries(reliability.durations).map(([label,value])=><div className="metric-card" key={label}><span>{label.replaceAll("_"," ")}</span><strong>{reliability.allocatedPairs>0?seconds(value):"Unavailable"}</strong></div>)}<div className="metric-card"><span>Unallocated intervals</span><strong>{reliabilityPairs>0?seconds(reliability.unallocated):"Unavailable"}</strong></div><div className="metric-card"><span>Observed fallback recoveries</span><strong>{reliabilityPairs>0?reliability.recoveryTransitions:"Unavailable"}</strong></div></div><p>{telemetryRows.length} sampled records · {telemetry?.session ?? "Session unavailable"}. {reliability.allocatedPairs} allocated intervals ({reliability.allocatedPairs ? seconds(reliability.allocatedMs) : "unavailable"}) · {reliability.unallocatedPairs} unallocated intervals · {reliability.invalidPairs} invalid monotonic intervals. The denominator is retained in-window adjacent samples only, not elapsed system uptime.</p><p>Observed fallback entries: {reliabilityPairs>0?reliability.faultTransitions:"Unavailable"}. No availability percentage is inferred outside sampled intervals.</p><button disabled={!telemetryRows.length} onClick={exportTelemetry}>Export controller samples CSV</button><PagedTable key={JSON.stringify([windowSize,from,to,telemetry?.session])} records={telemetryRows.slice().reverse()} headings={["Time", "State", "Strategy", "Profile", "Fallback reason"]} renderRow={s=>[new Date(s.timestamp_ms).toLocaleString(),s.category,s.strategy ?? "Unknown",s.profile ?? "Unknown",s.fallback_reason ?? "—"]} /></section>}
         <PageControl index={decisionRows.index} count={decisionRows.count} total={visibleDecisions.length} onPage={setDecisionPage} />
         {decisionRows.rows.map((event, i) => <details className="mesh-history-event" key={event.event_id ?? (event.timestamp_ms + ":" + event.event_type + ":" + i)}>
