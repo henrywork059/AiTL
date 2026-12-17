@@ -211,6 +211,7 @@ async function main(){
     result.textContent="MESH_WORKSPACE_PASS · synthetic API fixture";return;
   }
   if(presentationPage){
+    localStorage.removeItem("mesh.view.v1.language");
     // Fullscreen is optional; explicitly exercise the fallback presentation layout.
     Object.defineProperty(document.documentElement,"requestFullscreen",{value:()=>Promise.reject(new Error("Fixture fullscreen unavailable")),configurable:true});
     function PresentationFixture(){
@@ -245,6 +246,11 @@ async function main(){
     await waitFor(()=>document.querySelector(".network-map-surface canvas")&&document.querySelector(".network-map-surface canvas")!==canvas,"Map renderer was not recreated");
     check(document.querySelector<HTMLSelectElement>(".network-map-picker select")?.value===chosen,"Map selection lost across visibility change");
     check(junctionSaves===0&&demoRequests===0,"Read-only demonstration issued a write");
+    flushSync(()=>root.render(<PresentationFixture key="remount"/>));
+    await waitFor(()=>findButton("Presentation View"),"Remount unexpectedly restored active presentation");
+    flushSync(()=>findButton("Presentation View")!.click());
+    await waitFor(()=>document.querySelector<HTMLSelectElement>(".mesh-language select")?.value==="zh-Hant","Presentation preference did not survive remount");
+    check(document.documentElement.lang==="zh-Hant","Restored language not applied");
     result.textContent="MESH_WORKSPACE_PASS · synthetic API fixture";return;
   }
   const content=nativeWorkspacePage?<div className="experiment-page native-lab-page"><NativeSimulationWorkspace profile="fixture"/></div>:page==="cameras"?<CameraFixture/>:page==="diagnostics"?<CameraDiagnosticsPage/>:page==="network"?<NetworkFixture/>:page==="junctions"?<JunctionNetworkPage cameraStatus={null} showSimulationTools={false} changingMode={false} onSimulationChange={async()=>{}}/>:page==="crosswalks"?<CrosswalkFixture/>:page==="review"?<DatasetReviewPage/>:page==="capture"?<CaptureFixture/>:page==="training"?<TrainExportPage/>:page==="experiments"?<SimulationLabPage/>:page==="models"?<ModelRegistryPage runtimeSettings={fallbackRuntimeSettings} onSettingsChange={()=>{}}/>:<DashboardPage health={null} smokeStatus={null} cameraStatus={null} apiState={apiState} onRefresh={()=>{}} refreshing={false} onNavigate={id=>{selected=id;}}/>;

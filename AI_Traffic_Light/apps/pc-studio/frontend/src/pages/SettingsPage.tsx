@@ -23,6 +23,7 @@ export function SettingsPage({ apiState, health, settings, onSettingsChange }: P
   const [confirmed, setConfirmed] = useState<RuntimeSettings | null>(null);
   const [previousApplied, setPreviousApplied] = useState<RuntimeSettings | null>(null);
   const [loading, setLoading] = useState(true);
+  const [readConfirmed, setReadConfirmed] = useState(false);
   const [reload, setReload] = useState(0);
   useNotifications(error, message);
   const dirty = confirmed !== null && !sameConfig(draft, confirmed);
@@ -31,10 +32,12 @@ export function SettingsPage({ apiState, health, settings, onSettingsChange }: P
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
+    setReadConfirmed(false);
     setError(null);
     void fetchRuntimeSettingsStrict(controller.signal).then(next => {
       if (controller.signal.aborted) return;
       setConfirmed(next);
+      setReadConfirmed(true);
       setDraft(next);
       onSettingsChange(next);
     }).catch(reason => {
@@ -50,7 +53,7 @@ export function SettingsPage({ apiState, health, settings, onSettingsChange }: P
   }
 
   async function save() {
-    if (!confirmed || loading || saving || !dirty || !valid) return;
+    if (!confirmed || !readConfirmed || loading || saving || !dirty || !valid) return;
     setSaving(true);
     setError(null);
     setMessage(null);
@@ -79,8 +82,8 @@ export function SettingsPage({ apiState, health, settings, onSettingsChange }: P
             </div>
             <span className="status-pill status-info">persistent</span>
           </div>
-          {!confirmed && <p role="status">{loading ? "Loading confirmed settings…" : "Settings unavailable. Editing is disabled until a successful read."}</p>}
-          <fieldset className="form-grid" disabled={!confirmed || loading || saving}>
+          {!readConfirmed && <p role="status">{loading ? "Loading confirmed settings…" : "Settings unavailable. Any retained draft is preserved; reload before editing or saving."}</p>}
+          <fieldset className="form-grid" disabled={!readConfirmed || !confirmed || loading || saving}>
             <label>Default inference confidence
               <input
                 type="number"
@@ -124,7 +127,7 @@ export function SettingsPage({ apiState, health, settings, onSettingsChange }: P
           <button type="button" disabled={saving || !dirty} onClick={() => void discard()}>Discard draft</button>
           <button type="button" disabled={!confirmed || !previousApplied || saving || loading} onClick={async () => { if (previousApplied && (!dirty || await confirmAction("Replace unsaved settings with the previous applied values?"))) { setDraft(previousApplied); setMessage("Previous values staged; save explicitly to restore."); setError(null); } }}>Stage previous applied values</button>
           {!valid && <p role="alert" className="warning-box">Enter values within the supported limits before saving.</p>}
-          <button className="primary" type="button" onClick={() => void save()} disabled={!confirmed || saving || loading || !dirty || !valid}>{saving ? "Saving..." : "Save settings"}</button>
+          <button className="primary" type="button" onClick={() => void save()} disabled={!readConfirmed || !confirmed || saving || loading || !dirty || !valid}>{saving ? "Saving..." : "Save settings"}</button>
           {message && <p className="success-message">{message}</p>}
           {error && <p className="error-message">{error}</p>}
         </section>
@@ -142,8 +145,8 @@ export function SettingsPage({ apiState, health, settings, onSettingsChange }: P
             <div><span>Connection</span><code>{apiState.status}</code></div>
             <div><span>Backend version</span><code>{health?.version ?? "not connected"}</code></div>
             <div><span>Safe mode</span><code>{apiState.status === "connected" && health ? String(health.safe_mode) : "Unavailable"}</code></div>
-            <div><span>Inference confidence</span><code>{confirmed ? `${Math.round(confirmed.default_confidence * 100)}%` : "Unavailable"}</code></div>
-            <div><span>Camera refresh</span><code>{confirmed ? `${confirmed.live_poll_interval_ms} ms` : "Unavailable"}</code></div>
+            <div><span>Inference confidence</span><code>{readConfirmed && confirmed ? `${Math.round(confirmed.default_confidence * 100)}%` : "Unavailable"}</code></div>
+            <div><span>Camera refresh</span><code>{readConfirmed && confirmed ? `${confirmed.live_poll_interval_ms} ms` : "Unavailable"}</code></div>
           </div>
           <p className="small-note">The API base URL remains a Vite environment/build setting. This page changes only backend-persisted runtime defaults.</p>
         </section>

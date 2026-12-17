@@ -37,7 +37,7 @@ export function JunctionInspector({ node, current, statusAvailable, links, onVis
     {current && live.class_counts != null ? <ul className="mesh-source-list">{Object.entries(live.class_counts).sort(([a],[b])=>a.localeCompare(b)).map(([name,count])=><li key={name}><strong>{name}</strong><span>{count}</span></li>)}{!Object.keys(live.class_counts).length && <li>No objects observed.</li>}</ul> : <p className="small-note">{t("Unavailable")}</p>}
     <p className="small-note">Single-source detections, excluding ignore zones; not unique passages.</p>
     <h3>Queue-region candidates</h3>
-    {current && live.queue ? <div className="table-wrapper"><table><thead><tr><th>Region</th><th>Present</th><th>Stationary candidates</th></tr></thead><tbody>{Object.entries(live.queue).map(([id,q])=><tr key={id}><td>{id}</td><td>{q.sampled_presence}</td><td>{q.stationary_candidates}</td></tr>)}</tbody></table></div> : <p className="small-note">{t("Unavailable")}</p>}
+    {current && live.queue ? <div className="table-scroll"><table className="data-table"><thead><tr><th>Region</th><th>Present</th><th>Stationary candidates</th></tr></thead><tbody>{Object.entries(live.queue).map(([id,q])=><tr key={id}><td>{id}</td><td>{q.sampled_presence}</td><td>{q.stationary_candidates}</td></tr>)}</tbody></table></div> : <p className="small-note">{t("Unavailable")}</p>}
     <p className="small-note">Stationarity is image-plane evidence, not calibrated speed or confirmed waiting.</p>
     <h3>{t("Assigned sources")}</h3>
     <p className="small-note">{kinds.length > 1 ? "Mixed source assignments" : kinds[0]?.replaceAll("_"," ") ?? "No assigned source"} · configured, not simultaneous inference.</p>

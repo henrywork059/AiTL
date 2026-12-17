@@ -46,9 +46,12 @@ export function ModelRegistryPage({ runtimeSettings, onSettingsChange }: Props) 
   const settingsDirty = settingsBase !== null && (defaultConfidence !== settingsBase.default_confidence || inferenceInterval !== settingsBase.inference_interval_ms);
   useDraftExitGuard(settingsDirty || savingConfidence);
   async function reloadSettings() {
-    if (settingsDirty && !(await confirmAction("Discard unsaved AI defaults and reload applied settings?"))) return;
-    try { const next = await fetchRuntimeSettingsStrict(); setSettingsBase(next); setDefaultConfidence(next.default_confidence); setInferenceInterval(next.inference_interval_ms); onSettingsChange(next); }
-    catch (reason) { setError(errorMessage(reason)); }
+    if (busy || (settingsDirty && !(await confirmAction("Discard unsaved AI defaults and reload applied settings?")))) return;
+    const operation = gate.begin(); if (!operation) return;
+    setSavingConfidence(true); setError(null);
+    try { const next = await fetchRuntimeSettingsStrict(); if (operation.isCurrent()) { setSettingsBase(next); setDefaultConfidence(next.default_confidence); setInferenceInterval(next.inference_interval_ms); onSettingsChange(next); } }
+    catch (reason) { if (operation.isCurrent()) setError(errorMessage(reason)); }
+    finally { if (operation.isCurrent()) { operation.finish(); setSavingConfidence(false); } }
   }
   useEffect(() => { const controller = new AbortController(); void fetchRuntimeSettingsStrict(controller.signal).then(next => { if (!controller.signal.aborted) { setSettingsBase(next); setDefaultConfidence(next.default_confidence); setInferenceInterval(next.inference_interval_ms); } }).catch(reason => { if (!controller.signal.aborted) setError(errorMessage(reason)); }); return () => controller.abort(); }, []);
 

@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import {
   fallbackRuntimeSettings,
   fetchActiveZones,
-  fetchHealth,
+  fetchHealthStrict,
   fetchCameraStatusStrict,
   fetchMockFrame,
   fetchRecentLogs,
@@ -122,7 +122,7 @@ function StudioApp() {
 
     try {
       const [nextHealth, nextSmoke, nextFrame, nextZoneStatus, nextTraffic, nextLogs, nextCameraStatus, nextSettings] = await Promise.all([
-        fetchHealth(),
+        fetchHealthStrict().catch(() => null),
         fetchSmokeStatus(),
         fetchMockFrame(),
         fetchActiveZones(),
@@ -146,12 +146,12 @@ function StudioApp() {
         if (!runtimeInitialized.current) { runtimeInitialized.current = true; setConfidenceThreshold(nextSettings.default_confidence); }
       }
 
-      const fallbackMode = nextHealth.mode.includes("fallback") || nextSmoke.mode.includes("fallback");
+      const fallbackMode = !nextHealth || nextHealth.status !== "ok" || nextHealth.mode.includes("fallback") || nextSmoke.mode.includes("fallback");
       setApiState({
         status: fallbackMode ? "fallback" : "connected",
         message: fallbackMode
           ? "Backend not connected. Frontend fallback data is active."
-          : "Backend connected. Live prototype APIs loaded successfully.",
+          : "Backend health confirmed; workspace evidence is qualified separately.",
         checkedAt: new Date().toLocaleTimeString(),
       });
     } catch (error) {
@@ -192,6 +192,16 @@ function StudioApp() {
   }, []);
 
 
+  useSerialPolling(async context => {
+    try {
+      const next = await fetchHealthStrict(context.signal);
+      if (!context.isCurrent()) return;
+      setHealth(next);
+      setApiState({status:next.status === "ok" && !next.mode.includes("fallback") ? "connected" : "failed", message:next.status === "ok" ? "Backend health confirmed; workspace evidence is qualified separately." : "Backend health not confirmed.", checkedAt:new Date().toLocaleTimeString()});
+    } catch (reason) {
+      if (context.isCurrent()) { setHealth(null); setApiState({status:"failed",message:reason instanceof Error ? reason.message : "Backend unavailable.",checkedAt:new Date().toLocaleTimeString()}); }
+    }
+  }, 5000, {enabled:!refreshing});
   const { waitForIdle: waitForCameraStatusIdle } = useSerialPolling(
     pollCameraStatus,
     activePage === "live_ai" ? runtimeSettings.live_poll_interval_ms : 1000,
