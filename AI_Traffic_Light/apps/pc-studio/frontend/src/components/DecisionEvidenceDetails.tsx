@@ -4,10 +4,10 @@ const display = (value: unknown) => typeof value === "boolean" ? (value ? "Yes" 
 export function DecisionEvidenceDetails({ context, expanded = false }: { context: Record<string, unknown> | null; expanded?: boolean }) {
   const { t } = usePresentation();
   if (!context) return <p className="small-note">{t("Source-qualified decision explanation unavailable.")}</p>;
-  const constraints = record(context.constraints), timing = record(context.timing), scenario = record(context.scenario), emergency = record(context.emergency_context);
+  const constraints = record(context.constraints), timing = record(context.timing), scenario = record(context.scenario), emergency = record(context.emergency_context), pedestrians=record(context.pedestrian_context), vehicles=record(context.vehicle_context);
   const fields = [
     ["Recommended phase", context.recommended_phase], ["Output kind", context.output_kind], ["Physical confirmation", context.physical_confirmation], ["Prototype phase", context.phase],
-    ["Ranked scenario", scenario.label], ["Active service request", context.requested_service],
+    ["Ranked scenario ID", scenario.id], ["Ranked scenario", scenario.label], ["Recorded waiting pedestrians", pedestrians.waiting], ["Recorded crossing pedestrians", pedestrians.crossing], ["Recorded waiting vehicles", vehicles.waiting], ["Recorded vehicle total", vehicles.total], ["Manual accessibility test", pedestrians.manual_accessibility_test], ["Manual test input active", context.manual_test_input_active], ["Active service request", context.requested_service],
     ["Controller mode", constraints.mode], ["Active controller profile", constraints.active_profile],
     ["Dry run", constraints.dry_run], ["Data fresh", constraints.data_fresh],
     ["Incident hold", constraints.incident_hold], ["Prototype emergency priority", emergency.active], ["Prototype emergency source", emergency.source], ["Pedestrian clearance", constraints.pedestrian_clear],

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { fetchCameraInference, fetchInferenceStatusStrict, fetchCameraStatusStrict } from "../api";
+import { fetchCameraInference, fetchInferenceStatusStrict, fetchCameraStatusStrict, fetchModelRegistryStrict, fetchRuntimeSettingsStrict } from "../api";
 import { fetchSimulationExperiment, fetchSimulationExperiments } from "../experimentApi";
 import { fetchJunctionNetworkOverview } from "../lib/junctionNetworkApi";
 import { currentNetworkObservation, qualifiedDecisionContext } from "../lib/networkObservation";
@@ -8,7 +8,7 @@ import { currentTracking } from "../lib/trackingPreviewState";
 import { chooseInspectionSource, inspectionSelection, type InspectionSelection } from "../lib/inspectionSelection";
 import { useSerialPolling } from "../lib/useSerialPolling";
 import { useObservationFreshness } from "../lib/useObservationFreshness";
-import { singleExperimentFeature, verifiedSingleRun, cameraEvidenceFeature, qualifiedCameraEvidence } from "../lib/technologyEvidence";
+import { singleExperimentFeature, verifiedSingleRun, cameraEvidenceFeature, qualifiedCameraEvidence, configurationEvidenceFeature, qualifiedModelEvidence, qualifiedRuntimeConfiguration, qualifiedJunctionConfiguration } from "../lib/technologyEvidence";
 
 type RuntimeCheck = { started:number; age:number; description:string; classification:string; identity:string; selection?:InspectionSelection; runId?:string };
 const liveFeatures=["inference.run_frame","inference.track_objects","traffic.decide","traffic.live_signal","traffic.junction_observability"];
@@ -18,7 +18,7 @@ export function FeatureEvidence({feature,inspection,onInspection,onExactRun}:{fe
   const [check,setCheck]=useState<RuntimeCheck|null>(null);
   const [checking,setChecking]=useState(false);
   const [failure,setFailure]=useState<string|null>(null);
-  const eligible=liveFeatures.includes(feature)||singleExperimentFeature(feature)||cameraEvidenceFeature(feature);
+  const eligible=liveFeatures.includes(feature)||singleExperimentFeature(feature)||cameraEvidenceFeature(feature)||configurationEvidenceFeature(feature);
   const {runNow}=useSerialPolling(async context=>{
     const started=Date.now();
     setChecking(true);setCheck(null);setFailure(null);
@@ -38,6 +38,23 @@ export function FeatureEvidence({feature,inspection,onInspection,onExactRun}:{fe
         const record=qualifiedCameraEvidence(camera,feature,inspection?.preferredSourceId??null,Date.now()-started);
         if(!record)throw Error("No matching fresh camera frame or simulation state.");
         value={started,age:record.age,description:record.description,classification:record.classification,identity:record.identity};
+      }else if(configurationEvidenceFeature(feature)){
+        if(feature==="inference.load_model"||feature==="inference.manage_models"){
+          const registry=await fetchModelRegistryStrict();
+          const status=feature==="inference.load_model"?await fetchInferenceStatusStrict(context.signal):null;
+          const record=qualifiedModelEvidence(feature,registry,status);
+          if(!record)throw Error("Model registry or loaded model evidence unavailable or inconsistent.");
+          value={started,age:0,...record};
+        }else if(feature==="settings.runtime"){
+          const record=qualifiedRuntimeConfiguration(await fetchRuntimeSettingsStrict(context.signal));
+          if(!record)throw Error("Applied runtime settings unavailable or invalid.");
+          value={started,age:0,...record};
+        }else{
+          const overview=await fetchJunctionNetworkOverview(context.signal);
+          const record=qualifiedJunctionConfiguration(feature,overview.network,inspection?.id??overview.network.active_intersection_id,inspection?.preferredSourceId??null);
+          if(!record)throw Error("Selected junction configuration unavailable or inconsistent.");
+          value={started,age:0,...record};
+        }
       }else{
         const overview=await fetchJunctionNetworkOverview(context.signal);
         const node=overview.junctions.find(n=>n.id===(inspection?.id??overview.observation_intersection_id));
@@ -85,6 +102,6 @@ export function FeatureEvidence({feature,inspection,onInspection,onExactRun}:{fe
     {failure && <p role="status" className="small-note">{failure}</p>}
     {check&&!current && <p className="small-note">Live evidence expired; refresh to inspect a new observation.</p>}
     {current?.runId && onExactRun && <button type="button" onClick={()=>onExactRun(current.runId!)}>Open exact stored run</button>}
-    {current?.selection && onInspection && <><button type="button" onClick={()=>onInspection(current.selection!)}>Inspect qualified source</button><p className="small-note">The inspector receives the junction/source selection and may receive a newer observation; this is not an immutable live-event link.</p></>}
+    {current?.selection && onInspection && <><button type="button" onClick={()=>onInspection(current.selection!)}>Inspect qualified source</button><p className="small-note">The inspector receives the junction/source selection and may receive a newer observation or configuration; this is not an immutable live-event link.</p></>}
   </>;
 }

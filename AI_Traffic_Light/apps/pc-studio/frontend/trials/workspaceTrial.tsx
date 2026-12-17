@@ -77,6 +77,7 @@ const junctionCameras:JunctionCameraView[]=profiles.map(p=>({source_id:p.source_
 if(page==="intelligence"){junctionConfig.links=[{id:"fixture-link",enabled:true,source_intersection_id:"j_a",destination_intersection_id:"j_b",source_approach:"east",destination_approach:"west",travel_time_seconds:12}];junctionConfig.intersections[0].crosswalk_edges.north="engineering-crossing";}
 let junctionObservationAge=0;
 let technologyFrameStamp=0;
+let technologyCameraStale=false, technologyCameraSimulation=false, technologyModelMismatch=false;
 let technologyFrameMismatch=false;
 let technologyWrongSource=false;
 let fixtureMapAlerts=false;
@@ -144,6 +145,7 @@ window.fetch=async (input,init)=>{
   else if(path==="/api/camera/remote/disconnect"){const profile=profiles.find(p=>p.source_id===selectedCamera)!;check(profile.connected,"Disconnect requested without connection");Object.assign(profile,{connected:false,streaming:false,device_reachable:false,stream_connected:false});data=remoteState();}
   else if(path.startsWith("/api/camera/remote/cameras/")&&init?.method==="DELETE"){const id=decodeURIComponent(path.split("/").pop()!);const index=profiles.findIndex(p=>p.source_id===id);check(index>=0,"Wrong removal target");profiles.splice(index,1);if(selectedCamera===id)selectedCamera=profiles[0]?.source_id??"";data=remoteState();}
   else if(path==="/api/camera/frame")return new Response(validFixtureImage,{headers:{"Content-Type":"image/png"}});
+  else if(path==="/api/camera/status"&&page==="technology")data={mode:technologyCameraSimulation?"simulation":"receiver",simulation_enabled:technologyCameraSimulation,simulation_paused:true,simulation_density:"busy",frame_available:true,stale:technologyCameraStale,active_source_id:"camera_a",received_at_ms:Date.now(),age_ms:technologyCameraStale?6000:0,frame_number:17,origin:technologyCameraSimulation?"simulation":"upload"};
   else if(path==="/api/camera/status"&&page==="vision-capture")data={mode:"receiver",simulation_enabled:false,simulation_paused:false,simulation_density:"normal",frame_available:true,streaming:true,active_source_id:receiverSource,resolution:{width:1280,height:720},content_type:"image/png",received_at_ms:Date.now(),age_ms:0,frame_number:7,size_bytes:500,origin:"upload",stale:false,frame_url:null,upload_endpoint:""};
   else if(path==="/api/camera/status")data={mode:simulationEnabled?"simulation":"receiver",simulation_enabled:simulationEnabled,simulation_paused:false,simulation_density:"normal",frame_available:false,stale:true,streaming:profiles.find(p=>p.source_id===selectedCamera)?.streaming??false,active_source_id:!simulationEnabled&&selectedCamera.startsWith("simulation_camera")?null:selectedCamera,resolution:null,age_ms:null,frame_url:null};
   else if(path==="/api/dataset/status"){if(captureStatusFailure)return fixtureError("Dataset storage status unavailable");data={active_dataset_id:"captures",session_count:captureSavedCount>0?1:0,frame_count:captureSavedCount,metadata_count:captureSavedCount,capture_enabled:true,status:"ready",dataset_path:"datasets/captures",last_capture:savedCapture};}
@@ -191,7 +193,7 @@ window.fetch=async (input,init)=>{
     data={source_id:source,model_id:model.model_id,frame:{frame_id:"eng-17",source_id:page==="technology"&&technologyWrongSource?"other":source==="camera_b"?"camera_a":source,source_frame_number:17,timestamp_ms:stamp,image_width:100,image_height:100,detections:[{id:"a",class_id:1,class_name:"car",confidence:.9,box_xyxy:[1,2,30,40]}]},diagnostics:{fresh:true,frame_age_ms:0,inference_latency_ms:12},experimental_tracking:tracking,error:null};
   }
   else if(path.startsWith("/api/inference/cameras/")&&page==="vision-capture")data={source_id:path.split("/").pop(),model_id:null,frame:null,error:null,diagnostics:{fresh:false,frame_age_ms:null}};
-  else if(path==="/api/inference/status")data={model_loaded:activeModel,backend_available:true,active_model_id:activeModel?model.model_id:null};
+  else if(path==="/api/inference/status")data={model_loaded:activeModel,backend_available:true,active_model_id:activeModel?(page==="technology"&&technologyModelMismatch?"other":model.model_id):null,loaded_at_ms:100,error:null};
   else if(path==="/api/traffic/network/overview"){if(junctionFailure)return fixtureError("Fixture junction observation unavailable");data=junctionOverview();}
   else if(path==="/api/traffic/network"&&init?.method==="PUT"){const payload=JSON.parse(String(init.body));check(JSON.stringify(payload.expected_config)===JSON.stringify(junctionConfig),"Apply omitted current expected configuration");const next:JunctionNetworkConfig=payload.config;check(next.intersections[0].source_ids.join(",")==="camera_a,camera_b"&&next.intersections[1].source_ids.length===0&&next.intersections[1].primary_source_id===null,"Camera ownership transfer invalid");junctionConfig=next;junctionSaves++;data=junctionConfig;}
   else if(path==="/api/traffic/crosswalk-signals")data={simulation_only:true,simulation_enabled:false,hardware_actuation_enabled:false,crosswalks:page==="intelligence"?{"engineering-crossing":{crosswalk_id:"engineering-crossing",controller_id:"engineering-crossing",status:"virtual",camera_coverage:"complete",neighbors:[],observation_provenance:"ai_detection",signal:{phase:"vehicle_green",emergency_priority_active:true,emergency_priority_source:"source-crossing"},emergency_verification:{state:"confirmed",model_id:"emergency-fixture-model",minimum_distinct_frames:2,minimum_span_ms:1000,max_age_ms:5000,sources:[{source_id:"camera_a",distinct_positive_frames:2,span_ms:1100,valid_for_ms:engineeringEmergencyExpired?0:4000}]},emergency_priority:{source_crosswalk_id:"source-crossing",reason:"Fixture bounded request",expires_at:30},emergency_priority_remaining_ms:engineeringEmergencyExpired?0:4000,coordination_status:"held",coordination_reason:"Fixture interlock"}}:{}};
@@ -275,6 +277,26 @@ async function main(){
     check(buttons.length===FEATURES.length,"Rendered gallery coverage mismatch");
     for(let i=0;i<buttons.length;i++){flushSync(()=>buttons[i].click());check(document.body.textContent?.includes(FEATURES[i].problem)&&document.body.textContent?.includes(FEATURES[i].benefit),"Feature description missing "+FEATURES[i].id);flushSync(()=>findButton("Inspect capability")!.click());check(selected===FEATURES[i].inspect,"Feature navigation mismatch");}
     const featureCheck=async()=>{await waitFor(()=>{const button=findButton("Check feature evidence");if(!button||button.disabled)return false;flushSync(()=>button.click());return true;},"Runtime evidence check unavailable");};
+    const checkFeature=async(id:string,expected:string)=>{flushSync(()=>buttons[FEATURES.findIndex(f=>f.id===id)].click());await featureCheck();await waitFor(()=>document.body.textContent?.includes(expected),"Missing feature evidence "+id+": "+expected);};
+    await checkFeature("camera.receive_frame","Current receiver frame recorded");
+    technologyCameraStale=true;await featureCheck();
+    await waitFor(()=>document.body.textContent?.includes("No matching fresh camera frame or simulation state.")&&!document.body.textContent?.includes("Current receiver frame recorded"),"Stale camera frame retained");
+    technologyCameraStale=false;
+    await checkFeature("camera.preview_stream","Current preview source frame recorded; rendering not verified");
+    technologyCameraSimulation=true;
+    await checkFeature("camera.simulation","Current synthetic camera frame recorded");
+    await checkFeature("camera.simulation_density","Reported simulation density: busy");
+    await checkFeature("camera.simulation_pause","Reported simulation state: paused");
+    technologyCameraSimulation=false;
+    await checkFeature("inference.load_model","Matching loaded model reported");
+    technologyModelMismatch=true;await featureCheck();
+    await waitFor(()=>document.body.textContent?.includes("Model registry or loaded model evidence unavailable or inconsistent.")&&!document.body.textContent?.includes("Matching loaded model reported"),"Model mismatch retained readiness");
+    technologyModelMismatch=false;
+    await checkFeature("inference.manage_models","Model registry available: 1 checkpoint(s)");
+    await checkFeature("settings.runtime","Applied runtime settings returned");
+    await checkFeature("traffic.junction_network","Stored junction topology returned");
+    await checkFeature("traffic.junction_camera_assignment","Stored camera assignments returned");
+    await checkFeature("traffic.junction_crosswalk_edges","Stored crossing edge assignments returned");
     flushSync(()=>buttons[FEATURES.findIndex(f=>f.id==="inference.run_frame")].click());
     await featureCheck();
     await waitFor(()=>document.body.textContent?.includes("Current detection frame available")&&findButton("Inspect qualified source"),"Qualified detection readiness missing");

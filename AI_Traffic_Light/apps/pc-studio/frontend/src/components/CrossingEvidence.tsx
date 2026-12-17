@@ -26,6 +26,7 @@ export function CrossingEvidence({ crossing, receivedAt }: { crossing: Crosswalk
       <dt>Controller priority source (snapshot)</dt><dd>{reportedSource ?? "Unavailable"}</dd>
       <dt>Coordination</dt><dd>{active ? crossing.coordination_status ?? "Unavailable" : "Unavailable"}</dd>
       <dt>Reason</dt><dd>{active ? crossing.coordination_reason : "Unavailable"}</dd>
+      <dt>Coordination wait (reported)</dt><dd>{active && typeof crossing.coordination_wait_seconds==="number" && Number.isFinite(crossing.coordination_wait_seconds) && crossing.coordination_wait_seconds>=0 ? crossing.coordination_wait_seconds+" s" : "Unavailable"}</dd>
       <dt>Prototype phase</dt><dd>{active ? crossing.signal?.phase ?? "Unavailable" : "Unavailable"}</dd>
       <dt>Observed physical execution</dt><dd>Unavailable</dd>
     </dl>
