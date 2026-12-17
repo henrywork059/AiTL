@@ -27,6 +27,8 @@ export function NetworkMap({ nodes, links, selected, onSelect, simulation = null
   const [linksVisible, setLinksVisible] = useState(true);
   const [overlay, setOverlay] = useState<MapOverlay>("overview");
   const [query, setQuery] = useState("");
+  const linked = new Set(links.filter(link => link.enabled).flatMap(link => [link.source_intersection_id, link.destination_intersection_id]));
+  const alerts = nodes.filter(node => node.warning);
   const matches = nodes.filter(node => `${node.label} ${node.id}`.toLowerCase().includes(query.trim().toLowerCase()) || node.id === selected);
   useEffect(() => {
     if (!surface.current) return;
@@ -76,6 +78,7 @@ export function NetworkMap({ nodes, links, selected, onSelect, simulation = null
         </select>
       </label>
     </div>
+    {alerts.length > 0 && <div className="button-row wrap-row" aria-label="Junctions with warnings"><strong>Junction warnings</strong>{alerts.map(node => <button type="button" key={node.id} onClick={() => focus(node.id)}>{node.label}</button>)}</div>}
     {failed ? <div className="network-map-fallback" role="status">
       <strong>3D map unavailable</strong><p>Select a junction from the list to continue.</p>
       {matches.map(node => <button key={node.id} type="button" onClick={() => onSelect(node.id)}>{node.label} · {node.kind}</button>)}
@@ -116,7 +119,7 @@ export function NetworkMap({ nodes, links, selected, onSelect, simulation = null
           onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } onSelect(node.id); }}>
           <strong>{node.label}</strong><span>{overlay === "perception" ? node.sourceState :
             overlay === "intelligence" ? (node.decision?.replaceAll("_", " ") ?? "Decision unavailable") :
-            overlay === "cooperation" ? "Configured topology" : `${node.kind} · ${node.observed ? "observed" : "no observation"}`}</span>
+            overlay === "cooperation" ? (linked.has(node.id) ? "Configured topology" : "No enabled link") : `${node.kind} · ${node.observed ? "observed" : "no observation"}`}</span>
         </button>)}
       </div>
       {!nodes.length && <div className="network-map-empty">No configured junctions</div>}

@@ -40,6 +40,7 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
   const [diagnostics, setDiagnostics] = useState<CameraInferenceDiagnostics | null>(null);
   const [error, setError] = useState<string | null>(null);
   useNotifications(error, null);
+  const [showTracking, setShowTracking] = useState(true);
   const [showBoxes, setShowBoxes] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
   const [showRegions, setShowRegions] = useState(true);
@@ -87,7 +88,7 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
   const observationFresh = useObservationFreshness(imageTick || null, diagnostics?.frame_age_ms ?? null);
   const displayedFrame = observationFresh && model?.model_loaded && frame?.source_id === sourceId && hasFeed && diagnostics?.fresh ? frame : null;
   const visibleTracking = currentTracking(tracking, displayedFrame, sourceId, model?.active_model_id ?? null);
-  const trackingOverlay = visibleTracking ? <TrackingOverlay data={visibleTracking} visibility={trackingVisibility} /> : null;
+  const trackingOverlay = showTracking && visibleTracking ? <TrackingOverlay data={visibleTracking} visibility={trackingVisibility} /> : null;
   const detections = useMemo(() => displayedFrame?.detections ?? [], [displayedFrame]);
   const regions = useMemo(() => cameraRegions(crosswalks, sourceId), [crosswalks, sourceId]);
   const counts = useMemo(() => displayedFrame
@@ -151,7 +152,7 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
             </div>
           )}
         </div>
-        {visibleTracking && simulated && cameraStatus?.simulation_enabled && <div className="tracking-plane"><p className="small-note">Tracking image plane (original coordinates; separate from the 3D view)</p><CameraDetectionView cameraStatus={cameraStatus} frame={displayedFrame} detections={detections} zones={regions} showBoxes={showBoxes} showLabels={showLabels} showZones={showRegions} imageUrlOverride={imageUrl} isAvailable={hasFeed}>{trackingOverlay}</CameraDetectionView></div>}
+        {showTracking && visibleTracking && simulated && cameraStatus?.simulation_enabled && <div className="tracking-plane"><p className="small-note">Tracking image plane (original coordinates; separate from the 3D view)</p><CameraDetectionView cameraStatus={cameraStatus} frame={displayedFrame} detections={detections} zones={regions} showBoxes={showBoxes} showLabels={showLabels} showZones={showRegions} imageUrlOverride={imageUrl} isAvailable={hasFeed}>{trackingOverlay}</CameraDetectionView></div>}
         {simulated && cameraStatus?.simulation_enabled && <p className="small-note">3D projection shows live simulated positions; detector boxes and regions are mapped from the camera image plane, not independently measured in 3D.</p>}
         <div className="live-inference-meta wrap-row">
           <span>Camera <strong>{sourceId || "none"}</strong></span>
@@ -165,6 +166,7 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
         </div>
         <div className="live-visibility-tools">
           <div className="button-row wrap-row">
+            <label className="inline-toggle"><input type="checkbox" checked={showTracking} onChange={event => setShowTracking(event.target.checked)} /> Tracking overlay</label>
             <label className="inline-toggle"><input type="checkbox" checked={showBoxes} onChange={(event) => setShowBoxes(event.target.checked)} /> Boxes</label>
             <label className="inline-toggle"><input type="checkbox" checked={showLabels} onChange={(event) => setShowLabels(event.target.checked)} /> Labels</label>
             <label className="inline-toggle"><input type="checkbox" checked={showRegions} onChange={(event) => setShowRegions(event.target.checked)} /> Regions</label>
@@ -197,13 +199,13 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
             </table>
           </div>
           {regions.length === 0 && <p className="small-note">No regions assigned to this camera.</p>}
-          {regions.length > 0 && labels.length === 0 && <p className="small-note">No current detections.</p>}
+          {regions.length > 0 && labels.length === 0 && <p className="small-note">{displayedFrame ? "No current detections." : "Current detection counts unavailable."}</p>}
         </section>
       </aside>
       {tracking?.enabled && <div className="full-span"><TrackingDetails data={tracking} available={visibleTracking} /></div>}
       <section className="panel bottom-panel full-span">
         <div className="panel-header"><h2>Detected objects</h2></div>
-        <DetectionTable detections={detections} />
+        {displayedFrame ? <DetectionTable detections={detections} /> : <p className="small-note">Current detected objects unavailable.</p>}
       </section>
     </div>
   );

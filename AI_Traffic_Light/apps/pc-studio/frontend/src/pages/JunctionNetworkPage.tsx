@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { NetworkMap } from "../components/network/NetworkMap";
 import { mapNode } from "../lib/networkMapModel";
-import { networkMapNodes } from "../lib/networkObservation";
+import { draftObservationNode, networkMapNodes, qualifiedLegacyOverview } from "../lib/networkObservation";
 import { useObservationFreshness } from "../lib/useObservationFreshness";
 import { validateJunctionDraft } from "../lib/junctionDraftValidation";
 import { JunctionNodeCard } from "../components/junctions/JunctionNodeCard";
@@ -114,7 +114,9 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
   const observationNode = overview?.junctions.find(node => node.id === overview.observation_intersection_id);
   const observationAge = overview && observationNode?.live.source_timestamp_ms != null ? overview.generated_at_ms - observationNode.live.source_timestamp_ms : null;
   const observationFresh = useObservationFreshness(overviewReceivedAt, observationAge);
-  const currentOverview = overviewAvailable && overviewFresh && !saving ? overview : null;
+  const currentOverview = useMemo(() => overviewAvailable && overviewFresh && !saving && overview ?
+    qualifiedLegacyOverview(overview, observationFresh ? Math.max(0, Date.now() - (overviewReceivedAt ?? Date.now())) : 5001) : null,
+    [overviewAvailable, overviewFresh, saving, overview, observationFresh, overviewReceivedAt]);
 
   const loaded = Boolean(draft);
   useEffect(() => {
@@ -188,7 +190,7 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
   }, [draft]);
 
   const selectedOverview = selectedConfig && draft
-    ? overviewById.get(selectedConfig.id) ?? fallbackJunctionNode(selectedConfig, draft.active_intersection_id)
+    ? draftObservationNode(selectedConfig, draft.active_intersection_id, overviewById.get(selectedConfig.id))
     : null;
 
   const otherMappedSources = selectedConfig?.source_ids.filter((sourceId) => !savedCameraIds.has(sourceId)) ?? [];
@@ -257,6 +259,13 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
     } finally {
       setSaving(false);
     }
+  }
+
+  async function discardDraft() {
+    if (!savedConfig || saving || !dirty || !(await confirmAction("Discard unsaved junction configuration changes?"))) return;
+    setDraft(cloneJunctionNetworkConfig(savedConfig));
+    setSelectedId(current => savedConfig.intersections.some(item => item.id === current) ? current : savedConfig.active_intersection_id);
+    setValidated(null); setError(null); setNotice("Unsaved junction changes discarded.");
   }
 
   async function reset() {
@@ -444,6 +453,7 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
             <button type="button" onClick={addJunction} disabled={draft.intersections.length >= 16}>Add junction</button>
             <button type="button" onClick={validate} disabled={!dirty || saving}>Validate draft</button>
             <button className="primary" type="button" onClick={() => void save()} disabled={!dirty || saving || !validationCurrent}>{saving ? "Applying..." : "Apply junction configuration"}</button>
+            <button type="button" onClick={() => void discardDraft()} disabled={!dirty || saving}>Discard draft</button>
             <button type="button" onClick={() => void reset()} disabled={saving}>Reset</button>
           </div>
         </div>
@@ -521,7 +531,7 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
               <JunctionNodeCard
                 key={config.id}
                 config={config}
-                node={overviewById.get(config.id) ?? fallbackJunctionNode(config, draft.active_intersection_id)}
+                node={draftObservationNode(config, draft.active_intersection_id, overviewById.get(config.id))}
                 active={config.id === draft.active_intersection_id}
                 selected={config.id === selectedId}
                 onSelect={setSelectedId}
@@ -573,9 +583,9 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
               </section>
 
               <section className="junction-inspector-section">
-                <div className="junction-section-title"><h4>ESP cameras</h4><span className="status-pill muted">{selectedConfig.source_ids.length} assigned</span></div>
+                <div className="junction-section-title"><h4>Registered cameras</h4><span className="status-pill muted">{selectedConfig.source_ids.length} assigned</span></div>
                 <div className="junction-camera-list">
-                  {availableCameras.length === 0 && <p className="small-note">No saved ESP cameras. Add cameras in Devices → Cameras first.</p>}
+                  {availableCameras.length === 0 && <p className="small-note">No saved cameras. Add cameras in Devices → Cameras first.</p>}
                   {availableCameras.map((camera) => {
                     const owner = cameraOwner(camera.source_id);
                     const checked = selectedConfig.source_ids.includes(camera.source_id);
@@ -683,7 +693,7 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
                 <div className="junction-message-list">
                   {selectedOverview.events.map((item, index) => <div key={`${item.type}-${index}`} className={junctionEventClass(item.severity)}><strong>{item.label}</strong>{item.detail && <span>{item.detail}</span>}<small>{item.provenance ?? "prototype"}</small></div>)}
                   {selectedOverview.warnings.map((item, index) => <div key={`${item.code}-${index}`} className={junctionWarningClass(item.severity)}><strong>{item.code}</strong><span>{item.message}</span></div>)}
-                  {selectedOverview.events.length === 0 && selectedOverview.warnings.length === 0 && <p className="small-note">No current event or warning for this junction.</p>}
+                  {selectedOverview.events.length === 0 && selectedOverview.warnings.length === 0 && <p className="small-note">{currentOverview && selectedOverview.live.available ? "No current event or warning for this junction." : "Current observation or warning status unavailable."}</p>}
                 </div>
               </section>
             </>

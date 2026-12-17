@@ -1,5 +1,6 @@
+import { fallbackJunctionNode } from "./junctionNetworkView";
 import { mapNode, type NetworkMapNode } from "./networkMapModel";
-import type { JunctionNetworkOverview, JunctionOverviewNode } from "../types/junctionNetwork";
+import type { JunctionConfig, JunctionNetworkOverview, JunctionOverviewNode } from "../types/junctionNetwork";
 
 // The backend observation contract uses TRACKING_MAX_GAP_MS (5000).
 export const NETWORK_OBSERVATION_MAX_AGE_MS = 5000;
@@ -43,4 +44,30 @@ export function currentMapSimulation<T extends SceneIdentity>(scene: T | null, o
   const node = overview.junctions.find(item => item.id === overview.observation_intersection_id);
   return node && currentNetworkObservation(node, overview, elapsedMs) && age >= 0 && age <= NETWORK_OBSERVATION_MAX_AGE_MS
     ? { junctionId: node.id, scene } : null;
+}
+
+// Keep the last applied topology and transport status, but never carry expired
+// observation data into the older coordinate editor or crosswalk panel.
+export function qualifiedLegacyOverview(overview: JunctionNetworkOverview, elapsedMs: number): JunctionNetworkOverview {
+  const junctions = overview.junctions.map(node => currentNetworkObservation(node, overview, elapsedMs) ? node :
+    { ...node, live: unavailableLive(node), events: [], event_count: 0 });
+  const current = overview.junctions.some(node => currentNetworkObservation(node, overview, elapsedMs));
+  return { ...overview, junctions, ...(current ? {} : {
+    observation_provenance: "unavailable" as const, current_frame_source_id: null,
+    source_mapping_matched: false, crosswalk_region_counts: {},
+    summary: { ...overview.summary, event_count: 0, heavy_vehicle_junction_count: 0, heavy_pedestrian_junction_count: 0 },
+  }) };
+}
+function unavailableLive(node: JunctionOverviewNode): JunctionOverviewNode["live"] {
+  return { ...node.live, available: false, pipeline_source_active: false, source_mapping_matched: false,
+    source_id: null, observation_provenance: "unavailable", phase: null, decision: null,
+    decision_reason: null, evaluated_at_ms: null, source_timestamp_ms: null, decision_context: null,
+    vehicle: { total: 0, waiting: 0, load: "unavailable" },
+    pedestrian: { total: 0, waiting: 0, crossing: 0, load: "unavailable" } };
+}
+export function draftObservationNode(config: JunctionConfig, activeId: string, applied: JunctionOverviewNode | undefined): JunctionOverviewNode {
+  // A changed source assignment is not a new observation or a live connection.
+  if (!applied || JSON.stringify(applied.source_ids) !== JSON.stringify(config.source_ids))
+    return fallbackJunctionNode(config, activeId);
+  return applied;
 }

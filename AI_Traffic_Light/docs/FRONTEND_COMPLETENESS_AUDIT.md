@@ -349,3 +349,21 @@ The matrix above is historical, pinned to the audited revision; its 60/176 score
 ### Second corrective batch
 
 Migrated browser-trial shell fixtures to the actual three-layer navigation contract while retaining legacy route coverage, replaced fallback traffic data in the rule-preview workspace with strict reads and expiry/preview guards, added directional map-link arrows and source/decision/configured-link marker overlays with an explicit legend, and made the source mode visible outside the collapsed status details. The cooperation overlay represents configured topology, not measured exchange. These changes do not close the full corresponding FE packages. Exact-commit CI and owner validation are still required.
+
+### Third corrective batch — requirement-level source delta
+
+The historical 60/176 matrix remains pinned to its original revision. The following four requirements are now complete **at source-review level** (not browser/owner acceptance). These are a conservative delta, not a full reassessment of every row.
+
+| Requirement | Revised source assessment | Evidence |
+|---|---|---|
+| FE01.04 | COMPLETE — SOURCE REVIEWED | `JunctionInspector.tsx`: collapsible contextual inspector; warning status remains visible while collapsed. |
+| FE02.11 | COMPLETE — SOURCE REVIEWED | `NetworkMap.tsx`: labeled search and native selection control with selected node retained, plus fallback list and separate warning navigation. |
+| FE02.16 | COMPLETE — SOURCE REVIEWED | `NetworkMapRenderer.ts`: directed arrowheads on configured enabled links; `NetworkMap.tsx` and inspector distinguish linked/unlinked nodes, configured travel time and no verified transfer. |
+| FE04.02 | COMPLETE — SOURCE REVIEWED | `App.tsx` passes junction target into `AnalyticsWorkspace.tsx`; junction-filtered source scopes and explicit clear action. |
+| FE03.04 / FE03.12 / FE03.14 | PARTIAL — advanced | Legacy applied observation and crosswalk counts now expire using the same source qualification; changed source assignments cannot inherit applied observations. Command disabled and physical confirmation unavailable are explicit. Full fallback/recovery evidence remains open. |
+| FE02.13 | PARTIAL — advanced | Persistent separate warning-node navigation; offscreen/critical ordering and responsive acceptance remain open. |
+| FE04.07 / FE04.11 | PARTIAL — advanced | Master tracking overlay toggle and unavailable detection/count labels; explicit raw mode and comprehensive Vision validation remain open. |
+| FE07.18 | PARTIAL — advanced | Junction draft discard confirmation and restoration; other configuration owners still need review. |
+| FE11.09 | PARTIAL — advanced | Browser fixture exercises validated apply, canceled/confirmed discard, stale observation, recovery and source transfer without weakening the apply gate. |
+
+Conservative source completion: **64/176 (36.4%)**, 99 partial, 2 placeholders, 4 missing, 7 blocked. FE01 7/17, FE02 10/20, FE04 5/13; other package counts unchanged. All packages remain PARTIAL. The earlier renderer workflow 49986394354 passed typecheck/build and failed an obsolete camera-transfer assertion expecting Save instead of Validate/Apply. The corrected trial remains subject to exact-commit execution; no local checkout, runtime or hardware PASS claimed. Candidate 0_7_0 and baseline 0_6_5 unchanged.

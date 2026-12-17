@@ -8,7 +8,7 @@ export function JunctionInspector({ node, current, statusAvailable, links, onVis
 }) {
   const { t } = usePresentation();
   const [collapsed, setCollapsed] = useState(false);
-  if (collapsed) return <aside className="panel mesh-inspector"><button type="button" aria-expanded={false} aria-label="Expand junction inspector" onClick={() => setCollapsed(false)}>{node?.label ?? t("Junction inspection")} · {t("Expand")}</button><p className="small-note">{statusAvailable ? (current ? t("Source") + ": " + (node?.live.source_id ?? t("Unavailable")) : t("Observation unavailable")) : t("Unavailable")}</p></aside>;
+  if (collapsed) return <aside className="panel mesh-inspector"><button type="button" aria-expanded={false} aria-label="Expand junction inspector" onClick={() => setCollapsed(false)}>{node?.label ?? t("Junction inspection")} · {t("Expand")}</button><p className="small-note">{statusAvailable ? (current ? t("Source") + ": " + (node?.live.source_id ?? t("Unavailable")) : t("Observation unavailable")) : t("Unavailable")}</p>{!statusAvailable ? <p className="warning-box" role="status">{t("Camera and warning status unavailable or stale.")}</p> : node?.warnings.map(warning => <p key={warning.code + (warning.source_id ?? "")} className="warning-box">{warning.message}</p>)}</aside>;
   if (!node) return <aside className="panel mesh-inspector"><h2>{t("Junction inspection")}</h2><p>{t("Select a junction on the map.")}</p></aside>;
   const live = node.live;
   const related = links.filter(link => link.source_intersection_id === node.id || link.destination_intersection_id === node.id);
@@ -24,12 +24,13 @@ export function JunctionInspector({ node, current, statusAvailable, links, onVis
     </dl>
     {current && live.decision_reason && <p className="mesh-decision-reason">{live.decision_reason}</p>}
     <p className="small-note">{t("Phase is a prototype controller display. Physical signal feedback is unavailable.")}</p>
+    <dl className="mesh-facts"><div><dt>Configured signal profile</dt><dd>{node.signal_profile}</dd></div><div><dt>Primary assigned source</dt><dd>{node.primary_source_id ?? t("Unavailable")}</dd></div><div><dt>Physical command</dt><dd>Disabled</dd></div><div><dt>Physical confirmation</dt><dd>{t("Unavailable")}</dd></div></dl>
     <h3>{t("Assigned sources")}</h3>
     {node.cameras.length ? <ul className="mesh-source-list">{node.cameras.map(camera => <li key={camera.source_id}>
       <strong>{camera.source_id}</strong><span>{camera.kind.replaceAll("_", " ")} · {statusAvailable ? camera.state : "Status unavailable"}</span>
     </li>)}</ul> : <p className="small-note">{t("No sources assigned.")}</p>}
     <h3>{t("Logical links")}</h3>
-    <p className="small-note">{related.length ? related.map(link => `${link.source_intersection_id} → ${link.destination_intersection_id}${link.enabled ? "" : " (disabled)"}`).join(" · ") : "No configured links."} {t("Configured links do not establish live cooperation.")}</p>
+    <p className="small-note">{related.length ? related.map(link => `${link.source_intersection_id} (${link.source_approach}) → ${link.destination_intersection_id} (${link.destination_approach}) · ${link.travel_time_seconds}s configured${link.enabled ? "" : " (disabled)"}`).join(" · ") : "No configured links."} {t("Configured links do not establish live cooperation.")}</p>
     {!statusAvailable && <p className="warning-box" role="status">{t("Camera and warning status unavailable or stale.")}</p>}
     {statusAvailable && node.warnings.map(warning => <p key={warning.code + (warning.source_id ?? "")} className="warning-box">{warning.message}</p>)}
     <div className="button-row wrap-row">
