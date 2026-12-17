@@ -1,4 +1,6 @@
 from fastapi import APIRouter, Request
+from fastapi.responses import StreamingResponse
+from app.services.runtime_settings import runtime_settings_service
 
 from app.core.api_response import ok
 from app.core.logging_config import get_logger
@@ -40,6 +42,20 @@ def start_training(payload: TrainingStartRequest, request: Request) -> dict:
     return ok(data, request_id=request.state.request_id)
 
 
+@router.get("/runtime-package/{run_id}")
+def export_runtime_package(run_id: str, request: Request):
+    archive = training_service.export_runtime(run_id, runtime_settings_service.get()["default_confidence"])
+    def chunks():
+        try:
+            while chunk := archive.read(1024 * 1024):
+                yield chunk
+        finally:
+            archive.close()
+    return StreamingResponse(chunks(), media_type="application/zip", headers={
+        "Content-Disposition": 'attachment; filename="' + run_id + '-runtime.zip"', "Cache-Control": "no-store",
+    })
+
+
 @router.get("/functions")
 def training_functions(request: Request) -> dict:
     """Return implemented training functions and remaining export work."""
@@ -52,7 +68,7 @@ def training_functions(request: Request) -> dict:
             "view_convergence_history",
             "start_training_run",
             "view_training_logs",
-            "export_runtime_package_later",
+            "export_runtime_package",
         ]
     }
     logger.info("Training functions returned", extra={"request_id": request.state.request_id})

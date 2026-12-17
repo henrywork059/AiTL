@@ -16,7 +16,7 @@ const CURATED: Feature[] = [
   { id: "traffic.region_events", problem: "Waiting time requires a start and an end.", approach: "Record region entry and completed exit dwell for tracked objects.", benefit: "Makes completed waiting visits available for review.", inspect: "traffic_analytics" },
   { id: "traffic.experiment_compare", problem: "A comparison needs consistent starting conditions.", approach: "Run isolated fixed and adaptive prototype simulations with shared settings.", benefit: "Provides a reproducible comparison within the simulator's limits.", inspect: "evidence" },
   { id: "traffic.crosswalk_configuration", problem: "Opposing approaches need distinct camera mappings.", approach: "Save crosswalks with independently assigned camera sources.", benefit: "Supports inspection of each configured side.", inspect: "crosswalks" },
-  { id: "model.export", problem: "A model deployment package would need consistent metadata.", approach: "Runtime package export is listed for later development.", benefit: "Potential benefit remains unvalidated.", inspect: "evidence" },
+  { id: "model.export", problem: "A model deployment package would need consistent metadata.", approach: "Export a completed local checkpoint with an integrity manifest and explicit runtime limitations.", benefit: "Supports reproducible checkpoint transfer; deployment is not validated.", inspect: "train_export" },
 ];
 const FEATURES: Feature[] = [...CURATED, ...FUNCTION_REGISTRY.filter(item => !CURATED.some(feature => feature.id === item.id)).map(item => ({
   id: item.id, problem: "See the capability description for its scope.", approach: item.description,

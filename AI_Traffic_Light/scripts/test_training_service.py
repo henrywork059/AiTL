@@ -1,6 +1,9 @@
 """Dependency-free checks for training convergence history and early stopping orchestration."""
 from __future__ import annotations
 
+import hashlib
+import json
+from zipfile import ZipFile
 from pathlib import Path
 import sys
 import time
@@ -19,6 +22,7 @@ from app.services.training import TrainingService  # noqa: E402
 
 class FakeYoloModel:
     def __init__(self) -> None:
+        self.names = {0: "person", 1: "car"}
         self.callbacks: dict[str, Any] = {}
         self.last_train_kwargs: dict[str, Any] = {}
 
@@ -114,6 +118,19 @@ def main() -> int:
         assert status["early_stopping"]["stopped_early"] is True
         assert status["best_model_path"].endswith("/weights/best.pt")
         assert fake_model.last_train_kwargs["patience"] == 2
+        with service.export_runtime(status["active_run_id"], 0.1) as archive, ZipFile(archive) as package:
+            assert set(package.namelist()) == {"best.pt", "manifest.json"}
+            manifest = json.loads(package.read("manifest.json"))
+            assert manifest["classes"] == {"0": "person", "1": "car"}
+            assert manifest["checkpoint"]["sha256"] == hashlib.sha256(package.read("best.pt")).hexdigest()
+            assert manifest["physical_actuation_enabled"] is False
+        for invalid in ("../outside", "train_wrong"):
+            try:
+                service.export_runtime(invalid, 0.1)
+            except AppError:
+                pass
+            else:
+                raise AssertionError("Unqualified run export accepted")
 
         try:
             service.start(

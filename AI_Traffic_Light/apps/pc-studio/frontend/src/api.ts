@@ -34,7 +34,7 @@ import type {
 } from "./types";
 import { PROJECT_VERSION } from "./constants/projectVersion";
 import { mockFrame, mockTrafficState, mockZones } from "./mockData";
-import { requestJson, requestJsonStrict } from "./lib/apiClient";
+import { requestJson, requestJsonStrict, requestBlobStrict } from "./lib/apiClient";
 
 const configuredApiBase = import.meta.env.VITE_API_BASE_URL;
 export const API_BASE = typeof configuredApiBase === "string" && configuredApiBase.length > 0
@@ -316,6 +316,7 @@ export async function buildTrainingDataset(validationFraction = 0.2): Promise<Tr
 }
 export async function fetchTrainingStatus(): Promise<TrainingStatus> { return requestJson<TrainingStatus>(`${API_BASE}/api/training/status`, fallbackTrainingStatus); }
 export async function fetchTrainingStatusStrict(signal?: AbortSignal): Promise<TrainingStatus> { return requestJsonStrict<TrainingStatus>(`${API_BASE}/api/training/status`, { signal }); }
+export async function exportTrainingRuntime(runId: string, signal?: AbortSignal): Promise<Blob> { return requestBlobStrict(`${API_BASE}/api/training/runtime-package/${encodeURIComponent(runId)}`, { signal, cache: "no-store" }); }
 export async function startTraining(config: TrainingConfig): Promise<TrainingStatus> {
   return requestJsonStrict<TrainingStatus>(`${API_BASE}/api/training/start`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(config) });
 }

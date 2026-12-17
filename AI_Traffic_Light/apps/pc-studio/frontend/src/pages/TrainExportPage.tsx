@@ -1,7 +1,7 @@
 import { useNotifications } from "../components/Overlays";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
-import { fetchRuntimeSettings, fetchTrainingDatasetStatusStrict, fetchTrainingStatusStrict, startTraining } from "../api";
+import { exportTrainingRuntime, fetchRuntimeSettings, fetchTrainingDatasetStatusStrict, fetchTrainingStatusStrict, startTraining } from "../api";
 import { FunctionChecklist } from "../components/FunctionChecklist";
 import { TrainingConvergenceChart } from "../components/TrainingConvergenceChart";
 import { useSerialPolling } from "../lib/useSerialPolling";
@@ -23,6 +23,8 @@ export function TrainExportPage({ onOpenModels, onOpenReview }: { onOpenModels?:
   const [managedDataset, setManagedDataset] = useState<TrainingDatasetStatus | null>(null);
   const [config, setConfig] = useState<TrainingConfig>(DEFAULT_CONFIG);
   const [starting, setStarting] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const exportRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   useNotifications(error, null);
   const [statusError, setStatusError] = useState<string | null>(null);
@@ -106,6 +108,19 @@ export function TrainExportPage({ onOpenModels, onOpenReview }: { onOpenModels?:
     }
   }
 
+  async function downloadRuntime() {
+    const runId = status?.active_run_id;
+    if (exportRef.current || !runId || !status?.best_model_path || !["completed", "early_stopped"].includes(status.status)) return;
+    exportRef.current = true; setExporting(true); setError(null);
+    try {
+      const blob = await exportTrainingRuntime(runId);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a"); link.href = url; link.download = runId + "-runtime.zip";
+      document.body.appendChild(link); link.click(); link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Runtime export failed."); }
+    finally { exportRef.current = false; setExporting(false); }
+  }
   const running = status?.status === "running";
   const usesManagedDataset = config.dataset_yaml.trim() === "yolo/data.yaml";
   const managedDatasetBlocked = usesManagedDataset && (!managedDataset?.ready || managedDataset.stale);
@@ -189,8 +204,9 @@ export function TrainExportPage({ onOpenModels, onOpenReview }: { onOpenModels?:
             <div><span>Output directory</span><strong>{status?.output_path ?? "none"}</strong></div>
             <div><span>Best checkpoint</span><strong>{status?.best_model_path ?? "not produced"}</strong></div>
           </div>
-          <p className="small-note">Early stopping keeps the best checkpoint produced by the run. Model runtime export is not implemented yet.</p>
+          <p className="small-note">Export bundles the completed run checkpoint and available class metadata with a SHA-256 manifest. Trusted local PC use only; runtime deployment is not qualified. No dataset images or controller configuration are included.</p>
           {status?.error && <p className="error-message">{status.error}</p>}
+          <button type="button" disabled={exporting || !status?.active_run_id || !status.best_model_path || !["completed", "early_stopped"].includes(status.status)} onClick={() => void downloadRuntime()}>{exporting ? "Exporting..." : "Export runtime package"}</button>
           {onOpenModels && status?.best_model_path && (status.status === "completed" || status.status === "early_stopped") && <button type="button" onClick={onOpenModels}>Review checkpoint in Models</button>}
         </aside>
       </div>

@@ -12,6 +12,7 @@ from uuid import uuid4
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import AppError
 from app.core.logging_config import get_logger
+from app.services.runtime_package import runtime_archive, class_mapping
 from app.services.dataset_labeling import DatasetLabelingService, MANAGED_YAML_MARKER, serialize_managed_dataset
 
 logger = get_logger(__name__)
@@ -82,6 +83,7 @@ class TrainingService:
             "config": None,
             "output_path": None,
             "best_model_path": None,
+            "runtime_classes": None,
             "error": None,
             "history": [],
             "completed_epochs": 0,
@@ -197,6 +199,7 @@ class TrainingService:
                 "config": config,
                 "output_path": f"outputs/training/{run_id}",
                 "best_model_path": None,
+                "runtime_classes": None,
                 "error": None,
                 "history": [],
                 "completed_epochs": 0,
@@ -330,6 +333,10 @@ class TrainingService:
                 plots=True,
             )
             best_model = self._output_root / run_id / "weights" / "best.pt"
+            try:
+                classes = class_mapping(getattr(model, "names", None))
+            except Exception:
+                classes = None  # Metadata availability must not change training outcome.
             with self._lock:
                 completed_epochs = int(self._state.get("completed_epochs", 0))
                 stopped_early = completed_epochs > 0 and completed_epochs < epochs
@@ -347,6 +354,7 @@ class TrainingService:
                         ),
                         "finished_at_ms": int(datetime.now(timezone.utc).timestamp() * 1000),
                         "best_model_path": f"outputs/training/{run_id}/weights/best.pt" if best_model.exists() else None,
+                        "runtime_classes": classes,
                         "early_stopping": early,
                     }
                 )
@@ -368,6 +376,26 @@ class TrainingService:
                         "error": str(exc)[:500],
                     }
                 )
+
+    def export_runtime(self, run_id: str, confidence: float):
+        if not re.fullmatch(r"train_[A-Za-z0-9_-]{1,64}", run_id):
+            raise AppError(ErrorCode.INVALID_REQUEST, "Invalid training run ID.", status_code=422)
+        with self._lock:
+            state = self._state
+            if state["active_run_id"] != run_id or state["status"] not in {"completed", "early_stopped"} or not state["best_model_path"]:
+                raise AppError(ErrorCode.TRAINING_NOT_READY, "Export requires the current completed training run.", status_code=409)
+            manifest = {"schema_version": 1, "run_id": run_id, "format": "ultralytics_pt",
+                        "classes": state.get("runtime_classes"), "training_image_size": state["config"]["image_size"],
+                        "confidence_threshold": confidence, "confidence_scope": "current PC setting, not calibrated",
+                        "preprocessing": "Ultralytics predict defaults; runtime input size not pinned",
+                        "dataset_integrity_sha256": state.get("dataset_integrity_sha256"),
+                        "training_status": state["status"], "physical_actuation_enabled": False,
+                        "scope": "Trusted local PC prototype checkpoint; no runtime qualification. Never load untrusted .pt files."}
+        checkpoint = self._output_root / run_id / "weights" / "best.pt"
+        try:
+            return runtime_archive(checkpoint, self._output_root, manifest)
+        except (OSError, ValueError) as exc:
+            raise AppError(ErrorCode.TRAINING_NOT_READY, "Runtime package unavailable: checkpoint missing, changed or outside limits.", status_code=409) from exc
 
     def _resolve_dataset_path(self, dataset_yaml: str) -> Path:
         requested = Path(dataset_yaml)

@@ -47,5 +47,5 @@ export const FUNCTION_REGISTRY: FunctionItem[] = [
   { id: "training.early_stop", area: "Training", label: "Automatic early stopping", description: "Stop training automatically when validation fitness fails to improve for the configured patience window.", status: "implemented" },
   { id: "settings.runtime", area: "Debug", label: "Persist runtime settings", description: "Apply default confidence, camera-status polling, training patience, and backend log level without editing source code.", status: "implemented" },
   { id: "logs.inspect", area: "Debug", label: "Inspect real backend logs", description: "View recent real backend records with level, module scope, request ID, and error code when present.", status: "implemented" },
-  { id: "model.export", area: "Model", label: "Export runtime package", description: "Later: export model, class list, thresholds, and preprocessing config.", status: "later" },
+  { id: "model.export", area: "Model", label: "Export runtime package", description: "Export the current completed checkpoint with available class metadata, confidence setting and integrity manifest; runtime qualification remains open.", status: "implemented" },
 ];
