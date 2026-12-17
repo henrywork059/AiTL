@@ -97,14 +97,16 @@ try {
   assert.deepEqual(networkMapNodes({...overview,junctions:[{...liveNode,warnings:[{severity:"critical",message:"Old"}],warning_count:1}]},0,false)[0].alerts,[]);
   assert.deepEqual(networkEvents(overview, 0), []);
   const {mergeNetworkEvents,visionSignalEvidence}=require(path.join(temp,"dist/lib/networkObservation.js"));
-  const event={key:"a",junction:"j",source:"cam",label:"test",detail:null,provenance:"ai_detection",severity:"critical",firstSeenMs:100,lastSeenMs:100};
-  assert.deepEqual(mergeNetworkEvents([event],[{...event,firstSeenMs:200,lastSeenMs:200}]),[{...event,lastSeenMs:200}]);
-  assert.deepEqual(mergeNetworkEvents([event],[]),[event]);
-  assert.equal(mergeNetworkEvents([event],Array.from({length:50},(_,i)=>({...event,key:String(i),lastSeenMs:200+i}))).length,40);
+  const seenEvent={key:"a",junction:"j",source:"cam",label:"test",detail:null,provenance:"ai_detection",severity:"critical",firstSeenMs:100,lastSeenMs:100};
+  assert.deepEqual(mergeNetworkEvents([seenEvent],[{...seenEvent,firstSeenMs:200,lastSeenMs:200}]),[{...seenEvent,lastSeenMs:200}]);
+  assert.deepEqual(mergeNetworkEvents([seenEvent],[]),[seenEvent]);
+  assert.equal(mergeNetworkEvents([seenEvent],Array.from({length:50},(_,i)=>({...seenEvent,key:String(i),lastSeenMs:200+i}))).length,40);
   assert.equal(visionSignalEvidence({data:overview,receivedAt:10000},"cam","j",10000).phase,"vehicle_green");
   assert.equal(visionSignalEvidence({data:overview,receivedAt:10000},"other","j",10000),null);
   assert.equal(visionSignalEvidence({data:overview,receivedAt:10000},"cam","other",10000),null);
   assert.equal(visionSignalEvidence({data:overview,receivedAt:10000},"cam","j",14001),null);
+  const {mapDetailLevel}=require(path.join(temp,"dist/lib/networkMapModel.js"));
+  assert.deepEqual([146,145,55,54].map(mapDetailLevel),["far","middle","middle","near"]);
   const scene = { source_id: "cam", width: 1280, height: 720,
     observation: { source_id: "cam", observation_kind: "synthetic_ground_truth", received_at_ms: 9000 } };
   assert.equal(currentMapSimulation(scene, overview, 0), null);

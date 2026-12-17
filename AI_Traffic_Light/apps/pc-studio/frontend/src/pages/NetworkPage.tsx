@@ -28,6 +28,7 @@ export function NetworkPage({ cameraStatus, onConfigure, onAnalytics, inspection
   const [feed, setFeed] = useState<SeenNetworkEvent[]>([]);
   const [scene, setScene] = useState<SimulationScene | null>(null);
   const [vision, setVision] = useState<VisionMode>("closed");
+  const [mapDetail,setMapDetail]=useState<"far"|"middle"|"near">("far");
   const [visionSources, setVisionSources] = useState<Record<string, string>>({});
   const { runNow } = useSerialPolling(async context => {
     try {
@@ -84,7 +85,8 @@ export function NetworkPage({ cameraStatus, onConfigure, onAnalytics, inspection
       <div className={`mesh-map-column${vision !== "closed" ? " has-vision" : ""}`}>
         <div className="mesh-map-primary">
         {observed && data?.simulation_enabled && customGeometry(observed.geometry) && <p className="small-note">Synthetic road users are hidden on custom schematic geometry because its coordinates do not match the simulator.</p>}
-        <NetworkMap nodes={nodes} links={data?.links ?? []} selected={selected} onSelect={selectNode} simulation={simulation} />
+        <NetworkMap nodes={nodes} links={data?.links ?? []} selected={selected} onSelect={selectNode} simulation={simulation} onDetailChange={setMapDetail} />
+        {mapDetail==="near" && current && <section className="panel compact-panel" aria-label="Near junction details"><h3>{current.label} · junction detail</h3><p>{currentLive ? current.live.decision_reason ?? "Decision reason unavailable" : "Current selected-source decision unavailable"}</p><p className="small-note">Saved camera regions use original image coordinates, not a calibrated road projection. Inspect them in Vision.</p><button type="button" disabled={!statusAvailable || !current.source_ids.length} onClick={()=>setVision("pinned")}>Inspect camera regions</button></section>}
         </div>
         {vision !== "closed" && !statusAvailable && <p className="warning-box" role="status">{t("Vision paused until assigned sources can be verified.")}</p>}
         {vision !== "closed" && current && statusAvailable && <VisionPanel key={current.id} node={current} mode={vision}

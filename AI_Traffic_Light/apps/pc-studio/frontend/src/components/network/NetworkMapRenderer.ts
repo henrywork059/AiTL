@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { makeSignalVisual } from "../signalMeshes";
-import { customGeometry, DEFAULT_JUNCTION_GEOMETRY, mapPosition, mapStructureKey, overlayMarker, phaseAspects, type MapLink, type MapOverlay, type NetworkMapNode } from "../../lib/networkMapModel";
+import { customGeometry, DEFAULT_JUNCTION_GEOMETRY, mapPosition, mapStructureKey, overlayMarker, phaseAspects, mapDetailLevel, type MapLink, type MapOverlay, type NetworkMapNode } from "../../lib/networkMapModel";
 import { NetworkSimulationVisuals, type MapSimulation } from "./NetworkSimulationVisuals";
 
 type NodeVisual = { group: THREE.Group; detail: THREE.Group; signals: THREE.Group; marker: THREE.Mesh; ring: THREE.Mesh; lamps: THREE.Mesh[] };
@@ -37,10 +37,11 @@ export class NetworkMapRenderer {
   private move: Move | null = null;
   private pointer: { x: number; y: number } | null = null;
   private raycaster = new THREE.Raycaster();
+  private detailLevel: "far"|"middle"|"near"|null = null;
   private reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   constructor(private host: HTMLDivElement, private labelFor: (id: string) => HTMLButtonElement | undefined,
-    private select: (id: string) => void) {
+    private select: (id: string) => void, private detailChanged: (detail:"far"|"middle"|"near")=>void = ()=>{}) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -297,7 +298,9 @@ export class NetworkMapRenderer {
     }
     this.controls.update();
     const distance = this.camera.position.distanceTo(this.controls.target);
-    const far = distance > 145, near = distance < 55;
+    const detail = mapDetailLevel(distance);
+    if (detail !== this.detailLevel) { this.detailLevel=detail; this.detailChanged(detail); }
+    const far = detail==="far", near = detail==="near";
     const selected = this.nodes.find(node => node.id === this.selected);
     for (const node of this.nodes) {
       const v = this.visuals.get(node.id);

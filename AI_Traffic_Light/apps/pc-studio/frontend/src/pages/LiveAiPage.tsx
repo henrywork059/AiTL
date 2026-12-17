@@ -106,7 +106,8 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
 
   const camera = contextFresh ? cameras?.cameras.find((item) => item.source_id === sourceId) : undefined;
   const simulated = camera?.kind === "simulation" || Boolean(cameraStatus?.simulation_enabled && cameraStatus.active_source_id === sourceId);
-  const hasFeed = contextFresh && (!allowed || allowed.includes(sourceId)) && Boolean(camera?.stream_connected && !camera.frame_stale);
+  const feedFresh = useObservationFreshness(contextReceived,camera?.frame_age_ms ?? (camera?.frame_stale === false ? 0 : null));
+  const hasFeed = contextFresh && (!allowed || allowed.includes(sourceId)) && Boolean(camera?.stream_connected && !camera.frame_stale && feedFresh);
   const controllerAge = mappedNode?.live.source_timestamp_ms ?? overview?.data.junctions.find(n=>n.id===overview.data.observation_intersection_id)?.live.source_timestamp_ms;
   const controllerFresh = useObservationFreshness(overview?.receivedAt ?? null,overview && controllerAge != null ? overview.data.generated_at_ms-controllerAge : null);
   const signalEvidence = controllerFresh && mappingFresh ? visionSignalEvidence(overview,sourceId,context?.junctionId,Date.now()) : null;
@@ -131,13 +132,15 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
   const [captureMessage,setCaptureMessage] = useState<string|null>(null);
   const captureBusy = useRef(false);
   const captureScope = useRef({sourceId,visible,hasFeed}); captureScope.current = {sourceId,visible,hasFeed};
+  useEffect(()=>()=>{captureScope.current={sourceId:"",visible:false,hasFeed:false};},[]);
   const captureEligible = Boolean(hasFeed && camera && cameraStatus && matchesSelectedCameraFrame(cameraStatus,sourceId,camera.kind));
   async function capturePreview() {
-    if (!captureEligible || captureBusy.current || !camera) return;
+    if (!visible || !captureEligible || captureBusy.current || !camera) return;
     const expected = sourceId, kind = camera.kind;
     captureBusy.current=true;setCapturing(true);setCaptureMessage(null);
     try {
       if (!(await confirmAction("Save the latest active receiver image for "+expected+" to the local dataset? This is not necessarily the displayed inference frame."))) return;
+      if (!captureScope.current.visible || captureScope.current.sourceId!==expected) return;
       const [status,dataset]=await Promise.all([fetchCameraStatusStrict(),fetchDatasetStatusStrict()]);
       if (!captureScope.current.visible || !captureScope.current.hasFeed || captureScope.current.sourceId!==expected || !matchesSelectedCameraFrame(status,expected,kind) || !status.origin || !dataset.capture_enabled) throw new Error("Capture unavailable: source changed, frame stale or dataset disabled.");
       const record=await captureLatestFrame({session_id:"default",quality_tag:"unreviewed",note:"",expected_source_id:expected,expected_origin:status.origin});

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useWorkspaceVisible } from "../../lib/WorkspaceVisibility";
 import { usePresentation } from "../../lib/PresentationContext";
 import { NetworkMapRenderer } from "./NetworkMapRenderer";
@@ -11,17 +11,20 @@ type Props = {
   nodes: NetworkMapNode[]; links: MapLink[]; selected: string | null;
   onSelect: (id: string) => void;
   simulation?: MapSimulation | null;
+  onDetailChange?: (detail: "far" | "middle" | "near") => void;
   onMove?: (id: string, position: JunctionPosition) => void;
 };
 
 
-export function NetworkMap({ nodes, links, selected, onSelect, simulation = null, onMove }: Props) {
+export function NetworkMap({ nodes, links, selected, onSelect, simulation = null, onMove, onDetailChange }: Props) {
   const { t } = usePresentation();
   const visible = useWorkspaceVisible();
   const surface = useRef<HTMLDivElement>(null);
   const renderer = useRef<NetworkMapRenderer | null>(null);
   const labels = useRef(new Map<string, HTMLButtonElement>());
   const selectRef = useRef(onSelect); selectRef.current = onSelect;
+  const detailRef=useRef(onDetailChange);detailRef.current=onDetailChange;
+  const [detail,setDetail]=useState<"far"|"middle"|"near">("far");
   const drag = useRef<{ id: string; pointer: number; x: number; y: number; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
   const [editing, setEditing] = useState(false);
@@ -33,7 +36,8 @@ export function NetworkMap({ nodes, links, selected, onSelect, simulation = null
   const alerts = mapAlertNodes(nodes);
   const selectedNode = nodes.find(node=>node.id===selected);
   const matches = nodes.filter(node => `${node.label} ${node.id}`.toLowerCase().includes(query.trim().toLowerCase()) || node.id === selected);
-  useEffect(() => {
+  // Layout cleanup of the retired workspace runs before the next visible map acquires a context.
+  useLayoutEffect(() => {
     if (!visible || failed || !surface.current) return;
     let instance: NetworkMapRenderer | null = null;
     const host = surface.current;
@@ -42,7 +46,7 @@ export function NetworkMap({ nodes, links, selected, onSelect, simulation = null
     };
     host.addEventListener("webglcontextlost", lost, true);
     try {
-      instance = new NetworkMapRenderer(host, id => labels.current.get(id), id => selectRef.current(id));
+      instance = new NetworkMapRenderer(host, id => labels.current.get(id), id => selectRef.current(id), next=>{setDetail(next);detailRef.current?.(next);});
       renderer.current = instance;
     } catch { setFailed(true); }
     return () => {
@@ -60,6 +64,7 @@ export function NetworkMap({ nodes, links, selected, onSelect, simulation = null
   function focus(id: string) { onSelect(id); renderer.current?.focus(id); }
   return <section className="network-map" aria-label="Schematic junction network">
     <div className="network-map-toolbar">
+      <span className="status-pill muted" data-map-detail={detail}>{failed ? "Map detail unavailable" : detail==="far"?"Network overview":detail==="middle"?"Local roads and signals":"Junction detail"}</span>
       <div className="network-map-overlays" aria-label="Map overlays">
         {(["overview", "intelligence", "perception", "cooperation"] as const).map(item =>
           <button type="button" key={item} aria-pressed={overlay === item} onClick={() => setOverlay(item)}>{t(item)}</button>)}

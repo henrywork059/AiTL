@@ -64,3 +64,5 @@ export function mapAlertNodes(nodes: NetworkMapNode[]): NetworkMapNode[] {
   const priority = (node: NetworkMapNode) => node.alerts?.some(a => a.severity === "critical") ? 3 : node.alerts?.some(a => a.severity === "warning") ? 2 : 1;
   return nodes.filter(n=>n.warning || Boolean(n.alerts?.length)).sort((a,b)=>priority(b)-priority(a)||a.label.localeCompare(b.label)||a.id.localeCompare(b.id));
 }
+
+export function mapDetailLevel(distance:number): "far"|"middle"|"near" { return distance>145?"far":distance<55?"near":"middle"; }
