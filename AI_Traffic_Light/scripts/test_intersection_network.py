@@ -250,7 +250,13 @@ def main() -> None:
         assert decision["scenario"]["id"] == "busy_queue"
         assert decision["scenario"]["conditions"][0]["observed"] == 5
         assert decision["neighbor_context"][0]["neighbor_intersection_id"] == "intersection_b"
-        assert decision["emergency_context"]["active"] is False
+        # Legacy records do not establish whether emergency priority is active.
+        assert decision["emergency_context"]["active"] is None
+        explicit_inactive = build_decision_context(
+            {**traffic_state, "signal_policy": {**traffic_state["signal_policy"], "emergency_priority_active": False}},
+            network_resolution=resolution, simulation_enabled=True,
+        )
+        assert explicit_inactive["emergency_context"]["active"] is False
         assert decision["cooperative_control_active"] is False
         assert decision["decision_id"].startswith("dec_")
         assert "highest-ranked eligible scenario" in decision["explanation"]
