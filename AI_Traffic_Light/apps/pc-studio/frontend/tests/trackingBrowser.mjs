@@ -6,7 +6,7 @@ const b=await browser();
 const url=process.env.MESH_TRACKING_FIXTURE_URL || (process.env.MESH_URL || 'http://127.0.0.1:5173')+'/trials/tracking.html';
 const output=resolve(process.env.MESH_EVIDENCE || '../../../../outputs/tracking-ui');mkdirSync(output,{recursive:true});
 const wait=async(expression,message)=>{for(let i=0;i<150;i++){if(await b.evaluate(`Boolean(${expression})`))return;await delay(100);}throw Error(message);};
-const click=async label=>{const match=`[...document.querySelectorAll('button')].find(e=>e.textContent.trim()===${JSON.stringify(label)}&&!e.disabled)`;await wait(match,'Unavailable button: '+label);await b.evaluate(`(${match}).click()`);};
+const click=async label=>{for(let i=0;i<150;i++){const clicked=await b.evaluate(`(()=>{const e=[...document.querySelectorAll('button')].find(e=>e.textContent.trim()===${JSON.stringify(label)}&&!e.disabled);if(!e)return false;e.click();return true;})()`);if(clicked)return;await delay(100);}throw Error('Unavailable button: '+label);};
 const select=(selector,value)=>b.evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('change',{bubbles:true}));})()`);
 const shot=async name=>{const value=await b.call('Page.captureScreenshot',{format:'png'});writeFileSync(resolve(output,name+'.png'),Buffer.from(value.data,'base64'));};
 try {

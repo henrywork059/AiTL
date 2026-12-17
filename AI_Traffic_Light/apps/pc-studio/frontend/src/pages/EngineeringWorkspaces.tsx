@@ -53,9 +53,10 @@ export function DiagnosticsWorkspace({ onOpen }: { onOpen: Open }) {
   const [reportedNetwork, setNetwork] = useState<Awaited<ReturnType<typeof fetchCrosswalkSignalNetwork>> | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const { runNow } = useSerialPolling(async context => {
+    const startedAt = Date.now();
     const [signal, crosswalk] = await Promise.allSettled([fetchSignalStatus(context.signal), fetchCrosswalkSignalNetwork(context.signal)]);
     if (!context.isCurrent()) return;
-    setReceivedAt(Date.now());
+    setReceivedAt(startedAt);
     setStatus(signal.status === "fulfilled" ? signal.value : null);
     setNetwork(crosswalk.status === "fulfilled" ? crosswalk.value : null);
     setErrors([signal, crosswalk].flatMap((r, i) => r.status === "rejected" ? [`${i ? "Crosswalk" : "Signal"} status unavailable: ${r.reason instanceof Error ? r.reason.message : "request failed"}`] : []));

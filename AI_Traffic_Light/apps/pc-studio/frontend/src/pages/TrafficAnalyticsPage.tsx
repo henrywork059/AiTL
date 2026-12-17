@@ -87,6 +87,7 @@ export function TrafficAnalyticsPage() {
       if (mode === "occupancy") {
         const data = await fetchTrafficHistory(minutes, regionId, context.signal);
         if (!context.isCurrent()) return;
+        if (!data.scope || !Array.isArray(data.points) || !Array.isArray(data.regions) || !data.summary?.peak_vehicles || !data.summary?.peak_pedestrians) throw new Error("Occupancy history response is incomplete.");
         setHistory({ key: requestKey, data });
       } else {
         const data = await fetchTrafficFlow(minutes, flowLineId, flowRegionId, className || null, context.signal);
@@ -114,7 +115,7 @@ export function TrafficAnalyticsPage() {
   const regionOptions = historyResult?.data.regions ?? [];
   const summary = history?.summary;
   const phaseChange = summary?.latest_phase_change;
-  const selectedScope = history?.scope.label ?? "Whole frame";
+  const selectedScope = history?.scope?.label ?? "Whole frame";
   const occupancyExportUrl = useMemo(() => trafficHistoryExportUrl(minutes, regionId), [minutes, regionId]);
   const flowExportUrl = useMemo(
     () => trafficFlowExportUrl(minutes, flowLineId, flowRegionId, className || null),

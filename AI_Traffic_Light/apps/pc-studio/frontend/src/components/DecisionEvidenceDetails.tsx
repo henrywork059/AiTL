@@ -2,13 +2,13 @@ const record = (value: unknown): Record<string, unknown> => value && typeof valu
 const display = (value: unknown) => typeof value === "boolean" ? (value ? "Yes" : "No") : typeof value === "number" && Number.isFinite(value) ? String(value) : typeof value === "string" && value ? value.replaceAll("_", " ") : "Unavailable";
 export function DecisionEvidenceDetails({ context, expanded = false }: { context: Record<string, unknown> | null; expanded?: boolean }) {
   if (!context) return <p className="small-note">Source-qualified decision explanation unavailable.</p>;
-  const constraints = record(context.constraints), timing = record(context.timing), scenario = record(context.scenario);
+  const constraints = record(context.constraints), timing = record(context.timing), scenario = record(context.scenario), emergency = record(context.emergency_context);
   const fields = [
     ["Recommended phase", context.recommended_phase], ["Prototype phase", context.phase],
     ["Ranked scenario", scenario.label], ["Active service request", context.requested_service],
     ["Controller mode", constraints.mode], ["Active controller profile", constraints.active_profile],
     ["Dry run", constraints.dry_run], ["Data fresh", constraints.data_fresh],
-    ["Incident hold", constraints.incident_hold], ["Pedestrian clearance", constraints.pedestrian_clear],
+    ["Incident hold", constraints.incident_hold], ["Prototype emergency priority", emergency.active], ["Prototype emergency source", emergency.source], ["Pedestrian clearance", constraints.pedestrian_clear],
     ["Vehicle permission", constraints.vehicle_go], ["Pedestrian permission", constraints.pedestrian_walk],
     ["Next phase", constraints.next_phase], ["Minimum phase (s)", constraints.phase_min_seconds],
     ["Maximum phase (s)", constraints.phase_max_seconds], ["Cycle phase cap (s)", constraints.cycle_phase_cap_seconds],

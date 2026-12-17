@@ -21,7 +21,7 @@ window.fetch=async(input)=>{
  else if(path==='/api/inference/status')data={model_loaded:true,active_model_id:'fixture',backend_available:true,last_latency_ms:null};
  else if(path==='/api/crosswalks')data={schema_version:1,crosswalks:[]};
  else if(path.startsWith('/api/inference/cameras/')){const source=path.split('/').pop()!;if(fixture.defer&&source==='camera_a'){fixture.defer=false;await new Promise<void>(resolve=>fixture.release=resolve);}data=sample(source);}
- else if(path==='/api/traffic/history')data={points:[],regions:[]};
+ else if(path==='/api/traffic/history')data={recording:false,sample_interval_ms:1000,max_samples:10000,stored_samples:0,history_path:'synthetic-fixture',oldest_recorded_at_ms:null,newest_recorded_at_ms:null,scope:{region_id:null,label:'Whole frame',type:'whole_frame'},minutes:15,points:[],regions:[],summary:{sample_count:0,average_pedestrians:0,average_vehicles:0,peak_pedestrians:{count:0,recorded_at_ms:null},peak_vehicles:{count:0,recorded_at_ms:null},phase_change_count:0,latest_phase_change:null,busiest_region:null}};
  return new Response(JSON.stringify({ok:true,data,meta:{request_id:'synthetic-tracking-ui'}}),{headers:{'Content-Type':'application/json'}});
 };
 const image='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="1280" height="720" fill="#262626"/><path d="M0 350h1280" stroke="#f4f4f4" stroke-width="8"/><text x="30" y="70" fill="#ffab63" font-size="30">Synthetic tracking UI fixture</text></svg>');

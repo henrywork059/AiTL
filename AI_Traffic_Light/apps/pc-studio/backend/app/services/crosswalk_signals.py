@@ -198,10 +198,7 @@ class CrosswalkSignalService:
                         emergency_verification_summary(self._emergency_evidence.get(item["id"]), int(time.time() * 1000), MAX_FRAME_AGE_MS)
                         if running else None
                     ),
-                    "emergency_priority_remaining_ms": (
-                        max(0, int((self._priority_requests[item["id"]]["expires_at"] - self._clock()) * 1000))
-                        if running and item["id"] in self._priority_requests else None
-                    ),
+                    "emergency_priority_remaining_ms": self._priority_display_validity_locked(item["id"]) if running else None,
                     "emergency_priority": (
                         self._priority_requests[item["id"]]
                         if running and item["id"] in self._priority_requests
@@ -221,6 +218,18 @@ class CrosswalkSignalService:
                 for item in crosswalks
             },
         }
+
+    def _priority_display_validity_locked(self, target_id: str) -> int | None:
+        request = self._priority_requests.get(target_id)
+        if not request:
+            return None
+        verification = emergency_verification_summary(self._emergency_evidence.get(request["source_crosswalk_id"]),
+                                                       int(time.time() * 1000), MAX_FRAME_AGE_MS)
+        if verification["state"] != "confirmed":
+            return 0
+        # Conservative display bound only; does not change the existing controller.
+        return max(0, min(int((request["expires_at"] - self._clock()) * 1000),
+                          min(source["valid_for_ms"] for source in verification["sources"])))
 
     def _withdraw_invalid_priority_locked(self, now: float, enabled_routes: set[tuple[str, str]]) -> None:
         """Withdraw pending virtual priority when its source evidence or route expires."""
