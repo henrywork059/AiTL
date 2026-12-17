@@ -199,7 +199,7 @@ function CameraFixture(){
   }
   return <><button type="button" onClick={()=>setTools(value=>!value)}>Fixture simulation tools</button>{modeError&&<p role="alert">{modeError}</p>}<CameraSettingsPage status={status} showSimulationTools={tools} onSimulationChange={changeMode} onStatusChange={setStatus} changingMode={changing}/></>;
 }
-const waitFor=async (predicate:()=>unknown,reason:string)=>{for(let i=0;i<(presentationPage||page==="architecture"?150:["review","crosswalks","junctions","capture","training","cameras","experiments","models","diagnostics","dashboard","simulation-desktop","simulation-narrow"].includes(page)?120:30);i++){if(predicate())return;await pause();}throw Error(reason+(page==="review"?"; image requests="+captureBImageRequests+"; state="+document.querySelector(".label-empty-state")?.textContent:""));};
+const waitFor=async (predicate:()=>unknown,reason:string)=>{for(let i=0;i<(presentationPage||page==="architecture"||page==="vision-capture"||page==="research"?150:["review","crosswalks","junctions","capture","training","cameras","experiments","models","diagnostics","dashboard","simulation-desktop","simulation-narrow"].includes(page)?120:30);i++){if(predicate())return;await pause();}throw Error(reason+(page==="review"?"; image requests="+captureBImageRequests+"; state="+document.querySelector(".label-empty-state")?.textContent:""));};
 const findButton=(label:string)=>[...document.querySelectorAll("button")].find(b=>b.textContent===label);
 let dragSerial=0;
 async function dragImagePoint(selector:string,start:[number,number],end:[number,number],done:()=>unknown){const svg=document.querySelector<SVGSVGElement>(selector)!;svg.scrollIntoView({block:"center"});await pause();const matrix=svg.getScreenCTM()!;const toScreen=(point:[number,number])=>{const p=new DOMPoint(...point).matrixTransform(matrix);return [p.x,p.y];};const id=++dragSerial;result.dataset.drag=JSON.stringify({id,from:toScreen(start),to:toScreen(end),target:selector===".crosswalk-region-overlay"?".crosswalk-region-vertex":".label-canvas",svgSelector:selector,logicalFrom:start,logicalTo:end});await waitFor(()=>result.dataset.dragDone===String(id)&&done(),"Real pointer drag not committed: "+selector+"; released="+result.dataset.dragDone+"; vertices="+[...svg.querySelectorAll("circle")].map(c=>c.getAttribute("cx")+","+c.getAttribute("cy")).join(";"));delete result.dataset.drag;}
@@ -210,13 +210,14 @@ async function main(){
   if(page==="vision-capture"){
     const status:CameraStatus={mode:"receiver",simulation_enabled:false,simulation_paused:false,simulation_density:"normal",frame_available:true,streaming:true,active_source_id:"camera_a",resolution:{width:1280,height:720},content_type:"image/png",received_at_ms:Date.now(),age_ms:0,frame_number:7,size_bytes:500,origin:"upload",stale:false,frame_url:null,upload_endpoint:""};
     flushSync(()=>root.render(<LiveAiPage zones={[]} cameraStatus={status} context={{sourceIds:["camera_a"],preferredSourceId:"camera_a"}}/>));
-    const ready=()=>{const button=findButton("Capture latest receiver frame");return button&&!button.disabled;};
-    await waitFor(ready,"Current receiver capture unavailable");
-    confirmationChoice=false;findButton("Capture latest receiver frame")!.click();await waitFor(ready,"Cancelled capture did not settle");check(capturePostCount===0,"Cancelled capture wrote data");
-    confirmationChoice=true;receiverSource="camera_b";findButton("Capture latest receiver frame")!.click();
+    const clickCapture=async()=>waitFor(()=>{const button=findButton("Capture latest receiver frame");if(!button||button.disabled)return false;flushSync(()=>button.click());return true;},"Capture control unavailable");
+    confirmationChoice=false;await clickCapture();await pause();
+    await waitFor(()=>{const button=findButton("Capture latest receiver frame");return button&&!button.disabled;},"Cancelled capture did not settle");
+    check(capturePostCount===0,"Cancelled capture wrote data");
+    confirmationChoice=true;receiverSource="camera_b";await clickCapture();
     await waitFor(()=>document.body.textContent?.includes("Capture unavailable: source changed"),"Mismatched receiver was not rejected");
     check(capturePostCount===0,"Mismatched receiver sent a capture request");
-    receiverSource="camera_a";await waitFor(ready,"Capture did not recover");findButton("Capture latest receiver frame")!.click();
+    receiverSource="camera_a";await clickCapture();
     await waitFor(()=>capturePostCount===1&&captureSavedCount===1&&document.body.textContent?.includes("Saved saved_capture_1"),"Confirmed capture not acknowledged");
     check(savedCapture?.source_id==="camera_a","Wrong source captured");
     result.textContent="MESH_WORKSPACE_PASS · synthetic API fixture";return;
