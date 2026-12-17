@@ -432,6 +432,9 @@ async function main(){
   if(page==="junctions"){
     await waitFor(()=>document.querySelector<HTMLDetailsElement>(".junction-advanced-config"),"Junction config not loaded");document.querySelector<HTMLDetailsElement>(".junction-advanced-config")!.open=true;
     await waitFor(()=>document.querySelector(".junction-live-grid")?.textContent?.includes("9 total")&&document.querySelectorAll(".junction-camera-row input").length===2,"Live fixture observation missing");
+    check(document.querySelectorAll(".junction-workflow li").length===6,"Guided workflow is incomplete");
+    for(const [label,id] of [["Create or select","builder-create"],["Assign cameras","builder-cameras"],["Position on map","builder-map"],["Configure geometry and profile","builder-geometry"],["Assign crossings","builder-crossings"],["Configure links","builder-links"]]){flushSync(()=>findButton(label)!.click());check(document.activeElement?.id===id,"Workflow shortcut did not focus "+id);}
+    check(findButton("Review apply")?.disabled&&junctionSaves===0,"Guide applied an unchanged draft");
     junctionObservationAge=6000;await waitFor(()=>!document.querySelector(".junction-live-grid"),"Expired observation retained in coordinate editor");
     check(document.querySelector(".workspace-page")?.textContent?.includes("Not currently observed"),"Expired crosswalk observation retained");
     junctionObservationAge=0;await waitFor(()=>document.querySelector(".junction-live-grid")?.textContent?.includes("9 total"),"Fresh observation did not recover");
@@ -442,7 +445,9 @@ async function main(){
     confirmationChoice=false;findButton("Discard draft")!.click();await pause();check(other().checked,"Cancelled discard erased draft");
     confirmationChoice=true;findButton("Discard draft")!.click();await waitFor(()=>!other().checked,"Confirmed discard did not restore applied configuration");
     other().click();await waitFor(()=>other().checked,"Reassignment after discard failed");
+    flushSync(()=>findButton("Review validation")!.click());check(document.activeElement?.id==="builder-validate","Guide did not focus validation");
     findButton("Validate draft")!.click();await waitFor(()=>!findButton("Apply junction configuration")?.disabled,"Validated draft cannot apply");
+    flushSync(()=>findButton("Review apply")!.click());check(document.activeElement?.id==="builder-apply"&&junctionSaves===0,"Guide bypassed explicit apply");
     junctionFailure=true;await waitFor(()=>document.querySelector(".workspace-page")?.textContent?.includes("Live junction status unavailable")&&!document.querySelector(".junction-live-grid"),"Old observation remained current after poll failure");
     check(other().checked&&!findButton("Apply junction configuration")!.disabled&&document.querySelector(".junction-camera-fps")?.textContent==="Unavailable","Failed poll erased draft or retained live camera status");
     check(document.querySelector(".workspace-page")?.textContent?.includes("Not currently observed"),"Crosswalk retained failed observation");

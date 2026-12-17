@@ -45,9 +45,10 @@ type Props = {
   showSimulationTools: boolean;
   changingMode: boolean;
   onSimulationChange: (enabled: boolean) => Promise<void>;
+  onOpenDevices?: () => void;
 };
 
-export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changingMode, onSimulationChange, target }: Props) {
+export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changingMode, onSimulationChange, target, onOpenDevices }: Props) {
   const [overview, setOverview] = useState<JunctionNetworkOverview | null>(null);
   const [overviewAvailable, setOverviewAvailable] = useState(false);
   const [overviewReceivedAt, setOverviewReceivedAt] = useState<number | null>(null);
@@ -238,6 +239,13 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
   }
 
   const validationCurrent = Boolean(draft && validated === JSON.stringify(draft));
+  function focusWorkflow(target: string) {
+    const element = document.getElementById(target);
+    if (!element) return;
+    element.scrollIntoView({block:"center",behavior:"auto"});
+    element.focus({preventScroll:true});
+  }
+
   function validate() {
     if (!draft) return;
     const issues = validateJunctionDraft(draft);
@@ -486,16 +494,28 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
             <p className="placeholder-copy">Existing junction, camera assignments and directed topology remain available as advanced controls.</p>
           </div>
           <div className="junction-network-actions">
-            <button type="button" onClick={addJunction} disabled={draft.intersections.length >= 16}>Add junction</button>
+            <button id="builder-create" type="button" onClick={addJunction} disabled={draft.intersections.length >= 16}>Add junction</button>
             <button type="button" onClick={addPhysicalPair} disabled={saving || ["physical_model_a","physical_model_b"].every(id => draft.intersections.some(item => item.id === id))}>Stage physical model pair</button>
-            <button type="button" onClick={validate} disabled={!dirty || saving}>Validate draft</button>
-            <button className="primary" type="button" onClick={() => void save()} disabled={!dirty || saving || !validationCurrent || staleDraft}>{saving ? "Applying..." : "Apply junction configuration"}</button>
+            <button id="builder-validate" type="button" onClick={validate} disabled={!dirty || saving}>Validate draft</button>
+            <button id="builder-apply" className="primary" type="button" onClick={() => void save()} disabled={!dirty || saving || !validationCurrent || staleDraft}>{saving ? "Applying..." : "Apply junction configuration"}</button>
             <button type="button" onClick={() => void discardDraft()} disabled={!dirty || saving}>Discard draft</button>
             <button type="button" onClick={() => void reloadApplied()} disabled={saving}>Reload applied configuration</button>
             <button type="button" onClick={() => void stageRollback()} disabled={!previousApplied || saving || staleDraft}>Stage previous applied revision</button>
             <button type="button" onClick={() => void reset()} disabled={saving || staleDraft}>Reset</button>
           </div>
         </div>
+        <section className="junction-workflow" aria-label="Guided junction setup">
+          <h3>Guided junction setup</h3>
+          <p className="small-note">Use the existing controls in order. These shortcuts do not connect cameras, activate a junction or apply changes automatically.</p>
+          <ol>
+            <li><button type="button" onClick={()=>focusWorkflow("builder-create")}>Create or select</button><span>{draft.intersections.length} draft junctions · {selectedConfig?.label ?? "Select a junction"}</span></li>
+            <li><button type="button" onClick={()=>focusWorkflow("builder-cameras")} disabled={!selectedConfig}>Assign cameras</button>{onOpenDevices && <button type="button" onClick={onOpenDevices}>Open Devices to connect</button>}<span>{selectedConfig?.source_ids.length ?? 0} assigned in draft; connection is verified separately.</span></li>
+            <li><button type="button" onClick={()=>focusWorkflow("builder-map")}>Position on map</button><span>Schematic coordinates, not GPS.</span></li>
+            <li><button type="button" onClick={()=>focusWorkflow("builder-geometry")} disabled={!selectedConfig}>Configure geometry and profile</button><button type="button" onClick={()=>focusWorkflow("builder-crossings")} disabled={!selectedConfig}>Assign crossings</button><button type="button" onClick={()=>focusWorkflow("builder-links")} disabled={!selectedConfig}>Configure links</button><span>Links and geometry are configuration only; verify actual model placement.</span></li>
+            <li><button type="button" disabled={!dirty || saving} onClick={()=>focusWorkflow("builder-validate")}>Review validation</button><span>{!dirty ? "No changes" : validationCurrent ? "Local checks passed; server validation required" : "Draft must be validated"}</span></li>
+            <li><button type="button" disabled={!dirty || saving || !validationCurrent || staleDraft} onClick={()=>focusWorkflow("builder-apply")}>Review apply</button><span>{staleDraft ? "Conflict: reload applied configuration" : dirty ? "Explicit apply required" : "Applied configuration"}</span></li>
+          </ol>
+        </section>
         {staleDraft && <p className="warning-box" role="alert">The applied configuration changed externally. Your draft is retained; reload before applying or resetting.</p>}
         <p className="small-note">{dirty ? validationCurrent ? "Draft validated locally · awaiting server validation and apply" : "Draft changed · validate before applying" : "Applied configuration"}</p>
         <div className="junction-network-summary">
@@ -521,7 +541,7 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
       </section>
 
       <div className="junction-network-workspace">
-        <section className="panel junction-map-panel">
+        <section id="builder-map" tabIndex={-1} className="panel junction-map-panel">
           <NetworkMap nodes={draftMapNodes} links={draft.links} selected={selectedId} onSelect={setSelectedId}
             onMove={(id, position) => mutateJunction(id, junction => { junction.position = position; })} />
           <details><summary>Coordinate editor</summary>
@@ -603,7 +623,7 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
                 </div>
                 <label>Junction label<input value={selectedConfig.label} maxLength={120} onChange={(event) => mutateJunction(selectedConfig.id, (junction) => { junction.label = event.target.value; })} /></label>
                 <label className="junction-check-row"><input type="checkbox" checked={selectedConfig.enabled} onChange={(event) => mutateJunction(selectedConfig.id, (junction) => { junction.enabled = event.target.checked; })} />Enabled</label>
-                <fieldset className="junction-form-grid"><legend>Schematic road geometry</legend>
+                <fieldset id="builder-geometry" tabIndex={-1} className="junction-form-grid"><legend>Schematic road geometry</legend>
                   <label>Road shape<select value={selectedConfig.geometry?.shape ?? "midblock"} onChange={event => mutateJunction(selectedConfig.id, junction => { junction.geometry = {...(junction.geometry ?? DEFAULT_JUNCTION_GEOMETRY), shape: event.target.value as "midblock" | "four_arm" | "t_junction"}; })}><option value="midblock">Single road / crossing</option><option value="four_arm">Four-arm intersection</option><option value="t_junction">T-junction</option></select></label>
                   {([["length", "Road length", 12, 36, 0.5], ["width", "Road width", 4, 12, 0.1], ["lanes", "Lane count", 1, 4, 1], ["rotation_deg", "Rotation (degrees)", 0, 359, 1]] as const).map(([key, label, min, max, step]) => <label key={key}>{label}<input type="number" min={min} max={max} step={step} value={(selectedConfig.geometry ?? DEFAULT_JUNCTION_GEOMETRY)[key]} onChange={event => { const value = event.target.valueAsNumber; if (Number.isFinite(value)) mutateJunction(selectedConfig.id, junction => { junction.geometry = { ...(junction.geometry ?? DEFAULT_JUNCTION_GEOMETRY), [key]: key === "lanes" ? Math.round(clampNumber(value, min, max)) : clampNumber(value, min, max) }; }); }} /></label>)}
                   <button type="button" onClick={() => mutateJunction(selectedConfig.id, junction => { delete junction.geometry; })} disabled={!selectedConfig.geometry}>Restore default schematic</button>
@@ -629,7 +649,7 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
               </section>
 
               <section className="junction-inspector-section">
-                <div className="junction-section-title"><h4>Registered cameras</h4><span className="status-pill muted">{selectedConfig.source_ids.length} assigned</span></div>
+                <div className="junction-section-title"><h4 id="builder-cameras" tabIndex={-1}>Registered cameras</h4><span className="status-pill muted">{selectedConfig.source_ids.length} assigned</span></div>
                 <div className="junction-camera-list">
                   {availableCameras.length === 0 && <p className="small-note">No saved cameras. Add cameras in Devices → Cameras first.</p>}
                   {availableCameras.map((camera) => {
@@ -659,7 +679,7 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
 
               <section className="junction-inspector-section">
                 <div className="junction-section-title">
-                  <h4>Crosswalks by edge</h4>
+                  <h4 id="builder-crossings" tabIndex={-1}>Crosswalks by edge</h4>
                   <button type="button" className="compact" onClick={() => void refreshCrosswalks()}>Refresh crossings</button>
                 </div>
                 <p className="small-note">Select numbered edges 1–4 on the junction card. Numbers identify connection points, not compass directions.</p>
@@ -709,7 +729,7 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
               </section>
 
               <section className="junction-inspector-section">
-                <div className="junction-section-title"><h4>Topology links</h4></div>
+                <div className="junction-section-title"><h4 id="builder-links" tabIndex={-1}>Topology links</h4></div>
                 {linkTargets.length > 0 && (
                   <div className="junction-add-link-row">
                     <span>From edge {JUNCTION_EDGE_LABELS[selectedEdge]}</span>

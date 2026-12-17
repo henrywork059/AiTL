@@ -23,8 +23,7 @@ export function networkMapNodes(overview: JunctionNetworkOverview, elapsedMs: nu
       const critical = node.events.filter(e=>e.severity==="critical").map(e=>({severity:"critical" as const,message:[e.label,e.detail].filter(Boolean).join(" · ")}));
       return {...mapped, warning:mapped.warning || critical.length>0, alerts:[...(mapped.alerts ?? []),...critical]};
     }
-    return
-      { ...mapped, observed: false, phase: null, decision: null, ...(!available ? { sourceState: "unknown" as const, warning: false, alerts: [] } : {}) };
+    return { ...mapped, observed: false, phase: null, decision: null, ...(!available ? { sourceState: "unknown" as const, warning: false, alerts: [] } : {}) };
   });
 }
 export type SeenNetworkEvent = { key: string; junction: string; label: string; detail: string | null;

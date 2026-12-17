@@ -741,3 +741,12 @@ button.compact {
   background: var(--color-primary-surface);
   color: var(--color-primary);
 }
+
+.junction-workflow { border:1px solid var(--color-border-subtle); border-radius:var(--radius-md,10px); padding:12px; margin-block:12px; min-width:0; }
+.junction-workflow h3 { margin:0 0 4px; }
+.junction-workflow ol { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); gap:10px; padding-left:24px; }
+.junction-workflow li { padding:4px; min-width:0; overflow-wrap:anywhere; }
+.junction-workflow li button { margin:3px; white-space:normal; }
+.junction-workflow li span { display:block; font-size:.85rem; color:var(--color-text-secondary); }
+:is(#builder-map,#builder-geometry,#builder-cameras,#builder-crossings,#builder-links) { scroll-margin-top:calc(var(--mesh-header,64px) + 12px); }
+:is(#builder-map,#builder-geometry,#builder-cameras,#builder-crossings,#builder-links):focus { outline:2px solid var(--color-primary); outline-offset:3px; }

@@ -313,6 +313,7 @@ function StudioApp() {
         return (
           <JunctionNetworkPage
             target={analyticsTarget ?? builderTarget}
+            onOpenDevices={()=>setActivePage("camera_settings")}
             showSimulationTools={showSimulationTools}
             cameraStatus={cameraStatus}
             changingMode={changingCameraMode}
