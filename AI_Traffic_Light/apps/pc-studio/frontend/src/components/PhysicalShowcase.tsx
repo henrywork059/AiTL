@@ -11,9 +11,9 @@ export function PhysicalShowcase({ overview, node, source, statusAvailable, elap
   const { t } = usePresentation();
   const evidence = showcaseEvidence(overview, node, source, statusAvailable, elapsedMs);
   const decision = showcaseDecision(node, evidence, source);
-  const live = evidence !== "unavailable" && node;
-  const age = live && overview && node.live.source_timestamp_ms !== null ? Math.max(0, overview.generated_at_ms - node.live.source_timestamp_ms + elapsedMs) : null;
-  const phase = live ? node.live.phase : null;
+  const live = evidence !== "unavailable" ? node : undefined;
+  const age = live && overview && live.live.source_timestamp_ms !== null ? Math.max(0, overview.generated_at_ms - live.live.source_timestamp_ms + elapsedMs) : null;
+  const phase = live?.live.phase ?? null;
   return <section className="panel mesh-showcase" aria-label={t("Physical model demonstration")}>
     <header><div><h2>{t("Physical model demonstration")}</h2><p>{t("Use the physical model first. Simulations are supplementary evidence.")}</p></div>
       <strong className="status-pill" data-evidence={evidence} role="status">{t(labels[evidence])}</strong></header>
@@ -24,7 +24,7 @@ export function PhysicalShowcase({ overview, node, source, statusAvailable, elap
       <div><dt>{t("Observation age")}</dt><dd>{age !== null ? (age/1000).toFixed(1)+" s" : t("Unavailable")}</dd></div>
       <div><dt>{t("Physical confirmation")}</dt><dd>{t("Unavailable")}</dd></div></dl>
     <div className="mesh-showcase-story">
-      <section><h3>{t("What happened?")}</h3><p>{live ? <>{t("Vehicles observed")}: {node.live.vehicle.total} · {t("Pedestrians observed")}: {node.live.pedestrian.total}</> : t("Observation unavailable")}</p></section>
+      <section><h3>{t("What happened?")}</h3><p>{live ? <>{t("Vehicles observed")}: {live.live.vehicle.total} · {t("Pedestrians observed")}: {live.live.pedestrian.total}</> : t("Observation unavailable")}</p></section>
       <section><h3>{t("Why?")}</h3><p>{decision ? t(textValue(decision.category)?.replaceAll("_"," ") ?? "Unavailable") : t("Source-qualified decision explanation unavailable.")}</p>{decision && textValue(decision.explanation) && <details><summary>{t("Original controller explanation")}</summary><p>{textValue(decision.explanation)}</p></details>}</section>
       <section><h3>{t("Prototype response")}</h3><p>{phase ? t(phase.replaceAll("_"," ")) : t("Unavailable")}</p><p>{decision && textValue(decision.requested_service) ? t("Active service request")+": "+t(String(decision.requested_service)) : t("No qualified request displayed")}</p></section>
       <section><h3>{t("Technology and intended benefit")}</h3><p>{t("Camera observations and protected timing make prototype decisions inspectable. Benefits are not measured by this display.")}</p></section>

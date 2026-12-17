@@ -57,21 +57,21 @@ export function EvidenceWorkspace({ onOpen, simulationTools, target }: { onOpen:
   return <div className="page-stack">
     <section className="panel page-stack">
       <h2>{t("Stored evidence")}</h2>
-      <p>Inspect executed prototype simulations, their settings and limitations. Physical validation records are currently unavailable here.</p>
+      <p>{t("Inspect executed prototype simulations, their settings and limitations. Physical validation records are currently unavailable here.")}</p>
       {target && <p className="small-note">Opened from {target.feature}. Related simulation category only; not proof of this individual capability.</p>}
       <div className="mesh-filter-row">
-        <label>Evidence type<select value={kind} onChange={e => { setKind(e.target.value as typeof kind); setSelected(""); }}><option value="all">All simulations</option><option value="single">Single-junction</option><option value="network">Network</option></select></label>
-        <label>Stored run<select value={selectedKey} onChange={e => setSelected(e.target.value)}>
-          {!entry && <option value="">No stored runs</option>}
+        <label>{t("Evidence type")}<select value={kind} onChange={e => { setKind(e.target.value as typeof kind); setSelected(""); }}><option value="all">{t("All simulations")}</option><option value="single">{t("Single-junction")}</option><option value="network">{t("Network")}</option></select></label>
+        <label>{t("Stored run")}<select value={selectedKey} onChange={e => setSelected(e.target.value)}>
+          {!entry && <option value="">{t("No stored runs")}</option>}
           {visibleEntries.map(e => <option key={key(e)} value={key(e)}>{e.label || e.id} · {e.kind} · {new Date(e.time).toLocaleString()}</option>)}
         </select></label>
-        <button type="button" onClick={() => void runNow()}>Refresh records</button>
-        {simulationTools && <button type="button" onClick={() => onOpen("simulation_lab")}>Open research tools</button>}
+        <button type="button" onClick={() => void runNow()}>{t("Refresh records")}</button>
+        {simulationTools && <button type="button" onClick={() => onOpen("simulation_lab")}>{t("Open research tools")}</button>}
       </div>
       {errors.map(e => <p key={e} className="error-message" role="alert">{e}</p>)}
       {detailError && <p className="error-message" role="alert">{detailError}</p>}
-      {!entry && <p>No executed simulation record is available in the returned listing.</p>}
-      {entry && !detail && !detailError && <p role="status">Loading selected record…</p>}
+      {!entry && <p>{t("No executed simulation record is available in the returned listing.")}</p>}
+      {entry && !detail && !detailError && <p role="status">{t("Loading selected record…")}</p>}
     </section>
     {detail && <section className="panel page-stack">
       <span className="status-pill">{t("Executed simulation · prototype")}</span>
@@ -83,34 +83,36 @@ export function EvidenceWorkspace({ onOpen, simulationTools, target }: { onOpen:
         <dt>{t("Seed")}</dt><dd>{number(detail.value.scenario.seed, "")}</dd>
         <dt>{t("Density")}</dt><dd>{detail.value.scenario.density ?? "Unavailable"}</dd>
         <dt>{t("Sample interval")}</dt><dd>{number(detail.value.scenario.sample_interval_seconds, "s")}</dd>
-        <dt>{t("Method")}</dt><dd>{detail.kind === "single" ? "Isolated fixed and adaptive passes using the same scenario settings." : "Stored two-intersection synthetic network comparison."}</dd>
+        <dt>{t("Method")}</dt><dd>{t(detail.kind === "single" ? "Isolated fixed and adaptive passes using the same scenario settings." : "Stored two-intersection synthetic network comparison.")}</dd>
         <dt>{t("Scope")}</dt><dd>{detail.value.scope_note || "Unavailable"}</dd>
       </dl>
       {detail.kind === "single" ? <SingleEvidence value={detail.value} /> : <NetworkEvidence value={detail.value} />}
-      <p className="small-note">Simulation results are conditional on the stored scenario. Independent field accuracy, uncertainty across seeds and hardware execution remain unverified.</p>
-      <details><summary>Full stored scenario and limitations</summary><pre>{JSON.stringify(detail.value.scenario, null, 2)}</pre></details>
+      <p className="small-note">{t("Simulation results are conditional on the stored scenario. Independent field accuracy, uncertainty across seeds and hardware execution remain unverified.")}</p>
+      <details><summary>{t("Full stored scenario and limitations")}</summary><pre>{JSON.stringify(detail.value.scenario, null, 2)}</pre></details>
     </section>}
   </div>;
 }
 
 function SingleEvidence({ value }: { value: SimulationExperiment }) {
+  const {t}=usePresentation();
   return <>
-    <h3>Recorded waiting distributions</h3>
-    <table className="traffic-event-table"><thead><tr><th>Road user</th><th>Mode</th><th>Samples</th><th>Mean</th><th>95th percentile</th></tr></thead>
+    <h3>{t("Recorded waiting distributions")}</h3>
+    <table className="traffic-event-table"><thead><tr><th>{t("Road user")}</th><th>{t("Mode")}</th><th>{t("Samples")}</th><th>{t("Mean")}</th><th>{t("95th percentile")}</th></tr></thead>
       <tbody>{(["vehicle", "pedestrian"] as const).flatMap(group => (["fixed", "adaptive"] as const).map(mode => {
         const w = value[mode].metrics.waiting[group];
-        return <tr key={group + mode}><td>{group}</td><td>{mode}</td><td>{w.count}</td><td>{w.count ? number(w.average_seconds, "s") : "Unavailable"}</td><td>{w.count ? number(w.p95_seconds, "s") : "Unavailable"}</td></tr>;
+        return <tr key={group + mode}><td>{t(group)}</td><td>{t(mode)}</td><td>{w.count}</td><td>{w.count ? number(w.average_seconds, "s") : "Unavailable"}</td><td>{w.count ? number(w.p95_seconds, "s") : "Unavailable"}</td></tr>;
       }))}</tbody>
     </table>
-    <a href={simulationExperimentEvidenceUrl(value.run_id)}>Export stored evidence</a>
+    <a href={simulationExperimentEvidenceUrl(value.run_id)}>{t("Export stored evidence")}</a>
   </>;
 }
 function NetworkEvidence({ value }: { value: NetworkExperiment }) {
+  const {t}=usePresentation();
   return <>
-    <h3>Recorded network metrics</h3>
+    <h3>{t("Recorded network metrics")}</h3>
     <p className="small-note">Recorded comparison modes: {value.scenario.comparison?.join(", ") || "Unavailable"}. Synthetic transfer share: {number(value.scenario.transfer_share_percent, "%")}.</p>
     <p>Decision evidence records: {number(value.decision_evidence?.record_count, "")} · Applied: {number(value.decision_evidence?.applied_count, "")}</p>
-    <div className="button-row wrap-row"><a href={networkExperimentExportUrl(value.run_id)}>Export network metrics</a><a href={networkExperimentExportUrl(value.run_id, true)}>Export network evidence</a></div>
+    <div className="button-row wrap-row"><a href={networkExperimentExportUrl(value.run_id)}>{t("Export network metrics")}</a><a href={networkExperimentExportUrl(value.run_id, true)}>{t("Export network evidence")}</a></div>
     {value.scenario.comparison?.map(mode => <details key={mode}><summary>{mode}</summary>
       <dl className="mesh-description">{NETWORK_METRICS.map(m => <div key={m.key}><dt>{m.label}</dt><dd>{number(networkMetricValue(value, mode as NetworkMode, m.key), m.unit)}</dd></div>)}</dl>
     </details>)}

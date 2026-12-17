@@ -16,10 +16,10 @@ export function JunctionInspector({ node, current, statusAvailable, links, onVis
   const related = links.filter(link => link.source_intersection_id === node.id || link.destination_intersection_id === node.id);
   return <aside className="panel mesh-inspector">
     <div className="panel-header"><div><h2>{node.label}</h2><p className="small-note"><code>{node.id}</code></p></div><button type="button" aria-expanded={true} aria-label="Collapse junction inspector" onClick={() => setCollapsed(true)}>{t("Collapse")}</button></div>
-    <p className="status-pill muted">{current ? live.observation_provenance.replaceAll("_", " ") : t("Observation unavailable")}</p>
+    <p className="status-pill muted">{current ? t(live.observation_provenance.replaceAll("_", " ")) : t("Observation unavailable")}</p>
     <dl className="mesh-facts">
       <div><dt>{t("Source")}</dt><dd>{current ? live.source_id : t("Unavailable")}</dd></div>
-      <div><dt>{t("Prototype phase")}</dt><dd>{current ? live.phase?.replaceAll("_", " ") ?? t("Unavailable") : t("Unavailable")}</dd></div>
+      <div><dt>{t("Prototype phase")}</dt><dd>{current ? t(live.phase?.replaceAll("_", " ") ?? "Unavailable") : t("Unavailable")}</dd></div>
       <div><dt>{t("Vehicle demand")}</dt><dd>{current ? `${live.vehicle.total} observed · ${live.vehicle.waiting} waiting` : t("Unavailable")}</dd></div>
       <div><dt>{t("Pedestrian demand")}</dt><dd>{current ? `${live.pedestrian.total} observed · ${live.pedestrian.waiting} waiting · ${live.pedestrian.crossing} crossing` : t("Unavailable")}</dd></div>
       <div><dt>{t("Decision")}</dt><dd>{current ? live.decision?.replaceAll("_", " ") ?? t("Unavailable") : t("Unavailable")}</dd></div>
@@ -27,7 +27,7 @@ export function JunctionInspector({ node, current, statusAvailable, links, onVis
     {current && live.decision_reason && <p className="mesh-decision-reason">{live.decision_reason}</p>}
     <DecisionEvidenceDetails context={qualifiedDecisionContext(node, current)} />
     <p className="small-note">{t("Phase is a prototype controller display. Physical signal feedback is unavailable.")}</p>
-    <dl className="mesh-facts"><div><dt>Configured signal profile</dt><dd>{node.signal_profile}</dd></div><div><dt>Primary assigned source</dt><dd>{node.primary_source_id ?? t("Unavailable")}</dd></div><div><dt>Physical command</dt><dd>Disabled</dd></div><div><dt>Physical confirmation</dt><dd>{t("Unavailable")}</dd></div></dl>
+    <dl className="mesh-facts"><div><dt>{t("Configured signal profile")}</dt><dd>{node.signal_profile}</dd></div><div><dt>{t("Primary assigned source")}</dt><dd>{node.primary_source_id ?? t("Unavailable")}</dd></div><div><dt>{t("Physical command")}</dt><dd>{t("Disabled")}</dd></div><div><dt>{t("Physical confirmation")}</dt><dd>{t("Unavailable")}</dd></div></dl>
     <h3>{t("Assigned sources")}</h3>
     {node.cameras.length ? <ul className="mesh-source-list">{node.cameras.map(camera => <li key={camera.source_id}>
       <strong>{camera.source_id}</strong><span>{camera.kind.replaceAll("_", " ")} · {statusAvailable ? camera.state : "Status unavailable"}</span>
