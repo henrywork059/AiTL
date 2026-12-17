@@ -1,0 +1,26 @@
+import { lazy, Suspense } from "react";
+import type { CameraStatus } from "../../types";
+import type { JunctionOverviewNode } from "../../types/junctionNetwork";
+
+const LiveAiPage = lazy(() => import("../../pages/LiveAiPage").then(module => ({ default: module.LiveAiPage })));
+export type VisionMode = "closed" | "pinned" | "expanded";
+export function VisionPanel({ node, mode, sourceId, cameraStatus, onMode, onSource }: {
+  node: JunctionOverviewNode; mode: Exclude<VisionMode, "closed">; sourceId: string | null;
+  cameraStatus: CameraStatus | null; onMode: (mode: VisionMode) => void; onSource: (id: string) => void;
+}) {
+  const preferred = sourceId && node.source_ids.includes(sourceId) ? sourceId :
+    node.primary_source_id && node.source_ids.includes(node.primary_source_id) ? node.primary_source_id : node.source_ids[0] ?? null;
+  return <section className={`mesh-vision-panel ${mode === "expanded" ? "is-expanded" : ""}`} aria-label="Junction Vision"
+    onKeyDown={event => { if (event.key === "Escape" && mode === "expanded") onMode("pinned"); }}>
+    <header className="mesh-vision-header">
+      <div><h2>Vision · {node.label}</h2><p className="small-note">Assigned camera preview · read-only</p></div>
+      <div className="button-row wrap-row">
+        <button type="button" onClick={() => onMode(mode === "expanded" ? "pinned" : "expanded")}>{mode === "expanded" ? "Pin to map" : "Expand"}</button>
+        <button type="button" onClick={() => onMode("closed")}>Close</button>
+      </div>
+    </header>
+    <Suspense fallback={<p role="status">Loading Vision…</p>}>
+      <LiveAiPage zones={[]} cameraStatus={cameraStatus} context={{ sourceIds: node.source_ids, preferredSourceId: preferred }} onSourceChange={onSource} />
+    </Suspense>
+  </section>;
+}

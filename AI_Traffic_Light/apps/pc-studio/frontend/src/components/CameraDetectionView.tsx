@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { API_BASE, inferredFrameUrl } from "../api";
 import type { CameraStatus, Detection, DetectionFrame, Zone } from "../types";
 
@@ -40,6 +40,7 @@ export function CameraDetectionView({
   isAvailable,
   children,
 }: Props) {
+  const [failedImage, setFailedImage] = useState<string | null>(null);
   if (!(isAvailable ?? cameraStatus?.frame_available)) {
     return (
       <div className="live-camera-empty">
@@ -57,12 +58,17 @@ export function CameraDetectionView({
 
   const shouldRenderOverlay = (showZones && zones.length > 0) || (frame !== null && showBoxes);
 
+  if (failedImage === imageUrl) return <div className="live-camera-empty" role="status">
+    <strong>Camera image unavailable</strong><span>Waiting for a new frame from this source.</span>
+  </div>;
+
   return (
     <div className="live-camera-stage" style={{ aspectRatio: `${width} / ${height}` }}>
       <img
         className="live-camera-image"
         src={imageUrl}
         alt="Current camera frame"
+        onError={() => setFailedImage(imageUrl)}
       />
       {shouldRenderOverlay && (
         <svg

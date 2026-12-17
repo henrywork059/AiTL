@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { NetworkMap } from "../components/network/NetworkMap";
 import { JunctionInspector } from "../components/network/JunctionInspector";
+import { VisionPanel, type VisionMode } from "../components/network/VisionPanel";
 import { fetchJunctionNetworkOverview } from "../lib/junctionNetworkApi";
 import { currentMapSimulation, currentNetworkObservation, networkEvents, networkMapNodes, type SeenNetworkEvent } from "../lib/networkObservation";
 import { fetchSimulationScene, type SimulationScene } from "../lib/remoteCameraApi";
@@ -8,14 +9,17 @@ import { ApiRequestError } from "../lib/apiClient";
 import { useSerialPolling } from "../lib/useSerialPolling";
 import type { JunctionNetworkOverview } from "../types/junctionNetwork";
 import type { AppPageId } from "../types/app";
+import type { CameraStatus } from "../types";
 
-export function NetworkPage({ onOpen }: { onOpen: (page: AppPageId) => void }) {
+export function NetworkPage({ onOpen, cameraStatus }: { onOpen: (page: AppPageId) => void; cameraStatus: CameraStatus | null }) {
   const [snapshot, setSnapshot] = useState<{ data: JunctionNetworkOverview; receivedAt: number } | null>(null);
   const [available, setAvailable] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [feed, setFeed] = useState<SeenNetworkEvent[]>([]);
   const [scene, setScene] = useState<SimulationScene | null>(null);
+  const [vision, setVision] = useState<VisionMode>("closed");
+  const [visionSources, setVisionSources] = useState<Record<string, string>>({});
   const previous = useRef(new Set<string>());
   const { runNow } = useSerialPolling(async context => {
     try {
@@ -53,9 +57,14 @@ export function NetworkPage({ onOpen }: { onOpen: (page: AppPageId) => void }) {
     </div>
     {error && <p className="error-message" role="alert">{error} {data && "Showing last known topology only."}</p>}
     <div className="mesh-network-layout">
-      <NetworkMap nodes={nodes} links={data?.links ?? []} selected={selected} onSelect={setSelected} simulation={simulation} />
+      <div className="mesh-map-column">
+        <NetworkMap nodes={nodes} links={data?.links ?? []} selected={selected} onSelect={setSelected} simulation={simulation} />
+        {vision !== "closed" && current && <VisionPanel key={current.id} node={current} mode={vision}
+          cameraStatus={cameraStatus} sourceId={visionSources[current.id] ?? null} onMode={setVision}
+          onSource={id => setVisionSources(previous => ({ ...previous, [current.id]: id }))} />}
+      </div>
       <JunctionInspector node={current} current={currentLive} statusAvailable={available} links={data?.links ?? []}
-        onVision={() => onOpen("live_ai")} onConfigure={() => onOpen("junction_network")} onAnalytics={() => onOpen("traffic_analytics")} />
+        onVision={() => setVision("pinned")} onConfigure={() => onOpen("junction_network")} onAnalytics={() => onOpen("traffic_analytics")} />
     </div>
     <section className="panel">
       <div className="panel-header"><h2>Significant observations</h2><span className="status-pill muted">This view</span></div>

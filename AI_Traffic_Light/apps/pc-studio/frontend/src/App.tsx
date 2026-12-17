@@ -224,7 +224,7 @@ export default function App() {
   function renderPage(page: AppPageId) {
     switch (page) {
       case "network":
-        return <NetworkPage onOpen={setActivePage} />;
+        return <NetworkPage onOpen={setActivePage} cameraStatus={cameraStatus} />;
       case "technology":
         return <WorkspaceLanding title="Technology" description="Explore the system and its evidence." pages={["intelligence", "evidence"]} onOpen={setActivePage} />;
       case "evidence":

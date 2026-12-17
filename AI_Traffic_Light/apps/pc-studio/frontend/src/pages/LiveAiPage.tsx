@@ -19,18 +19,20 @@ import "./liveInference.css";
 type Props = {
   zones: Zone[]; // Kept for existing App composition; crossing regions are sourced independently.
   cameraStatus: CameraStatus | null;
-  onRefresh: () => void;
-  refreshing: boolean;
-  onDetectionCountChange: (count: number) => void;
+  onRefresh?: () => void;
+  refreshing?: boolean;
+  onDetectionCountChange?: (count: number) => void;
+  context?: { sourceIds: string[]; preferredSourceId: string | null };
+  onSourceChange?: (id: string) => void;
 };
 
 const errorMessage = (error: unknown): string => error instanceof Error ? error.message : "Camera AI request failed.";
 
-export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCountChange }: Props) {
+export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCountChange, context, onSourceChange }: Props) {
   const [cameras, setCameras] = useState<RemoteCameraStatus | null>(null);
   const [crosswalks, setCrosswalks] = useState<CrosswalkConfig | null>(null);
   const [model, setModel] = useState<InferenceStatus | null>(null);
-  const [sourceId, setSourceId] = useState("");
+  const [sourceId, setSourceId] = useState(context?.preferredSourceId ?? context?.sourceIds[0] ?? "");
   const [frame, setFrame] = useState<DetectionFrame | null>(null);
   const [tracking, setTracking] = useState<ExperimentalTracking | null>(null);
   const [trackingVisibility, setTrackingVisibility] = useState<TrackingVisibility>({trails:true,predictions:true,id:true,className:true,speed:false,waiting:false});
@@ -50,9 +52,11 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
     setCameras(nextCameras);
     setModel(nextModel);
     setCrosswalks(nextCrosswalks);
-    setSourceId((current) => nextCameras.cameras.some((camera) => camera.source_id === current)
-      ? current : nextCameras.active_source_id ?? nextCameras.cameras[0]?.source_id ?? "");
-  }, 2000, { onError: (reason) => setError(errorMessage(reason)) });
+    setSourceId((current) => context ? (context.sourceIds.includes(current) ? current :
+      context.preferredSourceId && context.sourceIds.includes(context.preferredSourceId) ? context.preferredSourceId : context.sourceIds[0] ?? "") :
+      nextCameras.cameras.some((camera) => camera.source_id === current) ? current :
+      nextCameras.active_source_id ?? nextCameras.cameras[0]?.source_id ?? "");
+  }, 2000, { restartKey: context ? JSON.stringify([context.sourceIds, context.preferredSourceId]) : null, onError: (reason) => setError(errorMessage(reason)) });
 
   useEffect(() => {
     setFrame(null);
@@ -71,14 +75,15 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
     setTracking(next.experimental_tracking ?? null);
     setError(next.error);
     setImageTick(Date.now());
-  }, 500, { enabled: sourceId.length > 0, restartKey: JSON.stringify([sourceId, model?.active_model_id ?? null]),
+  }, 500, { enabled: sourceId.length > 0 && (!context || context.sourceIds.includes(sourceId)), restartKey: JSON.stringify([sourceId, model?.active_model_id ?? null]),
     onError: (reason) => { setFrame(null); setDiagnostics(null); setTracking(null); setError(errorMessage(reason)); } });
 
   const camera = cameras?.cameras.find((item) => item.source_id === sourceId);
-  const hasFeed = Boolean(camera?.stream_connected) || Boolean(
+  const simulated = camera?.kind === "simulation" || Boolean(cameraStatus?.simulation_enabled && cameraStatus.active_source_id === sourceId);
+  const hasFeed = (!context || context.sourceIds.includes(sourceId)) && (Boolean(camera?.stream_connected && !camera.frame_stale) || Boolean(
     cameraStatus?.active_source_id === sourceId && cameraStatus.frame_available && !cameraStatus.stale,
-  );
-  const displayedFrame = model?.model_loaded && frame?.source_id === sourceId && hasFeed ? frame : null;
+  ));
+  const displayedFrame = model?.model_loaded && frame?.source_id === sourceId && hasFeed && diagnostics?.fresh ? frame : null;
   const visibleTracking = currentTracking(tracking, displayedFrame, sourceId, model?.active_model_id ?? null);
   const trackingOverlay = visibleTracking ? <TrackingOverlay data={visibleTracking} visibility={trackingVisibility} /> : null;
   const detections = useMemo(() => displayedFrame?.detections ?? [], [displayedFrame]);
@@ -88,7 +93,7 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
     : regionClassCounts(regions, [], 1280, 720), [regions, detections, displayedFrame]);
   const labels = useMemo(() => Array.from(new Set(detections.map((item) => item.class_name))).sort(), [detections]);
 
-  useEffect(() => onDetectionCountChange(detections.length), [detections.length, onDetectionCountChange]);
+  useEffect(() => { onDetectionCountChange?.(detections.length); }, [detections.length, onDetectionCountChange]);
 
   const imageUrl = displayedFrame?.source_frame_number
     ? inferredFrameUrl(sourceId, displayedFrame.source_frame_number, displayedFrame.timestamp_ms)
@@ -102,19 +107,22 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
             <h2>Camera AI Preview</h2>
             <p className="placeholder-copy">Monitor any saved camera without changing global inference or camera selection.</p>
           </div>
-          <button className="primary" onClick={onRefresh} disabled={refreshing}>{refreshing ? "Refreshing..." : "Refresh context"}</button>
+          {onRefresh && <button className="primary" onClick={onRefresh} disabled={refreshing}>{refreshing ? "Refreshing..." : "Refresh context"}</button>}
         </div>
         <div className="form-grid">
           <label>Preview camera
-            <select value={sourceId} onChange={(event) => setSourceId(event.target.value)}>
-              {cameras?.cameras.length ? cameras.cameras.map((item) => (
+            <select value={sourceId} onChange={(event) => {
+              setFrame(null); setDiagnostics(null); setTracking(null); setSourceId(event.target.value); onSourceChange?.(event.target.value);
+            }}>
+              {context ? (context.sourceIds.length ? context.sourceIds.map(id => <option key={id} value={id}>{id}</option>) : <option value="">No assigned cameras</option>) :
+                cameras?.cameras.length ? cameras.cameras.map((item) => (
                 <option key={item.source_id} value={item.source_id}>{item.source_id} ({item.kind})</option>
               )) : <option value="">No registered cameras</option>}
             </select>
           </label>
         </div>
         <div className="live-canvas-shell">
-          {sourceId && hasFeed ? camera?.kind === "simulation" && cameraStatus?.simulation_enabled ? (
+          {sourceId && hasFeed ? simulated && cameraStatus?.simulation_enabled ? (
             <div className="live-camera-stage" style={{ aspectRatio: "16 / 9" }}>
               <SimulationCamera3D key={sourceId} sourceId={sourceId}
                 detections={detections} zones={regions}
@@ -141,8 +149,8 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
             </div>
           )}
         </div>
-        {visibleTracking && camera?.kind === "simulation" && cameraStatus?.simulation_enabled && <div className="tracking-plane"><p className="small-note">Tracking image plane (original coordinates; separate from the 3D view)</p><CameraDetectionView cameraStatus={cameraStatus} frame={displayedFrame} detections={detections} zones={regions} showBoxes={showBoxes} showLabels={showLabels} showZones={showRegions} imageUrlOverride={imageUrl} isAvailable={hasFeed}>{trackingOverlay}</CameraDetectionView></div>}
-        {camera?.kind === "simulation" && cameraStatus?.simulation_enabled && <p className="small-note">3D projection shows live simulated positions; detector boxes and regions are mapped from the camera image plane, not independently measured in 3D.</p>}
+        {visibleTracking && simulated && cameraStatus?.simulation_enabled && <div className="tracking-plane"><p className="small-note">Tracking image plane (original coordinates; separate from the 3D view)</p><CameraDetectionView cameraStatus={cameraStatus} frame={displayedFrame} detections={detections} zones={regions} showBoxes={showBoxes} showLabels={showLabels} showZones={showRegions} imageUrlOverride={imageUrl} isAvailable={hasFeed}>{trackingOverlay}</CameraDetectionView></div>}
+        {simulated && cameraStatus?.simulation_enabled && <p className="small-note">3D projection shows live simulated positions; detector boxes and regions are mapped from the camera image plane, not independently measured in 3D.</p>}
         <div className="live-inference-meta wrap-row">
           <span>Camera <strong>{sourceId || "none"}</strong></span>
           <span>Status <strong>{hasFeed ? "Connected" : "Unavailable"}</strong></span>
