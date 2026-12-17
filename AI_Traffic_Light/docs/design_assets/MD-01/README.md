@@ -1,0 +1,6 @@
+# MD-01 — roadside sensing unit
+Design candidate, 15 December 2026. Not physically qualified and not approved for runtime installation merely by archival upload. Nominal enclosure 320 × 240 × 170 mm excluding mounting/lips, 12° downward optical tilt, metres, +Y up and +Z road-facing. White shell, orange/blue trim, recessed illustrative aperture, blank expansion panel, pole bracket, cable gland and 3D branding. Weatherproofing, mechanical, thermal and optical performance are unverified.
+
+[Original generator](build.py) and [original viewer template](viewer_template.html) are byte-identical to the supplied design archive. Copy both to a temporary directory, install numpy and trimesh, then run `python build.py`. Open the generated MD-01-preview.html locally; generated MD-01.glb and mesh-data.json are not tracked. The template by itself is not a functional viewer until populated.
+
+Original local GLB reimport checked 17 Dec 2026: 49 mesh components, 1,428 triangles; original GLB SHA-256 9133ea840cd14ecd5d68bdb2765bb637cbf481ee2051f2861a750606e979e409. Generator checks closed winding, positive component volume and GLB round-trip bounds/count. Export bytes may differ with dependency versions. No hardware or simulator acceptance implied.

@@ -1,0 +1,366 @@
+{
+  "status": "design-only; sedan SD01–05 owner approved; SD06 and remaining classes delegated; production validation pending",
+  "units": "abstract model units",
+  "specs": [
+    {
+      "id": "LP-S01",
+      "name": "Modern urban sedan",
+      "L": 226,
+      "W": 84,
+      "H": 64,
+      "b": 38,
+      "ground": 8,
+      "d": 32,
+      "hub": 0.69,
+      "arch": 2.5,
+      "axles": [
+        -72.5,
+        72.5
+      ],
+      "cabin": [
+        -72.5,
+        52.5,
+        -42.5,
+        14.5
+      ],
+      "panels": 2,
+      "pillar": 4.5,
+      "kind": "sedan",
+      "cap": 800,
+      "paint": "#3679b2",
+      "door": [
+        -13
+      ],
+      "tail": "bar"
+    },
+    {
+      "id": "LP-V01",
+      "revision": "R1",
+      "name": "Hong Kong public light minibus",
+      "kind": "hk-minibus",
+      "L": 349.5,
+      "W": 104,
+      "H": 135.15,
+      "b": 63,
+      "ground": 10,
+      "d": 37.3,
+      "hub": 0.62,
+      "arch": 2.5,
+      "axles": [
+        -79.5,
+        117.25
+      ],
+      "entrance": [
+        61,
+        98
+      ],
+      "mirrorW": 124,
+      "rearDual": true,
+      "cap": 900,
+      "paint": "#159766",
+      "body": "#ead9a3",
+      "liveries": [
+        {
+          "name": "Green minibus",
+          "color": "#159766"
+        },
+        {
+          "name": "Red minibus",
+          "color": "#b72e36"
+        }
+      ],
+      "reference": "Toyota Coaster 6990 mm public light bus, nominal 50 units/m; body details and roof colours are design choices"
+    },
+    {
+      "id": "LP-LG01",
+      "name": "Hong Kong light goods box truck",
+      "L": 306,
+      "W": 106,
+      "H": 150,
+      "b": 48,
+      "ground": 10,
+      "d": 39,
+      "hub": 0.58,
+      "arch": 2.5,
+      "axles": [
+        -74.25,
+        97.25
+      ],
+      "cabin": [
+        69.25,
+        153,
+        73.25,
+        135
+      ],
+      "cabH": 112,
+      "panels": 1,
+      "pillar": 3.5,
+      "cargo": [
+        -151.5,
+        65
+      ],
+      "kind": "hk-lgv",
+      "cap": 950,
+      "paint": "#e8e8e5",
+      "door": [
+        79
+      ],
+      "tail": "horizontal",
+      "revision": "R1",
+      "cabW": 100,
+      "cargoBase": 45,
+      "cabToRearAxle": 143.5,
+      "frameH": 39.5,
+      "frontOverhang": 55.75,
+      "rearOverhang": 78.75,
+      "mirrorW": 120,
+      "rearDual": true,
+      "reference": "Hino 300 Hybrid 5.5 t wide cab XKU710R-HKUQS3; nominal 50 units/m for this concept only; cargo height and detail sizes are design choices"
+    },
+    {
+      "id": "LP-T01",
+      "name": "Rigid three-axle truck",
+      "L": 410,
+      "W": 122,
+      "H": 155,
+      "b": 59,
+      "ground": 15,
+      "d": 44,
+      "hub": 0.55,
+      "arch": 3,
+      "axles": [
+        -151,
+        -94,
+        139
+      ],
+      "cabin": [
+        89,
+        198,
+        96,
+        180
+      ],
+      "cabH": 133,
+      "panels": 1,
+      "pillar": 4,
+      "cargo": [
+        -199,
+        79
+      ],
+      "kind": "goods",
+      "cap": 1200,
+      "paint": "#477b5d",
+      "door": [
+        115
+      ],
+      "tail": "horizontal"
+    },
+    {
+      "id": "LP-B01",
+      "name": "Single-deck city bus",
+      "L": 560,
+      "W": 124,
+      "H": 164,
+      "b": 58,
+      "ground": 11,
+      "d": 44,
+      "hub": 0.6,
+      "arch": 3,
+      "axles": [
+        -165,
+        177
+      ],
+      "cabin": [
+        -272,
+        272,
+        -263,
+        263
+      ],
+      "panels": 8,
+      "pillar": 4,
+      "kind": "bus",
+      "cap": 1200,
+      "paint": "#e5b440",
+      "door": [
+        -99,
+        208
+      ],
+      "tail": "vertical"
+    },
+    {
+      "id": "LP-DB01",
+      "name": "Double-decker city bus",
+      "L": 600,
+      "W": 125,
+      "H": 218,
+      "b": 59,
+      "ground": 12,
+      "d": 44,
+      "hub": 0.6,
+      "arch": 3,
+      "axles": [
+        -201,
+        -144,
+        201
+      ],
+      "cabin": [
+        -292,
+        292,
+        -283,
+        283
+      ],
+      "panels": 9,
+      "pillar": 4,
+      "kind": "double",
+      "cap": 1500,
+      "paint": "#b74343",
+      "door": [
+        -100,
+        230
+      ],
+      "tail": "vertical"
+    }
+  ],
+  "checks": [
+    {
+      "id": "LP-S01",
+      "triangles": 708,
+      "cap": 800,
+      "min": [
+        -113.035,
+        0,
+        -42.5
+      ],
+      "max": [
+        113.035,
+        64,
+        42.5
+      ],
+      "nonfinite": 0,
+      "deg": 0,
+      "duplicate": 0,
+      "clips": 0,
+      "poses": 703,
+      "pass": true
+    },
+    {
+      "id": "LP-V01",
+      "revision": "R1",
+      "triangles": 896,
+      "cap": 900,
+      "min": [
+        -174.785,
+        0,
+        -62
+      ],
+      "max": [
+        174.785,
+        135.15,
+        62
+      ],
+      "nonfinite": 0,
+      "deg": 0,
+      "duplicate": 0,
+      "unmatchedEdges": 316,
+      "nonmanifoldEdges": 0,
+      "clips": 0,
+      "poses": 703,
+      "pass": true,
+      "appearanceVariants": 12,
+      "softwareRenderViews": 16,
+      "scriptHarnessDraws": 29,
+      "otherClassesIdentical": 5,
+      "sourceFNV1a": 1475062751
+    },
+    {
+      "id": "LP-LG01",
+      "revision": "R1",
+      "triangles": 936,
+      "cap": 950,
+      "min": [
+        -153.035,
+        0,
+        -60
+      ],
+      "max": [
+        153.035,
+        150,
+        60
+      ],
+      "nonfinite": 0,
+      "deg": 0,
+      "duplicate": 0,
+      "unmatchedEdges": 198,
+      "nonmanifoldEdges": 0,
+      "clips": 0,
+      "poses": 703,
+      "pass": true,
+      "appearanceVariants": 42,
+      "softwareRenderViews": 8,
+      "scriptHarnessDraws": 19,
+      "otherClassesIdentical": 5
+    },
+    {
+      "id": "LP-T01",
+      "triangles": 1004,
+      "cap": 1200,
+      "min": [
+        -205.035,
+        0,
+        -61.5
+      ],
+      "max": [
+        205.035,
+        155,
+        61.5
+      ],
+      "nonfinite": 0,
+      "deg": 0,
+      "duplicate": 0,
+      "clips": 0,
+      "poses": 703,
+      "pass": true
+    },
+    {
+      "id": "LP-B01",
+      "triangles": 766,
+      "cap": 1200,
+      "min": [
+        -280.035,
+        0,
+        -62.5
+      ],
+      "max": [
+        280.035,
+        164,
+        62.5
+      ],
+      "nonfinite": 0,
+      "deg": 0,
+      "duplicate": 0,
+      "clips": 0,
+      "poses": 703,
+      "pass": true
+    },
+    {
+      "id": "LP-DB01",
+      "triangles": 1156,
+      "cap": 1500,
+      "min": [
+        -300.035,
+        0,
+        -63
+      ],
+      "max": [
+        300.035,
+        218,
+        63
+      ],
+      "nonfinite": 0,
+      "deg": 0,
+      "duplicate": 0,
+      "clips": 0,
+      "poses": 703,
+      "pass": true
+    }
+  ]
+}

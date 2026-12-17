@@ -1,0 +1,80 @@
+{
+  "views": [
+    {
+      "view": "Front quarter",
+      "non_background_pixels": [
+        89777,
+        103215,
+        86655
+      ]
+    },
+    {
+      "view": "Rear quarter",
+      "non_background_pixels": [
+        88984,
+        103754,
+        87441
+      ]
+    },
+    {
+      "view": "Left",
+      "non_background_pixels": [
+        62335,
+        76604,
+        62684
+      ]
+    },
+    {
+      "view": "Right",
+      "non_background_pixels": [
+        62335,
+        76604,
+        62684
+      ]
+    },
+    {
+      "view": "Front",
+      "non_background_pixels": [
+        103187,
+        113414,
+        96455
+      ]
+    },
+    {
+      "view": "Rear",
+      "non_background_pixels": [
+        103187,
+        113414,
+        96455
+      ]
+    },
+    {
+      "view": "Top",
+      "non_background_pixels": [
+        93781,
+        118704,
+        112049
+      ]
+    },
+    {
+      "view": "Underside",
+      "non_background_pixels": [
+        93781,
+        118704,
+        112049
+      ]
+    }
+  ],
+  "rendered_model_views": 24,
+  "orbit": true,
+  "paint_reset": true,
+  "wireframe": true,
+  "zoom": true,
+  "single_model_selection": true,
+  "page_errors": [],
+  "geometry_counts": [
+    1462,
+    2890,
+    1940
+  ]
+}
