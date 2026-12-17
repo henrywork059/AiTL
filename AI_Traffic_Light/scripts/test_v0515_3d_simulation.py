@@ -118,8 +118,8 @@ assert.deepEqual(simulationSourcePoint(460, 190, "simulation_camera_d", 1280, 72
     assert 'zones={previewZones}' in region_editor and 'aria-pressed={perspectiveView}' in region_editor
     assert '(!previewIs3d || !perspectiveView) && <svg' in region_editor
     assert 'className="crosswalk-region-overlay"' in region_editor
-    assert 'camera?.kind === "simulation"' in ai_preview and 'showBoxes={showBoxes}' in ai_preview
-    assert 'zones={regions}' in ai_preview and 'showRegions={showRegions}' in ai_preview
+    assert 'camera?.kind === "simulation"' in ai_preview and 'showBoxes={!rawOnly && showBoxes}' in ai_preview
+    assert 'zones={regions}' in ai_preview and 'showRegions={!rawOnly && showRegions}' in ai_preview
     assert '<CameraDetectionView' in ai_preview, "ESP AI preview must remain available"
     assert 'cameraStatus?.simulation_enabled && previewUrl' in capture
     assert 'Capture saves its original 2D synthetic image' in capture
