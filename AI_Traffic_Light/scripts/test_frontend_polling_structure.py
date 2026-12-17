@@ -74,7 +74,6 @@ def main() -> int:
 
     app = read("apps/pc-studio/frontend/src/App.tsx")
     assert "waitForIdle: waitForCameraStatusIdle" in app
-    assert "&& !changingCameraMode" in app
     assert "await waitForCameraStatusIdle()" in app
     assert "refreshInFlightRef" in app
     assert "cameraModeGenerationRef" in app

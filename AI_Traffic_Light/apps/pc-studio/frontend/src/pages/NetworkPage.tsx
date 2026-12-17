@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PhysicalShowcase } from "../components/PhysicalShowcase";
 import { NetworkMap } from "../components/network/NetworkMap";
 import { JunctionInspector } from "../components/network/JunctionInspector";
 import { VisionPanel, type VisionMode } from "../components/network/VisionPanel";
 import { fetchJunctionNetworkOverview } from "../lib/junctionNetworkApi";
 import { customGeometry } from "../lib/networkMapModel";
-import { currentMapSimulation, currentNetworkObservation, networkEvents, networkMapNodes, type SeenNetworkEvent } from "../lib/networkObservation";
+import { currentMapSimulation, currentNetworkObservation, mergeNetworkEvents, networkEvents, networkMapNodes, type SeenNetworkEvent } from "../lib/networkObservation";
 import { fetchSimulationScene, type SimulationScene } from "../lib/remoteCameraApi";
 import { ApiRequestError } from "../lib/apiClient";
 import { inspectionSelection, type InspectionSelection } from "../lib/inspectionSelection";
@@ -29,17 +29,15 @@ export function NetworkPage({ cameraStatus, onConfigure, onAnalytics, inspection
   const [scene, setScene] = useState<SimulationScene | null>(null);
   const [vision, setVision] = useState<VisionMode>("closed");
   const [visionSources, setVisionSources] = useState<Record<string, string>>({});
-  const previous = useRef(new Set<string>());
   const { runNow } = useSerialPolling(async context => {
     try {
+      const started = Date.now();
       const data = await fetchJunctionNetworkOverview(context.signal);
       if (!context.isCurrent()) return;
-      setSnapshot({ data, receivedAt: Date.now() }); setAvailable(true); setError(null);
+      setSnapshot({ data, receivedAt: started }); setAvailable(true); setError(null);
       setSelected(current => current && data.junctions.some(node => node.id === current) ? current : data.network.active_intersection_id);
-      const events = networkEvents(data, 0);
-      const added = events.filter(event => !previous.current.has(event.key));
-      previous.current = new Set(events.map(event => event.key));
-      if (added.length) setFeed(current => [...added, ...current].slice(0, 40));
+      const events = networkEvents(data, Date.now()-started);
+      if (events.length) setFeed(current => mergeNetworkEvents(current, events));
       let nextScene: SimulationScene | null = null;
       if (data.simulation_enabled && data.source_mapping_matched && data.observation_provenance === "simulation" && data.current_frame_source_id) {
         try { nextScene = await fetchSimulationScene(data.current_frame_source_id, context.signal); } catch { /* Scene unavailable. */ }
@@ -72,6 +70,7 @@ export function NetworkPage({ cameraStatus, onConfigure, onAnalytics, inspection
   const selectNode = (id: string) => { setSelected(id); const node = data?.junctions.find(item => item.id === id); if (node && statusAvailable) onInspection?.(inspectionSelection(node, inspection ?? null)); };
   const preferredSource = current && inspection?.id === current.id ? inspection.preferredSourceId : current ? visionSources[current.id] ?? current.primary_source_id ?? current.source_ids[0] ?? null : null;
   const currentLive = Boolean(data && current && preferredSource === current.live.source_id && statusAvailable && fresh && currentNetworkObservation(current, data, elapsed));
+  const activeEventKeys = new Set(data && statusAvailable && fresh ? networkEvents(data,elapsed).map(event=>event.key) : []);
   const simulation = data && statusAvailable && fresh ? currentMapSimulation(scene, data, elapsed) : null;
   return <div className="page-stack">
     <div className="mesh-network-summary">
@@ -89,7 +88,7 @@ export function NetworkPage({ cameraStatus, onConfigure, onAnalytics, inspection
         </div>
         {vision !== "closed" && !statusAvailable && <p className="warning-box" role="status">{t("Vision paused until assigned sources can be verified.")}</p>}
         {vision !== "closed" && current && statusAvailable && <VisionPanel key={current.id} node={current} mode={vision}
-          cameraStatus={cameraStatus} sourceId={inspection?.id === current.id ? inspection.preferredSourceId : visionSources[current.id] ?? null} onMode={setVision}
+          overview={snapshot} cameraStatus={cameraStatus} sourceId={inspection?.id === current.id ? inspection.preferredSourceId : visionSources[current.id] ?? null} onMode={setVision}
           onSource={id => { setVisionSources(previous => ({ ...previous, [current.id]: id })); if (current.source_ids.includes(id)) onInspection?.({...inspectionSelection(current, inspection ?? null), preferredSourceId:id}); }} />}
       </div>
       <div className="mesh-network-inspection">
@@ -100,9 +99,9 @@ export function NetworkPage({ cameraStatus, onConfigure, onAnalytics, inspection
     </div>
     <section className="panel">
       <div className="panel-header"><h2>{t("Significant observations")}</h2><span className="status-pill muted">{t("This view")}</span></div>
-      <p className="small-note">First seen in this view. Repeated evaluations are grouped. This feed is temporary and is not a historical decision log.</p>
-      {feed.length ? <ul className="mesh-event-list">{feed.map((event, index) => <li key={event.key + index}>
-        <strong>{event.label}</strong><span>{event.junction} · {event.provenance ?? "unknown"} · {new Date(event.firstSeenMs).toLocaleString()}</span>
+      <p className="small-note">First/last seen in this view. Identical observations are grouped even across gaps; neither repetition nor disappearance establishes a new occurrence or resolution. Retains at most 40 groups, not a historical decision log.</p>
+      {feed.length ? <ul className="mesh-event-list">{feed.map(event => <li key={event.key}>
+        <strong>{event.label}</strong><span>{event.junction} · {event.source} · {event.provenance ?? "unknown"} · {event.severity} · {activeEventKeys.has(event.key) ? "Currently reported" : "Not currently verified"} · First {new Date(event.firstSeenMs).toLocaleString()} · Last {new Date(event.lastSeenMs).toLocaleString()}</span>
         {event.detail && <p>{event.detail}</p>}
       </li>)}</ul> : <p>No qualifying observations have been seen.</p>}
     </section>

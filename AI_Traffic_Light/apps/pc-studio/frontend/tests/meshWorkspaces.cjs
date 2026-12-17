@@ -96,6 +96,15 @@ try {
   assert.deepEqual(mapAlertNodes([warning,node,critical]).map(n=>n.id),[critical.id,warning.id]);
   assert.deepEqual(networkMapNodes({...overview,junctions:[{...liveNode,warnings:[{severity:"critical",message:"Old"}],warning_count:1}]},0,false)[0].alerts,[]);
   assert.deepEqual(networkEvents(overview, 0), []);
+  const {mergeNetworkEvents,visionSignalEvidence}=require(path.join(temp,"dist/lib/networkObservation.js"));
+  const event={key:"a",junction:"j",source:"cam",label:"test",detail:null,provenance:"ai_detection",severity:"critical",firstSeenMs:100,lastSeenMs:100};
+  assert.deepEqual(mergeNetworkEvents([event],[{...event,firstSeenMs:200,lastSeenMs:200}]),[{...event,lastSeenMs:200}]);
+  assert.deepEqual(mergeNetworkEvents([event],[]),[event]);
+  assert.equal(mergeNetworkEvents([event],Array.from({length:50},(_,i)=>({...event,key:String(i),lastSeenMs:200+i}))).length,40);
+  assert.equal(visionSignalEvidence({data:overview,receivedAt:10000},"cam","j",10000).phase,"vehicle_green");
+  assert.equal(visionSignalEvidence({data:overview,receivedAt:10000},"other","j",10000),null);
+  assert.equal(visionSignalEvidence({data:overview,receivedAt:10000},"cam","other",10000),null);
+  assert.equal(visionSignalEvidence({data:overview,receivedAt:10000},"cam","j",14001),null);
   const scene = { source_id: "cam", width: 1280, height: 720,
     observation: { source_id: "cam", observation_kind: "synthetic_ground_truth", received_at_ms: 9000 } };
   assert.equal(currentMapSimulation(scene, overview, 0), null);

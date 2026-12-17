@@ -26,14 +26,14 @@ export function networkMapNodes(overview: JunctionNetworkOverview, elapsedMs: nu
     return { ...mapped, observed: false, phase: null, decision: null, ...(!available ? { sourceState: "unknown" as const, warning: false, alerts: [] } : {}) };
   });
 }
-export type SeenNetworkEvent = { key: string; junction: string; label: string; detail: string | null;
-  provenance: string | null; severity: string; firstSeenMs: number };
+export type SeenNetworkEvent = { key: string; junction: string; source: string; label: string; detail: string | null;
+  provenance: string | null; severity: string; firstSeenMs: number; lastSeenMs: number };
 export function networkEvents(overview: JunctionNetworkOverview, elapsedMs: number): SeenNetworkEvent[] {
   return overview.junctions.flatMap(node => currentNetworkObservation(node, overview, elapsedMs)
     ? node.events.map(event => ({
       key: JSON.stringify([node.id, node.live.source_id, event.type, event.label, event.detail, event.provenance]),
-      junction: node.label, label: event.label, detail: event.detail, provenance: event.provenance,
-      severity: event.severity, firstSeenMs: overview.generated_at_ms,
+      junction: node.label, source: node.live.source_id!, label: event.label, detail: event.detail, provenance: event.provenance,
+      severity: event.severity, firstSeenMs: overview.generated_at_ms, lastSeenMs: overview.generated_at_ms,
     })) : []);
 }
 type SceneIdentity = { source_id: string; width: number; height: number;
@@ -83,4 +83,25 @@ export function qualifiedDecisionContext(node: JunctionOverviewNode | undefined,
       d.source_id !== node.live.source_id || (source !== undefined && source !== d.source_id) ||
       d.source_timestamp_ms !== node.live.source_timestamp_ms || node.live.source_timestamp_ms == null) return null;
   return d;
+}
+
+/** View-local grouped observations, not occurrence counts or durable event history. */
+export function mergeNetworkEvents(previous: SeenNetworkEvent[], current: SeenNetworkEvent[], limit = 40): SeenNetworkEvent[] {
+  const byKey = new Map(previous.map(event => [event.key,event]));
+  for (const event of current) {
+    const old = byKey.get(event.key);
+    byKey.set(event.key, old ? {...event, firstSeenMs: Math.min(old.firstSeenMs,event.firstSeenMs), lastSeenMs:Math.max(old.lastSeenMs,event.lastSeenMs)} : event);
+  }
+  return [...byKey.values()].sort((a,b)=>b.lastSeenMs-a.lastSeenMs || a.key.localeCompare(b.key)).slice(0,limit);
+}
+export type VisionOverview = {data:JunctionNetworkOverview; receivedAt:number};
+export function visionSignalEvidence(snapshot: VisionOverview | null, source: string, junction: string | undefined, now: number) {
+  if (!snapshot || !source) return null;
+  const elapsed = now-snapshot.receivedAt;
+  if (!Number.isFinite(elapsed) || elapsed<0 || elapsed>NETWORK_OBSERVATION_MAX_AGE_MS) return null;
+  const node = snapshot.data.junctions.find(n=>n.id===snapshot.data.observation_intersection_id);
+  if (!node || (junction && junction!==node.id) || node.live.source_id!==source || !currentNetworkObservation(node,snapshot.data,elapsed)) return null;
+  return {junction:node.id, source, phase:node.live.phase, provenance:node.live.observation_provenance,
+    ageMs:snapshot.data.generated_at_ms-node.live.source_timestamp_ms!+elapsed,
+    outputKind:qualifiedDecisionContext(node,true,source)?.output_kind === "simulated_controller_phase" ? "Simulated controller phase" : "Prototype recommendation / display"};
 }

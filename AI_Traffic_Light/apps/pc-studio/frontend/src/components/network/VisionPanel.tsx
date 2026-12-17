@@ -1,13 +1,14 @@
 import { usePresentation } from "../../lib/PresentationContext";
 import { lazy, Suspense } from "react";
+import type { VisionOverview } from "../../lib/networkObservation";
 import type { CameraStatus } from "../../types";
 import type { JunctionOverviewNode } from "../../types/junctionNetwork";
 
 const LiveAiPage = lazy(() => import("../../pages/LiveAiPage").then(module => ({ default: module.LiveAiPage })));
 export type VisionMode = "closed" | "pinned" | "expanded";
-export function VisionPanel({ node, mode, sourceId, cameraStatus, onMode, onSource }: {
+export function VisionPanel({ node, mode, sourceId, cameraStatus, overview, onMode, onSource }: {
   node: JunctionOverviewNode; mode: Exclude<VisionMode, "closed">; sourceId: string | null;
-  cameraStatus: CameraStatus | null; onMode: (mode: VisionMode) => void; onSource: (id: string) => void;
+  cameraStatus: CameraStatus | null; overview: VisionOverview | null; onMode: (mode: VisionMode) => void; onSource: (id: string) => void;
 }) {
   const { t } = usePresentation();
   const preferred = sourceId && node.source_ids.includes(sourceId) ? sourceId :
@@ -22,7 +23,7 @@ export function VisionPanel({ node, mode, sourceId, cameraStatus, onMode, onSour
       </div>
     </header>
     <Suspense fallback={<p role="status">Loading Vision…</p>}>
-      <LiveAiPage zones={[]} cameraStatus={cameraStatus} context={{ sourceIds: node.source_ids, preferredSourceId: preferred }} onSourceChange={onSource} />
+      <LiveAiPage zones={[]} cameraStatus={cameraStatus} context={{ sourceIds: node.source_ids, preferredSourceId: preferred, junctionId:node.id }} suppliedOverview={overview} onSourceChange={onSource} />
     </Suspense>
   </section>;
 }

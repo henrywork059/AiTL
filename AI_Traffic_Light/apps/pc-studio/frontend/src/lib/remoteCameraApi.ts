@@ -225,8 +225,8 @@ export async function fetchSimulationScene(sourceId: string, signal?: AbortSigna
   return requestJsonStrict<SimulationScene>(`${API_BASE}/api/camera/simulation/scene?source_id=${encodeURIComponent(sourceId)}`, { signal });
 }
 
-export async function fetchRemoteCameraStatus(): Promise<RemoteCameraStatus> {
-  return requestJsonStrict<RemoteCameraStatus>(`${API_BASE}/api/camera/remote/status`);
+export async function fetchRemoteCameraStatus(signal?: AbortSignal): Promise<RemoteCameraStatus> {
+  return requestJsonStrict<RemoteCameraStatus>(`${API_BASE}/api/camera/remote/status`,{signal});
 }
 
 export async function saveRemoteCamera(input: {

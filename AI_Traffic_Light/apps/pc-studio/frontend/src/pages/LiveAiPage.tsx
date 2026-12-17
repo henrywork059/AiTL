@@ -2,13 +2,16 @@ import { TrackingOverlay, TrackingDetails, type TrackingVisibility } from "../co
 import { currentTracking } from "../lib/trackingPreviewState";
 import type { ExperimentalTracking } from "../types/experimentalTracking";
 import { usePresentation } from "../lib/PresentationContext";
-import { useNotifications } from "../components/Overlays";
+import { confirmAction, notify, useNotifications } from "../components/Overlays";
 import { useBooleanViewPreference } from "../lib/useViewPreference";
-import { useEffect, useMemo, useState } from "react";
-import { cameraPreviewUrl, fetchCameraInference, fetchInferenceStatus, inferredFrameUrl, type CameraInferenceDiagnostics } from "../api";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { cameraPreviewUrl, fetchCameraInference, fetchInferenceStatusStrict, fetchCameraStatusStrict, fetchDatasetStatusStrict, captureLatestFrame, inferredFrameUrl, type CameraInferenceDiagnostics } from "../api";
 import { CameraDetectionView } from "../components/CameraDetectionView";
 import { SimulationCamera3D } from "../components/SimulationCamera3D";
 import { DetectionTable } from "../components/DetectionTable";
+import { visionSignalEvidence, type VisionOverview } from "../lib/networkObservation";
+import { matchesSelectedCameraFrame } from "../lib/cameraPreviewState";
+import { useWorkspaceVisible } from "../lib/WorkspaceVisibility";
 import { chooseInspectionSource } from "../lib/inspectionSelection";
 import { fetchJunctionNetworkOverview } from "../lib/junctionNetworkApi";
 import { fetchCrosswalks } from "../lib/crosswalksApi";
@@ -29,19 +32,25 @@ type Props = {
   onDetectionCountChange?: (count: number) => void;
   context?: { sourceIds: string[]; preferredSourceId: string | null; junctionId?: string };
   onSourceChange?: (id: string) => void;
+  suppliedOverview?: VisionOverview | null;
 };
 
 const errorMessage = (error: unknown): string => error instanceof Error ? error.message : "Camera AI request failed.";
 
-export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCountChange, context, onSourceChange }: Props) {
+export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCountChange, context, onSourceChange, suppliedOverview }: Props) {
   const { t } = usePresentation();
   const [cameras, setCameras] = useState<RemoteCameraStatus | null>(null);
   const [crosswalks, setCrosswalks] = useState<CrosswalkConfig | null>(null);
   const [model, setModel] = useState<InferenceStatus | null>(null);
   const [localSource, setSourceId] = useState(context?.preferredSourceId ?? context?.sourceIds[0] ?? "");
-  const [verifiedSources, setVerifiedSources] = useState<{ ids: string[]; received: number } | null>(null);
-  const mappingFresh = useObservationFreshness(verifiedSources?.received ?? null, 0);
-  const allowed = context?.junctionId ? mappingFresh ? verifiedSources?.ids ?? [] : [] : context?.sourceIds;
+  const [localOverview,setLocalOverview] = useState<VisionOverview | null>(null);
+  const overview = suppliedOverview === undefined ? localOverview : suppliedOverview;
+  const mappingFresh = useObservationFreshness(overview?.receivedAt ?? null,0);
+  const mappedNode = overview?.data.junctions.find(node=>node.id===context?.junctionId);
+  const allowed = context?.junctionId ? mappingFresh ? mappedNode?.source_ids ?? [] : [] : context?.sourceIds;
+  const [contextReceived,setContextReceived] = useState<number|null>(null);
+  const contextFresh = useObservationFreshness(contextReceived,0);
+  const visible = useWorkspaceVisible();
   const sourceId = allowed ? chooseInspectionSource(allowed, context?.preferredSourceId ?? localSource, localSource) ?? "" : localSource;
   const [imagePlane, setImagePlane] = useBooleanViewPreference("vision.imagePlane", false);
   const [rawOnly, setRawOnly] = useBooleanViewPreference("vision.rawOnly", false);
@@ -60,18 +69,19 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
   useSerialPolling(async (poll) => {
     const started = Date.now();
     const [nextCameras, nextModel, nextCrosswalks, network] = await Promise.all([
-      fetchRemoteCameraStatus(), fetchInferenceStatus(), fetchCrosswalks(),
-      context?.junctionId ? fetchJunctionNetworkOverview(poll.signal).catch(() => null) : Promise.resolve(null),
+      fetchRemoteCameraStatus(poll.signal), fetchInferenceStatusStrict(poll.signal), fetchCrosswalks(poll.signal),
+      suppliedOverview === undefined ? fetchJunctionNetworkOverview(poll.signal).catch(() => null) : Promise.resolve(null),
     ]);
     if (!poll.isCurrent()) return;
-    if (context?.junctionId) setVerifiedSources(network ? {ids: network.junctions.find(node => node.id === context.junctionId)?.source_ids ?? [], received:started} : null);
+    if (suppliedOverview === undefined) setLocalOverview(network ? {data:network,receivedAt:started} : null);
+    setContextReceived(started);
     setCameras(nextCameras);
     setModel(nextModel);
     setCrosswalks(nextCrosswalks);
-    setSourceId((current) => context ? (context.junctionId ? chooseInspectionSource(network?.junctions.find(node => node.id === context.junctionId)?.source_ids ?? [], context.preferredSourceId, current) ?? "" : chooseInspectionSource(context.sourceIds, context.preferredSourceId, current) ?? "") :
+    setSourceId((current) => context ? (context.junctionId ? chooseInspectionSource((suppliedOverview === undefined ? network : suppliedOverview?.data)?.junctions.find(node => node.id === context.junctionId)?.source_ids ?? [], context.preferredSourceId, current) ?? "" : chooseInspectionSource(context.sourceIds, context.preferredSourceId, current) ?? "") :
       nextCameras.cameras.some((camera) => camera.source_id === current) ? current :
       nextCameras.active_source_id ?? nextCameras.cameras[0]?.source_id ?? "");
-  }, 2000, { restartKey: context ? JSON.stringify([context.sourceIds, context.preferredSourceId, context.junctionId]) : null, onError: (reason) => { setVerifiedSources(null); setError(errorMessage(reason)); } });
+  }, 2000, { restartKey: context ? JSON.stringify([context.sourceIds, context.preferredSourceId, context.junctionId]) : null, onError: (reason) => { setLocalOverview(null); setContextReceived(null); setCameras(null); setModel(null); setCrosswalks(null); setError(errorMessage(reason)); } });
 
   useEffect(() => {
     setFrame(null);
@@ -83,27 +93,29 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
 
   useSerialPolling(async (context) => {
     if (!sourceId) return;
+    const started = Date.now();
     const next = await fetchCameraInference(sourceId, context.signal);
     if (!context.isCurrent() || next.source_id !== sourceId) return;
-    setFrame(next.frame);
+    setFrame(next.model_id && next.model_id !== model?.active_model_id ? null : next.frame);
     setDiagnostics(next.diagnostics ?? null);
     setTracking(next.experimental_tracking ?? null);
     setError(next.error);
-    setImageTick(Date.now());
+    setImageTick(started);
   }, 500, { enabled: sourceId.length > 0 && (!allowed || allowed.includes(sourceId)), restartKey: JSON.stringify([sourceId, model?.active_model_id ?? null]),
     onError: (reason) => { setFrame(null); setDiagnostics(null); setTracking(null); setError(errorMessage(reason)); } });
 
-  const camera = cameras?.cameras.find((item) => item.source_id === sourceId);
+  const camera = contextFresh ? cameras?.cameras.find((item) => item.source_id === sourceId) : undefined;
   const simulated = camera?.kind === "simulation" || Boolean(cameraStatus?.simulation_enabled && cameraStatus.active_source_id === sourceId);
-  const hasFeed = (!allowed || allowed.includes(sourceId)) && (Boolean(camera?.stream_connected && !camera.frame_stale) || Boolean(
-    cameraStatus?.active_source_id === sourceId && cameraStatus.frame_available && !cameraStatus.stale,
-  ));
+  const hasFeed = contextFresh && (!allowed || allowed.includes(sourceId)) && Boolean(camera?.stream_connected && !camera.frame_stale);
+  const controllerAge = mappedNode?.live.source_timestamp_ms ?? overview?.data.junctions.find(n=>n.id===overview.data.observation_intersection_id)?.live.source_timestamp_ms;
+  const controllerFresh = useObservationFreshness(overview?.receivedAt ?? null,overview && controllerAge != null ? overview.data.generated_at_ms-controllerAge : null);
+  const signalEvidence = controllerFresh && mappingFresh ? visionSignalEvidence(overview,sourceId,context?.junctionId,Date.now()) : null;
   const observationFresh = useObservationFreshness(imageTick || null, diagnostics?.frame_age_ms ?? null);
-  const displayedFrame = observationFresh && model?.model_loaded && frame?.source_id === sourceId && hasFeed && diagnostics?.fresh ? frame : null;
+  const displayedFrame = contextFresh && observationFresh && model?.model_loaded && frame?.source_id === sourceId && hasFeed && diagnostics?.fresh ? frame : null;
   const visibleTracking = currentTracking(tracking, displayedFrame, sourceId, model?.active_model_id ?? null);
   const trackingOverlay = !rawOnly && showTracking && visibleTracking ? <TrackingOverlay data={visibleTracking} visibility={trackingVisibility} /> : null;
   const detections = useMemo(() => displayedFrame?.detections ?? [], [displayedFrame]);
-  const regions = useMemo(() => cameraRegions(crosswalks, sourceId), [crosswalks, sourceId]);
+  const regions = useMemo(() => cameraRegions(contextFresh ? crosswalks : null, sourceId), [crosswalks, sourceId,contextFresh]);
   const counts = useMemo(() => displayedFrame
     ? regionClassCounts(regions, detections, displayedFrame.image_width, displayedFrame.image_height)
     : regionClassCounts(regions, [], 1280, 720), [regions, detections, displayedFrame]);
@@ -115,6 +127,26 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
     ? inferredFrameUrl(sourceId, displayedFrame.source_frame_number, displayedFrame.timestamp_ms)
     : cameraPreviewUrl(sourceId, imageTick);
 
+  const [capturing,setCapturing] = useState(false);
+  const [captureMessage,setCaptureMessage] = useState<string|null>(null);
+  const captureBusy = useRef(false);
+  const captureScope = useRef({sourceId,visible,hasFeed}); captureScope.current = {sourceId,visible,hasFeed};
+  const captureEligible = Boolean(hasFeed && camera && cameraStatus && matchesSelectedCameraFrame(cameraStatus,sourceId,camera.kind));
+  async function capturePreview() {
+    if (!captureEligible || captureBusy.current || !camera) return;
+    const expected = sourceId, kind = camera.kind;
+    captureBusy.current=true;setCapturing(true);setCaptureMessage(null);
+    try {
+      if (!(await confirmAction("Save the latest active receiver image for "+expected+" to the local dataset? This is not necessarily the displayed inference frame."))) return;
+      const [status,dataset]=await Promise.all([fetchCameraStatusStrict(),fetchDatasetStatusStrict()]);
+      if (!captureScope.current.visible || !captureScope.current.hasFeed || captureScope.current.sourceId!==expected || !matchesSelectedCameraFrame(status,expected,kind) || !status.origin || !dataset.capture_enabled) throw new Error("Capture unavailable: source changed, frame stale or dataset disabled.");
+      const record=await captureLatestFrame({session_id:"default",quality_tag:"unreviewed",note:"",expected_source_id:expected,expected_origin:status.origin});
+      if(record.source_id!==expected || record.origin!==status.origin || !record.capture_id) throw new Error("Capture identity not confirmed; inspect the dataset before retrying.");
+      const message="Saved "+record.capture_id+" · receiver frame "+record.source_frame_number;
+      setCaptureMessage(message);notify(message,"success");
+    } catch(reason) {const message=errorMessage(reason);setCaptureMessage(message);notify(message,"error");}
+    finally {captureBusy.current=false;setCapturing(false);}
+  }
   return (
     <div className="live-layout">
       <section className="panel live-panel">
@@ -171,13 +203,19 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
           <span>{t("Camera")} <strong>{sourceId || t("Unavailable")}</strong></span>
           <span>{t("Registered source type")} <strong>{camera?.kind === "simulation" ? t("Simulation") : camera?.kind === "esp32" ? "ESP32" : camera?.kind ? t("Other source") : t("Unavailable")}</strong></span>
           <span>{t("Feed status")} <strong>{t(hasFeed ? "Connected" : "Unavailable")}</strong></span>
-          <span>{t("Model")} <strong>{model?.active_model_id ?? t("Not loaded")}</strong></span>
+          <span>{t("Model")} <strong>{contextFresh ? model?.active_model_id ?? t("Not loaded") : t("Unavailable")}</strong></span>
           <span>{t("Frame")} <strong>{displayedFrame?.source_frame_number ?? "—"}</strong></span>
           <span>{t("Objects")} <strong>{displayedFrame ? detections.length : t("Unavailable")}</strong></span>
-          <span>{t("Frame age")} <strong>{diagnostics?.frame_age_ms == null ? "n/a" : `${diagnostics.frame_age_ms} ms`}</strong></span>
-          <span>{t("Camera inference")} <strong>{diagnostics?.inference_latency_ms == null ? "n/a" : `${diagnostics.inference_latency_ms.toFixed(1)} ms`}</strong></span>
+          <span>{t("Frame age")} <strong>{displayedFrame && diagnostics?.frame_age_ms != null ? `${Math.max(0,diagnostics.frame_age_ms+Date.now()-imageTick)} ms` : "n/a"}</strong></span>
+          <span>{t("Camera inference")} <strong>{displayedFrame && diagnostics?.inference_latency_ms != null ? `${diagnostics.inference_latency_ms.toFixed(1)} ms` : "n/a"}</strong></span>
           <span>{t("AI observation")} <strong>{t(displayedFrame ? "Fresh" : "Unavailable")}</strong></span>
         </div>
+        <section className="live-evidence-strip" aria-label="Selected source signal and capture">
+          <p><strong>{t("Signal observation")}: </strong><span data-vision-signal={signalEvidence?"qualified":"unavailable"}>{signalEvidence ? `${signalEvidence.junction} · ${signalEvidence.source} · ${signalEvidence.provenance} · ${signalEvidence.phase ?? "Phase unavailable"} · ${Math.round(signalEvidence.ageMs)} ms` : t("Unavailable")}</span></p>
+          <p className="small-note">{signalEvidence?.outputKind ?? "No matching current controller observation."} · Physical signal confirmation unavailable.</p>
+          <div className="button-row wrap-row"><button type="button" disabled={!captureEligible || capturing} onClick={()=>void capturePreview()}>{capturing?"Capturing…":"Capture latest receiver frame"}</button><span className="small-note">Active matching source only; local dataset, explicit confirmation.</span></div>
+          {captureMessage && <p role="status">{captureMessage}</p>}
+        </section>
         <div className="live-visibility-tools">
           <div className="button-row wrap-row" role="group" aria-label={t("Vision display mode")}><button type="button" aria-pressed={rawOnly} onClick={() => setRawOnly(true)}>{t("Raw image")}</button><button type="button" aria-pressed={!rawOnly} onClick={() => setRawOnly(false)}>{t("Overlay view")}</button>{simulated && <label className="inline-toggle"><input type="checkbox" checked={imagePlane || rawOnly} disabled={rawOnly} onChange={e => setImagePlane(e.target.checked)} /> {t("Image plane instead of 3D")}</label>}</div>
           <div className="button-row wrap-row">
@@ -194,9 +232,9 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
         <section className="panel compact-panel inference-panel">
           <div className="panel-header"><h2>{t("AI status")}</h2></div>
           <div className="camera-status-list inference-status-list">
-            <div><span>{t("Running model")}</span><strong>{model?.active_model_id ?? "None"}</strong></div>
-            <div><span>{t("Inference")}</span><strong>{t(model?.backend_available ? "Available" : "Unavailable")}</strong></div>
-            <div><span>{t("Last latency")}</span><strong>{model?.last_latency_ms == null ? "n/a" : `${model.last_latency_ms.toFixed(1)} ms`}</strong></div>
+            <div><span>{t("Running model")}</span><strong>{contextFresh ? model?.active_model_id ?? "None" : t("Unavailable")}</strong></div>
+            <div><span>{t("Inference")}</span><strong>{t(contextFresh && model?.backend_available ? "Available" : "Unavailable")}</strong></div>
+            <div><span>{t("Last latency")}</span><strong>{contextFresh && model?.last_latency_ms != null ? `${model.last_latency_ms.toFixed(1)} ms` : "n/a"}</strong></div>
           </div>
           <p className="small-note">{t("Model selection, detection confidence and inference interval are configured only in AI Models.")}</p>
         </section>
