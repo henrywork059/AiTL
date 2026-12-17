@@ -1,6 +1,9 @@
 import { confirmAction, useNotifications } from "../components/Overlays";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
+import { NetworkMap } from "../components/network/NetworkMap";
+import { mapNode } from "../lib/networkMapModel";
+import { validateJunctionDraft } from "../lib/junctionDraftValidation";
 import { JunctionNodeCard } from "../components/junctions/JunctionNodeCard";
 import { CrosswalkNetworkPanel } from "../components/CrosswalkNetworkPanel";
 import { fetchCrosswalks } from "../lib/crosswalksApi";
@@ -33,12 +36,13 @@ import "./junctionNetworkPage.css";
 
 type Props = {
   cameraStatus: CameraStatus | null;
+  target?: { id: string } | null;
   showSimulationTools: boolean;
   changingMode: boolean;
   onSimulationChange: (enabled: boolean) => Promise<void>;
 };
 
-export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changingMode, onSimulationChange }: Props) {
+export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changingMode, onSimulationChange, target }: Props) {
   const [overview, setOverview] = useState<JunctionNetworkOverview | null>(null);
   const [overviewAvailable, setOverviewAvailable] = useState(false);
   const [savedConfig, setSavedConfig] = useState<JunctionNetworkConfig | null>(null);
@@ -51,6 +55,7 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
   const [linkTarget, setLinkTarget] = useState("");
   const [linkTargetEdge, setLinkTargetEdge] = useState<JunctionEdge>("north");
   const [saving, setSaving] = useState(false);
+  const [validated, setValidated] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   useNotifications(error, notice);
@@ -103,6 +108,13 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
   const { waitForIdle: waitForOverviewIdle } = useSerialPolling(pollOverview, 1000, { enabled: Boolean(draft) && !saving, immediate: false });
   const currentOverview = overviewAvailable && !saving ? overview : null;
 
+  const loaded = Boolean(draft);
+  useEffect(() => {
+    if (loaded && target && draft?.intersections.some(j => j.id === target.id)) setSelectedId(target.id);
+  // Select only when the requested junction changes or the draft first loads.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, target]);
+
   const dirty = useMemo(
     () => Boolean(savedConfig && draft && JSON.stringify(savedConfig) !== JSON.stringify(draft)),
     [savedConfig, draft],
@@ -117,6 +129,13 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
     () => new Map((currentOverview?.junctions ?? []).map((item) => [item.id, item])),
     [currentOverview],
   );
+
+  const draftMapNodes = useMemo(() => (draft?.intersections ?? []).map(config => {
+    const actual = overviewById.get(config.id);
+    const sameSources = actual && JSON.stringify(actual.source_ids) === JSON.stringify(config.source_ids);
+    return mapNode({ ...(sameSources ? actual : fallbackJunctionNode(config, draft?.active_intersection_id ?? "")),
+      label: config.label, position: config.position, enabled: config.enabled });
+  }), [draft, overviewById]);
 
   const configById = useMemo(
     () => new Map((draft?.intersections ?? []).map((item) => [item.id, item])),
@@ -199,8 +218,16 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
     });
   }
 
+  const validationCurrent = Boolean(draft && validated === JSON.stringify(draft));
+  function validate() {
+    if (!draft) return;
+    const issues = validateJunctionDraft(draft);
+    setValidated(issues.length ? null : JSON.stringify(draft));
+    setError(issues.length ? issues.join(" · ") : null);
+    setNotice(issues.length ? null : "Draft checks passed. The server will validate again when applied.");
+  }
   async function save() {
-    if (!draft || saving) return;
+    if (!draft || saving || !validationCurrent) return;
     setSaving(true);
     setError(null);
     try {
@@ -394,7 +421,7 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
       {crosswalkConfig && <CrosswalkNetworkPanel config={crosswalkConfig} overview={currentOverview} onSaved={setCrosswalkConfig} onRefresh={refreshCrosswalks} simulationEnabled={Boolean(cameraStatus?.simulation_enabled && !cameraStatus.simulation_paused)} />}
       {crosswalkError && <p role="alert" className="error-message">{crosswalkError}</p>}
       {!currentOverview && <p role="status" className="warning-box">Live junction status unavailable. Saved topology and draft edits retained.</p>}
-      <details className="junction-advanced-config">
+      <details className="junction-advanced-config" open>
         <summary>Junction topology and source assignments{dirty ? " · Unsaved changes" : ""}</summary>
       <section className="panel junction-network-toolbar">
         <div className="junction-network-title-row">
@@ -404,10 +431,12 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
           </div>
           <div className="junction-network-actions">
             <button type="button" onClick={addJunction} disabled={draft.intersections.length >= 16}>Add junction</button>
-            <button className="primary" type="button" onClick={() => void save()} disabled={!dirty || saving}>{saving ? "Saving..." : "Save junction configuration"}</button>
+            <button type="button" onClick={validate} disabled={!dirty || saving}>Validate draft</button>
+            <button className="primary" type="button" onClick={() => void save()} disabled={!dirty || saving || !validationCurrent}>{saving ? "Applying..." : "Apply junction configuration"}</button>
             <button type="button" onClick={() => void reset()} disabled={saving}>Reset</button>
           </div>
         </div>
+        <p className="small-note">{dirty ? validationCurrent ? "Draft validated locally · awaiting server validation and apply" : "Draft changed · validate before applying" : "Applied configuration"}</p>
         <div className="junction-network-summary">
           <div><strong>{draft.intersections.length}</strong><span>Junctions</span></div>
           <div><strong>{draft.links.length}</strong><span>Links</span></div>
@@ -432,6 +461,9 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
 
       <div className="junction-network-workspace">
         <section className="panel junction-map-panel">
+          <NetworkMap nodes={draftMapNodes} links={draft.links} selected={selectedId} onSelect={setSelectedId}
+            onMove={(id, position) => mutateJunction(id, junction => { junction.position = position; })} />
+          <details><summary>Coordinate editor</summary>
           <div className="panel-header junction-map-header">
             <div>
               <h3>Installed junction topology</h3>
@@ -488,6 +520,7 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
               />
             ))}
           </div>
+          </details>
         </section>
 
         <aside className="panel junction-inspector">
@@ -500,6 +533,13 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
                 <span className={selectedConfig.enabled ? "status-pill status-implemented" : "status-pill muted"}>{selectedConfig.enabled ? "enabled" : "disabled"}</span>
               </div>
               <div className="junction-form-grid">
+                <div className="form-grid">
+                  {(["x", "y"] as const).map(axis => <label key={axis}>Map {axis.toUpperCase()}
+                    <input type="number" min={5} max={95} value={selectedConfig.position[axis]} onChange={event => {
+                      const value = Number(event.target.value);
+                      if (Number.isFinite(value)) mutateJunction(selectedConfig.id, junction => { junction.position[axis] = clampNumber(value, 5, 95); });
+                    }} /></label>)}
+                </div>
                 <label>Junction label<input value={selectedConfig.label} maxLength={120} onChange={(event) => mutateJunction(selectedConfig.id, (junction) => { junction.label = event.target.value; })} /></label>
                 <label className="junction-check-row"><input type="checkbox" checked={selectedConfig.enabled} onChange={(event) => mutateJunction(selectedConfig.id, (junction) => { junction.enabled = event.target.checked; })} />Enabled</label>
                 <label>Signal profile<input value={selectedConfig.signal_profile} maxLength={64} onChange={(event) => mutateJunction(selectedConfig.id, (junction) => { junction.signal_profile = event.target.value; })} /></label>

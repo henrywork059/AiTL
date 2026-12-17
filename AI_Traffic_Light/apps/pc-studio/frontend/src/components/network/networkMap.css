@@ -26,3 +26,4 @@
   .network-map-picker { margin-left: 0; width: 100%; }
   .network-map-surface { height: 48dvh; min-height: 280px; }
 }
+.network-map-label { touch-action: none; }

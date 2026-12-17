@@ -11,7 +11,7 @@ import type { JunctionNetworkOverview } from "../types/junctionNetwork";
 import type { AppPageId } from "../types/app";
 import type { CameraStatus } from "../types";
 
-export function NetworkPage({ onOpen, cameraStatus }: { onOpen: (page: AppPageId) => void; cameraStatus: CameraStatus | null }) {
+export function NetworkPage({ onOpen, cameraStatus, onConfigure }: { onOpen: (page: AppPageId) => void; cameraStatus: CameraStatus | null; onConfigure: (id: string) => void }) {
   const [snapshot, setSnapshot] = useState<{ data: JunctionNetworkOverview; receivedAt: number } | null>(null);
   const [available, setAvailable] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
@@ -64,7 +64,7 @@ export function NetworkPage({ onOpen, cameraStatus }: { onOpen: (page: AppPageId
           onSource={id => setVisionSources(previous => ({ ...previous, [current.id]: id }))} />}
       </div>
       <JunctionInspector node={current} current={currentLive} statusAvailable={available} links={data?.links ?? []}
-        onVision={() => setVision("pinned")} onConfigure={() => onOpen("junction_network")} onAnalytics={() => onOpen("traffic_analytics")} />
+        onVision={() => setVision("pinned")} onConfigure={() => current && onConfigure(current.id)} onAnalytics={() => onOpen("traffic_analytics")} />
     </div>
     <section className="panel">
       <div className="panel-header"><h2>Significant observations</h2><span className="status-pill muted">This view</span></div>

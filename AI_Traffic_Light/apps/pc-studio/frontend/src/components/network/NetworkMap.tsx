@@ -2,20 +2,25 @@ import { useEffect, useRef, useState } from "react";
 import { NetworkMapRenderer } from "./NetworkMapRenderer";
 import type { MapLink, NetworkMapNode } from "../../lib/networkMapModel";
 import "./networkMap.css";
+import type { JunctionPosition } from "../../types/junctionNetwork";
 import type { MapSimulation } from "./NetworkSimulationVisuals";
 
 type Props = {
   nodes: NetworkMapNode[]; links: MapLink[]; selected: string | null;
   onSelect: (id: string) => void;
   simulation?: MapSimulation | null;
+  onMove?: (id: string, position: JunctionPosition) => void;
 };
 type Overlay = "overview" | "intelligence" | "perception" | "cooperation";
 
-export function NetworkMap({ nodes, links, selected, onSelect, simulation = null }: Props) {
+export function NetworkMap({ nodes, links, selected, onSelect, simulation = null, onMove }: Props) {
   const surface = useRef<HTMLDivElement>(null);
   const renderer = useRef<NetworkMapRenderer | null>(null);
   const labels = useRef(new Map<string, HTMLButtonElement>());
   const selectRef = useRef(onSelect); selectRef.current = onSelect;
+  const drag = useRef<{ id: string; pointer: number; x: number; y: number; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  const [editing, setEditing] = useState(false);
   const [failed, setFailed] = useState(false);
   const [linksVisible, setLinksVisible] = useState(true);
   const [overlay, setOverlay] = useState<Overlay>("overview");
@@ -56,6 +61,7 @@ export function NetworkMap({ nodes, links, selected, onSelect, simulation = null
         <button type="button" onClick={() => renderer.current?.fit()} disabled={failed}>Fit</button>
         <button type="button" onClick={() => selected && renderer.current?.focus(selected)} disabled={failed || !selected}>Focus</button>
       </div>
+      {onMove && <label className="inline-toggle"><input type="checkbox" checked={editing} onChange={e => setEditing(e.target.checked)} /> Move junction labels</label>}
       <label className="inline-toggle"><input type="checkbox" checked={linksVisible} onChange={e => setLinksVisible(e.target.checked)} /> Logical links</label>
       <label className="network-map-picker">Junction
         <select value={selected ?? ""} onChange={e => { if (e.target.value) focus(e.target.value); }}>
@@ -76,7 +82,32 @@ export function NetworkMap({ nodes, links, selected, onSelect, simulation = null
         {nodes.map(node => <button type="button" key={node.id}
           ref={el => { if (el) labels.current.set(node.id, el); else labels.current.delete(node.id); }}
           className={`network-map-label ${node.id === selected ? "is-selected" : ""} ${node.warning ? "has-warning" : ""}`}
-          aria-pressed={node.id === selected} onClick={() => onSelect(node.id)}>
+          aria-pressed={node.id === selected}
+          onPointerDown={e => {
+            if (!onMove || !editing || e.button !== 0) return;
+            e.stopPropagation(); suppressClick.current = false;
+            drag.current = { id: node.id, pointer: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={e => {
+            const d = drag.current;
+            if (!d || d.pointer !== e.pointerId) return;
+            const dx = e.clientX - d.x, dy = e.clientY - d.y;
+            if (Math.hypot(dx, dy) > 5) d.moved = true;
+            if (d.moved) e.currentTarget.style.translate = dx + "px " + dy + "px";
+          }}
+          onPointerUp={e => {
+            const d = drag.current;
+            if (!d || d.pointer !== e.pointerId) return;
+            drag.current = null; e.currentTarget.style.translate = "";
+            if (d.moved) {
+              suppressClick.current = true;
+              const position = renderer.current?.positionAt(e.clientX, e.clientY);
+              if (position) onMove?.(d.id, position);
+            }
+          }}
+          onPointerCancel={e => { drag.current = null; e.currentTarget.style.translate = ""; }}
+          onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } onSelect(node.id); }}>
           <strong>{node.label}</strong><span>{overlay === "perception" ? node.sourceState :
             overlay === "intelligence" ? (node.decision?.replaceAll("_", " ") ?? "Decision unavailable") :
             overlay === "cooperation" ? "Configured topology" : `${node.kind} · ${node.observed ? "observed" : "no observation"}`}</span>
@@ -84,6 +115,6 @@ export function NetworkMap({ nodes, links, selected, onSelect, simulation = null
       </div>
       {!nodes.length && <div className="network-map-empty">No configured junctions</div>}
     </div>}
-    <p className="network-map-caption">Schematic positions · dashed lines are configured links · drag to rotate, right-drag to pan, scroll to zoom. Signals show prototype phases where available.{simulation && " Road users show synthetic scene positions."}</p>
+    <p className="network-map-caption">Schematic positions · dashed lines are configured links · drag to rotate, right-drag to pan, scroll to zoom.{onMove && " Enable label movement to reposition a draft junction."} Signals show prototype phases where available.{simulation && " Road users show synthetic scene positions."}</p>
   </section>;
 }

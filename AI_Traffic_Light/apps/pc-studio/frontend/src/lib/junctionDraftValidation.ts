@@ -1,0 +1,28 @@
+import type { JunctionNetworkConfig } from "../types/junctionNetwork";
+
+/** Preliminary checks only. The existing backend remains the authority on save. */
+export function validateJunctionDraft(draft: JunctionNetworkConfig): string[] {
+  const errors: string[] = [];
+  const ids = new Set<string>(), sources = new Set<string>();
+  for (const node of draft.intersections) {
+    if (ids.has(node.id)) errors.push("Duplicate junction ID: " + node.id);
+    ids.add(node.id);
+    if (!node.label.trim()) errors.push("A junction needs a label: " + node.id);
+    if (![node.position.x, node.position.y].every(n => Number.isFinite(n) && n >= 0 && n <= 100))
+      errors.push("Map position must be within 0–100: " + node.id);
+    if (node.primary_source_id && !node.source_ids.includes(node.primary_source_id))
+      errors.push("Primary source must be assigned: " + node.id);
+    for (const source of node.source_ids) {
+      if (sources.has(source)) errors.push("Camera assigned more than once: " + source);
+      sources.add(source);
+    }
+  }
+  if (!ids.has(draft.active_intersection_id)) errors.push("The active junction is missing.");
+  for (const link of draft.links) {
+    if (!ids.has(link.source_intersection_id) || !ids.has(link.destination_intersection_id))
+      errors.push("Link references a missing junction: " + link.id);
+    if (link.source_intersection_id === link.destination_intersection_id) errors.push("Link must join distinct junctions: " + link.id);
+    if (!Number.isFinite(link.travel_time_seconds) || link.travel_time_seconds <= 0) errors.push("Link travel time must be positive: " + link.id);
+  }
+  return errors;
+}

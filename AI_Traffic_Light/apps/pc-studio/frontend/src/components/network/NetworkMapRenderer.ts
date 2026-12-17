@@ -228,6 +228,15 @@ export class NetworkMapRenderer {
     this.go(this.controls.target.clone().add(delta), this.camera.position.clone().add(delta));
     return true;
   }
+  positionAt(clientX: number, clientY: number): { x: number; y: number } | null {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    this.raycaster.setFromCamera(new THREE.Vector2((clientX - rect.left) / rect.width * 2 - 1, -(clientY - rect.top) / rect.height * 2 + 1), this.camera);
+    const point = new THREE.Vector3();
+    if (!this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), point)) return null;
+    return { x: Math.round(THREE.MathUtils.clamp(point.x / 1.3 + 50, 5, 95)),
+      y: Math.round(THREE.MathUtils.clamp(point.z / 1.3 + 50, 5, 95)) };
+  }
   private down = (e: PointerEvent) => { this.pointer = { x: e.clientX, y: e.clientY }; };
   private cancel = () => { this.pointer = null; };
   private up = (e: PointerEvent) => {

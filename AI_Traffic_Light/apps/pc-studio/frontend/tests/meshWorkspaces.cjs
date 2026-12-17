@@ -14,6 +14,7 @@ try {
   fs.copyFileSync(path.join(root, "src/types/app.ts"), path.join(temp, "types/app.ts"));
   fs.copyFileSync(path.join(root, "src/types/junctionNetwork.ts"), path.join(temp, "types/junctionNetwork.ts"));
   fs.copyFileSync(path.join(root, "src/types.ts"), path.join(temp, "types.ts"));
+  fs.copyFileSync(path.join(root, "src/lib/junctionDraftValidation.ts"), path.join(temp, "lib/junctionDraftValidation.ts"));
   fs.copyFileSync(path.join(root, "src/lib/analyticsHistory.ts"), path.join(temp, "lib/analyticsHistory.ts"));
   fs.copyFileSync(path.join(root, "src/lib/networkMapModel.ts"), path.join(temp, "lib/networkMapModel.ts"));
   fs.copyFileSync(path.join(root, "src/lib/networkObservation.ts"), path.join(temp, "lib/networkObservation.ts"));
@@ -71,6 +72,11 @@ try {
   assert.equal(passageBuckets(visits)[0].vehicles, 1);
   assert.notEqual(scopeKey(sampleScope({ source_id: "a" })), scopeKey(sampleScope({ source_id: "b" })));
   assert.ok(csvText(["label"], [["=formula"]]).includes("'=formula"));
+  const { validateJunctionDraft } = require(path.join(temp, "dist/lib/junctionDraftValidation.js"));
+  const draft = { active_intersection_id: "a", intersections: [{ id: "a", label: "A", position: { x: 50, y: 50 }, source_ids: ["cam"], primary_source_id: "cam" }], links: [] };
+  assert.deepEqual(validateJunctionDraft(draft), []);
+  assert.ok(validateJunctionDraft({ ...draft, links: [{ id: "l", source_intersection_id: "a", destination_intersection_id: "missing", travel_time_seconds: 1 }] }).length);
+  assert.ok(validateJunctionDraft({ ...draft, intersections: [{ ...draft.intersections[0], primary_source_id: "other" }] }).length);
   console.log("[PASS] M.E.S.H. workspace navigation contracts");
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });

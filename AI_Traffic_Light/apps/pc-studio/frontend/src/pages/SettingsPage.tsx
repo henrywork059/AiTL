@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { API_BASE, fetchRuntimeSettings, saveRuntimeSettings } from "../api";
 import { FunctionChecklist } from "../components/FunctionChecklist";
 import type { ApiConnectionState, BackendHealth, RuntimeSettings } from "../types";
@@ -17,11 +17,15 @@ export function SettingsPage({ apiState, health, settings, onSettingsChange }: P
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => setDraft(settings), [settings]);
+  const previousSettings = useRef(settings);
+  useEffect(() => {
+    const previous = previousSettings.current;
+    previousSettings.current = settings;
+    setDraft(current => JSON.stringify(current) === JSON.stringify(previous) ? settings : current);
+  }, [settings]);
 
   useEffect(() => {
     void fetchRuntimeSettings().then((next) => {
-      setDraft(next);
       onSettingsChange(next);
     }).catch(() => undefined);
   }, [onSettingsChange]);
@@ -93,7 +97,8 @@ export function SettingsPage({ apiState, health, settings, onSettingsChange }: P
             </label>
           </div>
           <p className="small-note">Confidence affects the default detection threshold. The camera refresh interval controls status polling, not model inference speed.</p>
-          <button className="primary" type="button" onClick={() => void save()} disabled={saving}>{saving ? "Saving..." : "Save settings"}</button>
+          <button type="button" disabled={saving || JSON.stringify(draft) === JSON.stringify(settings)} onClick={() => setDraft(settings)}>Discard draft</button>
+          <button className="primary" type="button" onClick={() => void save()} disabled={saving || JSON.stringify(draft) === JSON.stringify(settings)}>{saving ? "Saving..." : "Save settings"}</button>
           {message && <p className="success-message">{message}</p>}
           {error && <p className="error-message">{error}</p>}
         </section>
@@ -117,6 +122,10 @@ export function SettingsPage({ apiState, health, settings, onSettingsChange }: P
           <p className="small-note">The API base URL remains a Vite environment/build setting. This page changes only backend-persisted runtime defaults.</p>
         </section>
       </div>
+      <section className="panel">
+        <h2>Data management</h2>
+        <p>Retention and backup or recovery controls are unavailable in the current settings API. Existing records and saved configurations are preserved.</p>
+      </section>
       <FunctionChecklist area="Debug" />
     </div>
   );

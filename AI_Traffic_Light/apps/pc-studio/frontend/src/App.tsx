@@ -83,6 +83,7 @@ export default function App() {
     setPage(destination.first);
     setVisitedPages(current => current.includes(destination.first) ? current : [...current, destination.first]);
   }, []);
+  const [builderTarget, setBuilderTarget] = useState<{ id: string } | null>(null);
   const [showSimulationTools, setShowSimulationTools] = useState(false);
   const [apiState, setApiState] = useState<ApiConnectionState>({
     status: "checking",
@@ -226,7 +227,8 @@ export default function App() {
   function renderPage(page: AppPageId) {
     switch (page) {
       case "network":
-        return <NetworkPage onOpen={setActivePage} cameraStatus={cameraStatus} />;
+        return <NetworkPage onOpen={setActivePage} cameraStatus={cameraStatus}
+          onConfigure={id => { setBuilderTarget({ id }); setActivePage("junction_network"); }} />;
       case "technology":
         return <TechnologyWorkspace onOpen={setActivePage} />;
       case "evidence":
@@ -288,6 +290,7 @@ export default function App() {
       case "junction_network":
         return (
           <JunctionNetworkPage
+            target={builderTarget}
             showSimulationTools={showSimulationTools}
             cameraStatus={cameraStatus}
             changingMode={changingCameraMode}
