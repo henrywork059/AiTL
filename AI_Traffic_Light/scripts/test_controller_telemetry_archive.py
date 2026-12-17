@@ -1,5 +1,6 @@
 """Offline archive regression: synthetic records, no real camera or runtime files."""
 from pathlib import Path
+from contextlib import closing
 import sqlite3
 import sys
 from tempfile import TemporaryDirectory
@@ -48,7 +49,7 @@ def main():
                        "image": "never-store-this", "profile": {"unexpected": "private"}})
         _, rows, _, _ = archive.query("synthetic")
         assert rows[0]["source_id"] is None and rows[0]["profile"] is None and "image" not in rows[0]
-        with sqlite3.connect(path) as db:
+        with closing(sqlite3.connect(path)) as db:
             assert db.execute("SELECT COUNT(*) FROM controller_samples_v1").fetchone()[0] == 3
         broken = ControllerTelemetry(1000, 3, archive_path=Path(directory))
         broken.record(state, timestamp_ms=1000, monotonic_ms=0)
