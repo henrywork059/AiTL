@@ -51,6 +51,7 @@ const TrafficLogicPage = lazy(() => import("./pages/TrafficLogicPage").then(modu
 const TrainExportPage = lazy(() => import("./pages/TrainExportPage").then(module => ({ default: module.TrainExportPage })));
 const ZoneEditorPage = lazy(() => import("./pages/ZoneEditorPage").then(module => ({ default: module.ZoneEditorPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then(module => ({ default: module.SettingsPage })));
+const NetworkPage = lazy(() => import("./pages/NetworkPage").then(module => ({ default: module.NetworkPage })));
 
 const CAMERA_POLL_PAGES: AppPageId[] = ["network", "dashboard", "camera_sources", "camera_settings", "crosswalks", "junction_network", "dataset_capture", "zone_editor", "live_ai"];
 
@@ -223,7 +224,7 @@ export default function App() {
   function renderPage(page: AppPageId) {
     switch (page) {
       case "network":
-        return <WorkspaceLanding title="Network" description="Inspect the saved junction network." pages={["junction_network", "live_ai"]} onOpen={setActivePage} />;
+        return <NetworkPage onOpen={setActivePage} />;
       case "technology":
         return <WorkspaceLanding title="Technology" description="Explore the system and its evidence." pages={["intelligence", "evidence"]} onOpen={setActivePage} />;
       case "evidence":

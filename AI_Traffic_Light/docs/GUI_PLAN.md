@@ -137,7 +137,7 @@ Source inventory and outstanding validation are recorded in [FE_MIGRATION_INVENT
 | --- | --- |
 | FE00 | IMPLEMENTED — UNTESTED |
 | FE01 | IMPLEMENTED — UNTESTED |
-| FE02 | NOT STARTED |
+| FE02 | IMPLEMENTED — UNTESTED |
 | FE03 | NOT STARTED |
 | FE04 | NOT STARTED |
 | FE05 | NOT STARTED |
@@ -149,6 +149,7 @@ Source inventory and outstanding validation are recorded in [FE_MIGRATION_INVENT
 | FE11 | NOT STARTED |
 
 - **FE01** Three-layer navigation, twelve workspaces, retained tool owners and visibility-aware serial polling implemented. Browser and owner validation pending.
+- **FE02** Shared Three.js schematic with independent local roads, crossings, signals, logical links, selection, camera controls, semantic detail and accessible list fallback. Resource and browser checks pending.
 
 ## Historical redesign and implementation records (12–13 December 2026)
 

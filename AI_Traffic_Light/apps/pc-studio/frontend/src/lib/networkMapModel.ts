@@ -1,0 +1,41 @@
+import type { JunctionLink, JunctionOverviewNode, JunctionPosition } from "../types/junctionNetwork";
+
+export type MapSourceKind = "physical" | "simulation" | "mixed" | "unknown";
+export type NetworkMapNode = {
+  id: string; label: string; position: JunctionPosition; kind: MapSourceKind;
+  enabled: boolean; phase: string | null; warning: boolean; observed: boolean;
+};
+export type MapLink = Pick<JunctionLink, "id" | "enabled" | "source_intersection_id" | "destination_intersection_id">;
+export type SignalAspects = { vehicle: "red" | "amber" | "green" | null; pedestrian: "red" | "green" | null };
+
+export function sourceKind(kinds: string[]): MapSourceKind {
+  const physical = kinds.includes("esp32_cam");
+  const simulation = kinds.includes("simulation");
+  return physical && simulation ? "mixed" : physical ? "physical" : simulation ? "simulation" : "unknown";
+}
+export function mapNode(node: JunctionOverviewNode): NetworkMapNode {
+  const observed = node.live.available && node.live.source_mapping_matched && node.live.observation_provenance !== "unavailable";
+  return {
+    id: node.id, label: node.label, position: node.position, enabled: node.enabled,
+    kind: sourceKind(node.cameras.map(camera => camera.kind)),
+    phase: observed ? node.live.phase : null, warning: node.warning_count > 0, observed,
+  };
+}
+// These are the existing protected simulation phases. Unknown states stay dark.
+export function phaseAspects(phase: string | null): SignalAspects {
+  switch (phase) {
+    case "vehicle_green": return { vehicle: "green", pedestrian: "red" };
+    case "vehicle_yellow": return { vehicle: "amber", pedestrian: "red" };
+    case "pedestrian_green": return { vehicle: "red", pedestrian: "green" };
+    case "all_red": return { vehicle: "red", pedestrian: "red" };
+    default: return { vehicle: null, pedestrian: null };
+  }
+}
+// Logical layout coordinates are independent of GPS and of road geometry.
+export function mapPosition(position: JunctionPosition): { x: number; z: number } {
+  return { x: (position.x - 50) * 1.3, z: (position.y - 50) * 1.3 };
+}
+export function mapStructureKey(nodes: NetworkMapNode[], links: MapLink[]): string {
+  return JSON.stringify([nodes.map(n => [n.id, n.position.x, n.position.y, n.kind]),
+    links.map(l => [l.id, l.enabled, l.source_intersection_id, l.destination_intersection_id])]);
+}
