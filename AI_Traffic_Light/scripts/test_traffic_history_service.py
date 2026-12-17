@@ -83,6 +83,11 @@ def main() -> int:
             state(timestamp=2_000, frame=2, pedestrians=3, vehicles=4, left_pedestrians=1, left_vehicles=3, phase="vehicle_yellow"),
             state(timestamp=3_000, frame=3, pedestrians=2, vehicles=1, left_pedestrians=2, left_vehicles=1, phase="pedestrian_green"),
         ]
+        samples[0]["traffic_observation"] = {
+            "available": True, "source_id": "camera-a", "intersection_id": "junction-a",
+            "provenance": "physical", "session_generation": 3, "source_epoch": 4, "mode_generation": 5,
+        }
+        samples[0]["signal_policy"] = {"mode": "adaptive", "active_profile": "normal"}
         for sample in samples:
             assert service.record_state(sample, force=True) is True
         assert service.record_state(samples[-1]) is False
@@ -90,6 +95,11 @@ def main() -> int:
 
         whole = service.query(zones=ZONES, minutes=0, limit=100)
         assert whole["summary"]["sample_count"] == 3
+        first = whole["points"][0]
+        assert (first["schema_version"], first["source_id"], first["intersection_id"], first["provenance"]) == (1, "camera-a", "junction-a", "physical")
+        assert (first["session_generation"], first["source_epoch"], first["mode_generation"]) == (3, 4, 5)
+        assert (first["strategy"], first["signal_profile"]) == ("adaptive", "normal")
+        assert whole["points"][1]["strategy"] is None
         assert whole["summary"]["peak_pedestrians"]["count"] == 3
         assert whole["summary"]["peak_vehicles"]["count"] == 4
         assert whole["summary"]["phase_change_count"] == 2

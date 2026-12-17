@@ -65,7 +65,7 @@ class TrafficFlowService:
                 event_id = str(event.get("event_id") or "")
                 if not event_id or event_id in self._known_event_ids:
                     continue
-                self._append(event)
+                self._append({**event, "schema_version": 1})
                 self._known_event_ids.add(event_id)
                 recorded += 1
         return recorded

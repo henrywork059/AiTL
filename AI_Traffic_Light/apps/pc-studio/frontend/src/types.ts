@@ -220,6 +220,15 @@ export type TrafficHistoryPoint = {
   vehicles: number;
   phase: string;
   decision: string;
+  source_id?: string | null;
+  intersection_id?: string | null;
+  provenance?: string;
+  schema_version?: number | null;
+  session_generation?: number | null;
+  source_epoch?: number | null;
+  mode_generation?: number | null;
+  strategy?: string | null;
+  signal_profile?: string | null;
 };
 
 export type TrafficRegionSummary = { id: string; label: string; type: ZoneType | string };
@@ -282,6 +291,14 @@ export type TrafficFlowEvent = {
   dwell_ms?: number;
   x: number;
   y: number;
+  source_id?: string | null;
+  intersection_id?: string | null;
+  provenance?: string;
+  schema_version?: number | null;
+  session_generation?: number | null;
+  source_epoch?: number | null;
+  mode_generation?: number | null;
+  strategy?: string | null;
 };
 
 export type TrafficFlowBucket = {

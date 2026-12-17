@@ -44,7 +44,7 @@ const JunctionNetworkPage = lazy(() => import("./pages/JunctionNetworkPage").the
 const LiveAiPage = lazy(() => import("./pages/LiveAiPage").then(module => ({ default: module.LiveAiPage })));
 const ModelRegistryPage = lazy(() => import("./pages/ModelRegistryPage").then(module => ({ default: module.ModelRegistryPage })));
 const SimulationLabPage = lazy(() => import("./pages/SimulationLabPage").then(module => ({ default: module.SimulationLabPage })));
-const TrafficAnalyticsPage = lazy(() => import("./pages/TrafficAnalyticsPage").then(module => ({ default: module.TrafficAnalyticsPage })));
+const AnalyticsWorkspace = lazy(() => import("./pages/AnalyticsWorkspace").then(module => ({ default: module.AnalyticsWorkspace })));
 const SignalTimingPage = lazy(() => import("./pages/SignalTimingPage").then(module => ({ default: module.SignalTimingPage })));
 const LiveSignalAdjustmentsPage = lazy(() => import("./pages/LiveSignalAdjustmentsPage").then(module => ({ default: module.LiveSignalAdjustmentsPage })));
 const TrafficLogicPage = lazy(() => import("./pages/TrafficLogicPage").then(module => ({ default: module.TrafficLogicPage })));
@@ -311,7 +311,7 @@ export default function App() {
       case "live_signal_adjustments":
         return <LiveSignalAdjustmentsPage />;
       case "traffic_analytics":
-        return <TrafficAnalyticsPage />;
+        return <AnalyticsWorkspace />;
       case "simulation_lab":
         return showSimulationTools ? <SimulationLabPage /> : null;
       case "dataset_capture":

@@ -1,0 +1,194 @@
+import { lazy, Suspense, useMemo, useState } from "react";
+import { fetchSignalDecisionHistory, fetchTrafficFlow, fetchTrafficHistory } from "../api";
+import { TrafficFlowChart } from "../components/TrafficFlowChart";
+import { TrafficHistoryChart } from "../components/TrafficHistoryChart";
+import { WorkspaceVisibility } from "../lib/WorkspaceVisibility";
+import { useSerialPolling } from "../lib/useSerialPolling";
+import { completedWaits, csvText, decisionScope, historyPoints, inTime, passageBuckets, sampleScope, scopeKey, waitSummary, waitTrend, type HistoryScope } from "../lib/analyticsHistory";
+import type { SignalDecisionEvent, TrafficFlow, TrafficHistory } from "../types";
+import "../pages/trafficAnalytics.css";
+
+const MeasurementTools = lazy(() => import("./TrafficAnalyticsPage").then(module => ({ default: module.TrafficAnalyticsPage })));
+type Tab = "Traffic" | "Efficiency" | "Intelligence" | "Reliability";
+type Data = { key: string; history: TrafficHistory | null; flow: TrafficFlow | null; decisions: SignalDecisionEvent[] | null; errors: string[] };
+const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const localInput = (ms: number) => {
+  const d = new Date(ms);
+  return new Date(ms - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+const scopeLabel = (scope: HistoryScope) => `${scope.junction ?? "Unassigned junction"} · ${scope.source ?? "Unknown source"} · ${scope.provenance} · ${scope.session ? "Session " + scope.session : "Session unknown"}`;
+const seconds = (value: number | undefined) => value === undefined ? "Unavailable" : (value / 1000).toFixed(2) + " s";
+function download(name: string, content: string) {
+  const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a"); link.href = url; link.download = name; link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function WaitChart({ points }: { points: ReturnType<typeof waitTrend> }) {
+  if (!points.length) return <p className="small-note">No completed pedestrian waiting-region visits in this interval.</p>;
+  const first = points[0].timestamp, last = points[points.length - 1].timestamp;
+  const max = Math.max(1, ...points.map(p => p.mean));
+  const x = (t: number) => first === last ? 450 : 50 + (t - first) / (last - first) * 810;
+  const y = (v: number) => 210 - v / max * 180;
+  return <div className="traffic-chart-wrap">
+    <svg viewBox="0 0 900 250" className="traffic-history-chart" role="img" aria-label="Mean completed pedestrian wait per minute in seconds">
+      <path d="M50 25V210H870" className="traffic-chart-axis" fill="none" />
+      {[0, .5, 1].map(r => <g key={r}><line x1="50" x2="870" y1={y(max * r)} y2={y(max * r)} className="traffic-chart-grid" />
+        <text x="44" y={y(max * r) + 4} textAnchor="end" className="traffic-chart-label">{(max * r / 1000).toFixed(1)}s</text></g>)}
+      {points.map(p => <circle key={p.timestamp} cx={x(p.timestamp)} cy={y(p.mean)} r="4" fill="var(--color-chart-pedestrian)">
+        <title>{new Date(p.timestamp).toLocaleString()} · {seconds(p.mean)} · {p.count} samples</title>
+      </circle>)}
+      {[points[0], ...(points.length > 1 ? [points[points.length - 1]] : [])].map(p => <text key={p.timestamp} x={x(p.timestamp)} y="235" textAnchor="middle" className="traffic-chart-label">{new Date(p.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</text>)}
+    </svg>
+    <p className="small-note">Each point is the mean of completed waiting-region visits in that minute.</p>
+  </div>;
+}
+export function AnalyticsWorkspace() {
+  const [tab, setTab] = useState<Tab>("Traffic");
+  const [tools, setTools] = useState(false);
+  const [visitedTools, setVisitedTools] = useState(false);
+  const [windowSize, setWindowSize] = useState("15");
+  const [from, setFrom] = useState(() => localInput(Date.now() - 3600000));
+  const [to, setTo] = useState(() => localInput(Date.now()));
+  const [scope, setScope] = useState("");
+  const [category, setCategory] = useState("");
+  const [strategy, setStrategy] = useState("");
+  const [data, setData] = useState<Data | null>(null);
+  const key = windowSize;
+  const minutes = windowSize === "custom" ? 0 : Number(windowSize);
+  const { runNow } = useSerialPolling(async context => {
+    const results = await Promise.allSettled([
+      fetchTrafficHistory(minutes, null, context.signal),
+      fetchTrafficFlow(minutes, null, null, null, context.signal),
+      fetchSignalDecisionHistory(2000, context.signal),
+    ]);
+    if (!context.isCurrent()) return;
+    const errors = results.flatMap((r, i) => r.status === "rejected" ? [`${["Occupancy", "Flow", "Controller history"][i]} · ${r.reason instanceof Error ? r.reason.message : "unavailable"}`] : []);
+    setData({ key, history: results[0].status === "fulfilled" ? results[0].value : null,
+      flow: results[1].status === "fulfilled" ? results[1].value : null,
+      decisions: results[2].status === "fulfilled" ? results[2].value.events : null, errors });
+  }, windowSize === "custom" ? 30000 : 10000, { enabled: !tools, restartKey: key });
+  const current = data?.key === key ? data : null;
+  const scopes = useMemo(() => {
+    const items = new Map<string, { scope: HistoryScope; latest: number }>();
+    const add = (s: HistoryScope, time: number) => {
+      const k = scopeKey(s), old = items.get(k);
+      if (!old || old.latest < time) items.set(k, { scope: s, latest: time });
+    };
+    current?.history?.points.forEach(p => add(sampleScope(p), p.recorded_at_ms));
+    current?.flow?.events.forEach(e => add(sampleScope(e), e.timestamp_ms));
+    current?.decisions?.forEach(e => add(decisionScope(e), e.timestamp_ms));
+    return [...items].sort((a, b) => b[1].latest - a[1].latest);
+  }, [current]);
+  const selected = scopes.some(([k]) => k === scope) ? scope : scopes[0]?.[0] ?? "";
+  const now = Date.now();
+  const start = windowSize === "custom" ? new Date(from).getTime() : minutes ? now - minutes * 60000 : 0;
+  const end = windowSize === "custom" ? new Date(to).getTime() : now;
+  const validRange = Number.isFinite(start) && Number.isFinite(end) && start <= end;
+  const points = validRange ? historyPoints(current?.history?.points ?? [], selected, start, end).filter(p => !strategy || p.strategy === strategy) : [];
+  const events = validRange ? (current?.flow?.events ?? []).filter(e => scopeKey(sampleScope(e)) === selected && inTime(e.timestamp_ms, start, end) && (!strategy || e.strategy === strategy)) : [];
+  const decisions = validRange ? (current?.decisions ?? []).filter(e => scopeKey(decisionScope(e)) === selected && inTime(e.timestamp_ms, start, end)) : [];
+  const categories = [...new Set(decisions.map(e => e.event_type))].sort();
+  const strategies = [...new Set([
+    ...(current?.history?.points ?? []).filter(p => scopeKey(sampleScope(p)) === selected).map(p => p.strategy),
+    ...decisions.map(e => e.details.strategy ?? e.details.profile)
+  ].filter((v): v is string => typeof v === "string"))].sort();
+  const filteredDecisions = decisions.filter(e => (!category || e.event_type === category) && (!strategy || (e.details.strategy ?? e.details.profile) === strategy));
+  const visibleDecisions = filteredDecisions.filter(e => tab !== "Reliability" || /incident|recovery|reset|reinitial|fallback|safety|hold/i.test(e.event_type));
+  const buckets = passageBuckets(events.filter(e => e.event_type === "line_crossing")), waits = waitSummary(completedWaits(events));
+  const vehicles = events.filter(e => e.event_type === "line_crossing" && ["car", "bus", "truck", "motorcycle", "bicycle"].includes(e.class_name)).length;
+  const pedestrians = events.filter(e => e.event_type === "line_crossing" && e.class_name === "person").length;
+  function exportRows() {
+    if (tab === "Traffic") download("mesh-traffic-events.csv", csvText(
+      ["timestamp_ms", "source_id", "junction_id", "provenance", "event_id", "event_type", "class", "line_id", "region_id", "direction", "dwell_ms"],
+      events.map(e => [e.timestamp_ms, e.source_id, e.intersection_id, e.provenance, e.event_id, e.event_type, e.class_name, e.line_id, e.region_id, e.direction, e.dwell_ms])));
+    else if (tab === "Efficiency") download("mesh-wait-visits.csv", csvText(
+      ["timestamp_ms", "source_id", "junction_id", "provenance", "event_id", "region_id", "dwell_ms"],
+      events.filter(e => completedWaits([e]).length).map(e => [e.timestamp_ms, e.source_id, e.intersection_id, e.provenance, e.event_id, e.region_id, e.dwell_ms])));
+    else download("mesh-controller-events.csv", csvText(["timestamp_ms", "event_type", "details", "scope"],
+      visibleDecisions.map(e => [e.timestamp_ms, e.event_type, JSON.stringify(e.details), scopeKey(decisionScope(e))])));
+  }
+  function exportOccupancy() {
+    download("mesh-occupancy-samples.csv", csvText(
+      ["recorded_at_ms", "source_timestamp_ms", "source_id", "junction_id", "provenance", "session_generation", "source_epoch", "mode_generation", "strategy", "schema_version", "frame_number", "vehicles", "pedestrians", "phase", "decision"],
+      points.map(p => [p.recorded_at_ms, p.source_timestamp_ms, p.source_id, p.intersection_id, p.provenance, p.session_generation, p.source_epoch, p.mode_generation, p.strategy, p.schema_version, p.source_frame_number, p.vehicles, p.pedestrians, p.phase, p.decision])));
+  }
+  return <div className="page-stack">
+    <div className="mesh-tool-nav" role="group" aria-label="Analytics views">
+      {(["Traffic", "Efficiency", "Intelligence", "Reliability"] as const).map(t => <button type="button" key={t} aria-pressed={!tools && tab === t}
+        onClick={() => { setTab(t); setTools(false); setCategory(""); setStrategy(""); }}>{t}</button>)}
+      <button type="button" aria-pressed={tools} onClick={() => { setVisitedTools(true); setTools(!tools); }}>Measurement tools</button>
+    </div>
+    {!tools && <>
+      <section className="panel page-stack">
+        <div className="mesh-filter-row">
+          <label>Time interval<select value={windowSize} onChange={e => setWindowSize(e.target.value)}>
+            <option value="15">Last 15 minutes</option><option value="60">Last hour</option><option value="360">Last 6 hours</option>
+            <option value="0">All retained</option><option value="custom">Custom interval</option>
+          </select></label>
+          {windowSize === "custom" && <><label>From<input type="datetime-local" value={from} onChange={e => setFrom(e.target.value)} /></label>
+            <label>To<input type="datetime-local" value={to} onChange={e => setTo(e.target.value)} /></label></>}
+          <label>Junction / source / provenance<select value={selected} onChange={e => setScope(e.target.value)}>
+            {!scopes.length && <option value="">No attributed records</option>}
+            {scopes.map(([k, s]) => <option key={k} value={k}>{scopeLabel(s.scope)}</option>)}
+          </select></label>
+          {(tab === "Intelligence" || tab === "Reliability") && <>
+            <label>Event category<select value={category} onChange={e => setCategory(e.target.value)}><option value="">All recorded events</option>
+              {categories.map(c => <option key={c} value={c}>{c.replaceAll("_", " ")}</option>)}</select></label>
+          </>}
+          <label>Strategy<select value={strategy} onChange={e => setStrategy(e.target.value)}><option value="">All recorded strategies</option>
+            {strategies.map(s => <option key={s} value={s}>{s}</option>)}</select></label>
+          <button type="button" onClick={() => void runNow()}>Refresh</button>
+          <button type="button" onClick={exportRows} disabled={!selected || !validRange}>Export filtered CSV</button>
+          {tab === "Traffic" && <button type="button" onClick={exportOccupancy} disabled={!points.length}>Export occupancy CSV</button>}
+        </div>
+        <p className="small-note">Times use {zone}. Records are bounded to the latest 10,000 occupancy samples, 50,000 flow events and 2,000 controller events. Older records may be outside this view. Sources are kept separate.</p>
+        {!validRange && <p className="error-message">Choose a valid interval.</p>}
+        {current?.errors.map(error => <p key={error} className="error-message" role="alert">{error}</p>)}
+        {!current && <p role="status">Loading history…</p>}
+      </section>
+      {tab === "Traffic" && <section className="panel page-stack">
+        <h2>Passages and sampled occupancy</h2>
+        <div className="metric-grid">
+          <div className="metric-card"><span>Vehicle line crossings</span><strong>{buckets.length ? vehicles : "Unavailable"}</strong></div>
+          <div className="metric-card"><span>Pedestrian line crossings</span><strong>{buckets.length ? pedestrians : "Unavailable"}</strong></div>
+          <div className="metric-card"><span>Occupancy samples</span><strong>{current?.history ? points.length : "Unavailable"}</strong></div>
+        </div>
+        <h3>Tracked passages per minute</h3><TrafficFlowChart buckets={buckets} />
+        <p className="small-note">Counts represent track-line events within one source. Tracks may be lost or reused. Observation coverage is unavailable.</p>
+        <h3>Sampled occupancy</h3><TrafficHistoryChart points={points} />
+        <p className="small-note">Presence samples cannot be added to obtain throughput.</p>
+        <EventTable headings={["Time", "Class", "Event", "Scope", "Direction"]} rows={events.slice(-100).reverse().map(e =>
+          [new Date(e.timestamp_ms).toLocaleString(), e.class_name, e.event_type, e.line_label ?? e.region_label ?? "—", e.direction ?? "—"])} />
+      </section>}
+      {tab === "Efficiency" && <section className="panel page-stack">
+        <h2>Completed pedestrian waiting visits</h2>
+        <div className="metric-grid">
+          {[["Mean", waits?.mean], ["Median", waits?.p50], ["95th percentile", waits?.p95]].map(([label, value]) =>
+            <div className="metric-card" key={String(label)}><span>{label}</span><strong>{seconds(typeof value === "number" ? value : undefined)}</strong></div>)}
+          <div className="metric-card"><span>Completed visits</span><strong>{waits?.count ?? "Unavailable"}</strong></div>
+        </div>
+        <WaitChart points={waitTrend(events)} />
+        <p className="small-note">A wait is the recorded dwell of a person exiting a pedestrian waiting region. Incomplete or lost visits are excluded. Vehicle delay, true crossing duration and coverage are unavailable.</p>
+      </section>}
+      {(tab === "Intelligence" || tab === "Reliability") && <section className="panel page-stack">
+        <h2>{tab === "Intelligence" ? "Controller decision records" : "Recorded safety and recovery events"}</h2>
+        <p className="small-note">Controller history records prototype events. Unattributed records appear under Unknown source. Availability and physical execution are unverified.</p>
+        {tab === "Reliability" && <p className="small-note">Only recorded incident, recovery, reset and fallback events are shown. A time-based availability denominator is unavailable.</p>}
+        {visibleDecisions
+          .slice().reverse().slice(0, 200).map((event, i) => <details className="mesh-history-event" key={event.timestamp_ms + ":" + event.event_type + ":" + i}>
+            <summary>{new Date(event.timestamp_ms).toLocaleString()} · {event.event_type.replaceAll("_", " ")}</summary>
+            <pre>{JSON.stringify(event.details, null, 2)}</pre>
+          </details>)}
+        {!visibleDecisions.length && <p>No matching controller records.</p>}
+      </section>}
+    </>}
+    {visitedTools && <WorkspaceVisibility active={tools}><Suspense fallback={<p role="status">Loading measurement tools…</p>}><MeasurementTools /></Suspense></WorkspaceVisibility>}
+  </div>;
+}
+function EventTable({ headings, rows }: { headings: string[]; rows: string[][] }) {
+  if (!rows.length) return <p className="small-note">No matching events.</p>;
+  return <div className="traffic-event-table-wrap"><table className="traffic-event-table">
+    <thead><tr>{headings.map(h => <th key={h}>{h}</th>)}</tr></thead>
+    <tbody>{rows.map((row, i) => <tr key={i}>{row.map((v, j) => <td key={j}>{v}</td>)}</tr>)}</tbody>
+  </table></div>;
+}

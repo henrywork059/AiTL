@@ -1,0 +1,69 @@
+import type { SignalDecisionEvent, TrafficFlowEvent, TrafficHistoryPoint } from "../types";
+
+export type HistoryScope = { source: string | null; junction: string | null; provenance: string; session: string | null };
+export function scopeKey(scope: HistoryScope) { return JSON.stringify([scope.junction, scope.source, scope.provenance, scope.session]); }
+export function sampleScope(item: { source_id?: string | null; intersection_id?: string | null; provenance?: string;
+  session_generation?: number | null; source_epoch?: number | null; mode_generation?: number | null }): HistoryScope {
+  const generations = [item.session_generation ?? null, item.source_epoch ?? null, item.mode_generation ?? null];
+  return { source: item.source_id || null, junction: item.intersection_id || null, provenance: item.provenance || "unknown",
+    session: generations.some(v => v !== null) ? JSON.stringify(generations) : null };
+}
+export function decisionScope(event: SignalDecisionEvent): HistoryScope {
+  const d = event.details;
+  const string = (value: unknown) => typeof value === "string" && value ? value : null;
+  return { source: string(d.source_id), junction: string(d.intersection_id), provenance: string(d.provenance) ?? "unknown", session: null };
+}
+export function inTime(timestamp: number, start: number, end: number) {
+  return Number.isFinite(timestamp) && timestamp >= start && timestamp <= end;
+}
+export function completedWaits(events: TrafficFlowEvent[]): number[] {
+  return events.filter(e => e.event_type === "region_exit" && e.region_type === "pedestrian_waiting" &&
+    e.class_name === "person" && typeof e.dwell_ms === "number" && Number.isFinite(e.dwell_ms) && e.dwell_ms >= 0)
+    .map(e => e.dwell_ms!);
+}
+export function waitSummary(values: number[]): { count: number; mean: number; p50: number; p95: number } | null {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const percentile = (p: number) => sorted[Math.max(0, Math.ceil(p * sorted.length) - 1)];
+  return { count: values.length, mean: values.reduce((a, b) => a + b, 0) / values.length,
+    p50: percentile(.5), p95: percentile(.95) };
+}
+export function waitTrend(events: TrafficFlowEvent[]): { timestamp: number; mean: number; count: number }[] {
+  const bins = new Map<number, number[]>();
+  for (const event of events) {
+    const values = completedWaits([event]);
+    if (!values.length) continue;
+    const minute = Math.floor(event.timestamp_ms / 60000) * 60000;
+    const bin = bins.get(minute) ?? []; bin.push(values[0]); bins.set(minute, bin);
+  }
+  return [...bins].sort(([a], [b]) => a - b).map(([timestamp, values]) => ({
+    timestamp, count: values.length, mean: values.reduce((a, b) => a + b, 0) / values.length,
+  }));
+}
+export function passageBuckets(events: TrafficFlowEvent[]) {
+  const bins = new Map<number, { bucket_start_ms: number; line_crossings: number; vehicles: number; pedestrians: number; region_entries: number; region_exits: number }>();
+  const vehicles = new Set(["car", "bus", "truck", "motorcycle", "bicycle"]);
+  for (const e of events) {
+    const minute = Math.floor(e.timestamp_ms / 60000) * 60000;
+    const bin = bins.get(minute) ?? { bucket_start_ms: minute, line_crossings: 0, vehicles: 0, pedestrians: 0, region_entries: 0, region_exits: 0 };
+    if (e.event_type === "line_crossing") {
+      bin.line_crossings++;
+      if (e.class_name === "person") bin.pedestrians++;
+      else if (vehicles.has(e.class_name)) bin.vehicles++;
+    } else if (e.event_type === "region_entry") bin.region_entries++;
+    else if (e.event_type === "region_exit") bin.region_exits++;
+    bins.set(minute, bin);
+  }
+  return [...bins.values()].sort((a, b) => a.bucket_start_ms - b.bucket_start_ms);
+}
+export function historyPoints(points: TrafficHistoryPoint[], scope: string, start: number, end: number) {
+  return points.filter(p => scopeKey(sampleScope(p)) === scope && inTime(p.recorded_at_ms, start, end));
+}
+export function csvText(headers: string[], rows: (string | number | null | undefined)[][]): string {
+  const escape = (value: string | number | null | undefined) => {
+    let text = value == null ? "" : String(value);
+    if (typeof value === "string" && /^[=+\-@\t\r]/.test(text)) text = "'" + text;
+    return '"' + text.replaceAll('"', '""') + '"';
+  };
+  return [headers, ...rows].map(row => row.map(escape).join(",")).join("\r\n");
+}

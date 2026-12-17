@@ -77,6 +77,7 @@ class TrafficHistoryService:
         if observation is not None and not observation.get("available"):
             return False
         attribution = observation or {}
+        policy = state.get("signal_policy") if isinstance(state.get("signal_policy"), dict) else {}
         recorded_at_ms = int(state.get("evaluated_at_ms") or time() * 1000)
         source_key = (attribution.get("source_id"), frame_number, source_timestamp_ms)
         with self._lock:
@@ -90,6 +91,12 @@ class TrafficHistoryService:
                     return False
 
             sample = {
+                "schema_version": 1,
+                "session_generation": attribution.get("session_generation"),
+                "source_epoch": attribution.get("source_epoch"),
+                "mode_generation": attribution.get("mode_generation"),
+                "strategy": policy.get("mode"),
+                "signal_profile": policy.get("active_profile"),
                 "recorded_at_ms": recorded_at_ms,
                 "source_timestamp_ms": int(source_timestamp_ms),
                 "source_frame_number": int(frame_number),
@@ -317,6 +324,12 @@ class TrafficHistoryService:
             pedestrians = int(region.get("pedestrians") or 0)
             vehicles = int(region.get("vehicles") or 0)
         return {
+            "schema_version": record.get("schema_version"),
+            "session_generation": record.get("session_generation"),
+            "source_epoch": record.get("source_epoch"),
+            "mode_generation": record.get("mode_generation"),
+            "strategy": record.get("strategy"),
+            "signal_profile": record.get("signal_profile"),
             "recorded_at_ms": int(record.get("recorded_at_ms") or 0),
             "source_timestamp_ms": int(record.get("source_timestamp_ms") or 0),
             "source_id": record.get("source_id"),

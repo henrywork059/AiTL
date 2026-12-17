@@ -237,8 +237,8 @@ export async function previewSignalRules(input: Record<string, unknown>): Promis
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input),
   });
 }
-export async function fetchSignalDecisionHistory(limit = 200): Promise<SignalDecisionHistory> {
-  return requestJsonStrict<SignalDecisionHistory>(`${API_BASE}/api/traffic/signal-rules/history?limit=${limit}`);
+export async function fetchSignalDecisionHistory(limit = 200, signal?: AbortSignal): Promise<SignalDecisionHistory> {
+  return requestJsonStrict<SignalDecisionHistory>(`${API_BASE}/api/traffic/signal-rules/history?limit=${limit}`, { signal });
 }
 export async function clearSignalDecisionHistory(): Promise<{ cleared: boolean; removed_events: number; history_path: string }> {
   return requestJsonStrict<{ cleared: boolean; removed_events: number; history_path: string }>(`${API_BASE}/api/traffic/signal-rules/history`, { method: "DELETE" });

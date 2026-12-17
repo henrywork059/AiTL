@@ -140,7 +140,7 @@ Source inventory and outstanding validation are recorded in [FE_MIGRATION_INVENT
 | FE02 | IMPLEMENTED — UNTESTED |
 | FE03 | IMPLEMENTED — UNTESTED |
 | FE04 | IMPLEMENTED — UNTESTED |
-| FE05 | NOT STARTED |
+| FE05 | IMPLEMENTED — UNTESTED |
 | FE06 | NOT STARTED |
 | FE07 | NOT STARTED |
 | FE08 | NOT STARTED |
@@ -152,6 +152,7 @@ Source inventory and outstanding validation are recorded in [FE_MIGRATION_INVENT
 - **FE02** Shared Three.js schematic with independent local roads, crossings, signals, logical links, selection, camera controls, semantic detail and accessible list fallback. Resource and browser checks pending.
 - **FE03** Network overview uses the existing serial polling and strict API. Source identity and age gate phase, metrics, event feed and synthetic scene positions. Physical feedback and cooperation remain unavailable without evidence.
 - **FE04** Contextual Vision pins or expands the existing camera inspector without restarting it. Assigned sources, frame identity, freshness and canonical overlays are preserved; no global source selection is changed.
+- **FE05** Source- and session-scoped passages, completed pedestrian wait trends, decision and reliability records, filters and CSV exports implemented. Additive history metadata preserves older records and existing exports. Focused regressions added; execution pending.
 
 ## Historical redesign and implementation records (12–13 December 2026)
 

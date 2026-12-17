@@ -13,12 +13,14 @@ try {
   fs.copyFileSync(path.join(root, "src/constants/workspaces.ts"), path.join(temp, "constants/workspaces.ts"));
   fs.copyFileSync(path.join(root, "src/types/app.ts"), path.join(temp, "types/app.ts"));
   fs.copyFileSync(path.join(root, "src/types/junctionNetwork.ts"), path.join(temp, "types/junctionNetwork.ts"));
+  fs.copyFileSync(path.join(root, "src/types.ts"), path.join(temp, "types.ts"));
+  fs.copyFileSync(path.join(root, "src/lib/analyticsHistory.ts"), path.join(temp, "lib/analyticsHistory.ts"));
   fs.copyFileSync(path.join(root, "src/lib/networkMapModel.ts"), path.join(temp, "lib/networkMapModel.ts"));
   fs.copyFileSync(path.join(root, "src/lib/networkObservation.ts"), path.join(temp, "lib/networkObservation.ts"));
   fs.writeFileSync(path.join(temp, "package.json"), '{"type":"commonjs"}');
   fs.writeFileSync(path.join(temp, "tsconfig.json"), JSON.stringify({
     compilerOptions: { target: "ES2021", module: "CommonJS", types: [], strict: true, outDir: "dist" },
-    include: ["constants/*.ts", "types/*.ts", "lib/*.ts"]
+    include: ["constants/*.ts", "types/*.ts", "lib/*.ts", "types.ts"]
   }));
   execFileSync(process.execPath, [path.join(root, "node_modules/typescript/bin/tsc"), "-p", temp], { stdio: "inherit" });
   const { LAYERS, WORKSPACES, workspaceForPage, layerForWorkspace } = require(path.join(temp, "dist/constants/workspaces.js"));
@@ -57,6 +59,18 @@ try {
     observation: { source_id: "cam", observation_kind: "synthetic_ground_truth", received_at_ms: 9000 } };
   assert.equal(currentMapSimulation(scene, overview, 0), null);
   assert.equal(currentMapSimulation(scene, { ...overview, simulation_enabled: true, observation_provenance: "simulation", source_mapping_matched: true }, 0).junctionId, "j");
+  const { completedWaits, waitSummary, waitTrend, passageBuckets, scopeKey, sampleScope, csvText } = require(path.join(temp, "dist/lib/analyticsHistory.js"));
+  const visits = [{ event_type: "region_exit", region_type: "pedestrian_waiting", class_name: "person", dwell_ms: 1000, timestamp_ms: 61000 },
+    { event_type: "region_exit", region_type: "pedestrian_waiting", class_name: "person", dwell_ms: 3000, timestamp_ms: 62000 },
+    { event_type: "region_entry", region_type: "pedestrian_waiting", class_name: "person", dwell_ms: 9000, timestamp_ms: 62000 },
+    { event_type: "line_crossing", class_name: "car", timestamp_ms: 62000 }];
+  assert.deepEqual(completedWaits(visits), [1000, 3000]);
+  assert.equal(waitSummary(completedWaits(visits)).mean, 2000);
+  assert.equal(waitSummary([]), null);
+  assert.equal(waitTrend(visits)[0].count, 2);
+  assert.equal(passageBuckets(visits)[0].vehicles, 1);
+  assert.notEqual(scopeKey(sampleScope({ source_id: "a" })), scopeKey(sampleScope({ source_id: "b" })));
+  assert.ok(csvText(["label"], [["=formula"]]).includes("'=formula"));
   console.log("[PASS] M.E.S.H. workspace navigation contracts");
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });
