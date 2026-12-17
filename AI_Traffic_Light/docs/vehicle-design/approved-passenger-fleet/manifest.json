@@ -1,0 +1,71 @@
+[
+  {
+    "id": "LP-H01-R3",
+    "name": "ID. Polo",
+    "revision": "B-LP",
+    "triangles": 1462,
+    "reference_mm": [
+      4053,
+      1816,
+      1530,
+      2600
+    ],
+    "bounds_xyz": [
+      203.15,
+      76.5,
+      100.5
+    ],
+    "ground": 0.0,
+    "unmatched_edges": 366,
+    "edges_over_two_faces": 0,
+    "sha256": "e42672a4f900bdf00a3508337403a14bb257b7a8d1a2c2c178bd07cd67da53c8",
+    "source_archive": "LP-H01-R3_ID_Polo_B_lowpoly.zip",
+    "source_archive_sha256": "ea91bd0193a5bf7731fe98fe862b53c4883180ee56ec4c38b21c7d0eb4a11319"
+  },
+  {
+    "id": "LP-U01-R1",
+    "name": "Model Y Juniper",
+    "revision": "E-LP",
+    "triangles": 2890,
+    "reference_mm": [
+      4790,
+      1920,
+      1624,
+      2890
+    ],
+    "bounds_xyz": [
+      239.98,
+      81.2,
+      106.45
+    ],
+    "ground": 0.0,
+    "unmatched_edges": 472,
+    "edges_over_two_faces": 0,
+    "sha256": "ae45093228832c9fea633edc1ad3b1881a3966af8a8eb039d7ccefef233e3264",
+    "source_archive": "LP-U01-R1_Model_Y_candidate_E-LP.zip",
+    "source_archive_sha256": "4fa69ccbe3d0cdd478316455ef1bf07d810171242a5bb180f9fc47258af1ebc0"
+  },
+  {
+    "id": "LP-S01-R1",
+    "name": "Model 3 Highland",
+    "revision": "F-LP",
+    "triangles": 1940,
+    "reference_mm": [
+      4720,
+      1850,
+      1440,
+      2875
+    ],
+    "bounds_xyz": [
+      236.0,
+      72.0,
+      104.45
+    ],
+    "ground": 0.0,
+    "unmatched_edges": 0,
+    "edges_over_two_faces": 0,
+    "sha256": "7de5594f0e371ac47ad6b1db0e3c43adf79dfb35176a1db152640483f04fa283",
+    "source_archive": "LP-S01-R1_Model_3_Highland_F-LP.zip",
+    "source_archive_sha256": "5fc61ca8989cc8ce03f12fd3a0f4d0201bed61c7abfbbd751567c1d5e1855fe0"
+  }
+]
