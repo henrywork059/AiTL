@@ -14,6 +14,9 @@ import {
 } from "./api";
 import { AppStatusBar } from "./components/AppStatusBar";
 import { AppShell } from "./layout/AppShell";
+import { WorkspaceVisibility } from "./lib/WorkspaceVisibility";
+import { WorkspaceLanding } from "./components/WorkspaceLanding";
+import { WORKSPACES, workspaceForPage, type WorkspaceId } from "./constants/workspaces";
 import { useSerialPolling } from "./lib/useSerialPolling";
 import type { PollingContext } from "./lib/pollingScope";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -47,8 +50,9 @@ const LiveSignalAdjustmentsPage = lazy(() => import("./pages/LiveSignalAdjustmen
 const TrafficLogicPage = lazy(() => import("./pages/TrafficLogicPage").then(module => ({ default: module.TrafficLogicPage })));
 const TrainExportPage = lazy(() => import("./pages/TrainExportPage").then(module => ({ default: module.TrainExportPage })));
 const ZoneEditorPage = lazy(() => import("./pages/ZoneEditorPage").then(module => ({ default: module.ZoneEditorPage })));
+const SettingsPage = lazy(() => import("./pages/SettingsPage").then(module => ({ default: module.SettingsPage })));
 
-const CAMERA_POLL_PAGES: AppPageId[] = ["dashboard", "camera_sources", "camera_settings", "crosswalks", "junction_network", "dataset_capture", "zone_editor", "live_ai"];
+const CAMERA_POLL_PAGES: AppPageId[] = ["network", "dashboard", "camera_sources", "camera_settings", "crosswalks", "junction_network", "dataset_capture", "zone_editor", "live_ai"];
 
 export default function App() {
   const [frame, setFrame] = useState<DetectionFrame | null>(null);
@@ -61,7 +65,21 @@ export default function App() {
   const [runtimeSettings, setRuntimeSettings] = useState<RuntimeSettings>(fallbackRuntimeSettings);
   const [confidenceThreshold, setConfidenceThreshold] = useState(fallbackRuntimeSettings.default_confidence);
   const [liveDetectionCount, setLiveDetectionCount] = useState(0);
-  const [activePage, setActivePage] = useState<AppPageId>("dashboard");
+  const [activePage, setPage] = useState<AppPageId>("network");
+  const [workspace, setWorkspace] = useState<WorkspaceId>("network");
+  const [visitedPages, setVisitedPages] = useState<AppPageId[]>(["network"]);
+  const setActivePage = useCallback((page: AppPageId) => {
+    setPage(page);
+    setWorkspace(current => workspaceForPage(page, current).id);
+    setVisitedPages(current => current.includes(page) ? current : [...current, page]);
+  }, []);
+  const openWorkspace = useCallback((id: WorkspaceId) => {
+    const destination = WORKSPACES.find(item => item.id === id);
+    if (!destination) return;
+    setWorkspace(id);
+    setPage(destination.first);
+    setVisitedPages(current => current.includes(destination.first) ? current : [...current, destination.first]);
+  }, []);
   const [showSimulationTools, setShowSimulationTools] = useState(false);
   const [apiState, setApiState] = useState<ApiConnectionState>({
     status: "checking",
@@ -202,8 +220,24 @@ export default function App() {
     return frame.detections.filter((detection) => detection.confidence >= confidenceThreshold);
   }, [frame, confidenceThreshold]);
 
-  function renderPage() {
-    switch (activePage) {
+  function renderPage(page: AppPageId) {
+    switch (page) {
+      case "network":
+        return <WorkspaceLanding title="Network" description="Inspect the saved junction network." pages={["junction_network", "live_ai"]} onOpen={setActivePage} />;
+      case "technology":
+        return <WorkspaceLanding title="Technology" description="Explore the system and its evidence." pages={["intelligence", "evidence"]} onOpen={setActivePage} />;
+      case "evidence":
+        return <WorkspaceLanding title="Evidence" description="Inspect available experiment records." pages={["simulation_lab", "traffic_analytics"].filter(item => showSimulationTools || item !== "simulation_lab") as AppPageId[]} onOpen={setActivePage} />;
+      case "intelligence":
+        return <WorkspaceLanding title="Intelligence" description="Read-only perception and model inspection." pages={["live_ai", "model_registry"]} onOpen={setActivePage} />;
+      case "architecture":
+        return <WorkspaceLanding title="Architecture" description="Inspect system components." pages={["diagnostics_safety"]} onOpen={setActivePage} />;
+      case "research_lab":
+        return <WorkspaceLanding title="Research Lab" description="Open existing research and development tools." pages={["dataset_capture", "dataset_review", "train_export", "model_registry", ...(showSimulationTools ? ["simulation_lab" as const] : [])]} onOpen={setActivePage} />;
+      case "diagnostics_safety":
+        return <WorkspaceLanding title="Diagnostics & Safety" description="Inspect system status and diagnostics." pages={["camera_diagnostics", "logs", "dashboard"]} onOpen={setActivePage} />;
+      case "settings":
+        return <SettingsPage apiState={apiState} health={health} settings={runtimeSettings} onSettingsChange={applyRuntimeSettings} />;
       case "dashboard":
         return (
           <DashboardPage
@@ -303,7 +337,12 @@ export default function App() {
 
   return (
     <>
-      <AppShell apiState={apiState} cameraStatus={cameraStatus} activePage={activePage} onPageChange={setActivePage} showSimulationTools={showSimulationTools} onSimulationToolsToggle={toggleSimulationTools}>{cameraModeError && <p className="error-message" role="alert">Camera mode: {cameraModeError} <button type="button" onClick={() => setCameraModeError(null)}>Dismiss</button></p>}<Suspense fallback={<section className="panel" role="status">Loading workspace…</section>}>{renderPage()}</Suspense></AppShell>
+      <AppShell apiState={apiState} cameraStatus={cameraStatus} activePage={activePage} workspace={workspace} onPageChange={setActivePage} onWorkspaceChange={openWorkspace} showSimulationTools={showSimulationTools} onSimulationToolsToggle={toggleSimulationTools}>
+        {cameraModeError && <p className="error-message" role="alert">Camera mode: {cameraModeError} <button type="button" onClick={() => setCameraModeError(null)}>Dismiss</button></p>}
+        {visitedPages.map(page => <WorkspaceVisibility key={page} active={page === activePage}>
+          <Suspense fallback={<section className="panel" role="status">Loading workspace…</section>}>{renderPage(page)}</Suspense>
+        </WorkspaceVisibility>)}
+      </AppShell>
       <AppStatusBar cameraStatus={cameraStatus} recentLogs={recentLogs} apiState={apiState} detectionCount={statusBarDetectionCount} preview={activePage === "live_ai"} />
     </>
   );

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { createPollingScope, runScopedSerialTask, type PollingContext } from "./pollingScope";
 import { logWarn } from "./logger";
+import { useWorkspaceVisible } from "./WorkspaceVisibility";
 
 type SerialPollingOptions = {
   enabled?: boolean;
@@ -35,7 +36,8 @@ export function useSerialPolling(
   taskRef.current = task;
   errorRef.current = options.onError;
 
-  const enabled = options.enabled ?? true;
+  const visible = useWorkspaceVisible();
+  const enabled = visible && (options.enabled ?? true);
   const immediate = options.immediate ?? true;
   const restartKey = options.restartKey ?? null;
   const safeIntervalMs = Math.max(MIN_POLL_INTERVAL_MS, intervalMs);

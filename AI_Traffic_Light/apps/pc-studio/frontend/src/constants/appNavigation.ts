@@ -4,6 +4,14 @@ import { PROJECT_VERSION_LABEL } from "./projectVersion";
 export const APP_VERSION_LABEL = PROJECT_VERSION_LABEL;
 
 export const PAGE_DETAILS: Record<AppPageId, AppPageSummary> = {
+  network: { id: "network", label: "Network", shortLabel: "Network", description: "Inspect the junction network.", status: "test-ready" },
+  technology: { id: "technology", label: "Technology", shortLabel: "Technology", description: "Explore technology and capabilities.", status: "test-ready" },
+  evidence: { id: "evidence", label: "Evidence", shortLabel: "Evidence", description: "Inspect available evidence.", status: "test-ready" },
+  intelligence: { id: "intelligence", label: "Intelligence", shortLabel: "Intelligence", description: "Inspect perception and decisions.", status: "test-ready" },
+  architecture: { id: "architecture", label: "Architecture", shortLabel: "Architecture", description: "Inspect system ownership and interfaces.", status: "test-ready" },
+  research_lab: { id: "research_lab", label: "Research Lab", shortLabel: "Research Lab", description: "Open isolated experiments and development tools.", status: "test-ready" },
+  diagnostics_safety: { id: "diagnostics_safety", label: "Diagnostics & Safety", shortLabel: "Diagnostics", description: "Inspect health and safety boundaries.", status: "test-ready" },
+  settings: { id: "settings", label: "System settings", shortLabel: "Settings", description: "Configure runtime defaults.", status: "test-ready" },
   dashboard: { id: "dashboard", label: "Dashboard", shortLabel: "Overview", description: "Backend health, validation and system state.", status: "stable" },
   live_ai: { id: "live_ai", label: "Camera AI Preview", shortLabel: "AI Preview", description: "View live camera frames, model detections and per-class results.", status: "test-ready" },
   camera_sources: { id: "camera_sources", label: "Camera Sources (Legacy)", shortLabel: "Legacy Sources", description: "Legacy camera source screen; replaced by Camera Settings.", status: "legacy" },

@@ -136,7 +136,7 @@ Source inventory and outstanding validation are recorded in [FE_MIGRATION_INVENT
 | Package | Status |
 | --- | --- |
 | FE00 | IMPLEMENTED — UNTESTED |
-| FE01 | NOT STARTED |
+| FE01 | IMPLEMENTED — UNTESTED |
 | FE02 | NOT STARTED |
 | FE03 | NOT STARTED |
 | FE04 | NOT STARTED |
@@ -148,6 +148,7 @@ Source inventory and outstanding validation are recorded in [FE_MIGRATION_INVENT
 | FE10 | NOT STARTED |
 | FE11 | NOT STARTED |
 
+- **FE01** Three-layer navigation, twelve workspaces, retained tool owners and visibility-aware serial polling implemented. Browser and owner validation pending.
 
 ## Historical redesign and implementation records (12–13 December 2026)
 

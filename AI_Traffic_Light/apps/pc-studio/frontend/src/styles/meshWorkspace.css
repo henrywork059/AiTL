@@ -1,0 +1,67 @@
+:root {
+  --mesh-rail: clamp(48px, 4.5vw, 72px);
+  --mesh-header: 64px;
+  --mesh-gap: clamp(12px, 1.5vw, 24px);
+}
+[hidden] { display: none !important; }
+.mesh-app { min-height: 100dvh; padding: var(--mesh-header) 0 var(--shell-bottom, 44px) var(--mesh-rail); }
+.mesh-header {
+  position: fixed; inset: 0 0 auto; height: var(--mesh-header); z-index: 70;
+  display: flex; align-items: center; gap: var(--mesh-gap); padding: 8px 18px;
+  background: var(--color-shell); border-bottom: 1px solid var(--color-border-subtle);
+}
+.mesh-brand { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.mesh-brand strong { color: var(--color-primary); font-size: 1.35rem; letter-spacing: .03em; }
+.mesh-brand span, .mesh-source, .mesh-rail-version { color: var(--color-text-secondary); font-size: .8rem; }
+.mesh-layers, .mesh-header-context, .mesh-tool-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mesh-layers { margin-inline: auto; }
+.mesh-layers button, .mesh-tool-nav button, .mesh-header-context button { border-radius: 999px; }
+.mesh-layers button[aria-current], .mesh-tool-nav button[aria-current] {
+  color: var(--color-primary); background: var(--color-primary-surface); border-color: var(--color-primary);
+}
+.mesh-header-context button { display: inline-flex; align-items: center; gap: 6px; }
+.mesh-rail {
+  position: fixed; top: var(--mesh-header); bottom: var(--shell-bottom, 44px); left: 0; z-index: 60;
+  width: var(--mesh-rail); overflow: hidden auto; background: var(--color-shell);
+  border-right: 1px solid var(--color-border-subtle); padding: 8px 0;
+  transition: width 180ms ease;
+}
+.mesh-rail:hover, .mesh-rail:focus-within, .mesh-rail-open .mesh-rail {
+  width: min(250px, 90vw); box-shadow: 10px 0 24px #0005;
+}
+.mesh-rail nav { display: grid; gap: 6px; margin-top: 12px; }
+.mesh-rail button {
+  width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: flex-start;
+  gap: 12px; padding: 0; border: 1px solid transparent; border-radius: 0; background: transparent;
+  text-align: left; white-space: nowrap;
+}
+.mesh-rail button .ui-icon { margin-left: calc((var(--mesh-rail) - 20px) / 2); }
+.mesh-rail button[aria-current] { color: var(--color-primary); background: var(--color-primary-surface); border-left-color: var(--color-primary); }
+.mesh-rail button span, .mesh-rail-heading, .mesh-rail-version { opacity: 0; pointer-events: none; }
+.mesh-rail:is(:hover, :focus-within), .mesh-rail-open .mesh-rail { --rail-text: 1; }
+.mesh-rail:is(:hover, :focus-within) :is(button span, .mesh-rail-heading, .mesh-rail-version),
+.mesh-rail-open .mesh-rail :is(button span, .mesh-rail-heading, .mesh-rail-version) { opacity: 1; }
+.mesh-rail-heading, .mesh-rail-version { padding: 8px 16px; color: var(--color-text-secondary); font-size: .78rem; }
+.mesh-main { min-width: 0; padding: clamp(12px, 2vw, 32px); }
+.mesh-page-header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: var(--mesh-gap); }
+.mesh-page-header h1 { margin: 0; font-size: 1.5rem; }
+.mesh-page-header span { color: var(--color-text-secondary); }
+.mesh-tool-nav { margin-bottom: var(--mesh-gap); }
+.mesh-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px,100%),1fr)); gap: var(--mesh-gap); }
+.mesh-workspace-card { display: grid; gap: 6px; text-align: left; align-content: start; padding: 16px; border-radius: 14px; }
+.mesh-workspace-card span { color: var(--color-text-secondary); font-size: .875rem; }
+@media (max-width: 900px) {
+  .mesh-source, .mesh-brand span, .mesh-header-context button span { display: none; }
+  .mesh-header { gap: 8px; padding-inline: 8px; }
+  .mesh-layers { gap: 4px; }
+}
+@media (max-width: 600px) {
+  :root { --mesh-header: 104px; --mesh-rail: 48px; }
+  .mesh-header { flex-wrap: wrap; justify-content: space-between; align-content: center; }
+  .mesh-layers { order: 3; width: 100%; margin: 0; justify-content: center; }
+  .mesh-layers button { flex: 1; padding-inline: 4px; }
+  .mesh-main { padding: 12px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mesh-rail { transition: none; }
+}

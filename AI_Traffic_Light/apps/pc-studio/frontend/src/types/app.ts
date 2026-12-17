@@ -1,4 +1,12 @@
 export type AppPageId =
+  | "network"
+  | "technology"
+  | "evidence"
+  | "intelligence"
+  | "architecture"
+  | "research_lab"
+  | "diagnostics_safety"
+  | "settings"
   | "dashboard"
   | "live_ai"
   | "camera_sources"
