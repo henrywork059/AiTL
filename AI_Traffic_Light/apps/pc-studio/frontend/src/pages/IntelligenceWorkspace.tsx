@@ -5,6 +5,7 @@ import { DecisionEvidenceDetails } from "../components/DecisionEvidenceDetails";
 import { TrackingDetails } from "../components/TrackingPresentation";
 import { fetchJunctionNetworkOverview } from "../lib/junctionNetworkApi";
 import { currentNetworkObservation, qualifiedDecisionContext } from "../lib/networkObservation";
+import { inspectionSelection, chooseInspectionSource, type InspectionSelection } from "../lib/inspectionSelection";
 import { currentTracking } from "../lib/trackingPreviewState";
 import { useObservationFreshness } from "../lib/useObservationFreshness";
 import { useSerialPolling } from "../lib/useSerialPolling";
@@ -13,14 +14,16 @@ import type { InferenceStatus } from "../types";
 import type { AppPageId } from "../types/app";
 
 type Snapshot = { overview: JunctionNetworkOverview; received: number; inference: CameraInferenceResult | null; model: InferenceStatus | null; source: string | null; crossings: CrosswalkSignalNetwork | null; requestStarted: number };
-export function IntelligenceWorkspace({ onOpen }: { onOpen: (page: AppPageId) => void }) {
+export function IntelligenceWorkspace({ onOpen, inspection, onInspection }: { onOpen: (page: AppPageId) => void; inspection?: InspectionSelection | null; onInspection?: (selection: InspectionSelection) => void }) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [junctionId, setJunctionId] = useState("");
   const [sourceId, setSourceId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<"Perception" | "Tracking" | "Decisions" | "Cooperation">("Perception");
-  const node = snapshot?.overview.junctions.find(j => j.id === junctionId) ?? snapshot?.overview.junctions[0];
-  const source = node && node.source_ids.includes(sourceId) ? sourceId : node?.primary_source_id ?? node?.source_ids[0] ?? null;
+  const requestedId = inspection?.id ?? junctionId;
+  const node = requestedId ? snapshot?.overview.junctions.find(j => j.id === requestedId) : snapshot?.overview.junctions[0];
+  const source = node ? chooseInspectionSource(node.source_ids, inspection?.id === node.id ? inspection.preferredSourceId : sourceId, node.primary_source_id) : null;
+  const publishSelection = () => { if (node) onInspection?.({...inspectionSelection(node, inspection ?? null), preferredSourceId:source}); };
   const { runNow } = useSerialPolling(async context => {
     try {
       const requestStarted = Date.now();
@@ -53,16 +56,16 @@ export function IntelligenceWorkspace({ onOpen }: { onOpen: (page: AppPageId) =>
     <section className="panel page-stack">
       <h2>Read-only intelligence inspection</h2>
       <div className="mesh-filter-row">
-        <label>Junction<select value={node?.id ?? ""} onChange={e => { setJunctionId(e.target.value); setSourceId(""); }}>
+        <label>Junction<select value={node?.id ?? ""} onChange={e => { setJunctionId(e.target.value); setSourceId(""); const chosen = snapshot?.overview.junctions.find(j => j.id === e.target.value); if (chosen) onInspection?.(inspectionSelection(chosen, inspection ?? null)); }}>
           {!node && <option value="">Unavailable</option>}
           {snapshot?.overview.junctions.map(j => <option key={j.id} value={j.id}>{j.label}</option>)}
         </select></label>
-        <label>Assigned source<select value={source ?? ""} onChange={e => setSourceId(e.target.value)}>
+        <label>Assigned source<select value={source ?? ""} onChange={e => { setSourceId(e.target.value); if (node && node.source_ids.includes(e.target.value)) onInspection?.({...inspectionSelection(node, inspection ?? null), preferredSourceId:e.target.value}); }}>
           {!source && <option value="">No assigned source</option>}
           {node?.source_ids.map(id => <option key={id} value={id}>{id}</option>)}
         </select></label>
         <button type="button" onClick={() => void runNow()}>Refresh</button>
-        <button type="button" onClick={() => onOpen("live_ai")}>Open camera inspection</button>
+        <button type="button" onClick={() => { publishSelection(); onOpen("live_ai"); }}>Open camera inspection</button>
       </div>
       {error && <p className="error-message" role="alert">{error}</p>}
       <p className="small-note">Selection reads existing evidence. It does not switch the active source or change a controller.</p>
@@ -93,7 +96,7 @@ export function IntelligenceWorkspace({ onOpen }: { onOpen: (page: AppPageId) =>
           <dt>Observed at</dt><dd>{node.live.source_timestamp_ms ? new Date(node.live.source_timestamp_ms).toLocaleString() : "Unavailable"}</dd></dl>
         <DecisionEvidenceDetails context={qualifiedDecisionContext(node, live, source)} expanded />
       </> : <p>No current junction observation. Candidate reasoning and execution confirmation are unavailable.</p>}
-      <button type="button" onClick={() => onOpen("traffic_analytics")}>Open decision history</button>
+      <button type="button" onClick={() => { publishSelection(); onOpen("traffic_analytics"); }}>Open decision history</button>
       <p className="small-note">Prototype phase and decision data do not confirm physical signal execution.</p>
     </section>}
     {(tab === "Decisions" || tab === "Cooperation") && <section className="panel page-stack"><h2>Mapped crossing verification and virtual priority</h2>

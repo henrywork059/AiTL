@@ -43,7 +43,7 @@ function WaitChart({ points }: { points: ReturnType<typeof waitTrend> }) {
     <p className="small-note">Each point is the mean of completed waiting-region visits in that minute.</p>
   </div>;
 }
-export function AnalyticsWorkspace({ target = null }: { target?: { id: string } | null }) {
+export function AnalyticsWorkspace({ target = null }: { target?: { id: string; sourceId?: string | null } | null }) {
   const { t: translate } = usePresentation();
   const [tab, setTab] = useState<Tab>("Traffic");
   const [tools, setTools] = useState(false);
@@ -83,7 +83,7 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string } 
     current?.decisions?.forEach(e => add(decisionScope(e), e.timestamp_ms));
     return [...items].sort((a, b) => b[1].latest - a[1].latest);
   }, [current]);
-  const visibleScopes = junction ? scopes.filter(([, value]) => value.scope.junction === junction) : scopes;
+  const visibleScopes = junction ? scopes.filter(([, value]) => value.scope.junction === junction && (!target?.sourceId || target.id !== junction || value.scope.source === target.sourceId)) : scopes;
   const selected = scope || visibleScopes[0]?.[0] || "";
   const now = Date.now();
   const start = windowSize === "custom" ? new Date(from).getTime() : minutes ? now - minutes * 60000 : 0;
@@ -133,7 +133,7 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string } 
           </select></label>
           {windowSize === "custom" && <><label>From<input type="datetime-local" value={from} onChange={e => setFrom(e.target.value)} /></label>
             <label>To<input type="datetime-local" value={to} onChange={e => setTo(e.target.value)} /></label></>}
-          {junction && <p className="small-note">Selected junction: {junction} <button type="button" onClick={() => { setJunction(null); setScope(""); }}>Show all junctions</button></p>}
+          {junction && <p className="small-note">Selected junction: {junction}{target?.id === junction && target.sourceId ? " · Source: " + target.sourceId : ""} <button type="button" onClick={() => { setJunction(null); setScope(""); }}>Show all junctions</button></p>}
           <label>Junction / source / provenance<select value={selected} onChange={e => { setScope(e.target.value); setStrategy(""); setCategory(""); }}>
             {!visibleScopes.length && !selected && <option value="">No attributed records</option>}
             {selected && !visibleScopes.some(([key]) => key === selected) && <option value={selected}>Selected scope — no retained records</option>}

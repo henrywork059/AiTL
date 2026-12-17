@@ -7,6 +7,8 @@ import { cameraPreviewUrl, fetchCameraInference, fetchInferenceStatus, inferredF
 import { CameraDetectionView } from "../components/CameraDetectionView";
 import { SimulationCamera3D } from "../components/SimulationCamera3D";
 import { DetectionTable } from "../components/DetectionTable";
+import { chooseInspectionSource } from "../lib/inspectionSelection";
+import { fetchJunctionNetworkOverview } from "../lib/junctionNetworkApi";
 import { fetchCrosswalks } from "../lib/crosswalksApi";
 import { cameraRegions, regionClassCounts } from "../lib/regionCounts";
 import { fetchRemoteCameraStatus } from "../lib/remoteCameraApi";
@@ -23,7 +25,7 @@ type Props = {
   onRefresh?: () => void;
   refreshing?: boolean;
   onDetectionCountChange?: (count: number) => void;
-  context?: { sourceIds: string[]; preferredSourceId: string | null };
+  context?: { sourceIds: string[]; preferredSourceId: string | null; junctionId?: string };
   onSourceChange?: (id: string) => void;
 };
 
@@ -33,7 +35,12 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
   const [cameras, setCameras] = useState<RemoteCameraStatus | null>(null);
   const [crosswalks, setCrosswalks] = useState<CrosswalkConfig | null>(null);
   const [model, setModel] = useState<InferenceStatus | null>(null);
-  const [sourceId, setSourceId] = useState(context?.preferredSourceId ?? context?.sourceIds[0] ?? "");
+  const [localSource, setSourceId] = useState(context?.preferredSourceId ?? context?.sourceIds[0] ?? "");
+  const [verifiedSources, setVerifiedSources] = useState<string[] | null>(null);
+  const allowed = context?.junctionId ? verifiedSources ?? [] : context?.sourceIds;
+  const sourceId = allowed ? chooseInspectionSource(allowed, context?.preferredSourceId ?? localSource, localSource) ?? "" : localSource;
+  const [imagePlane, setImagePlane] = useState(false);
+  const [rawOnly, setRawOnly] = useState(false);
   const [frame, setFrame] = useState<DetectionFrame | null>(null);
   const [tracking, setTracking] = useState<ExperimentalTracking | null>(null);
   const [trackingVisibility, setTrackingVisibility] = useState<TrackingVisibility>({trails:true,predictions:true,id:true,className:true,speed:false,waiting:false});
@@ -47,10 +54,12 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
   const [imageTick, setImageTick] = useState(0);
 
   useSerialPolling(async (poll) => {
-    const [nextCameras, nextModel, nextCrosswalks] = await Promise.all([
+    const [nextCameras, nextModel, nextCrosswalks, network] = await Promise.all([
       fetchRemoteCameraStatus(), fetchInferenceStatus(), fetchCrosswalks(),
+      context?.junctionId ? fetchJunctionNetworkOverview(poll.signal).catch(() => null) : Promise.resolve(null),
     ]);
     if (!poll.isCurrent()) return;
+    if (context?.junctionId) setVerifiedSources(network?.junctions.find(node => node.id === context.junctionId)?.source_ids ?? []);
     setCameras(nextCameras);
     setModel(nextModel);
     setCrosswalks(nextCrosswalks);
@@ -58,7 +67,7 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
       context.preferredSourceId && context.sourceIds.includes(context.preferredSourceId) ? context.preferredSourceId : context.sourceIds[0] ?? "") :
       nextCameras.cameras.some((camera) => camera.source_id === current) ? current :
       nextCameras.active_source_id ?? nextCameras.cameras[0]?.source_id ?? "");
-  }, 2000, { restartKey: context ? JSON.stringify([context.sourceIds, context.preferredSourceId]) : null, onError: (reason) => setError(errorMessage(reason)) });
+  }, 2000, { restartKey: context ? JSON.stringify([context.sourceIds, context.preferredSourceId, context.junctionId]) : null, onError: (reason) => { setVerifiedSources(null); setError(errorMessage(reason)); } });
 
   useEffect(() => {
     setFrame(null);
@@ -77,18 +86,18 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
     setTracking(next.experimental_tracking ?? null);
     setError(next.error);
     setImageTick(Date.now());
-  }, 500, { enabled: sourceId.length > 0 && (!context || context.sourceIds.includes(sourceId)), restartKey: JSON.stringify([sourceId, model?.active_model_id ?? null]),
+  }, 500, { enabled: sourceId.length > 0 && (!allowed || allowed.includes(sourceId)), restartKey: JSON.stringify([sourceId, model?.active_model_id ?? null]),
     onError: (reason) => { setFrame(null); setDiagnostics(null); setTracking(null); setError(errorMessage(reason)); } });
 
   const camera = cameras?.cameras.find((item) => item.source_id === sourceId);
   const simulated = camera?.kind === "simulation" || Boolean(cameraStatus?.simulation_enabled && cameraStatus.active_source_id === sourceId);
-  const hasFeed = (!context || context.sourceIds.includes(sourceId)) && (Boolean(camera?.stream_connected && !camera.frame_stale) || Boolean(
+  const hasFeed = (!allowed || allowed.includes(sourceId)) && (Boolean(camera?.stream_connected && !camera.frame_stale) || Boolean(
     cameraStatus?.active_source_id === sourceId && cameraStatus.frame_available && !cameraStatus.stale,
   ));
   const observationFresh = useObservationFreshness(imageTick || null, diagnostics?.frame_age_ms ?? null);
   const displayedFrame = observationFresh && model?.model_loaded && frame?.source_id === sourceId && hasFeed && diagnostics?.fresh ? frame : null;
   const visibleTracking = currentTracking(tracking, displayedFrame, sourceId, model?.active_model_id ?? null);
-  const trackingOverlay = showTracking && visibleTracking ? <TrackingOverlay data={visibleTracking} visibility={trackingVisibility} /> : null;
+  const trackingOverlay = !rawOnly && showTracking && visibleTracking ? <TrackingOverlay data={visibleTracking} visibility={trackingVisibility} /> : null;
   const detections = useMemo(() => displayedFrame?.detections ?? [], [displayedFrame]);
   const regions = useMemo(() => cameraRegions(crosswalks, sourceId), [crosswalks, sourceId]);
   const counts = useMemo(() => displayedFrame
@@ -117,7 +126,7 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
             <select value={sourceId} onChange={(event) => {
               setFrame(null); setDiagnostics(null); setTracking(null); setSourceId(event.target.value); onSourceChange?.(event.target.value);
             }}>
-              {context ? (context.sourceIds.length ? context.sourceIds.map(id => <option key={id} value={id}>{id}</option>) : <option value="">No assigned cameras</option>) :
+              {allowed ? (allowed.length ? allowed.map(id => <option key={id} value={id}>{id}</option>) : <option value="">No assigned cameras</option>) :
                 cameras?.cameras.length ? cameras.cameras.map((item) => (
                 <option key={item.source_id} value={item.source_id}>{item.source_id} ({item.kind})</option>
               )) : <option value="">No registered cameras</option>}
@@ -125,13 +134,13 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
           </label>
         </div>
         <div className="live-canvas-shell">
-          {sourceId && hasFeed ? simulated && cameraStatus?.simulation_enabled ? (
+          {sourceId && hasFeed ? simulated && cameraStatus?.simulation_enabled && !imagePlane && !rawOnly ? (
             <div className="live-camera-stage" style={{ aspectRatio: "16 / 9" }}>
               <SimulationCamera3D key={sourceId} sourceId={sourceId}
                 detections={detections} zones={regions}
                 frameWidth={displayedFrame?.image_width ?? 1280}
                 frameHeight={displayedFrame?.image_height ?? 720}
-                showBoxes={showBoxes} showLabels={showLabels} showRegions={showRegions} />
+                showBoxes={!rawOnly && showBoxes} showLabels={!rawOnly && showLabels} showRegions={!rawOnly && showRegions} />
             </div>
           ) : (
             <CameraDetectionView
@@ -139,9 +148,9 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
               frame={displayedFrame}
               detections={detections}
               zones={regions}
-              showBoxes={showBoxes}
-              showLabels={showLabels}
-              showZones={showRegions}
+              showBoxes={!rawOnly && showBoxes}
+              showLabels={!rawOnly && showLabels}
+              showZones={!rawOnly && showRegions}
               imageUrlOverride={imageUrl}
               isAvailable={true}
             >{trackingOverlay}</CameraDetectionView>
@@ -152,7 +161,7 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
             </div>
           )}
         </div>
-        {showTracking && visibleTracking && simulated && cameraStatus?.simulation_enabled && <div className="tracking-plane"><p className="small-note">Tracking image plane (original coordinates; separate from the 3D view)</p><CameraDetectionView cameraStatus={cameraStatus} frame={displayedFrame} detections={detections} zones={regions} showBoxes={showBoxes} showLabels={showLabels} showZones={showRegions} imageUrlOverride={imageUrl} isAvailable={hasFeed}>{trackingOverlay}</CameraDetectionView></div>}
+        {!rawOnly && !imagePlane && showTracking && visibleTracking && simulated && cameraStatus?.simulation_enabled && <div className="tracking-plane"><p className="small-note">Tracking image plane (original coordinates; separate from the 3D view)</p><CameraDetectionView cameraStatus={cameraStatus} frame={displayedFrame} detections={detections} zones={regions} showBoxes={!rawOnly && showBoxes} showLabels={!rawOnly && showLabels} showZones={!rawOnly && showRegions} imageUrlOverride={imageUrl} isAvailable={hasFeed}>{trackingOverlay}</CameraDetectionView></div>}
         {simulated && cameraStatus?.simulation_enabled && <p className="small-note">3D projection shows live simulated positions; detector boxes and regions are mapped from the camera image plane, not independently measured in 3D.</p>}
         <div className="live-inference-meta wrap-row">
           <span>Camera <strong>{sourceId || "none"}</strong></span>
@@ -165,11 +174,12 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
           <span>AI observation <strong>{displayedFrame ? "Fresh" : "Unavailable"}</strong></span>
         </div>
         <div className="live-visibility-tools">
+          <div className="button-row wrap-row" role="group" aria-label="Vision display mode"><button type="button" aria-pressed={rawOnly} onClick={() => setRawOnly(true)}>Raw image</button><button type="button" aria-pressed={!rawOnly} onClick={() => setRawOnly(false)}>Overlay view</button>{simulated && <label className="inline-toggle"><input type="checkbox" checked={imagePlane || rawOnly} disabled={rawOnly} onChange={e => setImagePlane(e.target.checked)} /> Image plane instead of 3D</label>}</div>
           <div className="button-row wrap-row">
-            <label className="inline-toggle"><input type="checkbox" checked={showTracking} onChange={event => setShowTracking(event.target.checked)} /> Tracking overlay</label>
-            <label className="inline-toggle"><input type="checkbox" checked={showBoxes} onChange={(event) => setShowBoxes(event.target.checked)} /> Boxes</label>
-            <label className="inline-toggle"><input type="checkbox" checked={showLabels} onChange={(event) => setShowLabels(event.target.checked)} /> Labels</label>
-            <label className="inline-toggle"><input type="checkbox" checked={showRegions} onChange={(event) => setShowRegions(event.target.checked)} /> Regions</label>
+            <label className="inline-toggle"><input type="checkbox" checked={showTracking} disabled={rawOnly} onChange={event => setShowTracking(event.target.checked)} /> Tracking overlay</label>
+            <label className="inline-toggle"><input type="checkbox" checked={showBoxes} disabled={rawOnly} onChange={(event) => setShowBoxes(event.target.checked)} /> Boxes</label>
+            <label className="inline-toggle"><input type="checkbox" checked={showLabels} disabled={rawOnly} onChange={(event) => setShowLabels(event.target.checked)} /> Labels</label>
+            <label className="inline-toggle"><input type="checkbox" checked={showRegions} disabled={rawOnly} onChange={(event) => setShowRegions(event.target.checked)} /> Regions</label>
           </div>
         </div>
         {tracking?.enabled && <fieldset className="tracking-visibility"><legend>Experimental tracking display</legend>{([['trails','Observed trails'],['predictions','Predicted paths'],['id','Track ID'],['className','Track class'],['speed','Speed'],['waiting','Waiting time']] as const).map(([key,label]) => <label key={key} className="inline-toggle"><input type="checkbox" checked={trackingVisibility[key]} onChange={event => setTrackingVisibility(current => ({...current,[key]:event.target.checked}))} />{label}</label>)}</fieldset>}

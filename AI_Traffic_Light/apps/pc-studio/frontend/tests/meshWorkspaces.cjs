@@ -18,7 +18,7 @@ try {
   fs.copyFileSync(path.join(root, "src/lib/analyticsHistory.ts"), path.join(temp, "lib/analyticsHistory.ts"));
   fs.copyFileSync(path.join(root, "src/lib/networkMapModel.ts"), path.join(temp, "lib/networkMapModel.ts"));
   fs.copyFileSync(path.join(root, "src/lib/networkObservation.ts"), path.join(temp, "lib/networkObservation.ts"));
-  for (const file of ["junctionNetworkView.ts", "regionCounts.ts"]) fs.copyFileSync(path.join(root, "src/lib", file), path.join(temp, "lib", file));
+  for (const file of ["junctionNetworkView.ts", "regionCounts.ts", "inspectionSelection.ts"]) fs.copyFileSync(path.join(root, "src/lib", file), path.join(temp, "lib", file));
   fs.copyFileSync(path.join(root, "src/types/crosswalks.ts"), path.join(temp, "types/crosswalks.ts"));
   fs.writeFileSync(path.join(temp, "package.json"), '{"type":"commonjs"}');
   fs.writeFileSync(path.join(temp, "tsconfig.json"), JSON.stringify({
@@ -26,6 +26,14 @@ try {
     include: ["constants/*.ts", "types/*.ts", "lib/*.ts", "types.ts"]
   }));
   execFileSync(process.execPath, [path.join(root, "node_modules/typescript/bin/tsc"), "-p", temp], { stdio: "inherit" });
+  const { chooseInspectionSource, inspectionSelection, sameInspection } = require(path.join(temp, "dist/lib/inspectionSelection.js"));
+  assert.equal(chooseInspectionSource(["a","b"],"b","a"),"b");
+  assert.equal(chooseInspectionSource(["a"],"b","b"),"a");
+  assert.equal(chooseInspectionSource([],"b","a"),null);
+  const selection=inspectionSelection({id:"j",source_ids:["a","b"],primary_source_id:"a"},null);
+  assert.equal(selection.preferredSourceId,"a");
+  assert.equal(inspectionSelection({id:"other",source_ids:["a","b"],primary_source_id:"b"},selection).preferredSourceId,"b");
+  assert.ok(sameInspection(selection,{...selection,sourceIds:["a","b"]}));
   const { LAYERS, WORKSPACES, workspaceForPage, layerForWorkspace } = require(path.join(temp, "dist/constants/workspaces.js"));
   assert.deepEqual(LAYERS.map(layer => layer.id), ["operation", "configuration", "engineering"]);
   assert.ok(LAYERS.every(layer => layer.workspaces.length === 4));

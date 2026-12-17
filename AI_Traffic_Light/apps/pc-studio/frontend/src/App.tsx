@@ -15,6 +15,7 @@ import {
 import { PresentationProvider } from "./lib/PresentationContext";
 import { AppStatusBar } from "./components/AppStatusBar";
 import { AppShell } from "./layout/AppShell";
+import { sameInspection, type InspectionSelection } from "./lib/inspectionSelection";
 import { WorkspaceVisibility } from "./lib/WorkspaceVisibility";
 import { WORKSPACES, workspaceForPage, type WorkspaceId } from "./constants/workspaces";
 import { useSerialPolling } from "./lib/useSerialPolling";
@@ -91,7 +92,9 @@ function StudioApp() {
     setPage(destination.first);
     setVisitedPages(current => current.includes(destination.first) ? current : [...current, destination.first]);
   }, []);
-  const [analyticsTarget, setAnalyticsTarget] = useState<{ id: string } | null>(null);
+  const [inspection, setInspection] = useState<InspectionSelection | null>(null);
+  const updateInspection = useCallback((next: InspectionSelection) => setInspection(current => sameInspection(current, next) ? current : next), []);
+  const analyticsTarget = useMemo(() => inspection ? {id: inspection.id, sourceId: inspection.preferredSourceId} : null, [inspection]);
   const [evidenceTarget, setEvidenceTarget] = useState<{ feature: string; kind: "single" | "network" } | null>(null);
   const [builderTarget, setBuilderTarget] = useState<{ id: string } | null>(null);
   const [showSimulationTools, setShowSimulationTools] = useState(false);
@@ -237,14 +240,14 @@ function StudioApp() {
   function renderPage(page: AppPageId) {
     switch (page) {
       case "network":
-        return <NetworkPage onOpen={setActivePage} cameraStatus={cameraStatus} onAnalytics={id => { setAnalyticsTarget({ id }); setActivePage("traffic_analytics"); }}
+        return <NetworkPage onOpen={setActivePage} cameraStatus={cameraStatus} inspection={inspection} onInspection={updateInspection} onAnalytics={() => setActivePage("traffic_analytics")}
           onConfigure={id => { setBuilderTarget({ id }); setActivePage("junction_network"); }} />;
       case "technology":
         return <TechnologyWorkspace onOpen={page => { setEvidenceTarget(null); setActivePage(page); }} onEvidence={(feature, kind) => { setEvidenceTarget({feature,kind}); setActivePage("evidence"); }} />;
       case "evidence":
         return <EvidenceWorkspace onOpen={setActivePage} simulationTools={showSimulationTools} target={evidenceTarget} />;
       case "intelligence":
-        return <IntelligenceWorkspace onOpen={setActivePage} />;
+        return <IntelligenceWorkspace onOpen={setActivePage} inspection={inspection} onInspection={updateInspection} />;
       case "architecture":
         return <ArchitectureWorkspace onOpen={setActivePage} />;
       case "research_lab":
@@ -267,7 +270,9 @@ function StudioApp() {
         );
       case "live_ai":
         return (
-          <LiveAiPage
+          <LiveAiPage key={inspection?.id ?? "all"}
+            context={inspection ? {sourceIds: inspection.sourceIds, preferredSourceId: inspection.preferredSourceId, junctionId: inspection.id} : undefined}
+            onSourceChange={id => { if (inspection && inspection.sourceIds.includes(id)) updateInspection({...inspection, preferredSourceId:id}); }}
             zones={zones}
             cameraStatus={cameraStatus}
             onRefresh={refreshAll}
@@ -300,7 +305,7 @@ function StudioApp() {
       case "junction_network":
         return (
           <JunctionNetworkPage
-            target={builderTarget}
+            target={builderTarget ?? analyticsTarget}
             showSimulationTools={showSimulationTools}
             cameraStatus={cameraStatus}
             changingMode={changingCameraMode}

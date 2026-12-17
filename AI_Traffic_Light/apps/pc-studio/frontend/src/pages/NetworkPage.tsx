@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { NetworkMap } from "../components/network/NetworkMap";
 import { JunctionInspector } from "../components/network/JunctionInspector";
 import { VisionPanel, type VisionMode } from "../components/network/VisionPanel";
@@ -7,6 +7,8 @@ import { customGeometry } from "../lib/networkMapModel";
 import { currentMapSimulation, currentNetworkObservation, networkEvents, networkMapNodes, type SeenNetworkEvent } from "../lib/networkObservation";
 import { fetchSimulationScene, type SimulationScene } from "../lib/remoteCameraApi";
 import { ApiRequestError } from "../lib/apiClient";
+import { inspectionSelection, type InspectionSelection } from "../lib/inspectionSelection";
+import { useWorkspaceVisible } from "../lib/WorkspaceVisibility";
 import { usePresentation } from "../lib/PresentationContext";
 import { useObservationFreshness } from "../lib/useObservationFreshness";
 import { useSerialPolling } from "../lib/useSerialPolling";
@@ -14,11 +16,13 @@ import type { JunctionNetworkOverview } from "../types/junctionNetwork";
 import type { AppPageId } from "../types/app";
 import type { CameraStatus } from "../types";
 
-export function NetworkPage({ cameraStatus, onConfigure, onAnalytics }: { onOpen: (page: AppPageId) => void; cameraStatus: CameraStatus | null; onConfigure: (id: string) => void; onAnalytics: (id: string) => void }) {
+export function NetworkPage({ cameraStatus, onConfigure, onAnalytics, inspection, onInspection }: { onOpen: (page: AppPageId) => void; cameraStatus: CameraStatus | null; onConfigure: (id: string) => void; onAnalytics: (id: string) => void; inspection?: InspectionSelection | null; onInspection?: (selection: InspectionSelection) => void }) {
   const { t } = usePresentation();
   const [snapshot, setSnapshot] = useState<{ data: JunctionNetworkOverview; receivedAt: number } | null>(null);
   const [available, setAvailable] = useState(false);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [localSelected, setSelected] = useState<string | null>(null);
+  const selected = inspection?.id ?? localSelected;
+  const visible = useWorkspaceVisible();
   const [error, setError] = useState<string | null>(null);
   const [feed, setFeed] = useState<SeenNetworkEvent[]>([]);
   const [scene, setScene] = useState<SimulationScene | null>(null);
@@ -56,6 +60,10 @@ export function NetworkPage({ cameraStatus, onConfigure, onAnalytics }: { onOpen
   const elapsed = snapshot ? Math.max(0, Date.now() - snapshot.receivedAt) : 0;
   const nodes = useMemo(() => data ? networkMapNodes(data, fresh ? elapsed : elapsed + 5001, statusAvailable) : [], [data, elapsed, statusAvailable, fresh]);
   const current = data?.junctions.find(node => node.id === selected);
+  useEffect(() => {
+    if (visible && statusAvailable && current && onInspection) onInspection(inspectionSelection(current, inspection ?? null));
+  }, [visible, statusAvailable, current, inspection, onInspection]);
+  const selectNode = (id: string) => { setSelected(id); const node = data?.junctions.find(item => item.id === id); if (node && statusAvailable) onInspection?.(inspectionSelection(node, inspection ?? null)); };
   const currentLive = Boolean(data && current && statusAvailable && fresh && currentNetworkObservation(current, data, elapsed));
   const simulation = data && statusAvailable && fresh ? currentMapSimulation(scene, data, elapsed) : null;
   return <div className="page-stack">
@@ -68,10 +76,10 @@ export function NetworkPage({ cameraStatus, onConfigure, onAnalytics }: { onOpen
     <div className="mesh-network-layout">
       <div className="mesh-map-column">
         {observed && data?.simulation_enabled && customGeometry(observed.geometry) && <p className="small-note">Synthetic road users are hidden on custom schematic geometry because its coordinates do not match the simulator.</p>}
-        <NetworkMap nodes={nodes} links={data?.links ?? []} selected={selected} onSelect={setSelected} simulation={simulation} />
+        <NetworkMap nodes={nodes} links={data?.links ?? []} selected={selected} onSelect={selectNode} simulation={simulation} />
         {vision !== "closed" && current && <VisionPanel key={current.id} node={current} mode={vision}
-          cameraStatus={cameraStatus} sourceId={visionSources[current.id] ?? null} onMode={setVision}
-          onSource={id => setVisionSources(previous => ({ ...previous, [current.id]: id }))} />}
+          cameraStatus={cameraStatus} sourceId={inspection?.id === current.id ? inspection.preferredSourceId : visionSources[current.id] ?? null} onMode={setVision}
+          onSource={id => { setVisionSources(previous => ({ ...previous, [current.id]: id })); if (current.source_ids.includes(id)) onInspection?.({...inspectionSelection(current, inspection ?? null), preferredSourceId:id}); }} />}
       </div>
       <JunctionInspector node={current} current={currentLive} statusAvailable={statusAvailable} links={data?.links ?? []}
         onVision={() => setVision("pinned")} onConfigure={() => current && onConfigure(current.id)} onAnalytics={() => current && onAnalytics(current.id)} />
