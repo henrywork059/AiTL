@@ -13,7 +13,7 @@ export function DecisionEvidenceDetails({ context, expanded = false }: { context
     ["Incident hold", constraints.incident_hold], ["Prototype emergency priority", emergency.active], ["Prototype emergency source", emergency.source], ["Pedestrian clearance", constraints.pedestrian_clear],
     ["Vehicle permission", constraints.vehicle_go], ["Pedestrian permission", constraints.pedestrian_walk],
     ["Next phase", constraints.next_phase], ["Minimum phase (s)", constraints.phase_min_seconds],
-    ["Maximum phase (s)", constraints.phase_max_seconds], ["Cycle phase cap (s)", constraints.cycle_phase_cap_seconds],
+    ["Maximum phase (s)", constraints.phase_max_seconds], ["Cycle phase cap (s)", constraints.cycle_phase_cap_seconds], ["Maximum cycle (s)", constraints.max_cycle_seconds],
     ["Base duration (s)", timing.base_duration_seconds], ["Effective duration (s)", timing.effective_duration_seconds],
     ["Remaining (s)", timing.seconds_remaining], ["Fallback reason", constraints.fallback_reason]
   ] as const;

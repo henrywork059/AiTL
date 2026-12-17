@@ -153,6 +153,8 @@ export type SignalStatus = {
   fallback_reason: string | null;
   pending_request: string | null;
   incident_hold: boolean;
+  emergency_priority_active?: boolean;
+  emergency_priority_source?: string | null;
   active_rules: string[];
   rule_status: SignalRuleStatus[];
   observations: Record<string, unknown>;
