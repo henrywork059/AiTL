@@ -84,11 +84,24 @@ export function directionalPassages(events: TrafficFlowEvent[]) {
   return [...groups.values()].sort((a,b) => a.line.localeCompare(b.line) || a.direction.localeCompare(b.direction) || a.className.localeCompare(b.className));
 }
 
+// A backend session is not a camera session. Only complete observation scope
+// metadata supports a source-qualified reliability transition.
+function telemetryObservationScope(sample: ControllerTelemetrySample): string | null {
+  const valid = (v: unknown) => typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
+  const provenance = sample.provenance;
+  if (!sample.observation_available || !sample.source_id || !sample.intersection_id ||
+      !["simulation","esp32_stream","external_upload"].includes(provenance ?? "") ||
+      !valid(sample.session_generation) || !valid(sample.mode_generation) ||
+      !(valid(sample.source_epoch) || (sample.source_epoch === null && provenance !== "esp32_stream"))) return null;
+  return JSON.stringify([sample.source_id,sample.intersection_id,provenance,sample.session_generation,sample.source_epoch,sample.mode_generation]);
+}
+
 /** Only adjacent, same-state samples within twice the cadence contribute an estimate.
  * Transitions, pauses, mode/profile changes and gaps remain unallocated. */
 export function reliabilitySummary(samples: ControllerTelemetrySample[], intervalMs: number, start: number, end: number) {
   const durations = { unavailable: 0, fixed: 0, test: 0, fallback: 0, adaptive_fresh: 0 };
   let unallocated = 0, recoveryTransitions = 0, faultTransitions = 0, allocatedPairs = 0, unallocatedPairs = 0, invalidPairs = 0;
+  let sourceQualifiedTransitions = 0, unattributedTransitions = 0, crossScopeTransitions = 0;
   for (let i = 1; i < samples.length; i++) {
     const a = samples[i-1], b = samples[i];
     const dt = b.monotonic_ms - a.monotonic_ms, wall = b.timestamp_ms - a.timestamp_ms;
@@ -96,19 +109,25 @@ export function reliabilitySummary(samples: ControllerTelemetrySample[], interva
     if (!Number.isFinite(dt) || dt <= 0) { invalidPairs++; continue; }
     const contiguous = Number.isFinite(intervalMs) && intervalMs > 0 && dt <= intervalMs * 2 && wall > 0 && Math.abs(dt-wall) <= 250;
     const samePolicy = a.strategy === b.strategy && a.profile === b.profile;
+    const aScope = telemetryObservationScope(a), bScope = telemetryObservationScope(b);
     const sameObservationScope = !a.observation_available && !b.observation_available ||
-      a.observation_available === b.observation_available && a.source_id === b.source_id && a.intersection_id === b.intersection_id &&
-      a.provenance === b.provenance && a.session_generation === b.session_generation && a.source_epoch === b.source_epoch && a.mode_generation === b.mode_generation;
+      aScope !== null && aScope === bScope;
     if (contiguous && samePolicy && sameObservationScope && a.category === b.category && Object.prototype.hasOwnProperty.call(durations,a.category)) {
       durations[a.category] += dt; allocatedPairs++;
     } else {
       unallocated += dt; unallocatedPairs++;
-      if (contiguous && samePolicy && a.category === "fallback" && b.category === "adaptive_fresh") recoveryTransitions++;
-      if (contiguous && samePolicy && a.category === "adaptive_fresh" && b.category === "fallback") faultTransitions++;
+      if (contiguous && samePolicy &&
+          ((a.category === "fallback" && b.category === "adaptive_fresh") ||
+           (a.category === "adaptive_fresh" && b.category === "fallback"))) {
+        if (b.category === "adaptive_fresh") recoveryTransitions++; else faultTransitions++;
+        if (aScope === null || bScope === null) unattributedTransitions++;
+        else if (aScope !== bScope) crossScopeTransitions++;
+        else sourceQualifiedTransitions++;
+      }
     }
   }
   const allocatedMs = Object.values(durations).reduce((sum, value) => sum + value, 0);
-  return {durations, allocatedMs, unallocated, allocatedPairs, unallocatedPairs, invalidPairs, recoveryTransitions, faultTransitions};
+  return {durations, allocatedMs, unallocated, allocatedPairs, unallocatedPairs, invalidPairs, recoveryTransitions, faultTransitions, sourceQualifiedTransitions, unattributedTransitions, crossScopeTransitions};
 }
 /** An exact join needs a fully recorded observation identity, not a nearby timestamp.
  * Simulation/external frames may explicitly have no camera epoch; physical sessions may not. */
@@ -169,7 +188,15 @@ export function historicalPage<T>(records: T[], page: number, pageSize = 100) {
   const index = Math.max(0, Math.min(page, count - 1));
   return { count, index, rows: records.slice(index * pageSize, (index + 1) * pageSize) };
 }
-export function retainedResponseNotice(returned: number, stored: number | null, cap: number, minutes: number) {
+export function retainedResponseNotice(returned: number, stored: number | null, cap: number, minutes: number, response?: unknown) {
+  const scope = (response as {source_scope?: {retained_count?: number; matched_before_limit?: number; returned_count?: number}} | null)?.source_scope;
+  const retained = scope?.retained_count, matched = scope?.matched_before_limit;
+  if (typeof retained === "number" && Number.isSafeInteger(retained) && typeof matched === "number" &&
+      Number.isSafeInteger(matched) && retained >= matched && matched >= returned && scope?.returned_count === returned) {
+    return `${returned} returned / ${retained} retained; ${matched} matched before limit; request cap ${cap}` +
+      (matched > returned ? ` — query truncated: ${matched - returned} matching records omitted` : " — no query-limit omissions reported") +
+      (retained > matched ? ` — ${retained - matched} retained records outside server query` : "");
+  }
   return `${returned} returned${stored === null ? "" : " / " + stored + " retained"}; request cap ${cap}` +
     (returned >= cap ? " — cap reached; older matching records may be omitted" : "") +
     (stored !== null && stored > returned && minutes > 0 ? " — time window and/or cap excludes retained records" : "") +
@@ -215,14 +242,36 @@ export function visitMetadata(event: TrafficFlowEvent) {
 }
 
 /** Prototype region visits, not unique journeys or confirmed physical traversal. */
-export function qualifiedRegionAnalytics(events: TrafficFlowEvent[]) {
+export function qualifiedRegionAnalytics(events: TrafficFlowEvent[], retainedContext = events) {
+  // A filter must not hide conflicting terminal evidence still present in the retained response.
+  const keyFor = (e: TrafficFlowEvent) => {
+    const id = visitMetadata(e).id;
+    return id ? JSON.stringify([scopeKey(sampleScope(e)), id]) : null;
+  };
+  const contextCensors = new Set<string>(), contextExits = new Map<string, number>();
+  for (const event of retainedContext) {
+    const key = keyFor(event);
+    if (!key) continue;
+    if (event.event_type === "region_censor") contextCensors.add(key);
+    if (event.event_type === "region_exit") contextExits.set(key, (contextExits.get(key) ?? 0) + 1);
+  }
+  const entryGroups = new Map<string, Set<string>>();
+  let leftCensoredEntries = 0;
   const entries = new Set<string>(), terminal = new Set<string>(), censors = new Set<string>();
   const exits = new Map<string, TrafficFlowEvent | null>();
   let unknownExits = 0, censoredExits = 0;
   for (const event of events) {
     const meta = visitMetadata(event);
     const key = meta.id ? JSON.stringify([scopeKey(sampleScope(event)), meta.id]) : null;
-    if (event.event_type === "region_entry" && key) entries.add(key);
+    if (event.event_type === "region_entry" && key && !entries.has(key)) {
+      entries.add(key);
+      if (meta.quality === "left_censored") leftCensoredEntries++;
+      if (event.track_id && event.region_id) {
+        const groupKey = JSON.stringify([scopeKey(sampleScope(event)), event.track_id, event.region_id]);
+        const group = entryGroups.get(groupKey) ?? new Set<string>();
+        group.add(key); entryGroups.set(groupKey, group);
+      }
+    }
     if (event.event_type === "region_censor" && key) { terminal.add(key); censors.add(key); }
     if (event.event_type !== "region_exit") continue;
     if (key) terminal.add(key);
@@ -230,13 +279,17 @@ export function qualifiedRegionAnalytics(events: TrafficFlowEvent[]) {
     if (meta.quality !== "observed_entry_exit" || meta.dwell === null || !key) { unknownExits++; continue; }
     exits.set(key, exits.has(key) ? null : event);
   }
-  const completed = [...exits.entries()].flatMap(([key,event]) => event && !censors.has(key) ? [event] : []);
+  const completed = [...exits.entries()].flatMap(([key,event]) =>
+    event && !contextCensors.has(key) && contextExits.get(key) === 1 ? [event] : []);
+  const blockedQualifiedExits = [...exits.entries()].filter(([key,event]) =>
+    event !== null && (contextCensors.has(key) || contextExits.get(key) !== 1)).length;
+  const additionalRetainedEntries = [...entryGroups.values()].reduce((n,group) => n + Math.max(0,group.size - 1),0);
   const waitEvents = completed.filter(e => e.class_name === "person" && e.region_type === "pedestrian_waiting");
   const waitValues = waitEvents.map(e => visitMetadata(e).dwell!);
   return {completed, waitEvents, waits: waitSummary(waitValues),
     visitTrend: waitTrend(waitEvents.map(e => ({...e,dwell_ms:visitMetadata(e).dwell!}))),
     crossingVisits: completed.filter(e => e.region_type === "crossing").length,
-    censorRecords: censors.size, unknownExits, censoredExits,
+    censorRecords: censors.size, unknownExits, censoredExits, leftCensoredEntries, additionalRetainedEntries, blockedQualifiedExits,
     unresolvedEntries: [...entries].filter(key => !terminal.has(key)).length,
     ambiguousExits: [...exits.values()].filter(event => event === null).length};
 }
@@ -252,20 +305,20 @@ export function sampledObservationEvidence(points: TrafficHistoryPoint[], interv
     const scope = scopeKey(sampleScope(point)), group = groups.get(scope) ?? new Map<string, number>();
     group.set(key,point.source_timestamp_ms); groups.set(scope,group);
   }
-  let distinctFrames = 0, adjacentPairs = 0, gaps = 0, withinCadenceMs = 0, spanMs = 0;
+  let distinctFrames = 0, adjacentPairs = 0, gaps = 0, withinCadenceMs = 0, spanMs = 0, gapMs = 0, nonIncreasingPairs = 0;
   const validCadence = Number.isFinite(intervalMs) && intervalMs > 0;
   for (const group of groups.values()) {
-    const stamps = [...group.values()].sort((a,b)=>a-b);
+    const stamps = [...group.values()];
     distinctFrames += stamps.length;
-    spanMs += stamps.length > 1 ? stamps[stamps.length-1] - stamps[0] : 0;
+    spanMs += stamps.length > 1 ? stamps.reduce((max,v)=>Math.max(max,v),stamps[0]) - stamps.reduce((min,v)=>Math.min(min,v),stamps[0]) : 0;
     if (!validCadence) continue;
     for (let i=1; i<stamps.length; i++) {
       const dt = stamps[i]-stamps[i-1];
-      if (dt <= 0) continue;
+      if (dt <= 0) { nonIncreasingPairs++; continue; }
       adjacentPairs++;
       if (dt <= 2*intervalMs) withinCadenceMs += dt;
-      else gaps++;
+      else { gaps++; gapMs += dt; }
     }
   }
-  return {distinctFrames, unknown, spanMs, adjacentPairs, gaps, withinCadenceMs, validCadence};
+  return {distinctFrames, unknown, duplicateSamples: points.length - unknown - distinctFrames, spanMs, adjacentPairs, gaps, withinCadenceMs, gapMs, nonIncreasingPairs, validCadence};
 }

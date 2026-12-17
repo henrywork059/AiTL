@@ -43,6 +43,15 @@ def main():
         b = flow.query(zones=ZONES, minutes=0, source_id="cam-b", region_id="vehicle_region")
         assert b["summary"]["visit_lifecycle"]["qualified_region_visits"] == 0
         assert b["summary"]["visit_lifecycle"]["censored_exit_records"] == 1
+        submit(16, 550, "cam-b")
+        submit(17, 550, "cam-b", zones=[z for z in ZONES if z["id"] != "vehicle_region"])
+        removed = flow.query(zones=ZONES, minutes=0, source_id="cam-b", region_id="vehicle_region")
+        removal = [e for e in removed["events"] if e.get("censor_reason") == "region_removed_or_retyped"]
+        assert len(removal) == 1 and removal[0]["visit_quality"] == "right_censored", removal
+        assert removal[0]["source_id"] == "cam-b" and removal[0]["last_observed_frame_number"] == 16
+        assert "qualified_dwell_ms" not in removal[0] or removal[0]["qualified_dwell_ms"] is None
+        assert removed["summary"]["visit_lifecycle"]["qualified_region_visits"] == 0
+        assert removed["summary"]["visit_lifecycle"]["unresolved_retained_entries"] == 0
         a = flow.query(zones=ZONES, minutes=0, source_id="cam-a", limit=1)
         assert len(a["events"]) == 1 and a["events"][0]["source_id"] == "cam-a"
         assert a["source_scope"]["matched_before_limit"] > 1

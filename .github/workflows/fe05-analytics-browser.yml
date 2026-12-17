@@ -1,0 +1,49 @@
+name: FE05 analytics production browser
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'AI_Traffic_Light/apps/pc-studio/frontend/src/pages/AnalyticsWorkspace.tsx'
+      - 'AI_Traffic_Light/apps/pc-studio/frontend/src/lib/analyticsHistory.ts'
+      - 'AI_Traffic_Light/apps/pc-studio/frontend/src/components/Traffic*Chart.tsx'
+      - 'AI_Traffic_Light/apps/pc-studio/frontend/trials/analyticsTrial*'
+      - 'AI_Traffic_Light/apps/pc-studio/frontend/analyticsTrial.html'
+      - 'AI_Traffic_Light/apps/pc-studio/frontend/package*.json'
+      - '.github/workflows/fe05-analytics-browser.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  analytics-browser:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: AI_Traffic_Light/apps/pc-studio/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx --no-install vite build --config trials/analyticsTrial.config.ts
+      - name: Exercise production analytics with isolated synthetic API
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory dist-fe05-trial > /tmp/fe05-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:4173/analyticsTrial.html >/dev/null; then break; fi
+            sleep 1
+          done
+          google-chrome --headless --no-sandbox --disable-dev-shm-usage --disable-background-networking --virtual-time-budget=30000 --dump-dom http://127.0.0.1:4173/analyticsTrial.html > fe05-browser-result.html
+          cat fe05-browser-result.html
+          grep -q 'data-result="pass"' fe05-browser-result.html
+          grep -q 'FE05_BROWSER_PASS' fe05-browser-result.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fe05-browser-result
+          path: AI_Traffic_Light/apps/pc-studio/frontend/fe05-browser-result.html

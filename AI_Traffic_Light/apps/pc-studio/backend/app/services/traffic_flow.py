@@ -316,8 +316,9 @@ class TrafficFlowService:
             key = visit_key(event)
             if key is not None and event.get("visit_quality") == "observed_entry_exit" and valid_dwell(event.get("qualified_dwell_ms")):
                 qualified_by_visit[key].append(event)
+        exit_counts = Counter(visit_key(event) for event in exits)
         qualified = [items[0] for key, items in qualified_by_visit.items()
-                     if len(items) == 1 and key not in censored_keys]
+                     if len(items) == 1 and exit_counts[key] == 1 and key not in censored_keys]
         qualified_waits = [event["qualified_dwell_ms"] for event in qualified
                            if event.get("region_type") == "pedestrian_waiting" and event.get("class_name") == "person"]
         terminal_visit_ids = {visit_key(event) for event in records
@@ -337,7 +338,7 @@ class TrafficFlowService:
                 "censored_exit_records": sum(event.get("visit_quality") in ("left_censored", "tracking_gap") for event in exits),
                 "unknown_exit_records": sum(event.get("visit_quality") not in ("observed_entry_exit", "left_censored", "tracking_gap") for event in exits),
                 "censor_records": len(censored_keys - {None}),
-                "ambiguous_exits": sum(len(items) > 1 for items in qualified_by_visit.values()),
+                "ambiguous_exits": sum(exit_counts[key] > 1 for key in qualified_by_visit),
                 "unresolved_retained_entries": len(unresolved_entries),
                 "semantics": "prototype_region_visits_not_physical_traversals; unresolved_entries_are_not_proven_losses"
             },

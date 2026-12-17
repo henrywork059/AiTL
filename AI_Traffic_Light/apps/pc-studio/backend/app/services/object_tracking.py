@@ -235,6 +235,7 @@ class ObjectTrackingService:
                         for z in zones if z.get('type') not in {'ignore', 'counting_line'}}
             changed_regions = {key for key in self._region_geometry.keys() | geometry.keys()
                                if self._region_geometry.get(key) != geometry.get(key)}
+            previous_geometry = self._region_geometry
             self._region_geometry = geometry
             self._last_source_id = source_id
             self._last_frame_number = frame_number
@@ -251,6 +252,20 @@ class ObjectTrackingService:
             matched_tracks: set[str] = set()
             events: list[dict[str, Any]] = []
             tracked_detections: list[dict[str, Any]] = []
+            # A deleted/retyped region has no current geometry to produce an exit.
+            # Close only its analytics visit, using the prior recorded region type.
+            # The current observation supplies the censor boundary, not an exit time.
+            removed_regions = previous_geometry.keys() - geometry.keys()
+            for track in self._tracks.values():
+                for region_id in sorted(track.region_visits.keys() & removed_regions):
+                    metadata = track.region_visits[region_id].censor(track.track_id)
+                    if metadata is not None:
+                        old_zone = {"id": region_id, "type": previous_geometry[region_id][0]}
+                        events.append({**self._region_event(track, old_zone, "region_censor",
+                                       timestamp_ms, frame_number, dwell_ms=None), **metadata,
+                                       "censor_reason": "region_removed_or_retyped",
+                                       "last_observed_ms": track.last_seen_ms,
+                                       "last_observed_frame_number": track.last_frame_number})
 
             for detection_index, detection in enumerate(detections):
                 box = [int(value) for value in detection["box_xyxy"]]
