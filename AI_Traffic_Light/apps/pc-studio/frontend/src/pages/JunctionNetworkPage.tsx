@@ -5,6 +5,8 @@ import { NetworkMap } from "../components/network/NetworkMap";
 import { DEFAULT_JUNCTION_GEOMETRY, mapNode } from "../lib/networkMapModel";
 import { draftObservationNode, networkMapNodes, qualifiedLegacyOverview } from "../lib/networkObservation";
 import { useObservationFreshness } from "../lib/useObservationFreshness";
+import { sameConfig } from "../lib/configComparison";
+import { useDraftExitGuard } from "../lib/useDraftExitGuard";
 import { validateJunctionDraft } from "../lib/junctionDraftValidation";
 import { JunctionNodeCard } from "../components/junctions/JunctionNodeCard";
 import { CrosswalkNetworkPanel } from "../components/CrosswalkNetworkPanel";
@@ -130,6 +132,8 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
     [savedConfig, draft],
   );
 
+  useDraftExitGuard(dirty || saving);
+  const staleDraft = Boolean(savedConfig && overview && !sameConfig(savedConfig, overview.network));
   const selectedConfig = useMemo(
     () => draft?.intersections.find((item) => item.id === selectedId) ?? null,
     [draft, selectedId],
@@ -240,13 +244,13 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
     setNotice(issues.length ? null : "Draft checks passed. The server will validate again when applied.");
   }
   async function save() {
-    if (!draft || saving || !validationCurrent) return;
+    if (!draft || !savedConfig || saving || !validationCurrent || staleDraft) return;
     setSaving(true);
     setError(null);
     try {
       await waitForOverviewIdle();
       setOverviewAvailable(false);
-      const saved = await saveJunctionNetwork(draft);
+      const saved = await saveJunctionNetwork(draft, savedConfig);
       setSavedConfig(cloneJunctionNetworkConfig(saved));
       setDraft(cloneJunctionNetworkConfig(saved));
       try { await load(false); } catch { setOverviewAvailable(false); }
@@ -255,6 +259,8 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
         : saved.active_intersection_id);
       setNotice("Junction layout, links, camera and crosswalk edge assignments saved.");
     } catch (nextError) {
+      setValidated(null);
+      try { await load(false); } catch { setOverviewAvailable(false); }
       setError(nextError instanceof Error ? nextError.message : "Junction network could not be saved.");
     } finally {
       setSaving(false);
@@ -268,13 +274,23 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
     setValidated(null); setError(null); setNotice("Unsaved junction changes discarded.");
   }
 
+  async function reloadApplied() {
+    if (saving || (dirty && !(await confirmAction("Discard unsaved junction changes and reload the latest applied configuration?")))) return;
+    setSaving(true); setError(null);
+    try { await waitForOverviewIdle(); await load(true); setValidated(null); setNotice("Latest applied junction configuration loaded."); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : "Reload failed; draft retained."); }
+    finally { setSaving(false); }
+  }
+
   async function reset() {
-    if (saving || !(await confirmAction("Reset the junction network to the default single-junction configuration?"))) return;
+    if (saving || staleDraft || !(await confirmAction("Reset the junction network to the default single-junction configuration?" + (dirty ? " Unsaved edits will also be discarded." : "")))) return;
     setSaving(true);
     setError(null);
     try {
       await waitForOverviewIdle();
       setOverviewAvailable(false);
+      const latest = await fetchJunctionNetworkOverview();
+      if (!savedConfig || !sameConfig(savedConfig, latest.network)) throw new Error("Saved configuration changed. Reload before resetting.");
       const saved = await resetJunctionNetwork();
       setSavedConfig(cloneJunctionNetworkConfig(saved));
       setDraft(cloneJunctionNetworkConfig(saved));
@@ -452,11 +468,13 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
           <div className="junction-network-actions">
             <button type="button" onClick={addJunction} disabled={draft.intersections.length >= 16}>Add junction</button>
             <button type="button" onClick={validate} disabled={!dirty || saving}>Validate draft</button>
-            <button className="primary" type="button" onClick={() => void save()} disabled={!dirty || saving || !validationCurrent}>{saving ? "Applying..." : "Apply junction configuration"}</button>
+            <button className="primary" type="button" onClick={() => void save()} disabled={!dirty || saving || !validationCurrent || staleDraft}>{saving ? "Applying..." : "Apply junction configuration"}</button>
             <button type="button" onClick={() => void discardDraft()} disabled={!dirty || saving}>Discard draft</button>
-            <button type="button" onClick={() => void reset()} disabled={saving}>Reset</button>
+            <button type="button" onClick={() => void reloadApplied()} disabled={saving}>Reload applied configuration</button>
+            <button type="button" onClick={() => void reset()} disabled={saving || staleDraft}>Reset</button>
           </div>
         </div>
+        {staleDraft && <p className="warning-box" role="alert">The applied configuration changed externally. Your draft is retained; reload before applying or resetting.</p>}
         <p className="small-note">{dirty ? validationCurrent ? "Draft validated locally · awaiting server validation and apply" : "Draft changed · validate before applying" : "Applied configuration"}</p>
         <div className="junction-network-summary">
           <div><strong>{draft.intersections.length}</strong><span>Junctions</span></div>

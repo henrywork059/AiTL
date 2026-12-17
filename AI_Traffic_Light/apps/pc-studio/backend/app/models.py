@@ -121,6 +121,7 @@ class SignalRulesConfigRequest(BaseModel):
 
 class IntersectionNetworkConfigRequest(BaseModel):
     config: dict[str, Any]
+    expected_config: dict[str, Any] | None = None
 
 
 class SignalTestInputsRequest(BaseModel):

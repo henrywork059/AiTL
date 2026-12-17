@@ -6,11 +6,11 @@ export async function fetchJunctionNetworkOverview(signal?: AbortSignal): Promis
   return requestJsonStrict<JunctionNetworkOverview>(`${API_BASE}/api/traffic/network/overview`, { signal });
 }
 
-export async function saveJunctionNetwork(config: JunctionNetworkConfig): Promise<JunctionNetworkConfig> {
+export async function saveJunctionNetwork(config: JunctionNetworkConfig, expectedConfig?: JunctionNetworkConfig): Promise<JunctionNetworkConfig> {
   return requestJsonStrict<JunctionNetworkConfig>(`${API_BASE}/api/traffic/network`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ config }),
+    body: JSON.stringify({ config, expected_config: expectedConfig }),
   });
 }
 

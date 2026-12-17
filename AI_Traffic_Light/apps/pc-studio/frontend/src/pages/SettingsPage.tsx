@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useDraftExitGuard } from "../lib/useDraftExitGuard";
+import { sameConfig } from "../lib/configComparison";
 import { confirmAction, useNotifications } from "../components/Overlays";
 import { API_BASE, fetchRuntimeSettingsStrict, saveRuntimeSettings } from "../api";
 import { FunctionChecklist } from "../components/FunctionChecklist";
@@ -22,7 +24,9 @@ export function SettingsPage({ apiState, health, settings, onSettingsChange }: P
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
   useNotifications(error, message);
-  const dirty = confirmed !== null && JSON.stringify(draft) !== JSON.stringify(confirmed);
+  const dirty = confirmed !== null && !sameConfig(draft, confirmed);
+  useDraftExitGuard(dirty || saving);
+  const valid = Number.isFinite(draft.default_confidence) && draft.default_confidence >= .01 && draft.default_confidence <= 1 && Number.isInteger(draft.live_poll_interval_ms) && draft.live_poll_interval_ms >= 250 && draft.live_poll_interval_ms <= 5000 && Number.isInteger(draft.training_patience) && draft.training_patience >= 1 && draft.training_patience <= 100;
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
@@ -46,11 +50,13 @@ export function SettingsPage({ apiState, health, settings, onSettingsChange }: P
   }
 
   async function save() {
-    if (!confirmed || loading || saving || !dirty) return;
+    if (!confirmed || loading || saving || !dirty || !valid) return;
     setSaving(true);
     setError(null);
     setMessage(null);
     try {
+      const latest = await fetchRuntimeSettingsStrict();
+      if (!sameConfig(latest, confirmed)) throw new Error("Applied runtime settings changed. Reload before saving; your draft is retained.");
       const next = await saveRuntimeSettings(draft);
       setDraft(next);
       setConfirmed(next);
@@ -117,7 +123,8 @@ export function SettingsPage({ apiState, health, settings, onSettingsChange }: P
           <p className="small-note">Confidence affects the default detection threshold. The camera refresh interval controls status polling, not model inference speed.</p>
           <button type="button" disabled={saving || loading} onClick={async () => { if (!dirty || await confirmAction("Discard the draft and reload confirmed settings?")) setReload(n => n + 1); }}>Reload settings</button>
           <button type="button" disabled={saving || !dirty} onClick={() => void discard()}>Discard draft</button>
-          <button className="primary" type="button" onClick={() => void save()} disabled={saving || loading || !dirty}>{saving ? "Saving..." : "Save settings"}</button>
+          {!valid && <p role="alert" className="warning-box">Enter values within the supported limits before saving.</p>}
+          <button className="primary" type="button" onClick={() => void save()} disabled={saving || loading || !dirty || !valid}>{saving ? "Saving..." : "Save settings"}</button>
           {message && <p className="success-message">{message}</p>}
           {error && <p className="error-message">{error}</p>}
         </section>

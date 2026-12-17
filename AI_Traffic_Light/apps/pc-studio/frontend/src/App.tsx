@@ -272,7 +272,7 @@ function StudioApp() {
         return (
           <LiveAiPage key={inspection?.id ?? "all"}
             context={inspection ? {sourceIds: inspection.sourceIds, preferredSourceId: inspection.preferredSourceId, junctionId: inspection.id} : undefined}
-            onSourceChange={id => { if (inspection && inspection.sourceIds.includes(id)) updateInspection({...inspection, preferredSourceId:id}); }}
+            onSourceChange={id => { if (inspection) updateInspection({...inspection, preferredSourceId:id}); }}
             zones={zones}
             cameraStatus={cameraStatus}
             onRefresh={refreshAll}
@@ -305,7 +305,7 @@ function StudioApp() {
       case "junction_network":
         return (
           <JunctionNetworkPage
-            target={builderTarget ?? analyticsTarget}
+            target={analyticsTarget ?? builderTarget}
             showSimulationTools={showSimulationTools}
             cameraStatus={cameraStatus}
             changingMode={changingCameraMode}

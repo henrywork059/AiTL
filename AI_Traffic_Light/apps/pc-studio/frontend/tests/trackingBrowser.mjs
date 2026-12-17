@@ -18,6 +18,10 @@ try {
   assert(await b.evaluate(`document.querySelector('.experimental-tracking-panel').textContent.includes('Unavailable')`));
   await b.evaluate(`(()=>{const l=[...document.querySelectorAll('label')].find(l=>l.textContent.trim()==='Predicted paths');l.querySelector('input').click();})()`);
   assert.equal(await b.evaluate(`document.querySelectorAll('[data-predicted-path]').length`),0);
+  await click('Raw image');await wait(`!document.querySelector('.tracking-image-overlay')`,'Raw image retained tracking overlay');
+  assert.equal(await b.evaluate(`document.querySelectorAll('[data-observed-trail]').length`),0);
+  await click('Overlay view');await wait(`document.querySelector('[data-observed-trail]')`,'Overlay view did not restore saved display options');
+  assert.equal(await b.evaluate(`document.querySelectorAll('[data-predicted-path]').length`),0);
   await shot('preview-'+width);
   await b.evaluate(`window.trackingFixture.defer=true`);
   await wait(`window.trackingFixture.release`,'Deferred source read not issued');

@@ -1,3 +1,4 @@
+import { useDraftExitGuard } from "../lib/useDraftExitGuard";
 import { confirmAction } from "./Overlays";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
@@ -77,6 +78,7 @@ export function CrosswalkNetworkPanel({ config, overview, onSaved, onRefresh }: 
   const dragRef = useRef<{ id: string; pointerId: number; offsetX: number; offsetY: number } | null>(null);
 
   const dirty = JSON.stringify(draft) !== savedKey;
+  useDraftExitGuard(dirty);
   const crosswalks = config.crosswalks;
   const selected = crosswalks.find((item) => item.id === selectedId) ?? crosswalks[0] ?? null;
   const canvasHeight = Math.max(560, Math.ceil(crosswalks.length / 3) * 340);

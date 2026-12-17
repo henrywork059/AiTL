@@ -36,8 +36,9 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
   const [crosswalks, setCrosswalks] = useState<CrosswalkConfig | null>(null);
   const [model, setModel] = useState<InferenceStatus | null>(null);
   const [localSource, setSourceId] = useState(context?.preferredSourceId ?? context?.sourceIds[0] ?? "");
-  const [verifiedSources, setVerifiedSources] = useState<string[] | null>(null);
-  const allowed = context?.junctionId ? verifiedSources ?? [] : context?.sourceIds;
+  const [verifiedSources, setVerifiedSources] = useState<{ ids: string[]; received: number } | null>(null);
+  const mappingFresh = useObservationFreshness(verifiedSources?.received ?? null, 0);
+  const allowed = context?.junctionId ? mappingFresh ? verifiedSources?.ids ?? [] : [] : context?.sourceIds;
   const sourceId = allowed ? chooseInspectionSource(allowed, context?.preferredSourceId ?? localSource, localSource) ?? "" : localSource;
   const [imagePlane, setImagePlane] = useState(false);
   const [rawOnly, setRawOnly] = useState(false);
@@ -54,12 +55,13 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
   const [imageTick, setImageTick] = useState(0);
 
   useSerialPolling(async (poll) => {
+    const started = Date.now();
     const [nextCameras, nextModel, nextCrosswalks, network] = await Promise.all([
       fetchRemoteCameraStatus(), fetchInferenceStatus(), fetchCrosswalks(),
       context?.junctionId ? fetchJunctionNetworkOverview(poll.signal).catch(() => null) : Promise.resolve(null),
     ]);
     if (!poll.isCurrent()) return;
-    if (context?.junctionId) setVerifiedSources(network?.junctions.find(node => node.id === context.junctionId)?.source_ids ?? []);
+    if (context?.junctionId) setVerifiedSources(network ? {ids: network.junctions.find(node => node.id === context.junctionId)?.source_ids ?? [], received:started} : null);
     setCameras(nextCameras);
     setModel(nextModel);
     setCrosswalks(nextCrosswalks);
@@ -162,7 +164,7 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
           )}
         </div>
         {!rawOnly && !imagePlane && showTracking && visibleTracking && simulated && cameraStatus?.simulation_enabled && <div className="tracking-plane"><p className="small-note">Tracking image plane (original coordinates; separate from the 3D view)</p><CameraDetectionView cameraStatus={cameraStatus} frame={displayedFrame} detections={detections} zones={regions} showBoxes={!rawOnly && showBoxes} showLabels={!rawOnly && showLabels} showZones={!rawOnly && showRegions} imageUrlOverride={imageUrl} isAvailable={hasFeed}>{trackingOverlay}</CameraDetectionView></div>}
-        {simulated && cameraStatus?.simulation_enabled && <p className="small-note">3D projection shows live simulated positions; detector boxes and regions are mapped from the camera image plane, not independently measured in 3D.</p>}
+        {simulated && cameraStatus?.simulation_enabled && !imagePlane && !rawOnly && <p className="small-note">3D projection shows live simulated positions; detector boxes and regions are mapped from the camera image plane, not independently measured in 3D.</p>}
         <div className="live-inference-meta wrap-row">
           <span>Camera <strong>{sourceId || "none"}</strong></span>
           <span>Status <strong>{hasFeed ? "Connected" : "Unavailable"}</strong></span>

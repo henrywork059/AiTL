@@ -101,6 +101,17 @@ def main() -> None:
         saved = service.save(config)
         assert path.is_file()
         assert saved == service.get()
+        newer = deepcopy(saved)
+        newer["intersections"][0]["label"] = "Concurrent edit"
+        service.save(newer, expected_config=saved)
+        try:
+            service.save(saved, expected_config=saved)
+        except AppError as exc:
+            assert exc.status_code == 409
+        else:
+            raise AssertionError("Stale draft overwrote applied configuration")
+        assert service.get() == newer
+        assert service.save(saved, expected_config=newer) == saved
         assert saved["intersections"][1]["source_ids"] == ["camera_b", "1camera_b"]
         assert saved["intersections"][1]["primary_source_id"] == "camera_b"
         assert saved["intersections"][1]["position"] == {"x": 55.0, "y": 45.0}

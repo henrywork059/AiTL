@@ -118,7 +118,7 @@ def junction_network_overview(request: Request) -> dict:
 
 @router.put("/network")
 def save_intersection_network(payload: IntersectionNetworkConfigRequest, request: Request) -> dict:
-    data = intersection_network_service.save(payload.config)
+    data = intersection_network_service.save(payload.config, expected_config=payload.expected_config)
     logger.info(
         "Intersection network configuration saved",
         extra={

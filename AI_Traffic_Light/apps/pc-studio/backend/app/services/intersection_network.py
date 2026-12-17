@@ -72,10 +72,13 @@ class IntersectionNetworkService:
         with self._lock:
             return deepcopy(self._load_locked())
 
-    def save(self, payload: dict[str, Any]) -> dict[str, Any]:
+    def save(self, payload: dict[str, Any], *, expected_config: dict[str, Any] | None = None) -> dict[str, Any]:
         validated = self._validate(payload)
+        expected = self._validate(expected_config) if expected_config is not None else None
         try:
             with self._lock:
+                if expected is not None and self._load_locked() != expected:
+                    raise AppError(ErrorCode.TRAFFIC_NETWORK_INVALID, "Saved junction configuration changed. Reload before applying your draft.", status_code=409)
                 write_json_atomic(self._config_path, validated)
                 self._cache = validated
         except OSError as exc:

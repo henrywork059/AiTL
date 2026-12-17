@@ -77,7 +77,8 @@ export function NetworkPage({ cameraStatus, onConfigure, onAnalytics, inspection
       <div className="mesh-map-column">
         {observed && data?.simulation_enabled && customGeometry(observed.geometry) && <p className="small-note">Synthetic road users are hidden on custom schematic geometry because its coordinates do not match the simulator.</p>}
         <NetworkMap nodes={nodes} links={data?.links ?? []} selected={selected} onSelect={selectNode} simulation={simulation} />
-        {vision !== "closed" && current && <VisionPanel key={current.id} node={current} mode={vision}
+        {vision !== "closed" && !statusAvailable && <p className="warning-box" role="status">Vision paused until assigned sources can be verified.</p>}
+        {vision !== "closed" && current && statusAvailable && <VisionPanel key={current.id} node={current} mode={vision}
           cameraStatus={cameraStatus} sourceId={inspection?.id === current.id ? inspection.preferredSourceId : visionSources[current.id] ?? null} onMode={setVision}
           onSource={id => { setVisionSources(previous => ({ ...previous, [current.id]: id })); if (current.source_ids.includes(id)) onInspection?.({...inspectionSelection(current, inspection ?? null), preferredSourceId:id}); }} />}
       </div>
