@@ -15,6 +15,7 @@ export function AppStatusBar({ apiState, detectionCount, preview, cameraStatus, 
     <span className="critical-status">{t("Simulation only · Physical outputs unavailable")}</span>
     {!available && <span className="status-pill warning" role="status">API: {apiState.status}</span>}
     {available && cameraStatus?.simulation_fault && <span className="status-pill status-error" role="alert">Simulation fault: {cameraStatus.simulation_fault}</span>}
+    <span className="critical-status" role="status">{t("Source")}: {available && cameraStatus ? t(cameraStatus.simulation_enabled ? "Simulation" : "Receiver mode") : t("Unavailable")}</span>
     <div className="status-details">
       <span>{APP_VERSION_LABEL}</span><span>API: {apiState.status}</span>
       <span>Last source: {available && cameraStatus ? (cameraStatus.simulation_enabled ? "Simulation" : "Receiver") : "Unavailable"}</span>

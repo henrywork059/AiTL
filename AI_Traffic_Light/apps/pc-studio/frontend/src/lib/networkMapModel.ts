@@ -7,6 +7,13 @@ export type NetworkMapNode = {
   decision: string | null;
   sourceState: "streaming" | "online" | "configured" | "offline" | "unknown";
 };
+export type MapOverlay = "overview" | "intelligence" | "perception" | "cooperation";
+export function overlayMarker(node: NetworkMapNode, overlay: MapOverlay, linked: boolean): "marker" | "overlayAvailable" | "overlayUnknown" | "overlayConfigured" {
+  if (overlay === "intelligence") return node.observed && node.decision ? "overlayAvailable" : "overlayUnknown";
+  if (overlay === "perception") return node.observed ? "overlayAvailable" : node.sourceState === "streaming" || node.sourceState === "online" || node.sourceState === "configured" ? "overlayConfigured" : "overlayUnknown";
+  if (overlay === "cooperation") return linked ? "overlayConfigured" : "overlayUnknown";
+  return "marker";
+}
 export type MapLink = Pick<JunctionLink, "id" | "enabled" | "source_intersection_id" | "destination_intersection_id">;
 export type SignalAspects = { vehicle: "red" | "amber" | "green" | null; pedestrian: "red" | "green" | null };
 

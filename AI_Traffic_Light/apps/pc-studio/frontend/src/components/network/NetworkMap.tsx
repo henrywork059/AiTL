@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePresentation } from "../../lib/PresentationContext";
 import { NetworkMapRenderer } from "./NetworkMapRenderer";
-import type { MapLink, NetworkMapNode } from "../../lib/networkMapModel";
+import type { MapLink, MapOverlay, NetworkMapNode } from "../../lib/networkMapModel";
 import "./networkMap.css";
 import type { JunctionPosition } from "../../types/junctionNetwork";
 import type { MapSimulation } from "./NetworkSimulationVisuals";
@@ -12,7 +12,7 @@ type Props = {
   simulation?: MapSimulation | null;
   onMove?: (id: string, position: JunctionPosition) => void;
 };
-type Overlay = "overview" | "intelligence" | "perception" | "cooperation";
+
 
 export function NetworkMap({ nodes, links, selected, onSelect, simulation = null, onMove }: Props) {
   const { t } = usePresentation();
@@ -25,7 +25,7 @@ export function NetworkMap({ nodes, links, selected, onSelect, simulation = null
   const [editing, setEditing] = useState(false);
   const [failed, setFailed] = useState(false);
   const [linksVisible, setLinksVisible] = useState(true);
-  const [overlay, setOverlay] = useState<Overlay>("overview");
+  const [overlay, setOverlay] = useState<MapOverlay>("overview");
   const [query, setQuery] = useState("");
   const matches = nodes.filter(node => `${node.label} ${node.id}`.toLowerCase().includes(query.trim().toLowerCase()) || node.id === selected);
   useEffect(() => {
@@ -46,8 +46,8 @@ export function NetworkMap({ nodes, links, selected, onSelect, simulation = null
     };
   }, []);
   useEffect(() => {
-    if (!failed) renderer.current?.update(nodes, links, selected, linksVisible);
-  }, [nodes, links, selected, linksVisible, failed]);
+    if (!failed) renderer.current?.update(nodes, links, selected, linksVisible, overlay);
+  }, [nodes, links, selected, linksVisible, overlay, failed]);
   useEffect(() => {
     if (!failed) renderer.current?.updateSimulation(simulation, nodes);
   }, [simulation, nodes, failed]);
@@ -59,6 +59,7 @@ export function NetworkMap({ nodes, links, selected, onSelect, simulation = null
         {(["overview", "intelligence", "perception", "cooperation"] as const).map(item =>
           <button type="button" key={item} aria-pressed={overlay === item} onClick={() => setOverlay(item)}>{t(item)}</button>)}
       </div>
+      {overlay !== "overview" && <p className="small-note">{overlay === "cooperation" ? "Orange: enabled configured link only; no live transfer claimed." : overlay === "intelligence" ? "Blue: current decision evidence; gray: unavailable." : "Blue: observed; orange: configured or connected only; gray: unavailable."}</p>}
       <div className="network-map-tools" aria-label="Map controls">
         <button type="button" onClick={() => renderer.current?.view(true)} disabled={failed}>{t("Plan")}</button>
         <button type="button" onClick={() => renderer.current?.view(false)} disabled={failed}>{t("Tilt")}</button>
@@ -67,7 +68,7 @@ export function NetworkMap({ nodes, links, selected, onSelect, simulation = null
       </div>
       {onMove && <label className="inline-toggle"><input type="checkbox" checked={editing} onChange={e => setEditing(e.target.checked)} /> Move junction labels</label>}
       <label className="inline-toggle"><input type="checkbox" checked={linksVisible} onChange={e => setLinksVisible(e.target.checked)} /> {t("Logical links")}</label>
-      <label className="network-map-picker">Search junctions<input type="search" value={query} onChange={e => setQuery(e.target.value)} /></label>
+      <label className="network-map-picker">{t("Search junctions")}<input type="search" value={query} onChange={e => setQuery(e.target.value)} /></label>
       <label className="network-map-picker">{t("Junction")}
         <select value={selected ?? ""} onChange={e => { if (e.target.value) focus(e.target.value); }}>
           <option value="">{t("Select junction")}</option>

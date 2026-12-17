@@ -30,7 +30,7 @@ export function JunctionInspector({ node, current, statusAvailable, links, onVis
     </li>)}</ul> : <p className="small-note">{t("No sources assigned.")}</p>}
     <h3>{t("Logical links")}</h3>
     <p className="small-note">{related.length ? related.map(link => `${link.source_intersection_id} → ${link.destination_intersection_id}${link.enabled ? "" : " (disabled)"}`).join(" · ") : "No configured links."} {t("Configured links do not establish live cooperation.")}</p>
-    {!statusAvailable && <p className="warning-box" role="status">Camera and warning status unavailable or stale.</p>}
+    {!statusAvailable && <p className="warning-box" role="status">{t("Camera and warning status unavailable or stale.")}</p>}
     {statusAvailable && node.warnings.map(warning => <p key={warning.code + (warning.source_id ?? "")} className="warning-box">{warning.message}</p>)}
     <div className="button-row wrap-row">
       <button type="button" onClick={onVision} disabled={!node.source_ids.length}>{t("Vision")}</button>

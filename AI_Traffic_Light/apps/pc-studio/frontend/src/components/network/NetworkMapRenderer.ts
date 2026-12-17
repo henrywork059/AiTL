@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { makeSignalVisual } from "../signalMeshes";
-import { mapPosition, mapStructureKey, phaseAspects, type MapLink, type NetworkMapNode } from "../../lib/networkMapModel";
+import { mapPosition, mapStructureKey, overlayMarker, phaseAspects, type MapLink, type MapOverlay, type NetworkMapNode } from "../../lib/networkMapModel";
 import { NetworkSimulationVisuals, type MapSimulation } from "./NetworkSimulationVisuals";
 
 type NodeVisual = { group: THREE.Group; detail: THREE.Group; signals: THREE.Group; marker: THREE.Mesh; ring: THREE.Mesh; lamps: THREE.Mesh[] };
@@ -32,6 +32,8 @@ export class NetworkMapRenderer {
   private nodes: NetworkMapNode[] = [];
   private selected: string | null = null;
   private linksVisible = true;
+  private overlay: MapOverlay = "overview";
+  private linked = new Set<string>();
   private move: Move | null = null;
   private pointer: { x: number; y: number } | null = null;
   private raycaster = new THREE.Raycaster();
@@ -70,6 +72,7 @@ export class NetworkMapRenderer {
       const lit = material(name, color); lit.emissive.setHex(color); lit.emissiveIntensity = .65;
     }
     material("lampOff", 0x39403e);
+    material("overlayAvailable", 0x4ab6e8); material("overlayUnknown", 0x818589); material("overlayConfigured", 0xffab63);
     this.ground = new THREE.Mesh(this.cube, this.materials.ground);
     this.ground.scale.set(300, .08, 300);
     this.ground.position.y = -.12;
@@ -148,13 +151,24 @@ export class NetworkMapRenderer {
       line.visible = this.linksVisible;
       this.root.add(line);
       this.linkMaterials.push(material);
+      const dx = to.x - from.x, dz = to.z - from.z, length = Math.hypot(dx, dz);
+      if (length > 1) {
+        const ux = dx / length, uz = dz / length, tip = new THREE.Vector3(from.x + dx * .65, .22, from.z + dz * .65);
+        const arrowGeometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(tip.x - ux * 2 - uz, tip.y, tip.z - uz * 2 + ux), tip, new THREE.Vector3(tip.x - ux * 2 + uz, tip.y, tip.z - uz * 2 - ux)]);
+        this.generated.push(arrowGeometry);
+        const arrowMaterial = new THREE.LineBasicMaterial({ color: 0xffab63 });
+        this.linkMaterials.push(arrowMaterial);
+        const arrow = new THREE.Line(arrowGeometry, arrowMaterial);
+        arrow.userData.link = true; arrow.visible = this.linksVisible; this.root.add(arrow);
+      }
     }
   }
   private linkMaterials: THREE.Material[] = [];
-  update(nodes: NetworkMapNode[], links: MapLink[], selected: string | null, linksVisible: boolean) {
+  update(nodes: NetworkMapNode[], links: MapLink[], selected: string | null, linksVisible: boolean, overlay: MapOverlay = "overview") {
     const key = mapStructureKey(nodes, links);
     const first = this.nodes.length === 0;
-    this.nodes = nodes; this.selected = selected; this.linksVisible = linksVisible;
+    this.nodes = nodes; this.selected = selected; this.linksVisible = linksVisible; this.overlay = overlay;
+    this.linked = new Set(links.filter(link => link.enabled).flatMap(link => [link.source_intersection_id, link.destination_intersection_id]));
     if (key !== this.structure) {
       this.structure = key;
       this.clearRoot();
@@ -269,7 +283,8 @@ export class NetworkMapRenderer {
       const v = this.visuals.get(node.id);
       if (!v) continue;
       v.group.children.forEach(child => { if (child !== v.marker && child !== v.ring) child.visible = !far; });
-      v.marker.visible = far;
+      v.marker.visible = far || this.overlay !== "overview";
+      v.marker.material = this.materials[overlayMarker(node, this.overlay, this.linked.has(node.id))];
       v.ring.visible = node.id === this.selected || node.warning;
       v.signals.visible = !(node.id === this.selected && near);
       const aspects = phaseAspects(node.observed ? node.phase : null);

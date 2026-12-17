@@ -6,6 +6,7 @@ import type {SimulationExperiment, ExperimentModeResult} from "../src/types/expe
 import {createRoot} from "react-dom/client";
 import {flushSync} from "react-dom";
 import {AppShell} from "../src/layout/AppShell";
+import {WORKSPACES,workspaceForPage} from "../src/constants/workspaces";
 import {DashboardPage} from "../src/pages/DashboardPage";
 import {CameraSettingsPage} from "../src/pages/CameraSourcesPage";
 import {DEFAULT_REMOTE_CAMERA_SETTINGS} from "../src/lib/remoteCameraApi";
@@ -194,11 +195,11 @@ function CaptureFixture(){const [status,setStatus]=useState<CameraStatus>({mode:
 function CrosswalkFixture(){const [status,setStatus]=useState<CameraStatus>({mode:"receiver",simulation_enabled:false,simulation_paused:false,simulation_density:"normal",frame_available:false,streaming:true,active_source_id:"camera_a",resolution:null,content_type:null,received_at_ms:null,age_ms:null,frame_number:0,size_bytes:0,origin:null,stale:false,frame_url:null,upload_endpoint:""});return <CrosswalksPage cameraStatus={status} showSimulationTools={false} changingMode={false} onSimulationChange={async()=>{}} onCameraStatusChange={setStatus}/>;}
 async function main(){
   const content=nativeWorkspacePage?<div className="experiment-page native-lab-page"><NativeSimulationWorkspace profile="fixture"/></div>:page==="cameras"?<CameraFixture/>:page==="diagnostics"?<CameraDiagnosticsPage/>:page==="network"?<NetworkFixture/>:page==="junctions"?<JunctionNetworkPage cameraStatus={null} showSimulationTools={false} changingMode={false} onSimulationChange={async()=>{}}/>:page==="crosswalks"?<CrosswalkFixture/>:page==="review"?<DatasetReviewPage/>:page==="capture"?<CaptureFixture/>:page==="training"?<TrainExportPage/>:page==="experiments"?<SimulationLabPage/>:page==="models"?<ModelRegistryPage runtimeSettings={fallbackRuntimeSettings} onSettingsChange={()=>{}}/>:<DashboardPage health={null} smokeStatus={null} cameraStatus={null} apiState={apiState} onRefresh={()=>{}} refreshing={false} onNavigate={id=>{selected=id;}}/>;
-  flushSync(()=>root.render(<AppShell activePage={routes[page]} apiState={apiState} cameraStatus={null} onPageChange={id=>{selected=id;}} showSimulationTools={page==="experiments"||nativeWorkspacePage} onSimulationToolsToggle={()=>{}}>{content}</AppShell>));
+  flushSync(()=>root.render(<AppShell activePage={routes[page]} workspace={workspaceForPage(routes[page]).id} onWorkspaceChange={id=>{selected=WORKSPACES.find(w=>w.id===id)!.first;}} apiState={apiState} cameraStatus={null} onPageChange={id=>{selected=id;}} showSimulationTools={page==="experiments"||nativeWorkspacePage} onSimulationToolsToggle={()=>{}}>{content}</AppShell>));
   for(let i=0;i<20;i++){if((page!=="models"||document.querySelector(".workspace-page")?.textContent?.includes("fixture_model"))&&(page!=="cameras"||document.querySelector(".workspace-page")?.textContent?.includes("camera_b")))break;await pause();}
   await pause();
   const mobile=innerWidth<=760;
-  check(Boolean(document.querySelector(".primary-rail .rail-toggle")) && Boolean(document.querySelector(".secondary-rail .rail-toggle")),"Accessible responsive navigation toggles missing");
+  check(Boolean(document.querySelector(".mesh-rail .mesh-rail-toggle")) && Boolean(document.querySelector(".mesh-layers")),"Accessible responsive navigation toggles missing");
   check(document.documentElement.scrollWidth<=innerWidth+1,"Page-level horizontal overflow");
   if(nativeWorkspacePage){
     const enabled=(label:string)=>Boolean(findButton(label)&&!findButton(label)!.disabled);

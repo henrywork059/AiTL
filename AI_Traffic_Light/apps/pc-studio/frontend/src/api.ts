@@ -178,6 +178,8 @@ export async function saveActiveZones(zones: Zone[]): Promise<ZoneStatus> {
 export async function resetActiveZones(): Promise<ZoneStatus> { return requestJsonStrict<ZoneStatus>(`${API_BASE}/api/zones/reset`, { method: "POST" }); }
 export async function fetchTrafficState(): Promise<TrafficState> { return requestJson<TrafficState>(`${API_BASE}/api/traffic/state`, mockTrafficState); }
 
+export async function fetchTrafficStateStrict(signal?: AbortSignal): Promise<TrafficState> { return requestJsonStrict<TrafficState>(`${API_BASE}/api/traffic/state`, { signal, cache: "no-store" }); }
+
 export async function fetchSignalRules(): Promise<SignalRulesConfig> {
   return requestJsonStrict<SignalRulesConfig>(`${API_BASE}/api/traffic/signal-rules`);
 }

@@ -7,13 +7,14 @@ import {
   fetchSignalDecisionHistory,
   fetchSignalRules,
   fetchSignalStatus,
-  fetchTrafficState,
+  fetchTrafficStateStrict,
   previewSignalRules,
   resetSignalRules,
   resetSignalRulesRuntime,
   saveSignalRules,
   setSignalTestInputs,
 } from "../api";
+import { useObservationFreshness } from "../lib/useObservationFreshness";
 import { useSerialPolling } from "../lib/useSerialPolling";
 import type {
   SignalDecisionHistory,
@@ -141,8 +142,15 @@ function statusClass(state: string): string {
 
 export function TrafficLogicPage() {
   const [tab, setTab] = useState<TabId>("live");
-  const [traffic, setTraffic] = useState<ScenarioTrafficState | null>(null);
-  const [signal, setSignal] = useState<ScenarioSignalStatus | null>(null);
+  const [reportedTraffic, setTraffic] = useState<ScenarioTrafficState | null>(null);
+  const [receivedAt, setReceivedAt] = useState<number | null>(null);
+  const [reportedSignal, setSignal] = useState<ScenarioSignalStatus | null>(null);
+  const recent = useObservationFreshness(receivedAt, 0);
+  const sourceAge = reportedTraffic?.source_timestamp_ms == null || receivedAt == null ? null : receivedAt - reportedTraffic.source_timestamp_ms;
+  const observationFresh = useObservationFreshness(receivedAt, sourceAge);
+  const signal = recent ? reportedSignal : null;
+  const traffic = recent && observationFresh && signal?.data_fresh && !reportedTraffic?.data_source?.startsWith("inference_unavailable") ? reportedTraffic : null;
+  const previewAvailable = Boolean(traffic && signal && PHASE_KEYS.includes(signal.phase_key as SignalPhaseKey));
   const [savedConfig, setSavedConfig] = useState<ScenarioSignalRulesConfig | null>(null);
   const [draftConfig, setDraftConfig] = useState<ScenarioSignalRulesConfig | null>(null);
   const [zones, setZones] = useState<Zone[]>([]);
@@ -175,13 +183,15 @@ export function TrafficLogicPage() {
 
   const pollLiveState = useCallback(async () => {
     try {
-      const [nextTraffic, nextSignal] = await Promise.all([fetchTrafficState(), fetchSignalStatus()]);
+      const [nextTraffic, nextSignal] = await Promise.all([fetchTrafficStateStrict(), fetchSignalStatus()]);
       setTraffic(nextTraffic as ScenarioTrafficState);
       const scenarioSignal = nextSignal as unknown as ScenarioSignalStatus;
       setSignal(scenarioSignal);
+      setReceivedAt(Date.now());
       setTestInputs(scenarioSignal.test_inputs);
       setError(null);
     } catch (nextError) {
+      setTraffic(null); setSignal(null); setReceivedAt(null); setPreview(null);
       setError(nextError instanceof Error ? nextError.message : "Traffic state could not be evaluated.");
     }
   }, []);
@@ -191,7 +201,7 @@ export function TrafficLogicPage() {
     async function initial() {
       try {
         const [nextTraffic, nextSignal, config, nextHistory, zoneStatus] = await Promise.all([
-          fetchTrafficState(),
+          fetchTrafficStateStrict(),
           fetchSignalStatus(),
           fetchSignalRules(),
           fetchSignalDecisionHistory(300),
@@ -202,6 +212,7 @@ export function TrafficLogicPage() {
         const scenarioSignal = nextSignal as unknown as ScenarioSignalStatus;
         setTraffic(nextTraffic as ScenarioTrafficState);
         setSignal(scenarioSignal);
+      setReceivedAt(Date.now());
         setSavedConfig(scenarioConfig);
         setDraftConfig(cloneConfig(scenarioConfig));
         setZones(zoneStatus.zones);
@@ -365,12 +376,13 @@ export function TrafficLogicPage() {
   }
 
   async function previewLiveObservation() {
+    if (!previewAvailable || !traffic || !signal) { setPreview(null); setError("Current qualified observation unavailable."); return; }
     try {
       const next = await previewSignalRules({
-        phase_key: signal?.phase_key && PHASE_KEYS.includes(signal.phase_key as SignalPhaseKey) ? signal.phase_key : "vehicle_green",
-        pedestrians_waiting: traffic?.pedestrians_waiting ?? 0,
-        pedestrians_crossing: traffic?.pedestrians_crossing ?? 0,
-        vehicles_waiting: traffic?.vehicles_waiting ?? 0,
+        phase_key: signal.phase_key as SignalPhaseKey,
+        pedestrians_waiting: traffic.pedestrians_waiting,
+        pedestrians_crossing: traffic.pedestrians_crossing,
+        vehicles_waiting: traffic.vehicles_waiting,
         zone_class_counts: traffic?.zone_class_counts ?? {},
       });
       setPreview(next);
@@ -397,7 +409,7 @@ export function TrafficLogicPage() {
           </div>
           <div className="signal-toolbar-actions">
             <span className={signal?.winning_scenario_id ? "status-pill status-secondary" : "status-pill muted"}>
-              {signal?.winning_scenario_label ? `Winner: ${signal.winning_scenario_label}` : "No scenario winner"}
+              {!signal ? "Controller status unavailable" : signal.winning_scenario_label ? `Winner: ${signal.winning_scenario_label}` : "No scenario winner"}
             </span>
             {dirty && <span className="status-pill status-planned">unsaved</span>}
           </div>
@@ -466,7 +478,7 @@ export function TrafficLogicPage() {
                     <div><span>Phase key</span><strong>{signal.phase_key}</strong></div>
                   </div>
                 </>
-              ) : <p>Loading controller state...</p>}
+              ) : <p>Controller status unavailable or loading.</p>}
               {signal?.fallback_reason && <p className="warning-box">{signal.fallback_reason}</p>}
               {signal?.incident_hold && <p className="error-message">Simulation incident hold is active. Clear it from Test & Safety.</p>}
             </section>
@@ -486,7 +498,7 @@ export function TrafficLogicPage() {
           </div>
 
           <section className="panel">
-            <div className="panel-header"><div><h2>Live region / class observation</h2><p className="placeholder-copy">These per-frame class counts are the values available to region/class scenario conditions.</p></div><button type="button" onClick={() => void previewLiveObservation()}>Preview current observation</button></div>
+            <div className="panel-header"><div><h2>Live region / class observation</h2><p className="placeholder-copy">These per-frame class counts are the values available to region/class scenario conditions.</p></div><button type="button" disabled={!previewAvailable} onClick={() => void previewLiveObservation()}>Preview current observation</button></div>
             <div className="scenario-zone-grid">
               {countableZones.length === 0 ? <p className="placeholder-copy">Configure regions first to use region/class scenario conditions.</p> : countableZones.map((zone) => {
                 const counts = traffic?.zone_class_counts?.[zone.id] ?? {};
@@ -494,13 +506,13 @@ export function TrafficLogicPage() {
                   <article className="scenario-zone-card" key={zone.id}>
                     <div><strong>{zone.label}</strong><small>{zone.id} · {zone.type.replaceAll("_", " ")}</small></div>
                     <div className="scenario-zone-counts">
-                      {Object.keys(counts).length === 0 ? <span>no detections</span> : Object.entries(counts).map(([name, count]) => <span key={name}>{name}: <strong>{count}</strong></span>)}
+                      {!traffic ? <span>Observation unavailable</span> : Object.keys(counts).length === 0 ? <span>no detections</span> : Object.entries(counts).map(([name, count]) => <span key={name}>{name}: <strong>{count}</strong></span>)}
                     </div>
                   </article>
                 );
               })}
             </div>
-            {preview && <p className="small-note">Preview winner: <strong>{(preview as SignalRulesPreview & { winning_scenario_id?: string | null }).winning_scenario_id ?? "none"}</strong>; effective phase duration {preview.effective_duration_seconds.toFixed(1)}s. Preview does not mutate the running controller.</p>}
+            {preview && previewAvailable && <p className="small-note">Preview winner: <strong>{(preview as SignalRulesPreview & { winning_scenario_id?: string | null }).winning_scenario_id ?? "none"}</strong>; effective phase duration {preview.effective_duration_seconds.toFixed(1)}s. Preview does not mutate the running controller.</p>}
           </section>
         </div>
       )}
@@ -638,7 +650,7 @@ export function TrafficLogicPage() {
                 <label className="inline-check"><input type="checkbox" checked={testInputs.mobility_assistance} onChange={(event) => setTestInputs((current) => ({ ...current, mobility_assistance: event.target.checked }))} /> Mobility assistance test flag</label>
                 <label className="inline-check"><input type="checkbox" checked={testInputs.incident_person_fallen} onChange={(event) => setTestInputs((current) => ({ ...current, incident_person_fallen: event.target.checked }))} /> Fallen-person incident test flag</label>
               </div>
-              <div className="button-row wrap-row"><button className="primary" type="button" onClick={() => void applyTestInputs()}>Apply test inputs</button><button type="button" onClick={() => void previewLiveObservation()}>Preview current observation</button></div>
+              <div className="button-row wrap-row"><button className="primary" type="button" onClick={() => void applyTestInputs()}>Apply test inputs</button><button type="button" disabled={!previewAvailable} onClick={() => void previewLiveObservation()}>Preview current observation</button></div>
               <p className="small-note">These flags do not mean the current perception model detects mobility assistance or falls.</p>
             </section>
 

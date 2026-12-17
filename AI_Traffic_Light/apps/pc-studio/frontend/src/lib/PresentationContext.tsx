@@ -39,6 +39,7 @@ const ZH: Record<string, string> = {
   "Pedestrian demand": "行人需求", "Decision": "決策", "Unavailable": "不可用",
   "Assigned sources": "已指定來源", "No sources assigned.": "尚未指定來源。",
   "Vision": "視覺影像", "Configure": "設定", "Assigned camera preview · read-only": "已指定相機預覽 · 唯讀",
+  "Collapse": "收合", "Search junctions": "搜尋路口", "Camera and warning status unavailable or stale.": "相機及警告狀態不可用或已過時。",
   "Pin to map": "固定於地圖", "Expand": "展開", "Close": "關閉",
   "Phase is a prototype controller display. Physical signal feedback is unavailable.": "燈號階段來自原型控制器。實體燈號回饋不可用。",
   "Configured links do not establish live cooperation.": "已設定的連線並不代表即時協作。",
