@@ -124,6 +124,16 @@ def main() -> int:
             assert manifest["classes"] == {"0": "person", "1": "car"}
             assert manifest["checkpoint"]["sha256"] == hashlib.sha256(package.read("best.pt")).hexdigest()
             assert manifest["physical_actuation_enabled"] is False
+        checkpoint = temporary_root / "outputs" / "training" / status["active_run_id"] / "weights" / "best.pt"
+        assert checkpoint.read_bytes() == b"fake-test-weight"
+        checkpoint.write_bytes(b"")
+        try:
+            service.export_runtime(status["active_run_id"], 0.1)
+        except AppError as exc:
+            assert exc.status_code == 409
+        else:
+            raise AssertionError("Empty checkpoint export accepted")
+        checkpoint.write_bytes(b"fake-test-weight")
         for invalid in ("../outside", "train_wrong"):
             try:
                 service.export_runtime(invalid, 0.1)

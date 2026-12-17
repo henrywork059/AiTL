@@ -7,6 +7,7 @@ import {createRoot} from "react-dom/client";
 import {flushSync} from "react-dom";
 import {AppShell} from "../src/layout/AppShell";
 import {PresentationProvider} from "../src/lib/PresentationContext";
+import {WorkspaceVisibility} from "../src/lib/WorkspaceVisibility";
 import {NetworkPage} from "../src/pages/NetworkPage";
 import {ArchitectureWorkspace} from "../src/pages/EngineeringWorkspaces";
 import {WORKSPACES,workspaceForPage} from "../src/constants/workspaces";
@@ -212,7 +213,11 @@ async function main(){
   if(presentationPage){
     // Fullscreen is optional; explicitly exercise the fallback presentation layout.
     Object.defineProperty(document.documentElement,"requestFullscreen",{value:()=>Promise.reject(new Error("Fixture fullscreen unavailable")),configurable:true});
-    flushSync(()=>root.render(<PresentationProvider><AppShell activePage="network" workspace="network" onWorkspaceChange={id=>{selected=WORKSPACES.find(w=>w.id===id)!.first;}} onPageChange={id=>{selected=id;}} apiState={apiState} cameraStatus={null} showSimulationTools={false} onSimulationToolsToggle={()=>{throw Error("Presentation changed simulation tools");}}><NetworkPage cameraStatus={null} onOpen={id=>{selected=id;}} onConfigure={()=>{throw Error("Unexpected configuration mutation");}} onAnalytics={()=>{selected="traffic_analytics";}} /></AppShell></PresentationProvider>));
+    function PresentationFixture(){
+      const [visible,setVisible]=useState(true);
+      return <PresentationProvider><AppShell activePage="network" workspace="network" onWorkspaceChange={id=>{selected=WORKSPACES.find(w=>w.id===id)!.first;}} onPageChange={id=>{selected=id;}} apiState={apiState} cameraStatus={null} showSimulationTools={false} onSimulationToolsToggle={()=>{throw Error("Presentation changed simulation tools");}}><button id="fixture-map-visibility" onClick={()=>setVisible(v=>!v)}>Toggle fixture map visibility</button><WorkspaceVisibility active={visible}><NetworkPage cameraStatus={null} onOpen={id=>{selected=id;}} onConfigure={()=>{throw Error("Unexpected configuration mutation");}} onAnalytics={()=>{selected="traffic_analytics";}} /></WorkspaceVisibility></AppShell></PresentationProvider>;
+    }
+    flushSync(()=>root.render(<PresentationFixture/>));
     await waitFor(()=>findButton("Presentation View"),"Presentation entry unavailable");
     flushSync(()=>findButton("Presentation View")!.click());
     const badge=()=>document.querySelector(".mesh-showcase [data-evidence]");
@@ -231,6 +236,14 @@ async function main(){
     junctionObservationAge=0;await waitFor(()=>badge()?.getAttribute("data-evidence")==="physical_camera","Fresh evidence did not recover");
     junctionFailure=true;await waitFor(()=>badge()?.getAttribute("data-evidence")==="unavailable","Failed API retained live evidence");
     junctionFailure=false;await waitFor(()=>badge()?.getAttribute("data-evidence")==="physical_camera","Failed API did not recover");
+    await waitFor(()=>document.querySelector(".network-map-surface canvas"),"Map canvas unavailable");
+    const canvas=document.querySelector(".network-map-surface canvas");
+    const chosen=document.querySelector<HTMLSelectElement>(".network-map-picker select")?.value;
+    flushSync(()=>document.getElementById("fixture-map-visibility")!.click());
+    await waitFor(()=>!document.querySelector(".network-map-surface canvas"),"Hidden map retained renderer canvas");
+    flushSync(()=>document.getElementById("fixture-map-visibility")!.click());
+    await waitFor(()=>document.querySelector(".network-map-surface canvas")&&document.querySelector(".network-map-surface canvas")!==canvas,"Map renderer was not recreated");
+    check(document.querySelector<HTMLSelectElement>(".network-map-picker select")?.value===chosen,"Map selection lost across visibility change");
     check(junctionSaves===0&&demoRequests===0,"Read-only demonstration issued a write");
     result.textContent="MESH_WORKSPACE_PASS · synthetic API fixture";return;
   }

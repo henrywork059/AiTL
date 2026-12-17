@@ -204,7 +204,7 @@ export function TrainExportPage({ onOpenModels, onOpenReview }: { onOpenModels?:
             <div><span>Output directory</span><strong>{status?.output_path ?? "none"}</strong></div>
             <div><span>Best checkpoint</span><strong>{status?.best_model_path ?? "not produced"}</strong></div>
           </div>
-          <p className="small-note">Export bundles the completed run checkpoint and available class metadata with a SHA-256 manifest. Trusted local PC use only; runtime deployment is not qualified. No dataset images or controller configuration are included.</p>
+          <p className="small-note">Export bundles the completed run checkpoint and available class metadata with a SHA-256 manifest. Trusted local PC use only; runtime deployment is not qualified. The archive adds no dataset files or controller configuration. Checkpoints may retain training metadata; inspect before sharing.</p>
           {status?.error && <p className="error-message">{status.error}</p>}
           <button type="button" disabled={exporting || !status?.active_run_id || !status.best_model_path || !["completed", "early_stopped"].includes(status.status)} onClick={() => void downloadRuntime()}>{exporting ? "Exporting..." : "Export runtime package"}</button>
           {onOpenModels && status?.best_model_path && (status.status === "completed" || status.status === "early_stopped") && <button type="button" onClick={onOpenModels}>Review checkpoint in Models</button>}

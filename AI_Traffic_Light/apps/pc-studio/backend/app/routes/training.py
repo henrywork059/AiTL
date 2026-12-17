@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
+from starlette.background import BackgroundTask
 from app.services.runtime_settings import runtime_settings_service
 
 from app.core.api_response import ok
@@ -51,7 +52,7 @@ def export_runtime_package(run_id: str, request: Request):
                 yield chunk
         finally:
             archive.close()
-    return StreamingResponse(chunks(), media_type="application/zip", headers={
+    return StreamingResponse(chunks(), media_type="application/zip", background=BackgroundTask(archive.close), headers={
         "Content-Disposition": 'attachment; filename="' + run_id + '-runtime.zip"', "Cache-Control": "no-store",
     })
 

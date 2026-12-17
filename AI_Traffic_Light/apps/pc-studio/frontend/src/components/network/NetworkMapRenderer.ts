@@ -345,6 +345,7 @@ export class NetworkMapRenderer {
     }
   };
   dispose() {
+    if (this.disposed) return;
     this.disposed = true;
     if (this.frame !== null) cancelAnimationFrame(this.frame);
     this.observer.disconnect(); this.controls.removeEventListener("change", this.schedule);
@@ -357,6 +358,6 @@ export class NetworkMapRenderer {
     this.grid.geometry.dispose();
     (Array.isArray(this.grid.material) ? this.grid.material : [this.grid.material]).forEach(m => m.dispose());
     this.cube.dispose(); this.disc.dispose(); this.ringGeometry.dispose();
-    Object.values(this.materials).forEach(m => m.dispose()); this.renderer.dispose();
+    Object.values(this.materials).forEach(m => m.dispose()); this.renderer.dispose(); this.renderer.forceContextLoss();
   }
 }
