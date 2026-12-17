@@ -8,6 +8,7 @@ import { currentNetworkObservation, qualifiedDecisionContext } from "../lib/netw
 import { inspectionSelection, chooseInspectionSource, type InspectionSelection } from "../lib/inspectionSelection";
 import { validDetectionFrame, engineeringMotion } from "../lib/engineeringEvidence";
 import { currentTracking } from "../lib/trackingPreviewState";
+import { recordedCooperationContext } from "../lib/cooperationContext";
 import { useObservationFreshness } from "../lib/useObservationFreshness";
 import { useSerialPolling } from "../lib/useSerialPolling";
 import type { JunctionNetworkOverview } from "../types/junctionNetwork";
@@ -55,6 +56,7 @@ export function IntelligenceWorkspace({ onOpen, inspection, onInspection }: { on
   useObservationFreshness(nextExpiry, 0, 0); // Re-render when the next reported prediction expires.
   const live = Boolean(node && snapshot && source === node.live.source_id && observationFresh && currentNetworkObservation(node, snapshot.overview, Date.now() - snapshot.requestStarted));
   const decision = qualifiedDecisionContext(node,live,source);
+  const cooperation = recordedCooperationContext(decision);
   const crossingFresh = useObservationFreshness(snapshot?.requestStarted ?? null, 0);
   const crossingIds = Object.values(snapshot?.overview.network.intersections.find(j => j.id === node?.id)?.crosswalk_edges ?? {}).filter((id): id is string => typeof id === "string");
   const crossings = crossingFresh && snapshot?.crossings ? crossingIds.flatMap(id => snapshot.crossings?.crosswalks[id] ? [snapshot.crossings.crosswalks[id]] : []) : [];
@@ -93,7 +95,7 @@ export function IntelligenceWorkspace({ onOpen, inspection, onInspection }: { on
       {frame && <><p>Frame identity: {frame.frame_id} · {new Date(frame.timestamp_ms).toLocaleString()} · {frame.image_width} × {frame.image_height} px</p><svg role="img" aria-label="Recorded detection box coordinates, not camera imagery" viewBox={`0 0 ${frame.image_width} ${frame.image_height}`} style={{width:"100%",maxHeight:340,border:"1px solid currentColor"}}>{frame.detections.map(d=><rect key={d.id} x={d.box_xyxy[0]} y={d.box_xyxy[1]} width={d.box_xyxy[2]-d.box_xyxy[0]} height={d.box_xyxy[3]-d.box_xyxy[1]} fill="none" stroke="var(--color-primary)" vectorEffect="non-scaling-stroke"/>)}</svg><div className="table-scroll"><table className="data-table"><thead><tr><th>Class</th><th>Confidence</th><th>Original box (px)</th></tr></thead><tbody>{frame.detections.map(d=><tr key={d.id}><td>{d.class_name}</td><td>{(100*d.confidence).toFixed(1)}%</td><td>{d.box_xyxy.map(v=>v.toFixed(1)).join(", ")}</td></tr>)}</tbody></table></div></>}
       <p className="small-note">The coordinate plot renders recorded boxes, not camera imagery or calibrated road positions. A detection is not a verified road-user identity. Open camera inspection for the matching image when available.</p>
     </section>}
-    {tab === "Tracking" && <><TrackingDetails data={matching?.experimental_tracking} available={tracking} />
+    {tab === "Tracking" && <><TrackingDetails data={matching?.experimental_tracking} available={tracking} junctionId={node?.id} />
       <section className="panel"><h2>Prediction</h2><p>Predictions are advisory and available only with a current qualified experimental track and its recorded horizon.</p>
         {tracking?.observation && <svg role="img" aria-label="Observed trails (solid) and unexpired predictions (dashed)" viewBox={`0 0 ${tracking.observation.width} ${tracking.observation.height}`} style={{width:"100%",maxHeight:340,border:"1px solid currentColor"}}>{motion.map(track=><g key={track.trackId}>{track.observed.length>1 && <polyline data-engineering-observed points={track.observed.map(p=>p.join(",")).join(" ")} fill="none" stroke="var(--color-chart-vehicle)" strokeWidth="3"/>}{track.prediction && <polyline data-engineering-prediction points={track.prediction.points.map(p=>p.join(",")).join(" ")} fill="none" stroke="var(--color-primary)" strokeWidth="3" strokeDasharray="8 6"/>}</g>)}</svg>}
         {predictions.length ? <div className="table-scroll"><table className="data-table"><thead><tr><th>Track</th><th>Horizon (ms)</th><th>Expiry</th><th>Uncertainty (m)</th></tr></thead><tbody>{predictions.map(track => <tr key={track.trackId}><td>{track.trackId}</td><td>{track.prediction!.horizon_ms}</td><td>{new Date(track.prediction!.expires_at_ms).toLocaleTimeString()}</td><td>{track.prediction!.uncertainty_m ?? "Unavailable"}</td></tr>)}</tbody></table></div> : <p>Prediction evidence unavailable or expired.</p>}
@@ -114,10 +116,18 @@ export function IntelligenceWorkspace({ onOpen, inspection, onInspection }: { on
       {crossings.length && snapshot ? crossings.map(crossing => <CrossingEvidence key={crossing.crosswalk_id} crossing={crossing} receivedAt={snapshot.requestStarted} />) : <p>No current mapped crossing controller evidence.</p>}
       <p className="small-note">Crossing evidence belongs to its own assigned cameras; it is not the selected global camera observation.</p>
     </section>}
-    {tab === "Cooperation" && <section className="panel page-stack"><h2>Configured relationships</h2>
-      {related.length ? related.map(l => <div key={l.id}><strong>{l.source_intersection_id} → {l.destination_intersection_id}</strong>
+    {tab === "Cooperation" && <><section className="panel page-stack"><h2>Configured relationships</h2>
+      {!topologyFresh || !node ? <p>Current topology unavailable or stale.</p> : related.length ? related.map(l => <div key={l.id}><strong>{l.source_intersection_id} → {l.destination_intersection_id}</strong>
         <p>{l.source_approach} · {l.destination_approach} · {l.travel_time_seconds} s configured · {l.enabled ? "enabled" : "disabled"}</p></div>) : <p>No configured links for this junction.</p>}
-      <p className="small-note">Configured links describe topology. Live transfer, message delivery and cooperative execution are unavailable unless separately recorded.</p>
-    </section>}
+      <p className="small-note">Configured links describe topology, not observed traffic transfer.</p>
+    </section><section className="panel page-stack"><h2>Recorded decision neighbour context</h2>
+      {decision && cooperation ? <>
+        <p>Decision {String(decision.decision_id ?? "ID unavailable")} · source {String(decision.source_id ?? "Unavailable")} · frame {String(decision.source_frame_number ?? "Unavailable")}</p>
+        <p>Cooperative-control flag: {cooperation.activeFlag === null ? "Unavailable" : cooperation.activeFlag ? "Reported active (not execution proof)" : "Reported inactive"}</p>
+        {cooperation.neighbors === null ? <p>Recorded neighbour metadata unavailable or invalid.</p> : cooperation.neighbors.length === 0 ? <p>No neighbours recorded in this decision context.</p> :
+          <div className="table-scroll"><table className="data-table"><thead><tr><th>Link</th><th>Direction</th><th>Neighbour</th><th>Approaches (local / neighbour)</th><th>Configured travel (s)</th><th>Configured state</th></tr></thead><tbody>{cooperation.neighbors.map(n => <tr key={JSON.stringify([n.linkId,n.direction])}><td>{n.linkId}</td><td>{n.direction}</td><td>{n.neighborId}</td><td>{n.localApproach} / {n.neighborApproach}</td><td>{n.travelSeconds}</td><td>{n.enabled ? "Enabled" : "Disabled"}</td></tr>)}</tbody></table></div>}
+      </> : <p>No fresh source-qualified decision neighbour context.</p>}
+      <p className="small-note">Recorded neighbour context contains topology metadata only. Live message delivery, observed transfer and cooperative execution evidence are unavailable; the controller flag does not establish physical execution.</p>
+    </section></>}
   </div>;
 }

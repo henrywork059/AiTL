@@ -18,6 +18,7 @@ try {
   fs.copyFileSync(path.join(root, "src/lib/analyticsHistory.ts"), path.join(temp, "lib/analyticsHistory.ts"));
   fs.copyFileSync(path.join(root, "src/lib/networkMapModel.ts"), path.join(temp, "lib/networkMapModel.ts"));
   fs.copyFileSync(path.join(root, "src/lib/networkObservation.ts"), path.join(temp, "lib/networkObservation.ts"));
+  fs.copyFileSync(path.join(root, "src/lib/cooperationContext.ts"), path.join(temp, "lib/cooperationContext.ts"));
   for (const file of ["junctionNetworkView.ts", "regionCounts.ts", "inspectionSelection.ts", "configComparison.ts", "showcaseEvidence.ts", "viewPreferences.ts"]) fs.copyFileSync(path.join(root, "src/lib", file), path.join(temp, "lib", file));
   fs.copyFileSync(path.join(root, "src/types/crosswalks.ts"), path.join(temp, "types/crosswalks.ts"));
   fs.writeFileSync(path.join(temp, "package.json"), '{"type":"commonjs"}');
@@ -166,6 +167,20 @@ try {
   assert.equal(qualifiedDecisionContext(explained,true,"other"),null);
   assert.equal(qualifiedDecisionContext(explained,false,"cam"),null);
   assert.equal(qualifiedDecisionContext({...explained,live:{...explained.live,source_timestamp_ms:9001}},true,"cam"),null);
+  const {recordedCooperationContext: projectCooperation} = require(path.join(temp, "dist/lib/cooperationContext.js"));
+  const neighbor = {link_id:"l",direction:"outbound",neighbor_intersection_id:"b",local_approach:"east",neighbor_approach:"west",travel_time_seconds:12,enabled:true};
+  const attributed = {...explained,live:{...explained.live,decision_context:{...explained.live.decision_context,neighbor_context:[neighbor],cooperative_control_active:false}}};
+  const qualified = qualifiedDecisionContext(attributed,true,"cam");
+  assert.deepEqual(projectCooperation(qualified),{activeFlag:false,neighbors:[{linkId:"l",direction:"outbound",neighborId:"b",localApproach:"east",neighborApproach:"west",travelSeconds:12,enabled:true}]});
+  assert.equal(projectCooperation(qualifiedDecisionContext(attributed,false,"cam")),null);
+  assert.equal(projectCooperation(qualifiedDecisionContext(attributed,true,"other")),null);
+  assert.deepEqual(projectCooperation({neighbor_context:[]}),{activeFlag:null,neighbors:[]});
+  assert.equal(projectCooperation({cooperative_control_active:false}).neighbors,null);
+  assert.equal(projectCooperation({...qualified,neighbor_context:[neighbor,neighbor]}).neighbors,null);
+  for (const invalid of [null,{...neighbor,direction:"unknown"},{...neighbor,travel_time_seconds:NaN},{...neighbor,enabled:"false"},{...neighbor,neighbor_intersection_id:""}])
+    assert.equal(projectCooperation({...qualified,neighbor_context:[neighbor,invalid]}).neighbors,null);
+  assert.equal(projectCooperation({...qualified,cooperative_control_active:true}).activeFlag,true);
+  assert.equal(projectCooperation({...qualified,neighbor_context:[{...neighbor,direction:"inbound",enabled:false}]}).neighbors[0].enabled,false);
   const { reliabilitySummary, matchingDecisionSample, uniqueEventRecords } = require(path.join(temp,"dist/lib/analyticsHistory.js"));
   const status=(t,category)=>({timestamp_ms:t,monotonic_ms:t,category,strategy:"adaptive",profile:"Normal"});
   const rel=reliabilitySummary([status(0,"fallback"),status(1000,"fallback"),status(2000,"adaptive_fresh"),status(3000,"adaptive_fresh"),status(9000,"adaptive_fresh")],1000,0,9000);

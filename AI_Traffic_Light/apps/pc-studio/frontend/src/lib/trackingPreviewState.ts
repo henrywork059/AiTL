@@ -21,3 +21,22 @@ export function validTrail(points: number[][] | undefined, width: number, height
 export function trackingNumber(value: number | null | undefined, suffix: string) {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? `${value.toFixed(1)} ${suffix}` : "Unavailable";
 }
+
+/** Read only geometry/time-gated, camera-local association evidence. Not persistent identity. */
+export function qualifiedAssociationPairs(data: ExperimentalTracking | null, junctionId?: string) {
+  const associations=data?.analytics?.associations;
+  if (!data || associations?.state !== "available" || !Array.isArray(associations.pairs)) return [];
+  const ids=new Set(data.tracks.filter(track=>track.state==="observed").map(track=>track.track_id));
+  return associations.pairs.flatMap((value:unknown)=>{
+    if (!value || typeof value!=="object") return [];
+    const row=value as Record<string,unknown>;
+    const {source_id,track_id,other_source_id,other_track_id,intersection_id,distance_m,uncertainty_m,state,identity_persistent}=row;
+    if (source_id!==data.source_id || typeof track_id!=="string" || !ids.has(track_id) ||
+      typeof other_source_id!=="string" || !other_source_id || other_source_id===source_id ||
+      typeof other_track_id!=="string" || !other_track_id || typeof intersection_id!=="string" || !intersection_id ||
+      (junctionId!==undefined && intersection_id!==junctionId) || state!=="geometry_time_gated" || identity_persistent!==false ||
+      typeof distance_m!=="number" || !Number.isFinite(distance_m) || distance_m<0 ||
+      typeof uncertainty_m!=="number" || !Number.isFinite(uncertainty_m) || uncertainty_m<0) return [];
+    return [{trackId:track_id,otherSource:other_source_id,otherTrack:other_track_id,junction:intersection_id,distance:distance_m,uncertainty:uncertainty_m}];
+  });
+}
