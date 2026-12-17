@@ -356,3 +356,5 @@ Corrective status through update 09 (source review only): 75/176 complete, 93 pa
 Corrective status through update 10: 75/176 source complete; 93 partial; 1 missing; 7 blocked. Configuration compare-and-write and view-only preference persistence advanced; durable recovery and full shared data ownership remain open. See FRONTEND_COMPLETENESS_AUDIT.md.
 
 Corrective status through update 11 (source review only): 78/176 complete, 90 partial, 1 missing, 7 blocked. The audit now reconciles all 93 formerly partial requirements with explicit closure gates. Pinned Vision, alert discovery and guided junction configuration advanced to source completion; exact CI and Windows/physical acceptance remain distinct.
+
+Corrective status through update 12 (source review only): 82/176 complete, 86 partial, 1 missing, 7 blocked. Vision qualification, bounded observation grouping, exclusive map lifecycle and research gating advanced to source completion. Capture and semantic zoom remain partial; no calibrated road-region projection, physical confirmation or owner acceptance inferred. See FRONTEND_COMPLETENESS_AUDIT.md.
