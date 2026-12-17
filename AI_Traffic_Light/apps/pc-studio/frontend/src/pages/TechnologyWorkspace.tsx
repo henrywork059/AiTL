@@ -36,22 +36,23 @@ export function TechnologyWorkspace({ onOpen, onEvidence }: { onOpen: (page: App
   return <div className="page-stack">
     <section className="panel page-stack">
       <h2>{t("Technology gallery")}</h2>
-      <p>Explore the prototype's capabilities and their current limits.</p>
+      <p>{t("Explore the prototype's capabilities and their current limits.")}</p>
       <div className="mesh-feature-grid">{FEATURES.map(item => <button type="button" key={item.id} aria-pressed={selected === item.id} onClick={() => setSelected(item.id)}>
         <strong>{t(FUNCTION_REGISTRY.find(f => f.id === item.id)?.label ?? item.id)}</strong>
         <span>{FUNCTION_REGISTRY.find(f => f.id === item.id)?.area ?? "Unavailable"}</span>
       </button>)}</div>
     </section>
     <section className="panel page-stack">
-      <span className="status-pill">{t(status)}</span>
+      <span className="status-pill">{t("Capability status")}: {t(status)}</span>
+      <p className="small-note"><strong>{t("Evidence classification")}: </strong>{t(evidenceKind ? "Related executed simulation records may be available; independent validation is not established." : "Capability description only; validation not established.")}</p>
       <h2>{t(registry?.label ?? feature.id)}</h2>
       <dl className="mesh-description"><dt>{t("Problem")}</dt><dd>{t(feature.problem)}</dd><dt>{t("Approach")}</dt><dd>{t(feature.approach)}</dd><dt>{t("Benefit")}</dt><dd>{t(feature.benefit)}</dd></dl>
-      <p className="small-note">Capability status comes from the existing function registry. Benefits describe the intended use and require evidence.</p>
+      <p className="small-note">{t("Capability status comes from the existing function registry. Benefits describe the intended use and require evidence.")}</p>
       <div className="mesh-tool-nav">
         <button type="button" onClick={() => onOpen(feature.inspect)}>{t("Inspect capability")}</button>
         <button type="button" onClick={() => onOpen("network")}>{t("Open network")}</button>
-        <button type="button" onClick={() => evidenceKind && onEvidence ? onEvidence(feature.id, evidenceKind) : onOpen("evidence")}>{evidenceKind ? "Review related simulation records" : t("Review evidence")}</button>
-        {!evidenceKind && <p className="small-note">No feature-specific experiment linkage established.</p>}
+        <button type="button" onClick={() => evidenceKind && onEvidence ? onEvidence(feature.id, evidenceKind) : onOpen("evidence")}>{evidenceKind ? t("Review related simulation records") : t("Review evidence")}</button>
+        {!evidenceKind && <p className="small-note">{t("No feature-specific experiment linkage established.")}</p>}
       </div>
     </section>
   </div>;

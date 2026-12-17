@@ -18,7 +18,7 @@ try {
   fs.copyFileSync(path.join(root, "src/lib/analyticsHistory.ts"), path.join(temp, "lib/analyticsHistory.ts"));
   fs.copyFileSync(path.join(root, "src/lib/networkMapModel.ts"), path.join(temp, "lib/networkMapModel.ts"));
   fs.copyFileSync(path.join(root, "src/lib/networkObservation.ts"), path.join(temp, "lib/networkObservation.ts"));
-  for (const file of ["junctionNetworkView.ts", "regionCounts.ts", "inspectionSelection.ts", "configComparison.ts"]) fs.copyFileSync(path.join(root, "src/lib", file), path.join(temp, "lib", file));
+  for (const file of ["junctionNetworkView.ts", "regionCounts.ts", "inspectionSelection.ts", "configComparison.ts", "showcaseEvidence.ts"]) fs.copyFileSync(path.join(root, "src/lib", file), path.join(temp, "lib", file));
   fs.copyFileSync(path.join(root, "src/types/crosswalks.ts"), path.join(temp, "types/crosswalks.ts"));
   fs.writeFileSync(path.join(temp, "package.json"), '{"type":"commonjs"}');
   fs.writeFileSync(path.join(temp, "tsconfig.json"), JSON.stringify({
@@ -67,6 +67,19 @@ try {
     source_mapping_matched: true, observation_provenance: "ai_detection", source_timestamp_ms: 9000, phase: "vehicle_green" }, events: [] };
   const overview = { generated_at_ms: 10000, current_frame_source_id: "cam", observation_intersection_id: "j", junctions: [liveNode] };
   assert.equal(currentNetworkObservation(liveNode, overview, 0), true);
+  const { showcaseEvidence } = require(path.join(temp,"dist/lib/showcaseEvidence.js"));
+  const physical={...liveNode,cameras:[{source_id:"cam",kind:"esp32_cam",saved:true,stream_connected:true}],live:{...liveNode.live,pipeline_source_active:true}};
+  const physicalOverview={...overview,simulation_enabled:false,observation_provenance:"ai_detection",junctions:[physical]};
+  assert.equal(showcaseEvidence(physicalOverview,physical,"cam",true,0),"physical_camera");
+  assert.equal(showcaseEvidence(physicalOverview,physical,"cam",true,4001),"unavailable");
+  assert.equal(showcaseEvidence(physicalOverview,physical,"other",true,0),"unavailable");
+  assert.equal(showcaseEvidence(physicalOverview,physical,"cam",false,0),"unavailable");
+  assert.equal(showcaseEvidence({...physicalOverview,simulation_enabled:true},physical,"cam",true,0),"unavailable");
+  assert.equal(showcaseEvidence(physicalOverview,{...physical,cameras:[]},"cam",true,0),"unavailable");
+  const synthetic={...physical,cameras:[{source_id:"cam",kind:"simulation"}],live:{...physical.live,observation_provenance:"simulation"}};
+  assert.equal(showcaseEvidence({...physicalOverview,simulation_enabled:true,observation_provenance:"simulation"},synthetic,"cam",true,0),"simulation");
+  const manual={...physical,live:{...physical.live,observation_provenance:"manual_test"}};
+  assert.equal(showcaseEvidence({...physicalOverview,observation_provenance:"manual_test"},manual,"cam",true,0),"manual_test");
   assert.equal(currentNetworkObservation(liveNode, overview, 4001), false);
   assert.equal(currentNetworkObservation(liveNode, { ...overview, current_frame_source_id: "other" }, 0), false);
   assert.equal(networkMapNodes(overview, 0, false)[0].phase, null);

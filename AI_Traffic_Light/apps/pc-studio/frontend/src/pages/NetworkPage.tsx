@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { PhysicalShowcase } from "../components/PhysicalShowcase";
 import { NetworkMap } from "../components/network/NetworkMap";
 import { JunctionInspector } from "../components/network/JunctionInspector";
 import { VisionPanel, type VisionMode } from "../components/network/VisionPanel";
@@ -16,8 +17,8 @@ import type { JunctionNetworkOverview } from "../types/junctionNetwork";
 import type { AppPageId } from "../types/app";
 import type { CameraStatus } from "../types";
 
-export function NetworkPage({ cameraStatus, onConfigure, onAnalytics, inspection, onInspection }: { onOpen: (page: AppPageId) => void; cameraStatus: CameraStatus | null; onConfigure: (id: string) => void; onAnalytics: (id: string) => void; inspection?: InspectionSelection | null; onInspection?: (selection: InspectionSelection) => void }) {
-  const { t } = usePresentation();
+export function NetworkPage({ cameraStatus, onConfigure, onAnalytics, inspection, onInspection, onOpen }: { onOpen: (page: AppPageId) => void; cameraStatus: CameraStatus | null; onConfigure: (id: string) => void; onAnalytics: (id: string) => void; inspection?: InspectionSelection | null; onInspection?: (selection: InspectionSelection) => void }) {
+  const { t, active } = usePresentation();
   const [snapshot, setSnapshot] = useState<{ data: JunctionNetworkOverview; receivedAt: number } | null>(null);
   const [available, setAvailable] = useState(false);
   const [localSelected, setSelected] = useState<string | null>(null);
@@ -72,12 +73,13 @@ export function NetworkPage({ cameraStatus, onConfigure, onAnalytics, inspection
       <span className="status-pill muted">{statusAvailable ? t("Overview connected") : t("Overview unavailable")}</span>
       <button type="button" onClick={() => void runNow()}>{t("Refresh")}</button>
     </div>
-    {error && <p className="error-message" role="alert">{error} {data && "Showing last known topology only."}</p>}
+    {error && <p className="error-message" role="alert">{error} {data && t("Showing last known topology only.")}</p>}
+    {active && <PhysicalShowcase overview={data} node={current} source={inspection?.id === current?.id ? inspection?.preferredSourceId ?? null : current?.primary_source_id ?? current?.source_ids[0] ?? null} statusAvailable={statusAvailable && fresh} elapsedMs={elapsed} onVision={() => setVision("pinned")} onTechnology={() => onOpen("technology")} onEvidence={() => onOpen("evidence")} />}
     <div className="mesh-network-layout">
       <div className="mesh-map-column">
         {observed && data?.simulation_enabled && customGeometry(observed.geometry) && <p className="small-note">Synthetic road users are hidden on custom schematic geometry because its coordinates do not match the simulator.</p>}
         <NetworkMap nodes={nodes} links={data?.links ?? []} selected={selected} onSelect={selectNode} simulation={simulation} />
-        {vision !== "closed" && !statusAvailable && <p className="warning-box" role="status">Vision paused until assigned sources can be verified.</p>}
+        {vision !== "closed" && !statusAvailable && <p className="warning-box" role="status">{t("Vision paused until assigned sources can be verified.")}</p>}
         {vision !== "closed" && current && statusAvailable && <VisionPanel key={current.id} node={current} mode={vision}
           cameraStatus={cameraStatus} sourceId={inspection?.id === current.id ? inspection.preferredSourceId : visionSources[current.id] ?? null} onMode={setVision}
           onSource={id => { setVisionSources(previous => ({ ...previous, [current.id]: id })); if (current.source_ids.includes(id)) onInspection?.({...inspectionSelection(current, inspection ?? null), preferredSourceId:id}); }} />}

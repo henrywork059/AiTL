@@ -128,3 +128,24 @@
   .mesh-presentation .mesh-rail { position: sticky; top: 0; float: left; height: 100dvh; }
   .mesh-presentation .mesh-main { margin-left: var(--mesh-rail); }
 }
+
+/* Physical-first audience display: no fixed-width cards or hidden safety text. */
+.mesh-showcase { display: grid; gap: 12px; min-width: 0; overflow-wrap: anywhere; }
+.mesh-showcase header { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap: 10px; }
+.mesh-showcase :is(h2,h3,p,dl) { margin: 0; }
+.mesh-showcase .status-pill { white-space: normal; max-width: 100%; }
+.mesh-showcase-facts,.mesh-showcase-story { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr)); gap: 10px; }
+.mesh-showcase-facts > div,.mesh-showcase-story > section { min-width:0; padding:12px; border:1px solid var(--color-border-subtle); border-radius:10px; }
+.mesh-showcase-facts dt { color:var(--color-text-secondary); }
+.mesh-showcase-facts dd { margin: 4px 0 0; }
+.mesh-showcase-story h3 { font-size:1.05em; margin-bottom:6px; }
+.mesh-showcase button,.mesh-presentation-guide button { min-height:44px; white-space:normal; }
+.mesh-showcase [data-evidence="unavailable"] { border:1px solid var(--color-border-subtle); }
+.mesh-presentation :is(button,select,a,summary):focus-visible { outline:2px solid var(--color-primary); outline-offset:3px; }
+@media(max-width:600px) {
+  .mesh-presentation .mesh-header-context { flex-wrap:wrap; min-width:0; }
+  .mesh-presentation .mesh-brand { flex-shrink:0; }
+  .mesh-presentation .mesh-showcase-facts,.mesh-presentation .mesh-showcase-story { grid-template-columns:minmax(0,1fr); }
+  .mesh-presentation .mesh-description { grid-template-columns:minmax(0,1fr); gap:4px; }
+  .mesh-presentation .mesh-feature-grid { grid-template-columns:minmax(0,1fr); }
+}

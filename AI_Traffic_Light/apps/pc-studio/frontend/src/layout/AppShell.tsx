@@ -33,7 +33,7 @@ export function AppShell({ activePage, workspace, onPageChange, onWorkspaceChang
 
   return <div className={`mesh-app ${railOpen ? "mesh-rail-open" : ""}`}>
     <TooltipLayer />
-    <a className="workspace-skip-link" href="#workspace-content">Skip to workspace</a>
+    <a className="workspace-skip-link" href="#workspace-content">{t("Skip to workspace")}</a>
     <header className="mesh-header">
       <div className="mesh-brand"><strong>M.E.S.H.</strong><span>PC Studio</span></div>
       <nav className="mesh-layers" aria-label="Application layers">
@@ -44,7 +44,7 @@ export function AppShell({ activePage, workspace, onPageChange, onWorkspaceChang
         <span className="mesh-source">{t(source)}</span>
         <button type="button" aria-pressed={showSimulationTools} onClick={onSimulationToolsToggle}
           title="Show or hide isolated simulation tools"><Icon name="simulation" /><span>{t("Simulation tools")}</span></button>
-        <button type="button" aria-pressed={active} onClick={toggle}>{t(active ? "Exit presentation" : "Presentation View")}</button>
+        <button type="button" aria-pressed={active} onClick={() => { if (!active) onPageChange("network"); toggle(); }}>{t(active ? "Exit presentation" : "Presentation View")}</button>
         {active && <label className="mesh-language">{t("Language")} <select value={language} onChange={e => setLanguage(e.target.value as AudienceLanguage)}>
           <option value="en">English</option><option value="zh-Hant">繁體中文</option>
         </select></label>}

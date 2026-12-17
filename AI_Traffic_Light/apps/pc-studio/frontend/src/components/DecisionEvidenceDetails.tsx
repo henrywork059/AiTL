@@ -1,7 +1,9 @@
+import { usePresentation } from "../lib/PresentationContext";
 const record = (value: unknown): Record<string, unknown> => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const display = (value: unknown) => typeof value === "boolean" ? (value ? "Yes" : "No") : typeof value === "number" && Number.isFinite(value) ? String(value) : typeof value === "string" && value ? value.replaceAll("_", " ") : "Unavailable";
 export function DecisionEvidenceDetails({ context, expanded = false }: { context: Record<string, unknown> | null; expanded?: boolean }) {
-  if (!context) return <p className="small-note">Source-qualified decision explanation unavailable.</p>;
+  const { t } = usePresentation();
+  if (!context) return <p className="small-note">{t("Source-qualified decision explanation unavailable.")}</p>;
   const constraints = record(context.constraints), timing = record(context.timing), scenario = record(context.scenario), emergency = record(context.emergency_context);
   const fields = [
     ["Recommended phase", context.recommended_phase], ["Prototype phase", context.phase],
@@ -15,9 +17,9 @@ export function DecisionEvidenceDetails({ context, expanded = false }: { context
     ["Base duration (s)", timing.base_duration_seconds], ["Effective duration (s)", timing.effective_duration_seconds],
     ["Remaining (s)", timing.seconds_remaining], ["Fallback reason", constraints.fallback_reason]
   ] as const;
-  return <details open={expanded || undefined}><summary>Decision and safety constraints</summary>
-    <dl className="mesh-description">{fields.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{display(value)}</dd></div>)}</dl>
-    {Array.isArray(scenario.conditions) && scenario.conditions.length > 0 && <details><summary>Recorded winning conditions</summary><pre>{JSON.stringify(scenario.conditions,null,2)}</pre></details>}
-    <p className="small-note">Reported prototype policy; permissions do not confirm physical output.</p>
+  return <details open={expanded || undefined}><summary>{t("Decision and safety constraints")}</summary>
+    <dl className="mesh-description">{fields.map(([label,value]) => <div key={label}><dt>{t(label)}</dt><dd>{t(display(value))}</dd></div>)}</dl>
+    {Array.isArray(scenario.conditions) && scenario.conditions.length > 0 && <details><summary>{t("Recorded winning conditions")}</summary><pre>{JSON.stringify(scenario.conditions,null,2)}</pre></details>}
+    <p className="small-note">{t("Reported prototype policy; permissions do not confirm physical output.")}</p>
   </details>;
 }
