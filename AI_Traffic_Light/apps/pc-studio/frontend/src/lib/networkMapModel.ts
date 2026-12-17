@@ -4,6 +4,7 @@ export type MapSourceKind = "physical" | "simulation" | "mixed" | "unknown";
 export type NetworkMapNode = {
   id: string; label: string; position: JunctionPosition; kind: MapSourceKind; geometry?: JunctionGeometry;
   enabled: boolean; phase: string | null; warning: boolean; observed: boolean;
+  alerts?: {severity: "info" | "warning" | "critical"; message: string}[];
   decision: string | null;
   sourceState: "streaming" | "online" | "configured" | "offline" | "unknown";
 };
@@ -32,6 +33,7 @@ export function mapNode(node: JunctionOverviewNode): NetworkMapNode {
     id: node.id, label: node.label, position: node.position, enabled: node.enabled, geometry: node.geometry,
     kind: sourceKind(node.cameras.map(camera => camera.kind)),
     phase: observed ? node.live.phase : null, decision: observed ? node.live.decision : null, warning: node.warning_count > 0, observed,
+    alerts: (node.warnings ?? []).map(w => ({severity:w.severity, message:w.message})),
     sourceState: node.cameras.some(c => c.stream_connected) ? "streaming" :
       node.cameras.some(c => c.device_reachable) ? "online" :
       node.cameras.some(c => c.saved) ? "configured" : node.cameras.length ? "offline" : "unknown",
@@ -55,4 +57,10 @@ export function mapPosition(position: JunctionPosition): { x: number; z: number 
 export function mapStructureKey(nodes: NetworkMapNode[], links: MapLink[]): string {
   return JSON.stringify([nodes.map(n => [n.id, n.position.x, n.position.y, n.kind, n.geometry ?? DEFAULT_JUNCTION_GEOMETRY]),
     links.map(l => [l.id, l.enabled, l.source_intersection_id, l.destination_intersection_id])]);
+}
+
+/** Stable priority independent of viewport, text search or WebGL availability. */
+export function mapAlertNodes(nodes: NetworkMapNode[]): NetworkMapNode[] {
+  const priority = (node: NetworkMapNode) => node.alerts?.some(a => a.severity === "critical") ? 3 : node.alerts?.some(a => a.severity === "warning") ? 2 : 1;
+  return nodes.filter(n=>n.warning || Boolean(n.alerts?.length)).sort((a,b)=>priority(b)-priority(a)||a.label.localeCompare(b.label)||a.id.localeCompare(b.id));
 }

@@ -15,8 +15,11 @@ def main() -> int:
     assert "PAGE_DETAILS.camera_settings" in nav
     assert 'case "camera_settings":' in app
     assert '<CameraSettingsPage' in app
-    poll_pages = app.split("const CAMERA_POLL_PAGES:", 1)[1].split("];", 1)[0]
-    assert all(f'"{page}"' in poll_pages for page in ("camera_settings", "dataset_capture"))
+    # Root status owner runs independently of page navigation and pauses for writes/refresh.
+    assert "fetchCameraStatusStrict(context.signal)" in app
+    assert "enabled: !changingCameraMode && !refreshing" in app
+    assert "CAMERA_POLL_PAGES" not in app
+    assert 'case "dataset_capture":' in app
 
     # Both routes share one camera registry, rather than duplicating state or transport.
     assert 'view="settings"' in page
@@ -66,7 +69,7 @@ def main() -> int:
     assert 'disabled={busy || !selectedActive || !selectedStreaming}' in page
     assert 'remote?.active_source_id === selectedId' in page
     assert 'disabled={!selectedActive || !status}' in page
-    assert 'case "camera_sources":' in app and '"camera_sources"' in poll_pages
+    assert 'case "camera_sources":' in app and "<CameraSourcesPage" in app
     assert "Simulation camera pair save was not confirmed." in page
     assert 'epoch !== actionEpochRef.current' in page
     assert 'loadSelectedProfile(savedStatus)' in page

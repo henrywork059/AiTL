@@ -81,18 +81,22 @@ export function NetworkPage({ cameraStatus, onConfigure, onAnalytics, inspection
     </div>
     {error && <p className="error-message" role="alert">{error} {data && t("Showing last known topology only.")}</p>}
     {active && <PhysicalShowcase overview={data} node={current} source={current && inspection?.id === current.id ? inspection.preferredSourceId : current ? visionSources[current.id] ?? current.primary_source_id ?? current.source_ids[0] ?? null : null} statusAvailable={statusAvailable} elapsedMs={elapsed} onVision={() => setVision("pinned")} onTechnology={() => onOpen("technology")} onEvidence={() => onOpen("evidence")} />}
-    <div className="mesh-network-layout">
-      <div className="mesh-map-column">
+    <div className={`mesh-network-layout${vision !== "closed" ? " has-vision" : ""}`}>
+      <div className={`mesh-map-column${vision !== "closed" ? " has-vision" : ""}`}>
+        <div className="mesh-map-primary">
         {observed && data?.simulation_enabled && customGeometry(observed.geometry) && <p className="small-note">Synthetic road users are hidden on custom schematic geometry because its coordinates do not match the simulator.</p>}
         <NetworkMap nodes={nodes} links={data?.links ?? []} selected={selected} onSelect={selectNode} simulation={simulation} />
+        </div>
         {vision !== "closed" && !statusAvailable && <p className="warning-box" role="status">{t("Vision paused until assigned sources can be verified.")}</p>}
         {vision !== "closed" && current && statusAvailable && <VisionPanel key={current.id} node={current} mode={vision}
           cameraStatus={cameraStatus} sourceId={inspection?.id === current.id ? inspection.preferredSourceId : visionSources[current.id] ?? null} onMode={setVision}
           onSource={id => { setVisionSources(previous => ({ ...previous, [current.id]: id })); if (current.source_ids.includes(id)) onInspection?.({...inspectionSelection(current, inspection ?? null), preferredSourceId:id}); }} />}
       </div>
+      <div className="mesh-network-inspection">
       {current && statusAvailable && preferredSource !== current.live.source_id && <p className="small-note">The selected inspection camera is not the current attributed controller observation. Its live demand and decision are unavailable here.</p>}
       <JunctionInspector node={current} current={currentLive} statusAvailable={statusAvailable} links={data?.links ?? []}
         onVision={() => setVision("pinned")} onConfigure={() => current && onConfigure(current.id)} onAnalytics={() => current && onAnalytics(current.id)} />
+      </div>
     </div>
     <section className="panel">
       <div className="panel-header"><h2>{t("Significant observations")}</h2><span className="status-pill muted">{t("This view")}</span></div>

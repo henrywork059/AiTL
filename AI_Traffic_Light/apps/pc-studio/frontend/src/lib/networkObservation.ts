@@ -18,8 +18,13 @@ export function currentNetworkObservation(node: JunctionOverviewNode, overview: 
 export function networkMapNodes(overview: JunctionNetworkOverview, elapsedMs: number, available: boolean): NetworkMapNode[] {
   return overview.junctions.map(node => {
     const mapped = mapNode(node);
-    return available && currentNetworkObservation(node, overview, elapsedMs) ? mapped :
-      { ...mapped, observed: false, phase: null, decision: null, ...(!available ? { sourceState: "unknown" as const, warning: false } : {}) };
+    const current = available && currentNetworkObservation(node, overview, elapsedMs);
+    if (current) {
+      const critical = node.events.filter(e=>e.severity==="critical").map(e=>({severity:"critical" as const,message:[e.label,e.detail].filter(Boolean).join(" · ")}));
+      return {...mapped, warning:mapped.warning || critical.length>0, alerts:[...(mapped.alerts ?? []),...critical]};
+    }
+    return
+      { ...mapped, observed: false, phase: null, decision: null, ...(!available ? { sourceState: "unknown" as const, warning: false, alerts: [] } : {}) };
   });
 }
 export type SeenNetworkEvent = { key: string; junction: string; label: string; detail: string | null;

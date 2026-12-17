@@ -27,3 +27,10 @@
   .network-map-surface { height: 48dvh; min-height: 280px; }
 }
 .network-map-label { touch-action: none; }
+
+.network-map-discoverability { display:grid; gap:8px; padding:0 12px; min-width:0; overflow-wrap:anywhere; }
+.network-map-selection { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 0; }
+.network-map-alerts ul { list-style:none; padding:0; margin:6px 0; display:grid; gap:6px; }
+.network-map-alerts li { display:flex; flex-wrap:wrap; align-items:start; gap:8px; padding:8px; border:1px solid var(--color-border-subtle); border-radius:8px; }
+.network-map-alerts li > div { flex:1 1 180px; min-width:0; }
+.network-map-alerts p { margin:0; }

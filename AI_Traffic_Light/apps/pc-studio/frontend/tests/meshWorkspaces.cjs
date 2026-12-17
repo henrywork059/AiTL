@@ -90,6 +90,11 @@ try {
   assert.equal(currentNetworkObservation(liveNode, overview, 4001), false);
   assert.equal(currentNetworkObservation(liveNode, { ...overview, current_frame_source_id: "other" }, 0), false);
   assert.equal(networkMapNodes(overview, 0, false)[0].phase, null);
+  const { mapAlertNodes } = require(path.join(temp,"dist/lib/networkMapModel.js"));
+  const warning={...node,id:"warning",warning:true,alerts:[{severity:"warning",message:"Warning"}]};
+  const critical={...node,id:"critical",warning:true,alerts:[{severity:"critical",message:"Critical"}]};
+  assert.deepEqual(mapAlertNodes([warning,node,critical]).map(n=>n.id),[critical.id,warning.id]);
+  assert.deepEqual(networkMapNodes({...overview,junctions:[{...liveNode,warnings:[{severity:"critical",message:"Old"}],warning_count:1}]},0,false)[0].alerts,[]);
   assert.deepEqual(networkEvents(overview, 0), []);
   const scene = { source_id: "cam", width: 1280, height: 720,
     observation: { source_id: "cam", observation_kind: "synthetic_ground_truth", received_at_ms: 9000 } };

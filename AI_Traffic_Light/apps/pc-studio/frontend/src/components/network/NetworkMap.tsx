@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useWorkspaceVisible } from "../../lib/WorkspaceVisibility";
 import { usePresentation } from "../../lib/PresentationContext";
 import { NetworkMapRenderer } from "./NetworkMapRenderer";
-import type { MapLink, MapOverlay, NetworkMapNode } from "../../lib/networkMapModel";
+import { mapAlertNodes, type MapLink, type MapOverlay, type NetworkMapNode } from "../../lib/networkMapModel";
 import "./networkMap.css";
 import type { JunctionPosition } from "../../types/junctionNetwork";
 import type { MapSimulation } from "./NetworkSimulationVisuals";
@@ -30,7 +30,8 @@ export function NetworkMap({ nodes, links, selected, onSelect, simulation = null
   const [overlay, setOverlay] = useState<MapOverlay>("overview");
   const [query, setQuery] = useState("");
   const linked = new Set(links.filter(link => link.enabled).flatMap(link => [link.source_intersection_id, link.destination_intersection_id]));
-  const alerts = nodes.filter(node => node.warning);
+  const alerts = mapAlertNodes(nodes);
+  const selectedNode = nodes.find(node=>node.id===selected);
   const matches = nodes.filter(node => `${node.label} ${node.id}`.toLowerCase().includes(query.trim().toLowerCase()) || node.id === selected);
   useEffect(() => {
     if (!visible || failed || !surface.current) return;
@@ -80,7 +81,10 @@ export function NetworkMap({ nodes, links, selected, onSelect, simulation = null
         </select>
       </label>
     </div>
-    {alerts.length > 0 && <div className="button-row wrap-row" aria-label="Junctions with warnings"><strong>Junction warnings</strong>{alerts.map(node => <button type="button" key={node.id} onClick={() => focus(node.id)}>{node.label}</button>)}</div>}
+    <div className="network-map-discoverability">
+      {selectedNode && <div className="network-map-selection"><strong>Selected: {selectedNode.label}</strong><span>{selectedNode.kind} · {selectedNode.sourceState} · {selectedNode.observed ? "observed" : "no current observation"}</span><button type="button" onClick={()=>focus(selectedNode.id)}>Locate selected</button></div>}
+      {alerts.length > 0 && <section aria-label="Junctions with warnings" className="network-map-alerts"><strong>Junction warnings · {alerts.length}</strong><ul>{alerts.map(node=><li key={node.id}><button type="button" onClick={()=>focus(node.id)}>{node.label}</button><div>{node.alerts?.length ? node.alerts.map((a,i)=><p key={i}><strong>{a.severity === "critical" ? "Critical" : a.severity === "warning" ? "Warning" : "Info"}: </strong>{a.message}</p>) : <p>Warning reported; inspect junction.</p>}</div></li>)}</ul></section>}
+    </div>
     {failed ? <div className="network-map-fallback" role="status">
       <strong>3D map unavailable</strong><p>Select a junction from the list to continue.</p><button type="button" onClick={() => setFailed(false)}>Retry 3D map</button>
       {matches.map(node => <button key={node.id} type="button" onClick={() => onSelect(node.id)}>{node.label} · {node.kind}</button>)}
