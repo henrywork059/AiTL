@@ -85,6 +85,7 @@ export function NetworkPage({ cameraStatus, onConfigure, onAnalytics, inspection
           cameraStatus={cameraStatus} sourceId={inspection?.id === current.id ? inspection.preferredSourceId : visionSources[current.id] ?? null} onMode={setVision}
           onSource={id => { setVisionSources(previous => ({ ...previous, [current.id]: id })); if (current.source_ids.includes(id)) onInspection?.({...inspectionSelection(current, inspection ?? null), preferredSourceId:id}); }} />}
       </div>
+      {current && statusAvailable && preferredSource !== current.live.source_id && <p className="small-note">The selected inspection camera is not the current attributed controller observation. Its live demand and decision are unavailable here.</p>}
       <JunctionInspector node={current} current={currentLive} statusAvailable={statusAvailable} links={data?.links ?? []}
         onVision={() => setVision("pinned")} onConfigure={() => current && onConfigure(current.id)} onAnalytics={() => current && onAnalytics(current.id)} />
     </div>

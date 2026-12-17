@@ -350,3 +350,5 @@ Consolidated into [§15.1, shared state and accessibility rules](#151-product-an
 Consolidated into [§15.2 and §15.6, source/authority boundaries and release discipline](#152-map-and-live-source-semantics).
 
 Corrective status through update 08 (source-review level, not acceptance): see FRONTEND_COMPLETENESS_AUDIT.md cumulative follow-ups. 73/176 complete; 95 partial; 1 missing; 7 blocked. Historical §15.7 baseline remains unchanged; latest runtime package is a local PC checkpoint bundle, not qualified deployment, and new geometry is schematic only.
+
+Corrective status through update 09 (source review only): 75/176 complete, 93 partial, 1 missing, 7 blocked. FE03/FE05 now expose qualified class demand, explicit prototype outcomes, exact recorded frame joins and session-local controller reliability estimates. No hardware uptime or field measurements inferred. See FRONTEND_COMPLETENESS_AUDIT.md for requirement-level evidence.

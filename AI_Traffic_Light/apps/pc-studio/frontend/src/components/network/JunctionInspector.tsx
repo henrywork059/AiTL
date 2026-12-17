@@ -22,7 +22,7 @@ export function JunctionInspector({ node, current, statusAvailable, links, onVis
     <p className="status-pill muted">{current ? t(live.observation_provenance.replaceAll("_", " ")) : t("Observation unavailable")}</p>
     <dl className="mesh-facts">
       <div><dt>{t("Source")}</dt><dd>{current ? live.source_id : t("Unavailable")}</dd></div>
-      <div><dt>{t("Prototype phase")}</dt><dd>{current ? t(live.phase?.replaceAll("_", " ") ?? "Unavailable") : t("Unavailable")}</dd></div>
+      <div><dt>{t(live.decision_context?.output_kind === "recommendation_only" ? "Recommended phase" : "Prototype phase")}</dt><dd>{current ? t(live.phase?.replaceAll("_", " ") ?? "Unavailable") : t("Unavailable")}</dd></div>
       <div><dt>{t("Prototype vehicle lamp")}</dt><dd>{t(aspects.vehicle ?? "Unavailable")}</dd></div>
       <div><dt>{t("Prototype pedestrian lamp")}</dt><dd>{t(current && live.phase === "pedestrian_flashing" ? "Flashing clearance" : aspects.pedestrian ?? "Unavailable")}</dd></div>
       <div><dt>{t("Vehicle demand")}</dt><dd>{current ? `${live.vehicle.total} observed · ${live.vehicle.waiting} waiting` : t("Unavailable")}</dd></div>

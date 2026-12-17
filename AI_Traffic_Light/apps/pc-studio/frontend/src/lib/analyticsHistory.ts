@@ -95,7 +95,7 @@ export function reliabilitySummary(samples: ControllerTelemetrySample[], interva
     if (!inTime(a.timestamp_ms,start,end) || !inTime(b.timestamp_ms,start,end) || !Number.isFinite(dt) || dt <= 0) continue;
     const contiguous = dt <= intervalMs * 2 && wall > 0 && Math.abs(dt-wall) <= 250;
     const samePolicy = a.strategy === b.strategy && a.profile === b.profile;
-    if (contiguous && samePolicy && a.category === b.category && Object.hasOwn(durations,a.category)) durations[a.category] += dt;
+    if (contiguous && samePolicy && a.category === b.category && Object.prototype.hasOwnProperty.call(durations,a.category)) durations[a.category] += dt;
     else {
       unallocated += dt;
       if (contiguous && samePolicy && a.category === "fallback" && b.category === "adaptive_fresh") recoveryTransitions++;
@@ -106,7 +106,7 @@ export function reliabilitySummary(samples: ControllerTelemetrySample[], interva
 }
 export function matchingDecisionSample(event: SignalDecisionEvent, points: TrafficHistoryPoint[]) {
   const scope = decisionScope(event), d = event.details;
-  if (!scope.source || !scope.junction || scope.provenance === "unknown" || !scope.session || !Number.isFinite(d.source_timestamp_ms) || !Number.isFinite(d.source_frame_number)) return null;
+  if (!scope.source || !scope.junction || scope.provenance === "unknown" || !scope.session || !Number.isSafeInteger(d.session_generation) || !Number.isSafeInteger(d.mode_generation) || !Number.isFinite(d.source_timestamp_ms) || !Number.isFinite(d.source_frame_number)) return null;
   return points.find(p => scopeKey(sampleScope(p)) === scopeKey(scope) && p.source_timestamp_ms === d.source_timestamp_ms && p.source_frame_number === d.source_frame_number) ?? null;
 }
 export function uniqueEventRecords<T extends {event_id?: string}>(records: T[]): T[] {

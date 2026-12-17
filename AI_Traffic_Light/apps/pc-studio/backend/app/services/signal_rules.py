@@ -903,7 +903,10 @@ class SignalRulesService:
                 self._pending_request = None
             self._initialize_phase_locked(next_clock)
             current_key = PHASE_SEQUENCE[self._phase_index][0]
-            self._record_event_locked("phase_changed", {"from": previous_key, "to": current_key})
+            self._record_event_locked("phase_changed", {"from": previous_key, "to": current_key,
+                "outcome": "prototype_phase_transition", "simulation_clock_seconds": round(next_clock, 3),
+                "strategy": self._load_config_locked()["mode"], "signal_profile": self._load_config_locked()["active_profile"],
+                "physical_confirmation": None})
             guard += 1
 
     def _observation_values_locked(self, profile: dict[str, Any]) -> tuple[dict[str, Any], bool, str | None]:
@@ -1214,7 +1217,9 @@ class SignalRulesService:
                 "effective_duration_seconds": round(effective, 1),
                 "simulation_clock_seconds": round(clock, 1),
                 "strategy": config["mode"],
+                "signal_profile": config["active_profile"],
                 "outcome": "prototype_rule_applied",
+                "physical_confirmation": None,
                 **scope,
             },
         )

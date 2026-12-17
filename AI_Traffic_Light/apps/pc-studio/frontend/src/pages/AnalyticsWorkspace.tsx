@@ -110,7 +110,9 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
   const classes = [...new Set(scopedEvents.map(e=>e.class_name))].sort();
   const telemetry = current?.telemetry;
   const telemetryRows = validRange ? (telemetry?.samples ?? []).filter(s=>inTime(s.timestamp_ms,start,end)) : [];
-  const reliability = reliabilitySummary(telemetryRows,telemetry?.interval_ms ?? 0,start,end);
+  const reliability = reliabilitySummary(telemetry?.samples ?? [],telemetry?.interval_ms ?? 0,start,end);
+  const eventPageCount = Math.max(1,Math.ceil(events.length/100));
+  const pageIndex = Math.min(eventPage,eventPageCount-1);
   const visibleDecisions = filteredDecisions.filter(e => tab !== "Reliability" || /incident|recovery|reset|reinitial|fallback|safety|hold/i.test(e.event_type));
   const buckets = passageBuckets(events.filter(e => e.event_type === "line_crossing")), waits = waitSummary(completedWaits(events));
   const vehicles = events.filter(e => e.event_type === "line_crossing" && ["car", "bus", "truck", "motorcycle", "bicycle"].includes(e.class_name)).length;
@@ -168,6 +170,7 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
           {tab === "Traffic" && <button type="button" onClick={exportOccupancy} disabled={!points.length}>Export occupancy CSV</button>}
         </div>
         <p className="small-note">Times use {zone}. Records are bounded to the latest 10,000 occupancy samples, 50,000 flow events and 2,000 controller events. Older records may be outside this view. Sources are kept separate.</p>
+        <p className="small-note">Returned before local filters: {current?.history?.points.length ?? "Unavailable"} occupancy samples · {current?.flow?.events.length ?? "Unavailable"} flow events · {current?.decisions?.length ?? "Unavailable"} controller events. A bounded response is not full observation coverage.</p>
         {!validRange && <p className="error-message">Choose a valid interval.</p>}
         {current?.errors.map(error => <p key={error} className="error-message" role="alert">{error}</p>)}
         {!current && <p role="status">Loading history…</p>}
@@ -185,8 +188,8 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
         <h3>Sampled occupancy</h3><TrafficHistoryChart points={points} />
         <p className="small-note">Presence samples cannot be added to obtain throughput.</p>
         <p className="small-note">Event class filters the event chart, directional totals, event table and event CSV; occupancy profile filters occupancy only.</p>
-        <div className="button-row"><button disabled={eventPage===0} onClick={()=>setEventPage(p=>Math.max(0,p-1))}>Previous events</button><span>{Math.min(eventPage+1,Math.max(1,Math.ceil(events.length/100)))} / {Math.max(1,Math.ceil(events.length/100))} · {events.length} retained matching events</span><button disabled={(eventPage+1)*100>=events.length} onClick={()=>setEventPage(p=>p+1)}>Next events</button></div>
-        <EventTable headings={["Time", "Class", "Event", "Scope", "Direction"]} rows={events.slice().reverse().slice(eventPage*100,(eventPage+1)*100).map(e =>
+        <div className="button-row"><button disabled={pageIndex===0} onClick={()=>setEventPage(pageIndex-1)}>Previous events</button><span>{pageIndex+1} / {eventPageCount} · {events.length} retained matching events</span><button disabled={pageIndex+1>=eventPageCount} onClick={()=>setEventPage(pageIndex+1)}>Next events</button></div>
+        <EventTable headings={["Time", "Class", "Event", "Scope", "Direction"]} rows={events.slice().reverse().slice(pageIndex*100,(pageIndex+1)*100).map(e =>
           [new Date(e.timestamp_ms).toLocaleString(), e.class_name, e.event_type, e.line_label ?? e.region_label ?? "—", e.direction ?? "—"])} />
       </section>}
       {tab === "Efficiency" && <section className="panel page-stack">
@@ -203,7 +206,7 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
         <h2>{tab === "Intelligence" ? "Controller decision records" : "Recorded safety and recovery events"}</h2>
         <p className="small-note">Controller history records prototype events. Unattributed records appear under Unknown source. Availability and physical execution are unverified.</p>
         {tab === "Reliability" && <section className="page-stack"><h3>Controller sampling — current backend session</h3><p className="small-note">Global simulation-controller telemetry, independent of the junction/source and event/strategy filters above; only the time interval applies. Not hardware uptime. Samples are retained in memory until restart. Durations are estimates between adjacent same-state samples; transitions and gaps are excluded.</p>
-          <div className="metric-grid">{Object.entries(reliability.durations).map(([label,value])=><div className="metric-card" key={label}><span>{label.replaceAll("_"," ")}</span><strong>{telemetryRows.length>1?seconds(value):"Unavailable"}</strong></div>)}<div className="metric-card"><span>Unallocated intervals</span><strong>{telemetryRows.length>1?seconds(reliability.unallocated):"Unavailable"}</strong></div><div className="metric-card"><span>Observed fallback recoveries</span><strong>{telemetryRows.length>1?reliability.recoveryTransitions:"Unavailable"}</strong></div></div><p>{telemetryRows.length} sampled records · {telemetry?.session ?? "Session unavailable"}</p><button disabled={!telemetryRows.length} onClick={exportTelemetry}>Export controller samples CSV</button></section>}
+          <div className="metric-grid">{Object.entries(reliability.durations).map(([label,value])=><div className="metric-card" key={label}><span>{label.replaceAll("_"," ")}</span><strong>{telemetryRows.length>1?seconds(value):"Unavailable"}</strong></div>)}<div className="metric-card"><span>Unallocated intervals</span><strong>{telemetryRows.length>1?seconds(reliability.unallocated):"Unavailable"}</strong></div><div className="metric-card"><span>Observed fallback recoveries</span><strong>{telemetryRows.length>1?reliability.recoveryTransitions:"Unavailable"}</strong></div></div><p>{telemetryRows.length} sampled records · {telemetry?.session ?? "Session unavailable"}</p><p>Observed fallback entries: {telemetryRows.length>1?reliability.faultTransitions:"Unavailable"}. No availability percentage is inferred outside sampled intervals.</p><button disabled={!telemetryRows.length} onClick={exportTelemetry}>Export controller samples CSV</button></section>}
         {visibleDecisions
           .slice().reverse().slice(0, 200).map((event, i) => <details className="mesh-history-event" key={event.event_id ?? (event.timestamp_ms + ":" + event.event_type + ":" + i)}>
             <summary>{new Date(event.timestamp_ms).toLocaleString()} · {event.event_type.replaceAll("_", " ")}</summary>
