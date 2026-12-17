@@ -302,7 +302,7 @@ class IntersectionNetworkService:
     @classmethod
     def _geometry(cls, value: Any) -> dict[str, float | int]:
         bounds = {"length": (12, 36), "width": (4, 12), "lanes": (1, 4), "rotation_deg": (0, 359)}
-        if not isinstance(value, dict) or set(value) != set(bounds):
+        if not isinstance(value, dict) or not set(bounds) <= set(value) <= set(bounds) | {"shape"}:
             cls._invalid("geometry must contain length, width, lanes and rotation_deg.")
         for key, (minimum, maximum) in bounds.items():
             number = value[key]
@@ -310,7 +310,11 @@ class IntersectionNetworkService:
                     or not minimum <= number <= maximum or not math.isfinite(number)
                     or (key == "lanes" and int(number) != number)):
                 cls._invalid(f"geometry {key} must be between {minimum} and {maximum}; lanes must be integral.")
-        return {**{key: float(value[key]) for key in ("length", "width", "rotation_deg")}, "lanes": int(value["lanes"])}
+        shape = value.get("shape", "midblock")
+        if shape not in ("midblock", "four_arm", "t_junction"):
+            cls._invalid("Unsupported schematic road shape.")
+        return {**{key: float(value[key]) for key in ("length", "width", "rotation_deg")}, "lanes": int(value["lanes"]),
+                **({"shape": shape} if "shape" in value else {})}
 
     @classmethod
     def _position(cls, value: Any, *, index: int, total: int) -> dict[str, float]:

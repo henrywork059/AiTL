@@ -12,6 +12,7 @@ export function validateJunctionDraft(draft: JunctionNetworkConfig): string[] {
       errors.push("Map position must be within 0–100: " + node.id);
     if (node.geometry) {
       const { length, width, lanes, rotation_deg } = node.geometry;
+      if (node.geometry.shape && !["midblock", "four_arm", "t_junction"].includes(node.geometry.shape)) errors.push("Invalid schematic road shape: " + node.id);
       if (![length, width, lanes, rotation_deg].every(Number.isFinite) || length < 12 || length > 36 || width < 4 || width > 12 || !Number.isInteger(lanes) || lanes < 1 || lanes > 4 || rotation_deg < 0 || rotation_deg > 359)
         errors.push("Invalid schematic geometry: " + node.id);
     }

@@ -108,13 +108,26 @@ export class NetworkMapRenderer {
     group.userData.junctionId = node.id;
     // Each local road is independent. The crossing spans its single road axis.
     this.box(road, 0, .02, 0, 18, .12, 5.8, "road");
+    const complex = geometry.shape === "four_arm" || geometry.shape === "t_junction";
+    if (complex) {
+      const north = geometry.shape === "four_arm";
+      this.box(road, 0, .025, north ? 0 : 4.5, 5.8, .12, north ? 18 : 9, "road");
+      for (const x of [-3.65, 3.65]) {
+        this.box(road, x, .12, 6, 1.5, .3, 6, "pavement");
+        if (north) this.box(road, x, .12, -6, 1.5, .3, 6, "pavement");
+      }
+    }
     for (const z of [-3.65, 3.65]) {
+      if (complex && (z > 0 || geometry.shape === "four_arm")) {
+        for (const x of [-6, 6]) { this.box(road, x, .12, z, 6, .3, 1.5, "pavement"); this.box(road, x, .22, Math.sign(z) * 2.94, 6, .24, .16, "kerb"); }
+        continue;
+      }
       this.box(road, 0, .12, z, 18, .3, 1.5, "pavement");
       this.box(road, 0, .22, Math.sign(z) * 2.94, 18, .24, .16, "kerb");
     }
-    for (let z = -2.5; z <= 2.5; z += .72) this.box(detail, 0, .105, z, 2.4, .035, .38, "stripe");
+    if (!complex) for (let z = -2.5; z <= 2.5; z += .72) this.box(detail, 0, .105, z, 2.4, .035, .38, "stripe");
     for (const side of [-1, 1]) {
-      this.box(detail, side * 1.8, .11, side * 1.45, .12, .04, 2.7, "stripe");
+      if (!complex) this.box(detail, side * 1.8, .11, side * 1.45, .12, .04, 2.7, "stripe");
       for (let lane = 1; lane < geometry.lanes; lane++) for (let x = 3; x < 8; x += 2.4)
         this.box(detail, side * x, .11, -2.9 + 5.8 * lane / geometry.lanes, 1.35, .035, .1, "lane");
     }
@@ -291,7 +304,7 @@ export class NetworkMapRenderer {
       v.marker.visible = far || this.overlay !== "overview";
       v.marker.material = this.materials[overlayMarker(node, this.overlay, this.linked.has(node.id))];
       v.ring.visible = node.id === this.selected || node.warning;
-      v.signals.visible = !(node.id === this.selected && near && !customGeometry(node.geometry));
+      v.signals.visible = (!node.geometry?.shape || node.geometry.shape === "midblock") && !(node.id === this.selected && near && !customGeometry(node.geometry));
       const aspects = phaseAspects(node.observed ? node.phase : null);
       const lit = [aspects.vehicle === "red" ? "red" : null, aspects.vehicle === "amber" ? "amber" : null,
         aspects.vehicle === "green" ? "green" : null, aspects.pedestrian === "red" ? "red" : null,

@@ -115,8 +115,15 @@ try {
   assert.equal(zones.length, 2); assert.notEqual(zones[0].id, zones[1].id);
   assert.deepEqual(zones[1].polygon, farPoly);
   assert.equal(regionClassCounts(zones,[{class_name:"car",box_xyxy:[210,0,240,25]}],640,360)[zones[1].id].car,1);
+  const { stagePhysicalPrototypePair } = require(path.join(temp,"dist/lib/junctionNetworkView.js"));
+  const pair = stagePhysicalPrototypePair(draft);
+  assert.equal(pair.intersections.length,3); assert.equal(draft.intersections.length,1);
+  assert.ok(pair.intersections.slice(1).every(n=>!n.enabled&&n.source_ids.length===0&&n.primary_source_id===null));
+  assert.deepEqual(stagePhysicalPrototypePair(pair),pair);
   const geom = {length:24,width:8,lanes:3,rotation_deg:90};
   assert.notEqual(mapStructureKey([node],[]),mapStructureKey([{...node,geometry:geom}],[]));
+  assert.notEqual(mapStructureKey([{...node,geometry:geom}],[]),mapStructureKey([{...node,geometry:{...geom,shape:"four_arm"}}],[]));
+  assert.ok(validateJunctionDraft({...draft,intersections:[{...draft.intersections[0],geometry:{...geom,shape:"bad"}}]}).length);
   assert.deepEqual(validateJunctionDraft({...draft,intersections:[{...draft.intersections[0],geometry:geom}]}),[]);
   assert.ok(validateJunctionDraft({...draft,intersections:[{...draft.intersections[0],geometry:{...geom,lanes:2.5}}]}).length);
   const { decisionScope, directionalPassages } = require(path.join(temp, "dist/lib/analyticsHistory.js"));

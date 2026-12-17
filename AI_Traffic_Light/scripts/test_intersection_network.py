@@ -133,6 +133,11 @@ def main() -> None:
         geometry_config["intersections"][0]["geometry"] = {"length": 24, "width": 8, "lanes": 3, "rotation_deg": 90}
         assert service.save(geometry_config)["intersections"][0]["geometry"] == geometry_config["intersections"][0]["geometry"]
         assert IntersectionNetworkService(config_path=path).get()["intersections"][0]["geometry"]["lanes"] == 3
+        geometry_config["intersections"][0]["geometry"]["shape"] = "four_arm"
+        assert service.save(geometry_config)["intersections"][0]["geometry"]["shape"] == "four_arm"
+        bad_shape = deepcopy(geometry_config)
+        bad_shape["intersections"][0]["geometry"]["shape"] = "unknown"
+        expect_invalid(service, bad_shape)
         invalid_geometry = deepcopy(geometry_config)
         invalid_geometry["intersections"][0]["geometry"]["lanes"] = 2.5
         expect_invalid(service, invalid_geometry)

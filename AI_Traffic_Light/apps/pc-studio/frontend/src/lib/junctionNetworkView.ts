@@ -86,3 +86,18 @@ export function fallbackJunctionNode(config: JunctionConfig, activeId: string): 
     event_count: 0,
   };
 }
+
+/** Stage two unassigned, disabled model junctions without replacing any saved topology. */
+export function stagePhysicalPrototypePair(config: JunctionNetworkConfig): JunctionNetworkConfig {
+  const ids = ["physical_model_a", "physical_model_b"];
+  const missing = ids.filter(id => !config.intersections.some(node => node.id === id));
+  if (config.intersections.length + missing.length > 16) throw new Error("Not enough junction slots for the physical-model pair.");
+  const next = cloneJunctionNetworkConfig(config);
+  for (const id of missing) {
+    const isA = id === ids[0];
+    next.intersections.push({ id, label: isA ? "Physical model A" : "Physical model B", enabled: false,
+      source_ids: [], primary_source_id: null, zone_ids: [], signal_profile: "Normal",
+      position: { x: isA ? 28 : 72, y: 75 }, crosswalk_edges: { north: null, east: null, south: null, west: null } });
+  }
+  return next;
+}

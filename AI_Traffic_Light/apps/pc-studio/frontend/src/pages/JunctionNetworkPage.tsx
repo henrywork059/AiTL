@@ -23,6 +23,7 @@ import {
   junctionPhaseLabel,
   junctionWarningClass,
   nextJunctionNetworkId,
+  stagePhysicalPrototypePair,
 } from "../lib/junctionNetworkView";
 import { useSerialPolling } from "../lib/useSerialPolling";
 import type { PollingContext } from "../lib/pollingScope";
@@ -314,6 +315,16 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
     }
   }
 
+  function addPhysicalPair() {
+    if (!draft || saving) return;
+    try {
+      const next = stagePhysicalPrototypePair(draft);
+      mutateConfig(current => { current.intersections = next.intersections; });
+      setSelectedId("physical_model_a");
+      setNotice("Physical model pair staged, disabled and unassigned. Assign actual saved cameras and crossings before enabling; validate and apply explicitly.");
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Cannot stage model pair."); }
+  }
+
   function addJunction() {
     if (!draft || draft.intersections.length >= 16) return;
     const id = nextJunctionNetworkId("junction", draft.intersections.map((item) => item.id));
@@ -477,6 +488,7 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
           </div>
           <div className="junction-network-actions">
             <button type="button" onClick={addJunction} disabled={draft.intersections.length >= 16}>Add junction</button>
+            <button type="button" onClick={addPhysicalPair} disabled={saving || ["physical_model_a","physical_model_b"].every(id => draft.intersections.some(item => item.id === id))}>Stage physical model pair</button>
             <button type="button" onClick={validate} disabled={!dirty || saving}>Validate draft</button>
             <button className="primary" type="button" onClick={() => void save()} disabled={!dirty || saving || !validationCurrent || staleDraft}>{saving ? "Applying..." : "Apply junction configuration"}</button>
             <button type="button" onClick={() => void discardDraft()} disabled={!dirty || saving}>Discard draft</button>
@@ -593,6 +605,7 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
                 <label>Junction label<input value={selectedConfig.label} maxLength={120} onChange={(event) => mutateJunction(selectedConfig.id, (junction) => { junction.label = event.target.value; })} /></label>
                 <label className="junction-check-row"><input type="checkbox" checked={selectedConfig.enabled} onChange={(event) => mutateJunction(selectedConfig.id, (junction) => { junction.enabled = event.target.checked; })} />Enabled</label>
                 <fieldset className="junction-form-grid"><legend>Schematic road geometry</legend>
+                  <label>Road shape<select value={selectedConfig.geometry?.shape ?? "midblock"} onChange={event => mutateJunction(selectedConfig.id, junction => { junction.geometry = {...(junction.geometry ?? DEFAULT_JUNCTION_GEOMETRY), shape: event.target.value as "midblock" | "four_arm" | "t_junction"}; })}><option value="midblock">Single road / crossing</option><option value="four_arm">Four-arm intersection</option><option value="t_junction">T-junction</option></select></label>
                   {([["length", "Road length", 12, 36, 0.5], ["width", "Road width", 4, 12, 0.1], ["lanes", "Lane count", 1, 4, 1], ["rotation_deg", "Rotation (degrees)", 0, 359, 1]] as const).map(([key, label, min, max, step]) => <label key={key}>{label}<input type="number" min={min} max={max} step={step} value={(selectedConfig.geometry ?? DEFAULT_JUNCTION_GEOMETRY)[key]} onChange={event => { const value = event.target.valueAsNumber; if (Number.isFinite(value)) mutateJunction(selectedConfig.id, junction => { junction.geometry = { ...(junction.geometry ?? DEFAULT_JUNCTION_GEOMETRY), [key]: key === "lanes" ? Math.round(clampNumber(value, min, max)) : clampNumber(value, min, max) }; }); }} /></label>)}
                   <button type="button" onClick={() => mutateJunction(selectedConfig.id, junction => { delete junction.geometry; })} disabled={!selectedConfig.geometry}>Restore default schematic</button>
                   <p className="small-note">Visual units only; not calibrated road dimensions. Custom geometry does not change signals, camera coordinates or simulator routes.</p>

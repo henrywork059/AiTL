@@ -9,7 +9,7 @@ export type NetworkMapNode = {
 };
 export const DEFAULT_JUNCTION_GEOMETRY: JunctionGeometry = { length: 18, width: 5.8, lanes: 2, rotation_deg: 0 };
 export function customGeometry(geometry?: JunctionGeometry): boolean {
-  return Boolean(geometry && (Object.keys(DEFAULT_JUNCTION_GEOMETRY) as (keyof JunctionGeometry)[]).some(key => geometry[key] !== DEFAULT_JUNCTION_GEOMETRY[key]));
+  return Boolean(geometry && ((geometry.shape ?? "midblock") !== "midblock" || (Object.keys(DEFAULT_JUNCTION_GEOMETRY) as (keyof JunctionGeometry)[]).some(key => geometry[key] !== DEFAULT_JUNCTION_GEOMETRY[key])));
 }
 export type MapOverlay = "overview" | "intelligence" | "perception" | "cooperation";
 export function overlayMarker(node: NetworkMapNode, overlay: MapOverlay, linked: boolean): "marker" | "overlayAvailable" | "overlayUnknown" | "overlayConfigured" {
