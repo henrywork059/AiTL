@@ -1,3 +1,4 @@
+import { apiErrorMessage } from "../lib/apiClient";
 import { confirmAction, notify } from "../components/Overlays";
 import { useLayoutEffect, useRef, useState } from "react";
 import { API_BASE, captureLatestFrame, deleteDatasetCapture, fetchDatasetStatusStrict } from "../api";
@@ -43,7 +44,7 @@ export function DatasetCapturePage({ cameraStatus }: Props) {
     onError: (error) => {
       setDatasetStatus(null);
       setLastCapture(null);
-      setStatusError(error instanceof Error ? error.message : "Dataset status could not be refreshed.");
+      setStatusError(apiErrorMessage(error, "Dataset status could not be refreshed."));
     },
   });
 
@@ -80,8 +81,8 @@ export function DatasetCapturePage({ cameraStatus }: Props) {
       if (!scope.isCurrent()) return;
       setDatasetStatus(null);
       setLastCapture(null);
-      setMessage(error instanceof Error ? error.message : "Capture failed; refresh dataset status before retrying.");
-      notify(error instanceof Error ? error.message : "Capture failed; refresh dataset status before retrying.", "error");
+      setMessage(apiErrorMessage(error, "Capture failed; refresh dataset status before retrying."));
+      notify(apiErrorMessage(error, "Capture failed; refresh dataset status before retrying."), "error");
     } finally {
       mutationRef.current = false;
       if (scope.isCurrent()) setSaving(false);
@@ -112,8 +113,8 @@ export function DatasetCapturePage({ cameraStatus }: Props) {
       if (!scope.isCurrent()) return;
       setDatasetStatus(null);
       setLastCapture(null);
-      setMessage(error instanceof Error ? error.message : "Capture deletion could not be confirmed.");
-      notify(error instanceof Error ? error.message : "Capture deletion could not be confirmed.", "error");
+      setMessage(apiErrorMessage(error, "Capture deletion could not be confirmed."));
+      notify(apiErrorMessage(error, "Capture deletion could not be confirmed."), "error");
     } finally {
       mutationRef.current = false;
       if (scope.isCurrent()) setDeleting(false);

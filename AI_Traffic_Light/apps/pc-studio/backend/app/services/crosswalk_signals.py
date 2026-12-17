@@ -4,6 +4,9 @@ Network links are topology only; no neighbour commands or physical actuation.
 """
 from __future__ import annotations
 
+from collections import deque
+from copy import deepcopy
+from uuid import uuid4
 import json
 from pathlib import Path
 from threading import RLock
@@ -12,12 +15,13 @@ from typing import Any, Callable
 
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import AppError
+from app.services.intersection_network import intersection_network_service
 from app.services.crosswalks import CrosswalkService, crosswalk_service
 from app.services.crosswalk_observations import MAX_FRAME_AGE_MS, crosswalk_observation
 from app.services.crosswalk_signal_coordinator import coordinate_crosswalk_signals
 from app.services.emergency_evidence import confirmed_emergency, emergency_verification_summary
 from app.services.signal_rules import (
-    PROJECT_ROOT, SignalRulesService, signal_rules_service,
+    PROJECT_ROOT, SignalRulesService, signal_rules_service, read_signal_event_history,
 )
 
 
@@ -29,12 +33,17 @@ class CrosswalkSignalService:
         shared_rules: SignalRulesService | None = None,
         clock: Callable[[], float] = time.monotonic,
         history_root: Path | None = None,
+        junction_configuration: Callable[[], dict[str, Any]] | None = None,
     ) -> None:
         self._crosswalks = crosswalks or crosswalk_service
         self._rules = shared_rules or signal_rules_service
         self._clock = clock
+        self._junction_configuration = junction_configuration
+        self._profile_bindings: dict[str, dict[str, Any]] = {}
         self._history_root = history_root or PROJECT_ROOT / "outputs" / "signal_rules" / "crosswalks"
         self._lock = RLock()
+        self._inspection_events: deque[dict[str, Any]] = deque(maxlen=256)
+        self._inspection_session = uuid4().hex
         self._controllers: dict[str, SignalRulesService] = {}
         self._rules_key: str | None = None
         self._last_tick: float | None = None
@@ -53,7 +62,20 @@ class CrosswalkSignalService:
         self._coordination_grants: dict[str, str] = {}
         self._coordination_released: dict[str, tuple[str, float]] = {}
 
+    def _inspection_event_locked(self, state: str, target: str, request: dict[str, Any], reason: str) -> None:
+        event = {"event_id": uuid4().hex, "timestamp_ms": int(time.time()*1000),
+                 "session_id": self._inspection_session, "request_id": request.get("request_id"),
+                 "source_crosswalk_id": request.get("source_crosswalk_id"), "target_crosswalk_id": target,
+                 "state": state, "reason": reason, "provenance": "virtual_coordinator",
+                 "verification": request.get("verification"), "physical_confirmation": None}
+        self._inspection_events.append(event)
+        controller = self._controllers.get(target)
+        if controller is not None:
+            controller.record_inspection_event("emergency_lifecycle", event)
+
     def _stop_locked(self) -> None:
+        for target, request in self._priority_requests.items():
+            self._inspection_event_locked("withdrawn", target, request, "Controller session stopped or configuration/mode changed")
         self._controllers.clear()
         self._rules_key = None
         self._last_tick = None
@@ -96,19 +118,30 @@ class CrosswalkSignalService:
                 return self._response(crosswalks, neighbors, False, False, {}, False)
 
             now = self._clock()
-            settings_key = json.dumps(self._rules.get_config(), sort_keys=True)
+            rules_configuration = self._rules.get_config()
+            bindings: dict[str, dict[str, Any]] = {}
+            if self._junction_configuration is not None:
+                for junction in self._junction_configuration()["intersections"]:
+                    for crossing_id in junction["crosswalk_edges"].values():
+                        if crossing_id:
+                            bindings[crossing_id] = {"intersection_id": junction["id"],
+                                "signal_profile": junction["signal_profile"], "enabled": junction["enabled"]}
+            settings_key = json.dumps([rules_configuration, bindings], sort_keys=True)
             mode = "simulation" if simulation_enabled else "virtual"
             if not self._running or settings_key != self._rules_key or mode != self._controller_mode:
                 self._stop_locked()
                 self._running = True
                 self._rules_key = settings_key
                 self._controller_mode = mode
+            self._profile_bindings = bindings
             delta = max(0.0, now - self._last_tick) if self._last_tick is not None and not simulation_paused else 0.0
             self._elapsed_seconds += delta
             self._last_tick = now
 
             valid_ids = {item["id"] for item in crosswalks}
             for stale_id in set(self._controllers) - valid_ids:
+                if stale_id in self._priority_requests:
+                    self._inspection_event_locked("withdrawn", stale_id, self._priority_requests[stale_id], "Target crossing removed")
                 del self._controllers[stale_id]
                 self._frame_signatures.pop(stale_id, None)
                 self._observation_meta.pop(stale_id, None)
@@ -129,11 +162,20 @@ class CrosswalkSignalService:
             states: dict[str, dict[str, Any]] = {}
             for item in crosswalks:
                 crosswalk_id = item["id"]
+                binding = bindings.get(crosswalk_id)
+                if binding and (not binding["enabled"] or binding["signal_profile"] not in rules_configuration["profiles"]):
+                    # Invalid/disabled bindings never silently select another profile.
+                    continue
                 if crosswalk_id not in self._controllers:
-                    # Same user-configured rule profile; entirely separate phase, memory and decisions.
+                    local_configuration = deepcopy(rules_configuration)
+                    if binding:
+                        local_configuration["active_profile"] = binding["signal_profile"]
+                    # Existing independent runtime receives a validated in-memory profile snapshot.
+                    # The shared persisted rule configuration is never overwritten.
                     self._controllers[crosswalk_id] = SignalRulesService(
                         config_path=self._rules.config_path,
                         history_path=self._history_root / (crosswalk_id + ".jsonl"),
+                        respect_environment=False, runtime_configuration=local_configuration, retention=self._rules.history_retention,
                     )
                 local_clock = self._controller_clocks.get(crosswalk_id, 0.0)
                 if crosswalk_id not in self._held_crosswalks:
@@ -159,6 +201,22 @@ class CrosswalkSignalService:
                 conflicts_configured=any(link.get("movement_conflicts") for link in links),
             )
 
+    def compact_histories(self, capacity: int) -> None:
+        # No new controller is constructed. Include configured inactive archives;
+        # removed crossing archives are preserved for explicit manual recovery.
+        from app.core.json_store import write_json_atomic
+        if type(capacity) is not int or not 2000 <= capacity <= 200000:
+            raise AppError(ErrorCode.SETTINGS_WRITE_FAILED, "Controller event retention is outside supported limits.", status_code=422)
+        config = self._crosswalks.get()
+        with self._lock:
+            for crossing in config["crosswalks"]:
+                path = self._history_root / (crossing["id"] + ".jsonl")
+                if path.is_file():
+                    try:
+                        write_json_atomic(path, read_signal_event_history(path, capacity), jsonl=True)
+                    except OSError as exc:
+                        raise AppError(ErrorCode.SETTINGS_WRITE_FAILED, "Crossing event compaction failed.", status_code=500) from exc
+
     def _response(
         self,
         crosswalks: list[dict[str, Any]],
@@ -180,12 +238,19 @@ class CrosswalkSignalService:
             "emergency_routes_enabled": emergency_routes_enabled,
             "movement_conflicts_configured": conflicts_configured,
             "hardware_actuation_enabled": False,
+            "inspection_session": self._inspection_session,
+            "lifecycle_scope": "bounded_current_process_coordinator_events",
             "crosswalks": {
                 item["id"]: {
                     "crosswalk_id": item["id"],
                     "controller_id": item["id"],
+                    "profile_binding": {**self._profile_bindings.get(item["id"], {}),
+                        "scope": "existing_virtual_crossing_controller_only",
+                        "available": item["id"] in states,
+                        "effective_profile": states.get(item["id"], {}).get("active_profile")},
+                    "emergency_lifecycle": [dict(event) for event in self._inspection_events if event["target_crosswalk_id"] == item["id"] or event["source_crosswalk_id"] == item["id"]],
                     "signal": states.get(item["id"]),
-                    "status": "paused" if running and paused else "simulated" if running and camera_simulation_enabled else "virtual" if running else "unavailable",
+                    "status": ("paused" if paused else "simulated" if camera_simulation_enabled else "virtual") if item["id"] in states else "unavailable",
                     "neighbors": sorted(neighbors[item["id"]]),
                     **(self._observation_meta.get(item["id"], {
                         "observation_provenance": "unavailable", "camera_sources": [],
@@ -241,6 +306,8 @@ class CrosswalkSignalService:
                 controller = self._controllers.get(target_id)
                 if controller:
                     controller.cancel_simulated_emergency_vehicle()
+                reason = "Lease expired" if now >= request["expires_at"] else "Configured route removed" if (source_id, target_id) not in enabled_routes else "Source verification expired or unavailable"
+                self._inspection_event_locked("withdrawn", target_id, request, reason)
                 del self._priority_requests[target_id]
 
     def ingest_camera_results(
@@ -340,15 +407,35 @@ class CrosswalkSignalService:
                 if link["id"] in self._active_routes:
                     continue
                 controller = self._controllers.get(target_id)
-                if controller and controller.request_simulated_emergency_vehicle(self._controller_clocks.get(target_id, 0.0), source_id):
-                    self._active_routes.add(link["id"])
-                    self._priority_requests[target_id] = {
-                        "source_crosswalk_id": source_id,
+                if controller:
+                    request = {
+                        "request_id": uuid4().hex, "source_crosswalk_id": source_id,
                         "reason": "Confirmed ambulance class; bounded protected vehicle green requested.",
                         "expires_at": now + 30.0,
+                        "verification": emergency_verification_summary(self._emergency_evidence.get(source_id), int(time.time()*1000), MAX_FRAME_AGE_MS),
                     }
+                    self._inspection_event_locked("requested", target_id, request, request["reason"])
+                    accepted = controller.request_simulated_emergency_vehicle(self._controller_clocks.get(target_id, 0.0), source_id)
+                    self._inspection_event_locked("accepted" if accepted else "rejected", target_id, request,
+                                                  "Virtual controller accepted bounded priority" if accepted else "Virtual controller rejected priority; inspect interlocks/dry run")
+                    if accepted:
+                        previous = self._priority_requests.get(target_id)
+                        if previous:
+                            self._inspection_event_locked("superseded", target_id, previous, "A later accepted coordinator request replaced this request")
+                        self._active_routes.add(link["id"])
+                        self._priority_requests[target_id] = request
             self._active_routes.intersection_update(eligible)
             self._withdraw_invalid_priority_locked(now, enabled_routes)
+
+    def history(self, crosswalk_id: str, *, limit: int = 100) -> dict[str, Any]:
+        if crosswalk_id not in {item["id"] for item in self._crosswalks.get()["crosswalks"]}:
+            raise AppError(ErrorCode.CROSSWALK_INVALID, "Unknown configured crossing.", status_code=404)
+        limit = max(1, min(1000, limit))
+        with self._lock:
+            events = read_signal_event_history(self._history_root / (crosswalk_id + ".jsonl"), limit)
+        return {"crosswalk_id": crosswalk_id, "events": events, "returned_count": len(events),
+                "query_limit": limit, "prototype_only": True, "physical_confirmation": None,
+                "scope": "retained_prototype_crossing_controller_events"}
 
     def observe(self, crosswalk_id: str, observation: dict[str, Any]) -> None:
         """Future camera/region adapter: update only one existing simulation controller."""
@@ -375,4 +462,4 @@ class CrosswalkSignalService:
             return controller.set_test_inputs(inputs)
 
 
-crosswalk_signal_service = CrosswalkSignalService()
+crosswalk_signal_service = CrosswalkSignalService(junction_configuration=intersection_network_service.get)

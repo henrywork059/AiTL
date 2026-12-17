@@ -1,7 +1,9 @@
+import { useDraftExitGuard } from "../lib/useDraftExitGuard";
+import { apiErrorMessage } from "../lib/apiClient";
 import { confirmAction, useNotifications } from "../components/Overlays";
 import { useEffect, useMemo, useState } from "react";
 import type { MouseEvent } from "react";
-import { API_BASE, fetchActiveZones, resetActiveZones, saveActiveZones } from "../api";
+import { API_BASE, fetchActiveZonesStrict, resetActiveZones, saveActiveZones } from "../api";
 import { FunctionChecklist } from "../components/FunctionChecklist";
 import type { CameraStatus, Zone, ZoneStatus, ZoneType } from "../types";
 import "./zoneEditor.css";
@@ -30,16 +32,17 @@ export function ZoneEditorPage({ cameraStatus }: Props) {
   const [error, setError] = useState<string | null>(null);
   useNotifications(error, message);
   const [saving, setSaving] = useState(false);
+  useDraftExitGuard(saving || Boolean(status && JSON.stringify(status.zones)!==JSON.stringify(zones)) || Boolean(zoneId && (selectedId ? JSON.stringify(zones.find(z=>z.id===selectedId))!==JSON.stringify({id:zoneId,label,type:zoneType,polygon:points}) : points.length)));
 
   async function loadZones() {
-    const next = await fetchActiveZones();
+    const next = await fetchActiveZonesStrict();
     setStatus(next);
     setZones(next.zones);
     if (next.zones.length > 0) selectZone(next.zones[0]);
   }
 
   useEffect(() => {
-    void loadZones().catch((nextError) => setError(nextError instanceof Error ? nextError.message : "Regions could not be loaded."));
+    void loadZones().catch((nextError) => setError(apiErrorMessage(nextError, "Regions could not be loaded.")));
   }, []);
 
   const selectedZone = useMemo(() => zones.find((zone) => zone.id === selectedId) ?? null, [zones, selectedId]);
@@ -120,29 +123,30 @@ export function ZoneEditorPage({ cameraStatus }: Props) {
     setSaving(true);
     setError(null);
     try {
-      const next = await saveActiveZones(zones);
+      const next = await saveActiveZones(zones,status?.zones);
       setStatus(next);
       setZones(next.zones);
       setMessage(`Saved ${next.zones.length} regions to ${next.config_path}.`);
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : "Region configuration could not be saved.");
+      setError(apiErrorMessage(nextError, "Region configuration could not be saved."));
     } finally {
       setSaving(false);
     }
   }
 
   async function restoreDefaults() {
+    if (!status || saving) return;
     if (!(await confirmAction("Replace the current region configuration with the built-in reference regions?"))) return;
     setSaving(true);
     setError(null);
     try {
-      const next = await resetActiveZones();
+      const next = await resetActiveZones(status.zones);
       setStatus(next);
       setZones(next.zones);
       if (next.zones[0]) selectZone(next.zones[0]);
       setMessage("Reference regions restored.");
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : "Default regions could not be restored.");
+      setError(apiErrorMessage(nextError, "Default regions could not be restored."));
     } finally {
       setSaving(false);
     }

@@ -3,7 +3,7 @@ from pydantic import BaseModel, ConfigDict, StrictBool
 
 from app.core.api_response import ok
 from app.core.logging_config import get_logger
-from app.models import IntersectionNetworkResetRequest, IntersectionNetworkConfigRequest, SignalRulesConfigRequest, SignalRulesPreviewRequest, SignalTestInputsRequest
+from app.models import SignalRulesResetRequest, IntersectionNetworkResetRequest, IntersectionNetworkConfigRequest, SignalRulesConfigRequest, SignalRulesPreviewRequest, SignalTestInputsRequest
 from app.services.camera_frames import camera_frame_service
 from app.services.fake_junction_demo import DemoScenario, run_fake_junction_demo
 from app.services.decision_context import build_decision_context
@@ -277,14 +277,14 @@ def signal_rules(request: Request) -> dict:
 
 @router.put("/signal-rules")
 def save_signal_rules(payload: SignalRulesConfigRequest, request: Request) -> dict:
-    data = signal_rules_service.save_config(payload.config)
+    data = signal_rules_service.save_config(payload.config, expected_config=payload.expected_config)
     logger.info("Signal rules saved", extra={"request_id": request.state.request_id, "active_profile": data.get("active_profile"), "mode": data.get("mode")})
     return ok(data, request_id=request.state.request_id)
 
 
 @router.post("/signal-rules/reset")
-def reset_signal_rules(request: Request) -> dict:
-    data = signal_rules_service.reset_config()
+def reset_signal_rules(request: Request, payload: SignalRulesResetRequest | None = None) -> dict:
+    data = signal_rules_service.reset_config(expected_config=payload.expected_config if payload else None)
     logger.info("Signal rules reset to defaults", extra={"request_id": request.state.request_id})
     return ok(data, request_id=request.state.request_id)
 
@@ -337,10 +337,15 @@ def signal_status(request: Request) -> dict:
 
 
 @router.get("/signal-rules/history")
-def signal_rules_history(request: Request, limit: int = Query(default=200, ge=1, le=2000)) -> dict:
-    return ok(signal_rules_service.history(limit), request_id=request.state.request_id)
+def signal_rules_history(request: Request, limit: int = Query(default=200, ge=1, le=2000), source_id: str | None = Query(default=None, min_length=1, max_length=64)) -> dict:
+    return ok(signal_rules_service.history(limit, source_id=source_id), request_id=request.state.request_id)
 
 
 @router.delete("/signal-rules/history")
 def clear_signal_rules_history(request: Request) -> dict:
     return ok(signal_rules_service.clear_history(), request_id=request.state.request_id)
+
+
+@router.get("/crosswalk-signals/{crosswalk_id}/history")
+def crossing_controller_history(crosswalk_id: str, request: Request, limit: int = Query(default=100, ge=1, le=1000)) -> dict:
+    return ok(crosswalk_signal_service.history(crosswalk_id, limit=limit), request_id=request.state.request_id)

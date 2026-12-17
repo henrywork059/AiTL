@@ -13,7 +13,7 @@ export type JunctionPosition = {
 };
 
 // Schematic dimensions only; never a signal-control or simulator geometry input.
-export type JunctionGeometry = { length: number; width: number; lanes: number; rotation_deg: number; shape?: "midblock" | "four_arm" | "t_junction" };
+export type JunctionGeometry = { length: number; width: number; lanes: number; rotation_deg: number; shape?: "midblock" | "four_arm" | "t_junction"; lane_directions?: ("forward"|"reverse"|"unknown")[]; sensors?: {x:number;z:number;height:number;heading_deg:number}[] };
 
 export type JunctionConfig = {
   id: string;

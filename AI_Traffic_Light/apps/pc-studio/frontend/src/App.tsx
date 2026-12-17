@@ -1,14 +1,18 @@
+import type { FeatureSnapshot } from "./lib/featureSnapshot";
+import type { HistoricalDecisionTarget } from "./components/HistoricalDecisionEvidence";
+import { WorkspaceBoundary } from "./components/WorkspaceBoundary";
+import { apiErrorMessage } from "./lib/apiClient";
+import { useObservationFreshness } from "./lib/useObservationFreshness";
+import { MapViewProvider } from "./lib/MapViewContext";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   fallbackRuntimeSettings,
-  fetchActiveZones,
+  fetchActiveZonesStrict,
   fetchHealthStrict,
   fetchCameraStatusStrict,
-  fetchMockFrame,
-  fetchRecentLogs,
+  fetchRecentLogsStrict,
   fetchRuntimeSettingsStrict,
-  fetchSmokeStatus,
-  fetchTrafficState,
+  fetchSmokeStatusStrict,
   setCameraSimulation,
 } from "./api";
 import { PresentationProvider } from "./lib/PresentationContext";
@@ -27,11 +31,9 @@ import type {
   ApiConnectionState,
   BackendHealth,
   CameraStatus,
-  DetectionFrame,
   RecentLog,
   RuntimeSettings,
   SmokeStatus,
-  TrafficState,
   Zone,
 } from "./types";
 
@@ -62,20 +64,29 @@ const NetworkPage = lazy(() => import("./pages/NetworkPage").then(module => ({ d
 
 
 export default function App() {
-  return <PresentationProvider><StudioApp /></PresentationProvider>;
+  return <PresentationProvider><MapViewProvider><StudioApp /></MapViewProvider></PresentationProvider>;
 }
 
 function StudioApp() {
-  const [frame, setFrame] = useState<DetectionFrame | null>(null);
   const [zones, setZones] = useState<Zone[]>([]);
-  const [traffic, setTraffic] = useState<TrafficState | null>(null);
   const [health, setHealth] = useState<BackendHealth | null>(null);
   const [smokeStatus, setSmokeStatus] = useState<SmokeStatus | null>(null);
+  const [smokeReceived,setSmokeReceived]=useState<number|null>(null);
+  const smokeFresh=useObservationFreshness(smokeReceived,0,60000);
+  const [logsReceived,setLogsReceived]=useState<number|null>(null);
+  const logsFresh=useObservationFreshness(logsReceived,0,60000);
+  const [logsAvailable,setLogsAvailable]=useState(false);
   const [recentLogs, setRecentLogs] = useState<RecentLog[]>([]);
   const [cameraStatus, setCameraStatus] = useState<CameraStatus | null>(null);
+  const [cameraReceived,setCameraReceived]=useState<number|null>(null);
+  const [healthReceived,setHealthReceived]=useState<number|null>(null);
+  const cameraRecent=useObservationFreshness(cameraReceived,0);
+  const healthRecent=useObservationFreshness(healthReceived,0,10000);
+  const currentCameraStatus=cameraRecent?cameraStatus:null;
+  const currentHealth=healthRecent?health:null;
+  const publishCameraStatus=useCallback((next:CameraStatus|null,received=Date.now())=>{setCameraStatus(next);setCameraReceived(next?received:null);},[]);
   const [runtimeSettings, setRuntimeSettings] = useState<RuntimeSettings>(fallbackRuntimeSettings);
-  const [confidenceThreshold, setConfidenceThreshold] = useState(fallbackRuntimeSettings.default_confidence);
-  const [liveDetectionCount, setLiveDetectionCount] = useState(0);
+  const [liveDetectionCount, setLiveDetectionCount] = useState<number|null>(null);
   const [activePage, setPage] = useState<AppPageId>("network");
   const [workspace, setWorkspace] = useState<WorkspaceId>("network");
   const [visitedPages, setVisitedPages] = useState<AppPageId[]>(["network"]);
@@ -98,6 +109,9 @@ function StudioApp() {
   const updateInspection = useCallback((next: InspectionSelection) => setInspection(current => sameInspection(current, next) ? current : next), []);
   useEffect(() => { if (inspection) writeViewPreference("inspection", {id:inspection.id, preferredSourceId:inspection.preferredSourceId}); }, [inspection]);
   const analyticsTarget = useMemo(() => inspection ? {id: inspection.id, sourceId: inspection.preferredSourceId} : null, [inspection]);
+  const [recordTarget,setRecordTarget]=useState<{kind:"model"|"capture";id:string}|null>(null);
+  const [featureSnapshot,setFeatureSnapshot]=useState<FeatureSnapshot|null>(null);
+  const [historicalDecision,setHistoricalDecision]=useState<HistoricalDecisionTarget|null>(null);
   const [evidenceTarget, setEvidenceTarget] = useState<{ feature: string; kind: "single" | "network"; runId?:string } | null>(null);
   const [builderTarget, setBuilderTarget] = useState<{ id: string } | null>(null);
   const [showSimulationTools, setShowSimulationTools] = useState(false);
@@ -109,61 +123,56 @@ function StudioApp() {
   const [changingCameraMode, setChangingCameraMode] = useState(false);
   const [cameraModeError, setCameraModeError] = useState<string | null>(null);
   const changingCameraModeRef = useRef(false);
-  const runtimeInitialized = useRef(false);
   const settingsGenerationRef = useRef(0);
   const refreshInFlightRef = useRef<Promise<void> | null>(null);
   const cameraModeGenerationRef = useRef(0);
 
   const refreshAllOnce = useCallback(async () => {
+    const started=Date.now();
     const cameraModeGeneration = cameraModeGenerationRef.current;
     const settingsGeneration = settingsGenerationRef.current;
     setRefreshing(true);
     setApiState({ status: "checking", message: "Refreshing API data..." });
 
     try {
-      const [nextHealth, nextSmoke, nextFrame, nextZoneStatus, nextTraffic, nextLogs, nextCameraStatus, nextSettings] = await Promise.all([
+      const [nextHealth, nextSmoke, nextZoneStatus, nextLogs, nextCameraStatus, nextSettings] = await Promise.all([
         fetchHealthStrict().catch(() => null),
-        fetchSmokeStatus(),
-        fetchMockFrame(),
-        fetchActiveZones(),
-        fetchTrafficState(),
-        fetchRecentLogs(),
+        fetchSmokeStatusStrict().catch(()=>null),
+        fetchActiveZonesStrict().catch(()=>null),
+        fetchRecentLogsStrict().catch(()=>null),
         fetchCameraStatusStrict().catch(() => null),
         fetchRuntimeSettingsStrict().catch(() => null),
       ]);
 
-      setHealth(nextHealth);
-      setSmokeStatus(nextSmoke);
-      setFrame(nextFrame);
-      setZones(nextZoneStatus.zones);
-      setTraffic(nextTraffic);
-      setRecentLogs(nextLogs);
+      setHealth(nextHealth);setHealthReceived(nextHealth?started:null);
+      setSmokeStatus(nextSmoke);setSmokeReceived(nextSmoke?started:null);
+      setZones(nextZoneStatus?.zones??[]);
+      setRecentLogs(nextLogs??[]);setLogsAvailable(nextLogs!==null);setLogsReceived(nextLogs?started:null);
       if (cameraModeGeneration === cameraModeGenerationRef.current) {
-        setCameraStatus(nextCameraStatus);
+        publishCameraStatus(nextCameraStatus,started);
       }
       if (nextSettings && settingsGeneration === settingsGenerationRef.current) {
         setRuntimeSettings(nextSettings);
-        if (!runtimeInitialized.current) { runtimeInitialized.current = true; setConfidenceThreshold(nextSettings.default_confidence); }
       }
 
-      const fallbackMode = !nextHealth || nextHealth.status !== "ok" || nextHealth.mode.includes("fallback") || nextSmoke.mode.includes("fallback");
+      const fallbackMode = !nextHealth || nextHealth.status !== "ok" || nextHealth.mode.includes("fallback") || Boolean(nextSmoke?.mode.includes("fallback"));
       setApiState({
         status: fallbackMode ? "fallback" : "connected",
         message: fallbackMode
-          ? "Backend not connected. Frontend fallback data is active."
+          ? "Backend health not confirmed. Current workspace evidence is unavailable until qualified separately."
           : "Backend health confirmed; workspace evidence is qualified separately.",
         checkedAt: new Date().toLocaleTimeString(),
       });
     } catch (error) {
       setApiState({
         status: "failed",
-        message: error instanceof Error ? error.message : "Unknown refresh failure.",
+        message: apiErrorMessage(error,"Unknown refresh failure."),
         checkedAt: new Date().toLocaleTimeString(),
       });
     } finally {
       setRefreshing(false);
     }
-  }, []);
+  }, [publishCameraStatus]);
 
   // Keep one manual/startup refresh in flight across repeated clicks and StrictMode effects.
   const refreshAll = useCallback((): Promise<void> => {
@@ -181,6 +190,7 @@ function StudioApp() {
 
   // One strict camera-status owner, independent of navigation.
   const pollCameraStatus = useCallback(async (context: PollingContext) => {
+    const started=Date.now();
     const generation = cameraModeGenerationRef.current;
     let status: CameraStatus | null;
     try {
@@ -188,18 +198,19 @@ function StudioApp() {
     } catch {
       status = null;
     }
-    if (context.isCurrent() && generation === cameraModeGenerationRef.current) setCameraStatus(status);
-  }, []);
+    if (context.isCurrent() && generation === cameraModeGenerationRef.current) publishCameraStatus(status,started);
+  }, [publishCameraStatus]);
 
 
   useSerialPolling(async context => {
+    const started=Date.now();
     try {
       const next = await fetchHealthStrict(context.signal);
       if (!context.isCurrent()) return;
-      setHealth(next);
+      setHealth(next);setHealthReceived(started);
       setApiState({status:next.status === "ok" && !next.mode.includes("fallback") ? "connected" : "failed", message:next.status === "ok" ? "Backend health confirmed; workspace evidence is qualified separately." : "Backend health not confirmed.", checkedAt:new Date().toLocaleTimeString()});
     } catch (reason) {
-      if (context.isCurrent()) { setHealth(null); setApiState({status:"failed",message:reason instanceof Error ? reason.message : "Backend unavailable.",checkedAt:new Date().toLocaleTimeString()}); }
+      if (context.isCurrent()) { setHealth(null);setHealthReceived(null); setApiState({status:"failed",message:apiErrorMessage(reason,"Backend unavailable."),checkedAt:new Date().toLocaleTimeString()}); }
     }
   }, 5000, {enabled:!refreshing});
   const { waitForIdle: waitForCameraStatusIdle } = useSerialPolling(
@@ -219,42 +230,35 @@ function StudioApp() {
     setCameraStatus(null);
     try {
       await waitForCameraStatusIdle();
-      setCameraStatus(await setCameraSimulation(enabled));
+      publishCameraStatus(await setCameraSimulation(enabled));
     } catch (error) {
       // The request might have reached the server. Never infer the resulting mode.
       setCameraStatus(null);
-      setCameraModeError(error instanceof Error ? error.message : "Camera mode change could not be confirmed.");
+      setCameraModeError(apiErrorMessage(error,"Camera mode change could not be confirmed."));
     } finally {
       // Discard any bulk refresh that began before or during the transition.
       cameraModeGenerationRef.current += 1;
       changingCameraModeRef.current = false;
       setChangingCameraMode(false);
     }
-  }, [waitForCameraStatusIdle]);
+  }, [waitForCameraStatusIdle,publishCameraStatus]);
 
   const applyRuntimeSettings = useCallback((settings: RuntimeSettings) => {
     settingsGenerationRef.current += 1;
-    runtimeInitialized.current = true;
     setRuntimeSettings(settings);
-    setConfidenceThreshold(settings.default_confidence);
   }, []);
-
-  const filteredDetections = useMemo(() => {
-    if (!frame) return [];
-    return frame.detections.filter((detection) => detection.confidence >= confidenceThreshold);
-  }, [frame, confidenceThreshold]);
 
   function renderPage(page: AppPageId) {
     switch (page) {
       case "network":
-        return <NetworkPage onOpen={setActivePage} cameraStatus={cameraStatus} inspection={inspection} onInspection={updateInspection} onAnalytics={() => setActivePage("traffic_analytics")}
+        return <NetworkPage onOpen={setActivePage} cameraStatus={currentCameraStatus} inspection={inspection} onInspection={updateInspection} onAnalytics={() => setActivePage("traffic_analytics")}
           onConfigure={id => { setBuilderTarget({ id }); setActivePage("junction_network"); }} />;
       case "technology":
-        return <TechnologyWorkspace inspection={inspection} onInspection={updateInspection} onOpen={page => { setEvidenceTarget(null); setActivePage(page); }} onEvidence={(feature, kind, runId) => { setEvidenceTarget({feature,kind,runId}); setActivePage("evidence"); }} />;
+        return <TechnologyWorkspace onSnapshot={snapshot=>{setFeatureSnapshot(snapshot);setActivePage("evidence");}} onRecord={(kind,id)=>{setRecordTarget({kind,id});setActivePage(kind==="model"?"model_registry":"dataset_review");}} inspection={inspection} onInspection={updateInspection} onOpen={page => { setEvidenceTarget(null); setActivePage(page); }} onEvidence={(feature, kind, runId) => { setEvidenceTarget({feature,kind,runId}); setActivePage("evidence"); }} />;
       case "evidence":
-        return <EvidenceWorkspace onOpen={setActivePage} simulationTools={showSimulationTools} target={evidenceTarget} />;
+        return <EvidenceWorkspace featureSnapshot={featureSnapshot} onCloseFeatureSnapshot={()=>setFeatureSnapshot(null)} onCapture={id=>{setRecordTarget({kind:"capture",id});setActivePage("dataset_review");}} onOpen={setActivePage} simulationTools={showSimulationTools} target={evidenceTarget} />;
       case "intelligence":
-        return <IntelligenceWorkspace onOpen={setActivePage} inspection={inspection} onInspection={updateInspection} />;
+        return <IntelligenceWorkspace onOpen={setActivePage} inspection={inspection} onInspection={updateInspection} historicalDecision={historicalDecision} onCloseHistorical={()=>setHistoricalDecision(null)} />;
       case "architecture":
         return <ArchitectureWorkspace onOpen={setActivePage} />;
       case "research_lab":
@@ -262,26 +266,26 @@ function StudioApp() {
       case "diagnostics_safety":
         return <DiagnosticsWorkspace onOpen={setActivePage} />;
       case "settings":
-        return <SettingsPage apiState={apiState} health={health} settings={runtimeSettings} onSettingsChange={applyRuntimeSettings} />;
+        return <SettingsPage apiState={currentApiState} health={currentHealth} settings={runtimeSettings} onSettingsChange={applyRuntimeSettings} />;
       case "dashboard":
         return (
           <DashboardPage
-            cameraStatus={cameraStatus}
+            cameraStatus={currentCameraStatus}
             onNavigate={setActivePage}
-            health={health}
-            smokeStatus={smokeStatus}
-            apiState={apiState}
+            health={currentHealth}
+            smokeStatus={smokeFresh?smokeStatus:null}
+            apiState={currentApiState}
             onRefresh={refreshAll}
             refreshing={refreshing}
           />
         );
       case "live_ai":
         return (
-          <LiveAiPage key={inspection?.id ?? "all"}
+          <LiveAiPage
             context={inspection ? {sourceIds: inspection.sourceIds, preferredSourceId: inspection.preferredSourceId, junctionId: inspection.id} : undefined}
             onSourceChange={id => { if (inspection) updateInspection({...inspection, preferredSourceId:id}); }}
             zones={zones}
-            cameraStatus={cameraStatus}
+            cameraStatus={currentCameraStatus}
             onRefresh={refreshAll}
             refreshing={refreshing}
             onDetectionCountChange={setLiveDetectionCount}
@@ -291,9 +295,9 @@ function StudioApp() {
         return (
           <CameraSourcesPage
             showSimulationTools={showSimulationTools}
-            status={cameraStatus}
+            status={currentCameraStatus}
             onSimulationChange={changeCameraSimulation}
-            onStatusChange={setCameraStatus}
+            onStatusChange={publishCameraStatus}
             changingMode={changingCameraMode}
           />
         );
@@ -301,9 +305,9 @@ function StudioApp() {
         return (
           <CameraSettingsPage
             showSimulationTools={showSimulationTools}
-            status={cameraStatus}
+            status={currentCameraStatus}
             onSimulationChange={changeCameraSimulation}
-            onStatusChange={setCameraStatus}
+            onStatusChange={publishCameraStatus}
             changingMode={changingCameraMode}
           />
         );
@@ -315,7 +319,7 @@ function StudioApp() {
             target={analyticsTarget ?? builderTarget}
             onOpenDevices={()=>setActivePage("camera_settings")}
             showSimulationTools={showSimulationTools}
-            cameraStatus={cameraStatus}
+            cameraStatus={currentCameraStatus}
             changingMode={changingCameraMode}
             onSimulationChange={changeCameraSimulation}
           />
@@ -324,14 +328,14 @@ function StudioApp() {
         return (
           <CrosswalksPage
             showSimulationTools={showSimulationTools}
-            cameraStatus={cameraStatus}
+            cameraStatus={currentCameraStatus}
             changingMode={changingCameraMode}
             onSimulationChange={changeCameraSimulation}
-            onCameraStatusChange={setCameraStatus}
+            onCameraStatusChange={publishCameraStatus}
           />
         );
       case "zone_editor":
-        return <ZoneEditorPage cameraStatus={cameraStatus} />;
+        return <ZoneEditorPage cameraStatus={currentCameraStatus} />;
       case "traffic_logic":
         return <TrafficLogicPage />;
       case "signal_timing":
@@ -339,21 +343,21 @@ function StudioApp() {
       case "live_signal_adjustments":
         return <LiveSignalAdjustmentsPage />;
       case "traffic_analytics":
-        return <AnalyticsWorkspace target={analyticsTarget} />;
+        return <AnalyticsWorkspace target={analyticsTarget} onDecision={record=>{setHistoricalDecision(record);setActivePage("intelligence");}} />;
       case "simulation_lab":
         return showSimulationTools ? <SimulationLabPage /> : null;
       case "dataset_capture":
-        return <DatasetCapturePage cameraStatus={cameraStatus} />;
+        return <DatasetCapturePage cameraStatus={currentCameraStatus} />;
       case "dataset_review":
-        return <DatasetReviewPage />;
+        return <DatasetReviewPage targetCaptureId={recordTarget?.kind==="capture"?recordTarget.id:null} onClearTarget={()=>setRecordTarget(null)} />;
       case "train_export":
         return <TrainExportPage onOpenModels={() => setActivePage("model_registry")} onOpenReview={() => setActivePage("dataset_review")} />;
       case "model_registry":
-        return <ModelRegistryPage runtimeSettings={runtimeSettings} onSettingsChange={applyRuntimeSettings} />;
+        return <ModelRegistryPage targetModelId={recordTarget?.kind==="model"?recordTarget.id:null} onClearTarget={()=>setRecordTarget(null)} runtimeSettings={runtimeSettings} onSettingsChange={applyRuntimeSettings} />;
       case "logs":
-        return <LogsPage logs={recentLogs} apiState={apiState} onLogsChange={setRecentLogs} />;
+        return <LogsPage logs={recentLogs} apiState={currentApiState} onLogsChange={next=>{setRecentLogs(next);setLogsAvailable(true);setLogsReceived(Date.now());}} />;
       default:
-        return <DashboardPage cameraStatus={cameraStatus} onNavigate={setActivePage} health={health} smokeStatus={smokeStatus} apiState={apiState} onRefresh={refreshAll} refreshing={refreshing} />;
+        return <DashboardPage cameraStatus={currentCameraStatus} onNavigate={setActivePage} health={currentHealth} smokeStatus={smokeFresh?smokeStatus:null} apiState={currentApiState} onRefresh={refreshAll} refreshing={refreshing} />;
     }
   }
 
@@ -362,17 +366,18 @@ function StudioApp() {
     setShowSimulationTools((current) => !current);
   };
 
-  const statusBarDetectionCount = activePage === "live_ai" ? liveDetectionCount : filteredDetections.length;
+  const currentApiState:ApiConnectionState=apiState.status==="connected"&&!healthRecent?{status:"failed",message:"Backend health snapshot expired; refresh required.",checkedAt:apiState.checkedAt}:apiState;
+  const statusBarDetectionCount = activePage === "live_ai" ? liveDetectionCount : null;
 
   return (
     <>
-      <AppShell apiState={apiState} cameraStatus={cameraStatus} activePage={activePage} workspace={workspace} onPageChange={setActivePage} onWorkspaceChange={openWorkspace} showSimulationTools={showSimulationTools} onSimulationToolsToggle={toggleSimulationTools}>
+      <AppShell apiState={currentApiState} cameraStatus={currentCameraStatus} activePage={activePage} workspace={workspace} onPageChange={setActivePage} onWorkspaceChange={openWorkspace} showSimulationTools={showSimulationTools} onSimulationToolsToggle={toggleSimulationTools}>
         {cameraModeError && <p className="error-message" role="alert">Camera mode: {cameraModeError} <button type="button" onClick={() => setCameraModeError(null)}>Dismiss</button></p>}
         {visitedPages.map(page => <WorkspaceVisibility key={page} active={page === activePage}>
-          <Suspense fallback={<section className="panel" role="status">Loading workspace…</section>}>{renderPage(page)}</Suspense>
+          <WorkspaceBoundary workspace={page} onNetwork={()=>setActivePage("network")}><Suspense fallback={<section className="panel" role="status">Loading workspace…</section>}>{renderPage(page)}</Suspense></WorkspaceBoundary>
         </WorkspaceVisibility>)}
       </AppShell>
-      <AppStatusBar cameraStatus={cameraStatus} recentLogs={recentLogs} apiState={apiState} detectionCount={statusBarDetectionCount} preview={activePage === "live_ai"} />
+      <AppStatusBar cameraStatus={currentCameraStatus} recentLogs={logsAvailable&&logsFresh?recentLogs:undefined} apiState={currentApiState} detectionCount={statusBarDetectionCount} preview={activePage === "live_ai"} />
     </>
   );
 }

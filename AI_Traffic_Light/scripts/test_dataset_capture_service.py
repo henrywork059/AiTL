@@ -1,6 +1,7 @@
 """Filesystem-isolated checks for persistent receiver and simulation capture."""
 from __future__ import annotations
 
+from dataclasses import replace
 import base64
 import hashlib
 import json
@@ -42,7 +43,15 @@ def main() -> int:
         assert receiver_image.read_bytes() == ONE_PIXEL_PNG
         receiver_doc = json.loads(receiver_metadata.read_text(encoding="utf-8"))
         assert receiver_doc["origin"] == "upload"
+        assert receiver_doc["observation_provenance"] == "external_upload"
         assert receiver_doc["content_sha256"] == hashlib.sha256(ONE_PIXEL_PNG).hexdigest()
+
+        # Synthetic frame metadata fixture, not a physical camera experiment.
+        esp_fixture=replace(uploaded,session_generation=42,source_epoch=5,mode_generation=2)
+        esp_record=capture.capture_frame(esp_fixture,session_id="esp_identity_fixture",note="synthetic identity fixture")
+        esp_document=json.loads((dataset_root/esp_record.metadata_path).read_text())
+        assert esp_document["observation_provenance"] == "esp32_stream"
+        assert (esp_document["session_generation"],esp_document["source_epoch"],esp_document["mode_generation"]) == (42,5,2)
 
         camera.set_simulation(True)
         simulated = camera.latest_frame()
@@ -52,9 +61,9 @@ def main() -> int:
         assert json.loads((dataset_root / simulation_record.metadata_path).read_text(encoding="utf-8"))["origin"] == "simulation"
 
         status = capture.status()
-        assert status["frame_count"] == 2
-        assert status["metadata_count"] == 2
-        assert status["session_count"] == 2
+        assert status["frame_count"] == 3
+        assert status["metadata_count"] == 3
+        assert status["session_count"] == 3
 
     print("[PASS] receiver frame persists with paired JSON metadata")
     print("[PASS] simulation frame persists as PNG")

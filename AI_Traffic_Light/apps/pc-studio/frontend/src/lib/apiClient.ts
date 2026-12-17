@@ -22,12 +22,14 @@ function isApiEnvelope<T>(value: unknown): value is ApiEnvelope<T> {
 export class ApiRequestError extends Error {
   code?: string;
   requestId?: string;
+  details?: Record<string, unknown>;
 
-  constructor(message: string, code?: string, requestId?: string) {
+  constructor(message: string, code?: string, requestId?: string, details?: Record<string, unknown>) {
     super(message);
     this.name = "ApiRequestError";
     this.code = code;
     this.requestId = requestId;
+    this.details = details;
   }
 }
 
@@ -35,10 +37,37 @@ export function isRequestCancelled(error: unknown, signal?: AbortSignal | null):
   return Boolean(signal?.aborted) || (error instanceof Error && error.name === "AbortError");
 }
 
+/** Preserve stable server diagnostics wherever a page displays an error. */
+export function apiErrorMessage(error: unknown, fallback = "Request unavailable."): string {
+  if (!(error instanceof Error)) return fallback;
+  if (!(error instanceof ApiRequestError)) return error.message;
+  return [error.message, error.code, error.requestId && `Request ${error.requestId}`].filter(Boolean).join(" · ");
+}
+
+/** Bound read requests without imposing a deadline on long-running mutations. */
+function readDeadline(options?: RequestInit) {
+  const controller = new AbortController();
+  const parent = options?.signal;
+  const abort = () => controller.abort(parent?.reason);
+  if (parent?.aborted) abort();
+  else parent?.addEventListener("abort", abort, {once:true});
+  let timedOut = false;
+  const timer = (options?.method ?? "GET").toUpperCase() === "GET" ? setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, 15000) : undefined;
+  return {
+    options: {...options, signal:controller.signal},
+    timedOut: () => timedOut && !parent?.aborted,
+    close: () => { if (timer !== undefined) clearTimeout(timer); parent?.removeEventListener("abort", abort); },
+  };
+}
+
 export async function requestJsonStrict<T>(endpoint: string, options?: RequestInit): Promise<T> {
+  const deadline = readDeadline(options);
   try {
     options?.signal?.throwIfAborted();
-    const res = await fetch(endpoint, options);
+    const res = await fetch(endpoint, deadline.options);
     let payload: unknown;
     try {
       payload = await res.json();
@@ -61,6 +90,7 @@ export async function requestJsonStrict<T>(endpoint: string, options?: RequestIn
         payload.error?.message ?? `API request failed with HTTP ${res.status}.`,
         payload.error?.code,
         payload.meta?.request_id,
+        payload.error?.details,
       );
     }
 
@@ -71,11 +101,12 @@ export async function requestJsonStrict<T>(endpoint: string, options?: RequestIn
     logInfo("api", "Legacy raw API response received", { endpoint });
     return payload as T;
   } catch (error) {
-    if (!isRequestCancelled(error, options?.signal)) {
-      logError("api", FrontendErrorCodes.API_FETCH_FAILED, error, { endpoint });
+    const failure=deadline.timedOut()?new ApiRequestError("Read request timed out after 15 seconds. Refresh to retry.", FrontendErrorCodes.API_READ_TIMEOUT):error;
+    if (!isRequestCancelled(failure, options?.signal)) {
+      logError("api", FrontendErrorCodes.API_FETCH_FAILED, failure, { endpoint });
     }
-    throw error;
-  }
+    throw failure;
+  } finally { deadline.close(); }
 }
 
 export async function requestJson<T>(
@@ -103,7 +134,7 @@ export async function requestBlobStrict(endpoint: string, options?: RequestInit,
       try { payload = await response.json(); }
       catch (error) { if (isRequestCancelled(error, options?.signal)) throw error; }
       options?.signal?.throwIfAborted();
-      if (isApiEnvelope<never>(payload)) throw new ApiRequestError(payload.error?.message ?? `Expected ${expectedType}; API returned HTTP ${response.status}.`, payload.error?.code, payload.meta?.request_id ?? requestId);
+      if (isApiEnvelope<never>(payload)) throw new ApiRequestError(payload.error?.message ?? `Expected ${expectedType}; API returned HTTP ${response.status}.`, payload.error?.code, payload.meta?.request_id ?? requestId, payload.error?.details);
       throw new ApiRequestError(`Expected ${expectedType}; API returned HTTP ${response.status}.`, undefined, requestId);
     }
     const blob = await response.blob();

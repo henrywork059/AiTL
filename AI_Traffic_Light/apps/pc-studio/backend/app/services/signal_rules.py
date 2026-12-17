@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import deque
 from copy import deepcopy
 from dataclasses import dataclass
 import json
@@ -14,6 +15,7 @@ from app.core.error_codes import ErrorCode
 from app.core.exceptions import AppError
 from app.core.json_store import read_json, write_json_atomic
 from app.core.logging_config import get_logger
+from app.services.source_retention import SourceRetentionService, source_retention_service
 
 logger = get_logger(__name__)
 
@@ -283,17 +285,44 @@ def _compare(operator: str, value: float, threshold: float) -> bool:
     return abs(value - threshold) <= 1e-9
 
 
+def read_signal_event_history(path: Path, limit: int, *, source_id: str | None = None) -> list[dict[str, Any]]:
+    if not path.is_file():
+        return []
+    events: deque[dict[str, Any]] = deque(maxlen=limit)
+    try:
+        with path.open(encoding="utf-8") as handle:
+            for line in handle:
+                try:
+                    payload = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if not isinstance(payload, dict):
+                    continue
+                details = payload.get("details")
+                if source_id is not None and (not isinstance(details, dict) or details.get("source_id") != source_id):
+                    continue
+                events.append(payload)
+    except OSError as exc:
+        raise AppError(ErrorCode.SETTINGS_READ_FAILED, "Failed to read signal decision history.", status_code=500) from exc
+    return list(events)
+
+
+
 class SignalRulesService:
     """Persist and evaluate ranked user-defined signal scenarios for local simulation only."""
 
     def __init__(self, *, config_path: Path | None = None, history_path: Path | None = None,
-                 respect_environment: bool = True) -> None:
+                 respect_environment: bool = True, runtime_configuration: dict[str, Any] | None = None,
+                 retention: SourceRetentionService | None = None) -> None:
         configured_path = os.environ.get("AITL_SIGNAL_RULES") if respect_environment else None
         self._config_path = Path(configured_path) if configured_path else (config_path or DEFAULT_CONFIG_PATH)
         self._config_path = self._config_path.expanduser().resolve()
         self._history_path = (history_path or DEFAULT_HISTORY_PATH).expanduser().resolve()
+        self._history_append_count = 0
+        self._retention = retention
         self._lock = Lock()
-        self._config_cache: dict[str, Any] | None = None
+        self._config_cache: dict[str, Any] | None = (self._validate_config(runtime_configuration)
+            if runtime_configuration is not None else None)
         self._phase_index = 0
         self._phase_started_clock = 0.0
         self._phase_duration_seconds = 12.0
@@ -339,10 +368,12 @@ class SignalRulesService:
         with self._lock:
             return deepcopy(self._load_config_locked())
 
-    def save_config(self, payload: dict[str, Any]) -> dict[str, Any]:
+    def save_config(self, payload: dict[str, Any], *, expected_config: dict[str, Any] | None = None) -> dict[str, Any]:
         validated = self._validate_config(payload)
         try:
             with self._lock:
+                if expected_config is not None and self._load_config_locked() != self._validate_config(expected_config):
+                    raise AppError(ErrorCode.SETTINGS_WRITE_FAILED, "Signal configuration changed. Reload before recovery.", status_code=409)
                 write_json_atomic(self._config_path, validated)
                 self._config_cache = validated
                 if validated["mode"] != "test":
@@ -372,8 +403,8 @@ class SignalRulesService:
             raise AppError(ErrorCode.SETTINGS_WRITE_FAILED, "Failed to save the signal scenario configuration.", status_code=500) from exc
         return deepcopy(validated)
 
-    def reset_config(self) -> dict[str, Any]:
-        return self.save_config(self.defaults())
+    def reset_config(self, *, expected_config: dict[str, Any] | None = None) -> dict[str, Any]:
+        return self.save_config(self.defaults(), expected_config=expected_config)
 
     def set_test_inputs(self, payload: dict[str, Any]) -> dict[str, Any]:
         with self._lock:
@@ -599,11 +630,11 @@ class SignalRulesService:
                 "prototype_only": True,
             }
 
-    def history(self, limit: int = 200) -> dict[str, Any]:
+    def history(self, limit: int = 200, *, source_id: str | None = None) -> dict[str, Any]:
         limit = max(1, min(int(limit), 2000))
         with self._lock:
-            events = self._read_history_locked(limit)
-            return {"events": events, "count": len(events), "history_path": self._relative_history_path(), "prototype_only": True}
+            events = self._read_history_locked(limit, source_id=source_id)
+            return {"events": events, "count": len(events), "history_path": self._relative_history_path(), "prototype_only": True, "source_id": source_id, "query_limit": limit, "capacity": self._retention.get().get("controller_max_events") if self._retention else None, "retention_policy": "explicit_optional_global_event_count", "compaction_every_appends": 250}
 
     def clear_history(self) -> dict[str, Any]:
         with self._lock:
@@ -1276,31 +1307,76 @@ class SignalRulesService:
             "prototype_only": True,
         }
 
+    def _event_observation_locked(self) -> dict[str, Any]:
+        config = self._load_config_locked()
+        attribution = self._last_observation.get("history_attribution")
+        if (config["mode"] != "adaptive" or self._last_observation.get("data_source") != "live_zone_evaluation"
+                or not self._observation_is_fresh_locked(self._active_profile_locked(config), time.monotonic())
+                or not isinstance(attribution, dict)):
+            return {}
+        if not all(isinstance(attribution.get(key), str) and attribution[key] for key in ("source_id", "intersection_id")):
+            return {}
+        if attribution.get("provenance") not in ("esp32_stream", "external_upload", "simulation"):
+            return {}
+        keys = ("source_timestamp_ms", "source_frame_number", "session_generation", "mode_generation")
+        if not all(type(attribution.get(key)) is int and attribution[key] >= 0 for key in keys):
+            return {}
+        if (attribution["source_timestamp_ms"] != self._last_observation.get("source_timestamp_ms")
+                or attribution["source_frame_number"] != self._last_observation.get("source_frame_number")):
+            return {}
+        epoch = attribution.get("source_epoch")
+        if ("source_epoch" not in attribution or (epoch is not None and (type(epoch) is not int or epoch < 0))
+                or (attribution["provenance"] == "esp32_stream" and epoch is None)):
+            return {}
+        return {key: attribution[key] for key in (*keys, "source_id", "intersection_id", "provenance", "source_epoch")}
+
     def _record_event_locked(self, event_type: str, details: dict[str, Any]) -> None:
+        details = dict(details)
+        if event_type in {"phase_changed", "rule_applied", "incident_hold_started", "incident_recovery"}:
+            observation = self._event_observation_locked()
+            details = {**observation, **details}
+            details["observation_role"] = "contemporaneous_context_not_causal_proof" if observation else "unavailable"
+            details.setdefault("physical_confirmation", None)
+            details.setdefault("output_kind", "prototype_controller_event")
+            details.setdefault("strategy", self._load_config_locked()["mode"])
+            details.setdefault("signal_profile", self._load_config_locked()["active_profile"])
+            details.setdefault("outcome", {"phase_changed": "prototype_phase_transition", "rule_applied": "prototype_rule_applied",
+                                           "incident_hold_started": "prototype_hold_started", "incident_recovery": "prototype_recovery"}[event_type])
         event = {"event_id": uuid4().hex, "timestamp_ms": int(time.time() * 1000), "event_type": event_type, "details": details}
         try:
             self._history_path.parent.mkdir(parents=True, exist_ok=True)
             with self._history_path.open("a", encoding="utf-8") as handle:
                 handle.write(json.dumps(event, separators=(",", ":")) + "\n")
-        except OSError:
-            logger.warning("Signal decision history write failed", exc_info=True)
+            self._history_append_count += 1
+            if self._history_append_count >= 250:
+                capacity = self._retention.get().get("controller_max_events") if self._retention else None
+                if capacity is not None:
+                    write_json_atomic(self._history_path, read_signal_event_history(self._history_path, capacity), jsonl=True)
+                self._history_append_count = 0
+        except (OSError, AppError):
+            logger.warning("Signal decision history write or retention failed", exc_info=True)
 
-    def _read_history_locked(self, limit: int) -> list[dict[str, Any]]:
-        if not self._history_path.is_file():
-            return []
-        try:
-            lines = self._history_path.read_text(encoding="utf-8").splitlines()[-limit:]
-        except OSError as exc:
-            raise AppError(ErrorCode.SETTINGS_READ_FAILED, "Failed to read signal decision history.", status_code=500) from exc
-        events: list[dict[str, Any]] = []
-        for line in lines:
-            try:
-                payload = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if isinstance(payload, dict):
-                events.append(payload)
-        return events
+    def compact_history(self, capacity: int) -> None:
+        if type(capacity) is not int or not 2000 <= capacity <= 200000:
+            raise AppError(ErrorCode.SETTINGS_WRITE_FAILED, "Controller event retention is outside supported limits.", status_code=422)
+        with self._lock:
+            if self._history_path.is_file():
+                try:
+                    write_json_atomic(self._history_path, read_signal_event_history(self._history_path, capacity), jsonl=True)
+                except OSError as exc:
+                    raise AppError(ErrorCode.SETTINGS_WRITE_FAILED, "Controller history compaction failed.", status_code=500) from exc
+
+    @property
+    def history_retention(self) -> SourceRetentionService | None:
+        return self._retention
+
+    def record_inspection_event(self, event_type: str, details: dict[str, Any]) -> None:
+        """Archive coordinator-owned facts without granting controller authority."""
+        with self._lock:
+            self._record_event_locked(event_type, details)
+
+    def _read_history_locked(self, limit: int, *, source_id: str | None = None) -> list[dict[str, Any]]:
+        return read_signal_event_history(self._history_path, limit, source_id=source_id)
 
     def _relative_history_path(self) -> str:
         try:
@@ -1309,4 +1385,4 @@ class SignalRulesService:
             return str(self._history_path)
 
 
-signal_rules_service = SignalRulesService()
+signal_rules_service = SignalRulesService(retention=source_retention_service)

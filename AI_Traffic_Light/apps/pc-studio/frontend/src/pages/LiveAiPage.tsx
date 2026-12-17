@@ -1,3 +1,4 @@
+import { apiErrorMessage } from "../lib/apiClient";
 import { TrackingOverlay, TrackingDetails, type TrackingVisibility } from "../components/TrackingPresentation";
 import { currentTracking } from "../lib/trackingPreviewState";
 import type { ExperimentalTracking } from "../types/experimentalTracking";
@@ -29,13 +30,13 @@ type Props = {
   cameraStatus: CameraStatus | null;
   onRefresh?: () => void;
   refreshing?: boolean;
-  onDetectionCountChange?: (count: number) => void;
+  onDetectionCountChange?: (count: number|null) => void;
   context?: { sourceIds: string[]; preferredSourceId: string | null; junctionId?: string };
   onSourceChange?: (id: string) => void;
   suppliedOverview?: VisionOverview | null;
 };
 
-const errorMessage = (error: unknown): string => error instanceof Error ? error.message : "Camera AI request failed.";
+const errorMessage = (error: unknown): string => apiErrorMessage(error, "Camera AI request failed.");
 
 export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCountChange, context, onSourceChange, suppliedOverview }: Props) {
   const { t } = usePresentation();
@@ -64,6 +65,7 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
   const [showBoxes, setShowBoxes] = useBooleanViewPreference("vision.showBoxes", true);
   const [showLabels, setShowLabels] = useBooleanViewPreference("vision.showLabels", true);
   const [showRegions, setShowRegions] = useBooleanViewPreference("vision.showRegions", true);
+  const [hiddenClasses, setHiddenClasses] = useState<string[]>([]);
   const [imageTick, setImageTick] = useState(0);
 
   useSerialPolling(async (poll) => {
@@ -120,9 +122,10 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
   const counts = useMemo(() => displayedFrame
     ? regionClassCounts(regions, detections, displayedFrame.image_width, displayedFrame.image_height)
     : regionClassCounts(regions, [], 1280, 720), [regions, detections, displayedFrame]);
+  const visibleDetections = useMemo(() => detections.filter(item => !hiddenClasses.includes(item.class_name)), [detections,hiddenClasses]);
   const labels = useMemo(() => Array.from(new Set(detections.map((item) => item.class_name))).sort(), [detections]);
 
-  useEffect(() => { if (onDetectionCountChange) onDetectionCountChange(detections.length); }, [detections.length, onDetectionCountChange]);
+  useEffect(() => { if (onDetectionCountChange) onDetectionCountChange(displayedFrame?detections.length:null); }, [displayedFrame,detections.length, onDetectionCountChange]);
 
   const imageUrl = displayedFrame?.source_frame_number
     ? inferredFrameUrl(sourceId, displayedFrame.source_frame_number, displayedFrame.timestamp_ms)
@@ -176,7 +179,7 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
           {sourceId && hasFeed ? simulated && cameraStatus?.simulation_enabled && !imagePlane && !rawOnly ? (
             <div className="live-camera-stage" style={{ aspectRatio: "16 / 9" }}>
               <SimulationCamera3D key={sourceId} sourceId={sourceId}
-                detections={detections} zones={regions}
+                detections={visibleDetections} zones={regions}
                 frameWidth={displayedFrame?.image_width ?? 1280}
                 frameHeight={displayedFrame?.image_height ?? 720}
                 showBoxes={!rawOnly && showBoxes} showLabels={!rawOnly && showLabels} showRegions={!rawOnly && showRegions} />
@@ -185,7 +188,7 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
             <CameraDetectionView
               cameraStatus={cameraStatus}
               frame={displayedFrame}
-              detections={detections}
+              detections={visibleDetections}
               zones={regions}
               showBoxes={!rawOnly && showBoxes}
               showLabels={!rawOnly && showLabels}
@@ -200,7 +203,7 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
             </div>
           )}
         </div>
-        {!rawOnly && !imagePlane && showTracking && visibleTracking && simulated && cameraStatus?.simulation_enabled && <div className="tracking-plane"><p className="small-note">{t("Tracking image plane (original coordinates; separate from the 3D view)")}</p><CameraDetectionView cameraStatus={cameraStatus} frame={displayedFrame} detections={detections} zones={regions} showBoxes={!rawOnly && showBoxes} showLabels={!rawOnly && showLabels} showZones={!rawOnly && showRegions} imageUrlOverride={imageUrl} isAvailable={hasFeed}>{trackingOverlay}</CameraDetectionView></div>}
+        {!rawOnly && !imagePlane && showTracking && visibleTracking && simulated && cameraStatus?.simulation_enabled && <div className="tracking-plane"><p className="small-note">{t("Tracking image plane (original coordinates; separate from the 3D view)")}</p><CameraDetectionView cameraStatus={cameraStatus} frame={displayedFrame} detections={visibleDetections} zones={regions} showBoxes={!rawOnly && showBoxes} showLabels={!rawOnly && showLabels} showZones={!rawOnly && showRegions} imageUrlOverride={imageUrl} isAvailable={hasFeed}>{trackingOverlay}</CameraDetectionView></div>}
         {simulated && cameraStatus?.simulation_enabled && !imagePlane && !rawOnly && <p className="small-note">{t("3D projection shows live simulated positions; detector boxes and regions are mapped from the camera image plane, not independently measured in 3D.")}</p>}
         <div className="live-inference-meta wrap-row">
           <span>{t("Camera")} <strong>{sourceId || t("Unavailable")}</strong></span>
@@ -228,6 +231,7 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
             <label className="inline-toggle"><input type="checkbox" checked={showRegions} disabled={rawOnly} onChange={(event) => setShowRegions(event.target.checked)} /> {t("Regions")}</label>
           </div>
         </div>
+        <fieldset className="tracking-visibility"><legend>Visible detection classes</legend><p className="small-note">Display filter only; region counts and controller observations retain all classes.</p>{labels.map(label=><label key={label} className="inline-toggle"><input type="checkbox" checked={!hiddenClasses.includes(label)} onChange={e=>setHiddenClasses(current=>e.target.checked?current.filter(item=>item!==label):[...current,label])} />{label}</label>)}</fieldset>
         {tracking?.enabled && <fieldset className="tracking-visibility"><legend>{t("Experimental tracking display")}</legend>{([['trails','Observed trails'],['predictions','Predicted paths'],['id','Track ID'],['className','Track class'],['speed','Speed'],['waiting','Waiting time']] as const).map(([key,label]) => <label key={key} className="inline-toggle"><input type="checkbox" checked={trackingVisibility[key]} onChange={event => setTrackingVisibility(current => ({...current,[key]:event.target.checked}))} />{t(label)}</label>)}</fieldset>}
         {error && <p className="error-message" role="alert">{error}</p>}
       </section>
@@ -261,7 +265,7 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
       {tracking?.enabled && <div className="full-span"><TrackingDetails data={tracking} available={visibleTracking} /></div>}
       <section className="panel bottom-panel full-span">
         <div className="panel-header"><h2>{t("Detected objects")}</h2></div>
-        {displayedFrame ? <DetectionTable detections={detections} /> : <p className="small-note">{t("Current detected objects unavailable.")}</p>}
+        {displayedFrame ? <DetectionTable detections={visibleDetections} /> : <p className="small-note">{t("Current detected objects unavailable.")}</p>}
       </section>
     </div>
   );

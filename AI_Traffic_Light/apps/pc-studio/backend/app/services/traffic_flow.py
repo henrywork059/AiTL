@@ -10,6 +10,8 @@ from threading import RLock
 from time import time
 from typing import Any
 
+from app.core.json_store import write_json_atomic
+from app.services.source_retention import source_retention_service, SourceRetentionService
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import AppError
 from app.core.logging_config import get_logger
@@ -37,7 +39,7 @@ def _bounded_int_env(name: str, default: int, *, minimum: int, maximum: int) -> 
 class TrafficFlowService:
     """Persist track-derived line/region events as bounded runtime JSONL data."""
 
-    def __init__(self, *, flow_path: Path | None = None, max_events: int | None = None) -> None:
+    def __init__(self, *, flow_path: Path | None = None, max_events: int | None = None, retention: SourceRetentionService | None = None) -> None:
         configured = os.environ.get("AITL_TRAFFIC_FLOW_PATH")
         self._flow_path = Path(configured) if configured else (flow_path or DEFAULT_FLOW_PATH)
         self._flow_path = self._flow_path.expanduser().resolve()
@@ -47,6 +49,7 @@ class TrafficFlowService:
             minimum=500,
             maximum=500_000,
         )
+        self._retention = retention
         self._lock = RLock()
         self._known_event_ids: set[str] = set()
         self._append_count = 0
@@ -136,7 +139,7 @@ class TrafficFlowService:
             **self._status_from_records(all_records),
             "source_scope": {"source_id": source_id, "retained_count": source_retained_count,
                              "matched_before_limit": matched_before_limit, "returned_count": len(records),
-                             "retention_policy": "global_record_count"},
+                             "retention_policy": "global_record_count_with_optional_source_policy" if self._retention is not None else "global_record_count"},
             "minutes": minutes,
             "filters": {"line_id": line_id, "region_id": region_id, "class_name": class_name},
             "lines": [
@@ -195,6 +198,7 @@ class TrafficFlowService:
             "dwell_ms",
             "x",
             "y",
+            "source_id", "intersection_id", "provenance", "session_generation", "source_epoch", "mode_generation", "source_timestamp_ms", "strategy", "signal_profile", "visit_id", "visit_quality", "qualified_dwell_ms", "censor_reason", "lifecycle_recorded_at_ms", "observation_role",
         ])
         for event in data["events"]:
             writer.writerow([
@@ -214,6 +218,7 @@ class TrafficFlowService:
                 event.get("dwell_ms", ""),
                 event.get("x", ""),
                 event.get("y", ""),
+                *[event.get(key, "") for key in ['source_id', 'intersection_id', 'provenance', 'session_generation', 'source_epoch', 'mode_generation', 'source_timestamp_ms', 'strategy', 'signal_profile', 'visit_id', 'visit_quality', 'qualified_dwell_ms', 'censor_reason', 'lifecycle_recorded_at_ms', 'observation_role']],
             ])
         return output.getvalue()
 
@@ -399,24 +404,22 @@ class TrafficFlowService:
             self._known_event_ids.update(str(record["event_id"]) for record in records)
         return records[-self.max_events :]
 
-    def _compact_if_needed(self) -> None:
-        records = self._read_all()
-        if len(records) < self.max_events:
-            return
-        try:
-            self._flow_path.parent.mkdir(parents=True, exist_ok=True)
-            temporary = self._flow_path.with_suffix(".tmp")
-            with temporary.open("w", encoding="utf-8", newline="\n") as handle:
-                for record in records[-self.max_events :]:
-                    handle.write(json.dumps(record, separators=(",", ":")) + "\n")
-            temporary.replace(self._flow_path)
-        except OSError as exc:
-            logger.exception("Traffic flow compaction failed", extra={"error_code": ErrorCode.TRAFFIC_FLOW_WRITE_FAILED.value})
-            raise AppError(
-                ErrorCode.TRAFFIC_FLOW_WRITE_FAILED,
-                "Failed to compact traffic flow events.",
-                status_code=500,
-            ) from exc
+    def apply_retention(self, *, policy: dict[str, Any] | None = None) -> dict[str, Any]:
+        with self._lock:
+            self._compact_if_needed(policy=policy)
+            return self.status()
+
+    def _compact_if_needed(self, *, policy: dict[str, Any] | None = None) -> None:
+        with self._lock:
+            records = self._read_all()
+            retained = ((self._retention or source_retention_service).retain(records, "flow", policy=policy) if self._retention is not None or policy is not None else records)[-self.max_events:]
+            if retained == records and len(records) < self.max_events:
+                return
+            try:
+                write_json_atomic(self._flow_path, retained, jsonl=True)
+                self._known_event_ids = {str(record["event_id"]) for record in retained}
+            except OSError as exc:
+                raise AppError(ErrorCode.TRAFFIC_FLOW_WRITE_FAILED, "Failed to compact retained flow metadata.", status_code=500) from exc
 
 
-traffic_flow_service = TrafficFlowService()
+traffic_flow_service = TrafficFlowService(retention=source_retention_service)

@@ -10,7 +10,7 @@ export type NetworkMapNode = {
 };
 export const DEFAULT_JUNCTION_GEOMETRY: JunctionGeometry = { length: 18, width: 5.8, lanes: 2, rotation_deg: 0 };
 export function customGeometry(geometry?: JunctionGeometry): boolean {
-  return Boolean(geometry && ((geometry.shape ?? "midblock") !== "midblock" || (Object.keys(DEFAULT_JUNCTION_GEOMETRY) as (keyof JunctionGeometry)[]).some(key => geometry[key] !== DEFAULT_JUNCTION_GEOMETRY[key])));
+  return Boolean(geometry && (Boolean(geometry.lane_directions?.some(direction=>direction!=="unknown")) || Boolean(geometry.sensors?.length) || (geometry.shape ?? "midblock") !== "midblock" || (Object.keys(DEFAULT_JUNCTION_GEOMETRY) as (keyof JunctionGeometry)[]).some(key => geometry[key] !== DEFAULT_JUNCTION_GEOMETRY[key])));
 }
 export type MapOverlay = "overview" | "intelligence" | "perception" | "cooperation";
 export function overlayMarker(node: NetworkMapNode, overlay: MapOverlay, linked: boolean): "marker" | "overlayAvailable" | "overlayUnknown" | "overlayConfigured" {
@@ -20,7 +20,7 @@ export function overlayMarker(node: NetworkMapNode, overlay: MapOverlay, linked:
   return "marker";
 }
 export type MapLink = Pick<JunctionLink, "id" | "enabled" | "source_intersection_id" | "destination_intersection_id">;
-export type SignalAspects = { vehicle: "red" | "amber" | "green" | null; pedestrian: "red" | "green" | null };
+export type SignalAspects = { vehicle: "red" | "amber" | "green" | null; pedestrian: "red" | "green" | "flashing_green" | null };
 
 export function sourceKind(kinds: string[]): MapSourceKind {
   const physical = kinds.includes("esp32_cam");
@@ -45,7 +45,7 @@ export function phaseAspects(phase: string | null): SignalAspects {
     case "vehicle_green": return { vehicle: "green", pedestrian: "red" };
     case "vehicle_yellow": return { vehicle: "amber", pedestrian: "red" };
     case "pedestrian_green": return { vehicle: "red", pedestrian: "green" };
-    case "pedestrian_flashing": return { vehicle: "red", pedestrian: null };
+    case "pedestrian_flashing": return { vehicle: "red", pedestrian: "flashing_green" };
     case "all_red": return { vehicle: "red", pedestrian: "red" };
     default: return { vehicle: null, pedestrian: null };
   }

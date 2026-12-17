@@ -1,3 +1,4 @@
+import type { FeatureSnapshot } from "../lib/featureSnapshot";
 import { useState } from "react";
 import { usePresentation } from "../lib/PresentationContext";
 import { FUNCTION_REGISTRY } from "../constants/functionRegistry";
@@ -7,7 +8,7 @@ import { FEATURES } from "../lib/technologyFeatures";
 import { FeatureEvidence } from "../components/FeatureEvidence";
 import type { InspectionSelection } from "../lib/inspectionSelection";
 
-export function TechnologyWorkspace({ onOpen, onEvidence, inspection, onInspection }: { onOpen: (page: AppPageId) => void; onEvidence?: (feature: string, kind: "single" | "network", runId?:string) => void; inspection?:InspectionSelection|null; onInspection?:(value:InspectionSelection)=>void }) {
+export function TechnologyWorkspace({ onOpen, onEvidence, inspection, onInspection, onRecord, onSnapshot }: { onSnapshot?:(snapshot:FeatureSnapshot)=>void; onRecord?:(kind:"model"|"capture",id:string)=>void; onOpen: (page: AppPageId) => void; onEvidence?: (feature: string, kind: "single" | "network", runId?:string) => void; inspection?:InspectionSelection|null; onInspection?:(value:InspectionSelection)=>void }) {
   const { t } = usePresentation();
   const [selected, setSelected] = useState(FEATURES[0].id);
   const feature = FEATURES.find(item => item.id === selected)!;
@@ -28,7 +29,7 @@ export function TechnologyWorkspace({ onOpen, onEvidence, inspection, onInspecti
       <span className="status-pill">{t("Capability status")}: {t(status)}</span>
       <p className="small-note"><strong>{t("Evidence classification")}: </strong>{t(evidenceKind ? "Related executed simulation records may be available; independent validation is not established." : "Capability description only; validation not established.")}</p>
       <p className="small-note">Registry ID: {feature.id} · Source status: {registry?.status ?? "Unavailable"}</p>
-      <FeatureEvidence key={JSON.stringify([feature.id,inspection?.id,inspection?.preferredSourceId,inspection?.sourceIds])} feature={feature.id} inspection={inspection} onInspection={onInspection?value=>{onInspection(value);onOpen(feature.inspect);}:undefined} onExactRun={onEvidence?id=>onEvidence(feature.id,"single",id):undefined} />
+      <FeatureEvidence key={JSON.stringify([feature.id,inspection?.id,inspection?.preferredSourceId,inspection?.sourceIds])} feature={feature.id} onSnapshot={onSnapshot} onRecord={onRecord} inspection={inspection} onInspection={onInspection?value=>{onInspection(value);onOpen(feature.inspect);}:undefined} onExactRun={onEvidence?id=>onEvidence(feature.id,"single",id):undefined} />
       <h2>{t(registry?.label ?? feature.id)}</h2>
       <dl className="mesh-description"><dt>{t("Problem")}</dt><dd>{t(feature.problem)}</dd><dt>{t("Approach")}</dt><dd>{t(feature.approach)}</dd><dt>{t("Benefit")}</dt><dd>{t(feature.benefit)}</dd></dl>
       <p className="small-note">{t("Capability status comes from the existing function registry. Benefits describe the intended use and require evidence.")} Runtime availability must be checked in the owning workspace; implementation status is not validation.</p>

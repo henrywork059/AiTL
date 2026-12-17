@@ -1,3 +1,7 @@
+import type { FeatureSnapshot } from "../lib/featureSnapshot";
+import { RecordedFeatureEvidence } from "../components/RecordedFeatureEvidence";
+import { CapturedEvidence } from "../components/CapturedEvidence";
+import { apiErrorMessage } from "../lib/apiClient";
 import { useEffect, useState } from "react";
 import { fetchSimulationExperiment, fetchSimulationExperiments, simulationExperimentEvidenceUrl } from "../experimentApi";
 import { fetchNetworkExperiment, fetchNetworkExperiments, networkExperimentExportUrl } from "../lib/networkExperimentsApi";
@@ -12,7 +16,7 @@ type Entry = { id: string; kind: "single" | "network"; label: string; time: numb
 type Result = { kind: "single"; value: SimulationExperiment } | { kind: "network"; value: NetworkExperiment };
 const key = (e: Entry) => e.kind + ":" + e.id;
 const number = (v: unknown, unit: string) => typeof v === "number" && Number.isFinite(v) ? v.toLocaleString(undefined, { maximumFractionDigits: 2 }) + " " + unit : "Unavailable";
-export function EvidenceWorkspace({ onOpen, simulationTools, target }: { onOpen: (page: AppPageId) => void; simulationTools: boolean; target?: { feature: string; kind: "single" | "network"; runId?: string } | null }) {
+export function EvidenceWorkspace({ onOpen, simulationTools, target, onCapture, featureSnapshot, onCloseFeatureSnapshot }: {featureSnapshot?:FeatureSnapshot|null;onCloseFeatureSnapshot?:()=>void;onCapture?:(id:string)=>void; onOpen: (page: AppPageId) => void; simulationTools: boolean; target?: { feature: string; kind: "single" | "network"; runId?: string } | null }) {
   const { t } = usePresentation();
   const [entries, setEntries] = useState<Entry[]>([]);
   const targetKey=JSON.stringify([target?.feature,target?.kind,target?.runId]);
@@ -33,7 +37,7 @@ export function EvidenceWorkspace({ onOpen, simulationTools, target }: { onOpen:
     if (single.status === "fulfilled" && single.value.prototype_only) list.push(...single.value.experiments.map(e => ({ id: e.run_id, kind: "single" as const, label: e.label, time: e.created_at_ms })));
     if (network.status === "fulfilled" && network.value.prototype_only === true) list.push(...network.value.experiments.map(e => ({ id: e.run_id, kind: "network" as const, label: e.label, time: e.created_at_ms })));
     setEntries(list.sort((a, b) => b.time - a.time));
-    setErrors([single, network].flatMap((r, i) => r.status === "rejected" ? [`${i ? "Network" : "Single-junction"} records unavailable: ${r.reason instanceof Error ? r.reason.message : "request failed"}`] : []));
+    setErrors([single, network].flatMap((r, i) => r.status === "rejected" ? [`${i ? "Network" : "Single-junction"} records unavailable: ${apiErrorMessage(r.reason,"request failed")}`] : []));
   }, 30000);
   const visibleEntries = entries.filter(e => kind === "all" || e.kind === kind);
   const entry = selectEvidenceEntry(visibleEntries,selected,pinned);
@@ -52,7 +56,7 @@ export function EvidenceWorkspace({ onOpen, simulationTools, target }: { onOpen:
         } else value = { kind: "network", value: await fetchNetworkExperiment(entry.id, controller.signal) };
         if (!controller.signal.aborted) setResult({ key: selectedKey, value });
       } catch (error) {
-        if (!controller.signal.aborted) setDetailError(error instanceof Error ? error.message : "Stored run unavailable.");
+        if (!controller.signal.aborted) setDetailError(apiErrorMessage(error, "Stored run unavailable."));
       }
     };
     void load();
@@ -61,6 +65,7 @@ export function EvidenceWorkspace({ onOpen, simulationTools, target }: { onOpen:
   }, [selectedKey]);
   const detail = result?.key === selectedKey ? result.value : null;
   return <div className="page-stack">
+    {featureSnapshot&&<RecordedFeatureEvidence snapshot={featureSnapshot} onClose={()=>onCloseFeatureSnapshot?.()}/>}
     <section className="panel page-stack">
       <h2>{t("Stored evidence")}</h2>
       <p>{t("Inspect executed prototype simulations, their settings and limitations. Physical validation records are currently unavailable here.")}</p>
@@ -80,6 +85,7 @@ export function EvidenceWorkspace({ onOpen, simulationTools, target }: { onOpen:
       {!entry && <p>{t("No executed simulation record is available in the returned listing.")}</p>}
       {entry && !detail && !detailError && <p role="status">{t("Loading selected record…")}</p>}
     </section>
+    <CapturedEvidence onInspect={onCapture}/>
     {detail && <section className="panel page-stack">
       <span className="status-pill">{t("Executed simulation · prototype")}</span>
       <h2>{detail.value.label || detail.value.run_id}</h2>

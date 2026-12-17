@@ -9,6 +9,8 @@ from threading import RLock
 from time import time
 from typing import Any
 
+from app.core.json_store import write_json_atomic
+from app.services.source_retention import source_retention_service, SourceRetentionService
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import AppError
 from app.core.logging_config import get_logger
@@ -41,6 +43,7 @@ class TrafficHistoryService:
         history_path: Path | None = None,
         sample_interval_ms: int | None = None,
         max_samples: int | None = None,
+        retention: SourceRetentionService | None = None,
     ) -> None:
         configured_path = os.environ.get("AITL_TRAFFIC_HISTORY_PATH")
         self._history_path = Path(configured_path) if configured_path else (history_path or DEFAULT_HISTORY_PATH)
@@ -57,6 +60,7 @@ class TrafficHistoryService:
             minimum=100,
             maximum=200_000,
         )
+        self._retention = retention
         self._lock = RLock()
         self._last_recorded_at_ms: int | None = None
         self._last_source_key: tuple[Any, Any, Any] | None = None
@@ -171,7 +175,7 @@ class TrafficHistoryService:
             **self._status_from_records(all_records),
             "source_scope": {"source_id": source_id, "retained_count": source_retained_count,
                              "matched_before_limit": matched_before_limit, "returned_count": len(records),
-                             "retention_policy": "global_record_count"},
+                             "retention_policy": "global_record_count_with_optional_source_policy" if self._retention is not None else "global_record_count"},
             "scope": {
                 "region_id": region_id,
                 "label": scope_zone.get("label") if scope_zone else "Whole frame",
@@ -209,6 +213,7 @@ class TrafficHistoryService:
             "decision",
             "scope_region_id",
             "scope_label",
+            "source_id", "intersection_id", "provenance", "session_generation", "source_epoch", "mode_generation", "strategy", "signal_profile",
         ])
         for point in data["points"]:
             writer.writerow([
@@ -221,6 +226,7 @@ class TrafficHistoryService:
                 point["decision"],
                 data["scope"]["region_id"] or "",
                 data["scope"]["label"],
+                *[point.get(key, "") for key in ['source_id', 'intersection_id', 'provenance', 'session_generation', 'source_epoch', 'mode_generation', 'strategy', 'signal_profile']],
             ])
         return output.getvalue()
 
@@ -302,28 +308,21 @@ class TrafficHistoryService:
         records.sort(key=lambda record: int(record.get("recorded_at_ms", 0)))
         return records
 
-    def _compact_if_needed(self) -> None:
-        records = self._read_all()
-        if len(records) <= self.max_samples:
-            return
-        retained = records[-self.max_samples :]
-        temporary = self._history_path.with_suffix(".tmp")
-        try:
-            temporary.write_text(
-                "".join(json.dumps(record, separators=(",", ":")) + "\n" for record in retained),
-                encoding="utf-8",
-            )
-            temporary.replace(self._history_path)
-        except OSError as exc:
-            logger.exception(
-                "Traffic history compaction failed",
-                extra={"error_code": ErrorCode.TRAFFIC_HISTORY_WRITE_FAILED.value},
-            )
-            raise AppError(
-                ErrorCode.TRAFFIC_HISTORY_WRITE_FAILED,
-                "Failed to compact traffic history.",
-                status_code=500,
-            ) from exc
+    def apply_retention(self, *, policy: dict[str, Any] | None = None) -> dict[str, Any]:
+        with self._lock:
+            self._compact_if_needed(policy=policy)
+            return self.status()
+
+    def _compact_if_needed(self, *, policy: dict[str, Any] | None = None) -> None:
+        with self._lock:
+            records = self._read_all()
+            retained = ((self._retention or source_retention_service).retain(records, "occupancy", policy=policy) if self._retention is not None or policy is not None else records)[-self.max_samples:]
+            if retained == records and len(records) < self.max_samples:
+                return
+            try:
+                write_json_atomic(self._history_path, retained, jsonl=True)
+            except OSError as exc:
+                raise AppError(ErrorCode.TRAFFIC_HISTORY_WRITE_FAILED, "Failed to compact retained occupancy metadata.", status_code=500) from exc
 
     @staticmethod
     def _resolve_point(record: dict[str, Any], *, region_id: str | None) -> dict[str, Any]:
@@ -432,4 +431,4 @@ class TrafficHistoryService:
         }
 
 
-traffic_history_service = TrafficHistoryService()
+traffic_history_service = TrafficHistoryService(retention=source_retention_service)

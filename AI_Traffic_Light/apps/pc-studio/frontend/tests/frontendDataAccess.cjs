@@ -39,9 +39,14 @@ function loadModules() {
   }
 }
 
-const { createPollingScope, runScopedSerialTask, requestJson, requestJsonStrict, requestBlobStrict, ApiRequestError, matchesSelectedCameraFrame, createExperimentOperationGate, chooseStoredRunId, verifiedExperimentResult } = loadModules();
+const { createPollingScope, runScopedSerialTask, requestJson, requestJsonStrict, requestBlobStrict, ApiRequestError, apiErrorMessage, matchesSelectedCameraFrame, createExperimentOperationGate, chooseStoredRunId, verifiedExperimentResult } = loadModules();
 
 async function main() {
+  const diagnostic = new ApiRequestError("Conflict", "ATL-SETTINGS", "request-123", {section:"runtime"});
+  assert.equal(apiErrorMessage(diagnostic), "Conflict · ATL-SETTINGS · Request request-123");
+  assert.deepEqual(diagnostic.details, {section:"runtime"});
+  assert.equal(apiErrorMessage(new Error("offline")), "offline");
+
   const experimentGate = createExperimentOperationGate();
   const initial = experimentGate.begin();
   assert.ok(initial);
@@ -129,12 +134,23 @@ async function main() {
     assert.equal(await requestJson('/fallback', 99), 99);
     global.fetch = async () => new Response('not json', { status: 502 });
     await assert.rejects(requestJsonStrict('/invalid'), /without a JSON response/);
+    const nativeSetTimeout=global.setTimeout,nativeClearTimeout=global.clearTimeout;
+    let expireRead;
+    try {
+      global.setTimeout=(callback,delay)=>{assert.equal(delay,15000);expireRead=callback;return 123;};
+      global.clearTimeout=()=>{};
+      global.fetch=(_url,options)=>new Promise((_resolve,reject)=>options.signal.addEventListener('abort',()=>reject(options.signal.reason),{once:true}));
+      const timed=requestJsonStrict('/read-deadline');
+      expireRead();
+      await assert.rejects(timed,error=>error instanceof ApiRequestError&&error.code==='ATL-FE-API-003');
+    } finally {global.setTimeout=nativeSetTimeout;global.clearTimeout=nativeClearTimeout;}
     const baselineLogs = logs.length;
     const controller = new AbortController();
     let bodyStarted;
     const bodyGate = new Promise(resolve => { bodyStarted = resolve; });
     global.fetch = async (_url, options) => {
-      assert.equal(options.signal, controller.signal);
+      assert.notEqual(options.signal, controller.signal);
+      assert.equal(options.signal.aborted, false); // Combined read deadline must still forward parent cancellation.
       return { ok: true, status: 200, json: () => new Promise((_resolve, reject) => {
         options.signal.addEventListener('abort', () => reject(options.signal.reason), { once: true });
         bodyStarted();

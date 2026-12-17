@@ -187,6 +187,7 @@ export type SignalDecisionHistory = {
 };
 
 export type TrafficState = {
+  traffic_observation?: {available:boolean; source_id:string|null; intersection_id:string|null; source_timestamp_ms:number|null; source_frame_number?:number|null; provenance?:string;session_generation?:number|null;source_epoch?:number|null;mode_generation?:number|null};
   phase:
     | "vehicle_green"
     | "vehicle_yellow"
@@ -285,6 +286,8 @@ export type TrafficHistoryClearResult = {
 };
 
 export type TrafficFlowEvent = {
+  lifecycle_recorded_at_ms?:number;
+  observation_role?:string;
   event_id: string;
   event_type: "line_crossing" | "region_entry" | "region_exit" | string;
   timestamp_ms: number;
@@ -447,6 +450,10 @@ export type CaptureRecord = {
   source_frame_number: number;
   source_received_at_ms: number;
   content_sha256?: string;
+  observation_provenance?:string;
+  session_generation?:number;
+  source_epoch?:number|null;
+  mode_generation?:number;
   captured_at_ms: number;
   size_bytes: number;
   quality_tag: CaptureQualityTag;

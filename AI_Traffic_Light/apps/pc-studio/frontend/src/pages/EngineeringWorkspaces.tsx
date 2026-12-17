@@ -1,3 +1,4 @@
+import { apiErrorMessage } from "../lib/apiClient";
 import { useState } from "react";
 import { CrossingEvidence } from "../components/CrossingEvidence";
 import { fetchCrosswalkSignalNetwork, fetchSignalStatus, fetchHealthStrict, fetchInferenceStatusStrict, fetchCameraInference } from "../api";
@@ -56,7 +57,7 @@ export function ArchitectureWorkspace({ onOpen }: { onOpen: Open }) {
       observed && controller?.data_fresh ? "Current observation and prototype policy reported separately; causal transfer not established" : "Policy input transfer not established",
       overview ? "Configured topology only; live cooperation not established" : "Network topology unavailable"];
     const names = ["Backend", "Network", "Perception", "Signal", "Research"];
-    const errors = [health, network, model, signal, research].flatMap((value, index) => value.status === "rejected" ? [names[index] + ": " + (value.reason instanceof Error ? value.reason.message : "unavailable")] : []);
+    const errors = [health, network, model, signal, research].flatMap((value, index) => value.status === "rejected" ? [names[index] + ": " + (apiErrorMessage(value.reason,"unavailable"))] : []);
     if (health.status === "fulfilled" && health.value.status !== "ok") errors.push("Backend health not confirmed.");
     if (health.status === "fulfilled" && health.value.safe_mode !== true) errors.push("Backend safe-mode status not confirmed.");
     setSnapshot({ received, rows, links, errors });
@@ -112,7 +113,7 @@ export function DiagnosticsWorkspace({ onOpen }: { onOpen: Open }) {
     setReceivedAt(startedAt);
     setStatus(signal.status === "fulfilled" ? signal.value : null);
     setNetwork(crosswalk.status === "fulfilled" ? crosswalk.value : null);
-    setErrors([signal, crosswalk].flatMap((r, i) => r.status === "rejected" ? [`${i ? "Crosswalk" : "Signal"} status unavailable: ${r.reason instanceof Error ? r.reason.message : "request failed"}`] : []));
+    setErrors([signal, crosswalk].flatMap((r, i) => r.status === "rejected" ? [`${i ? "Crosswalk" : "Signal"} status unavailable: ${apiErrorMessage(r.reason,"request failed")}`] : []));
   }, 3000);
   const recent = useObservationFreshness(receivedAt, 0);
   const status = recent ? reportedStatus : null;

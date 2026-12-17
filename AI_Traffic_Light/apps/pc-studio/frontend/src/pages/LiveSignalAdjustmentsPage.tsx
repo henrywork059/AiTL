@@ -1,7 +1,10 @@
+import { useObservationFreshness } from "../lib/useObservationFreshness";
+import { useDraftExitGuard } from "../lib/useDraftExitGuard";
+import { apiErrorMessage } from "../lib/apiClient";
 import { useNotifications } from "../components/Overlays";
 import { useEffect, useState } from "react";
 import {
-  fetchActiveZones, fetchCrosswalkSignalNetwork, fetchSignalRules, fetchSignalStatus, saveSignalRules,
+  fetchActiveZonesStrict, fetchCrosswalkSignalNetwork, fetchSignalRules, fetchSignalStatus, saveSignalRules,
 } from "../api";
 import type { CrosswalkSignalNetwork } from "../api";
 import { fetchCrosswalks } from "../lib/crosswalksApi";
@@ -58,15 +61,19 @@ export function LiveSignalAdjustmentsPage() {
   const [saved, setSaved] = useState<ScenarioSignalRulesConfig | null>(null);
   const [draft, setDraft] = useState<ScenarioSignalRulesConfig | null>(null);
   const [zones, setZones] = useState<RegionChoice[]>([]);
-  const [crosswalkSignals, setCrosswalkSignals] = useState<CrosswalkSignalNetwork | null>(null);
-  const [status, setStatus] = useState<ScenarioSignalStatus | null>(null);
+  const [reportedCrosswalkSignals, setCrosswalkSignals] = useState<CrosswalkSignalNetwork | null>(null);
+  const [reportedStatus, setStatus] = useState<ScenarioSignalStatus | null>(null);
+  const [received,setReceived]=useState<number|null>(null);
+  const current=useObservationFreshness(received,0);
+  const status=current?reportedStatus:null;
+  const crosswalkSignals=current?reportedCrosswalkSignals:null;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   useNotifications(error, notice);
 
   async function load() {
-    const [raw, active, crosswalks] = await Promise.all([fetchSignalRules(), fetchActiveZones(), fetchCrosswalks()]);
+    const [raw, active, crosswalks] = await Promise.all([fetchSignalRules(), fetchActiveZonesStrict(), fetchCrosswalks()]);
     const config = raw as unknown as ScenarioSignalRulesConfig;
     setSaved(config);
     const physicalRegions = crosswalks.crosswalks.flatMap((crosswalk) =>
@@ -81,18 +88,22 @@ export function LiveSignalAdjustmentsPage() {
     setDraft(withPresets(config, choices));
     setError(null);
   }
-  useEffect(() => { void load().catch((reason) => setError(String(reason))); }, []);
-  useSerialPolling(async () => {
-    const [global, crossings] = await Promise.all([fetchSignalStatus(), fetchCrosswalkSignalNetwork()]);
+  useEffect(() => { void load().catch((reason) => setError(apiErrorMessage(reason))); }, []);
+  useSerialPolling(async context => {
+    const started=Date.now();
+    const [global, crossings] = await Promise.all([fetchSignalStatus(context.signal), fetchCrosswalkSignalNetwork(context.signal)]);
+    if(!context.isCurrent())return;
+    setReceived(started);
     setStatus(global as ScenarioSignalStatus);
     setCrosswalkSignals(crossings);
   }, 1000, {
-    onError: (reason) => setError(reason instanceof Error ? reason.message : "Signal status unavailable"),
+    onError: (reason) => {setReceived(null);setStatus(null);setCrosswalkSignals(null);setError(apiErrorMessage(reason, "Signal status unavailable"));},
   });
 
   const scenarios = draft?.profiles[draft.active_profile].scenarios ?? [];
   const savedScenarios = saved?.profiles[saved.active_profile].scenarios ?? [];
   const changed = Boolean(saved && draft && JSON.stringify(scenarios) !== JSON.stringify(savedScenarios));
+  useDraftExitGuard(changed || saving);
 
   function update(id: string, edit: (scenario: SignalScenario) => void) {
     setDraft((current) => {
@@ -121,12 +132,12 @@ export function LiveSignalAdjustmentsPage() {
       })) throw new Error("Configure and select an available detection region before enabling a class-based adjustment.");
       const next = structuredClone(latest);
       next.profiles[next.active_profile].scenarios = scenarios;
-      const result = await saveSignalRules(next) as unknown as ScenarioSignalRulesConfig;
+      const result = await saveSignalRules(next, latest) as unknown as ScenarioSignalRulesConfig;
       setSaved(result);
       setDraft(withPresets(result, zones));
       setNotice("Live signal adjustment rules saved to the existing protected scenario controller.");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not save live adjustments.");
+      setError(apiErrorMessage(reason, "Could not save live adjustments."));
     } finally {
       setSaving(false);
     }
@@ -211,7 +222,7 @@ export function LiveSignalAdjustmentsPage() {
     })}
     <section className="panel">
       <div className="button-row">
-        <button type="button" disabled={saving} onClick={() => void load().catch((reason) => setError(String(reason)))}>Reload rules</button>
+        <button type="button" disabled={saving} onClick={() => void load().catch((reason) => setError(apiErrorMessage(reason)))}>Reload rules</button>
         <button className="primary" type="button" disabled={!changed || saving} onClick={() => void save()}>{saving ? "Saving..." : "Save live adjustments"}</button>
       </div>
       {error && <p className="error-message" role="alert">{error}</p>}

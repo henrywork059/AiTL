@@ -1,3 +1,5 @@
+import { useObservationFreshness } from "../lib/useObservationFreshness";
+import { apiErrorMessage } from "../lib/apiClient";
 import { useNotifications } from "../components/Overlays";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createExperimentOperationGate } from "../lib/experimentRunState";
@@ -58,6 +60,8 @@ function engineLabel(progress: CameraDiagnosticProgress | null): string {
 }
 
 export function CameraDiagnosticsPage() {
+  const [registryReceived,setRegistryReceived]=useState<number|null>(null);
+  const registryFresh=useObservationFreshness(registryReceived,0);
   const [remote, setRemote] = useState<RemoteCameraStatus | null>(null);
   const [report, setReport] = useState<CameraDiagnosticReport | null>(null);
   const [progress, setProgress] = useState<CameraDiagnosticProgress | null>(null);
@@ -73,12 +77,13 @@ export function CameraDiagnosticsPage() {
   const { waitForIdle: waitForRegistryIdle } = useSerialPolling(async context => {
     if (runningRef.current) return;
     try {
-      const next = await fetchRemoteCameraStatus();
-      if (context.isCurrent() && !runningRef.current) { setRemote(next); setStatusError(null); }
+      const started=Date.now();
+      const next = await fetchRemoteCameraStatus(context.signal);
+      if (context.isCurrent() && !runningRef.current) { setRemote(next); setRegistryReceived(started);setStatusError(null); }
     } catch (reason) {
       if (context.isCurrent() && !runningRef.current) {
         setRemote(null);
-        setStatusError(reason instanceof Error ? reason.message : "Camera status could not be loaded.");
+        setStatusError(apiErrorMessage(reason, "Camera status could not be loaded."));
       }
     }
   }, 1000, { enabled: !running });
@@ -99,8 +104,8 @@ export function CameraDiagnosticsPage() {
   );
 
   const activeProfile = useMemo(
-    () => remote?.cameras.find((camera) => camera.source_id === remote.active_source_id && camera.kind === "esp32") ?? null,
-    [remote],
+    () => registryFresh ? remote?.cameras.find((camera) => camera.source_id === remote.active_source_id && camera.kind === "esp32") ?? null : null,
+    [remote,registryFresh],
   );
 
   async function diagnose() {
@@ -151,7 +156,7 @@ export function CameraDiagnosticsPage() {
       }
       setReport(next);
     } catch (nextError) {
-      if (operation.isCurrent()) setError(nextError instanceof Error ? nextError.message : "Camera diagnosis failed to run.");
+      if (operation.isCurrent()) setError(apiErrorMessage(nextError, "Camera diagnosis failed to run."));
     } finally {
       if (operation.isCurrent()) {
         operation.finish();

@@ -1,3 +1,4 @@
+import { useObservationFreshness } from "../lib/useObservationFreshness";
 import { useEffect, useState } from "react";
 import { fetchRemoteCameraStatus, type RemoteCameraStatus } from "../lib/remoteCameraApi";
 import { useSerialPolling } from "../lib/useSerialPolling";
@@ -26,18 +27,21 @@ function statusClass(status: string) {
 
 export function DashboardPage({ health, smokeStatus, apiState, onRefresh, refreshing, cameraStatus, onNavigate }: Props) {
   const connected = apiState.status === "connected";
+  const [devicesReceived,setDevicesReceived]=useState<number|null>(null);
+  const deviceSnapshotFresh=useObservationFreshness(devicesReceived,0);
   const [devices, setDevices] = useState<RemoteCameraStatus | null>(null);
   const [deviceError, setDeviceError] = useState(false);
   useEffect(() => { if (!connected) { setDevices(null); setDeviceError(false); } }, [connected]);
   useSerialPolling(async context => {
     try {
-      const next = await fetchRemoteCameraStatus();
-      if (context.isCurrent()) { setDevices(next); setDeviceError(false); }
+      const started=Date.now();
+      const next = await fetchRemoteCameraStatus(context.signal);
+      if (context.isCurrent()) { setDevices(next);setDevicesReceived(started); setDeviceError(false); }
     } catch {
       if (context.isCurrent()) { setDevices(null); setDeviceError(true); }
     }
   }, 1000, { enabled: connected });
-  const cameras = connected && devices ? devices.cameras.filter(camera => camera.kind === "esp32") : null;
+  const cameras = connected && deviceSnapshotFresh && devices ? devices.cameras.filter(camera => camera.kind === "esp32") : null;
   const fresh = cameras && cameras.every(camera => typeof camera.device_contract?.health.frame_fresh === "boolean")
     ? cameras.filter(camera => camera.device_contract?.health.frame_fresh === true).length : null;
   const verifiedSmoke = connected ? smokeStatus : null;

@@ -22,6 +22,7 @@ type Props = {
 
 export function AppShell({ activePage, workspace, onPageChange, onWorkspaceChange, showSimulationTools,
   onSimulationToolsToggle, apiState, cameraStatus, children }: Props) {
+  const [headerOpen,setHeaderOpen]=useState(true);
   const [railOpen, setRailOpen] = useState(false);
   const railToggle = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (!railOpen) return; const close = (event: KeyboardEvent) => { if (event.key === "Escape") { setRailOpen(false); railToggle.current?.focus(); } }; document.addEventListener("keydown",close); return () => document.removeEventListener("keydown",close); }, [railOpen]);
@@ -33,16 +34,17 @@ export function AppShell({ activePage, workspace, onPageChange, onWorkspaceChang
   const source = apiState.status !== "connected" || !cameraStatus ? "Source unknown" :
     cameraStatus.simulation_enabled ? (cameraStatus.simulation_paused ? "Simulation paused" : "Simulation") : "Receiver mode";
 
-  return <div className={`mesh-app ${railOpen ? "mesh-rail-open" : ""}`}>
+  return <div className={`mesh-app ${headerOpen ? "" : "mesh-header-collapsed"} ${railOpen ? "mesh-rail-open" : ""}`}>
     <TooltipLayer />
     <a className="workspace-skip-link" href="#workspace-content">{t("Skip to workspace")}</a>
-    <header className="mesh-header">
+    <header className="mesh-header" onDoubleClick={event=>{if(!(event.target as HTMLElement).closest("button,input,select,a"))setHeaderOpen(current=>!current);}}>
       <div className="mesh-brand"><strong>M.E.S.H.</strong><span>PC Studio</span></div>
-      <nav className="mesh-layers" aria-label="Application layers">
+      <button type="button" aria-expanded={headerOpen} aria-controls="mesh-header-tools" onClick={()=>setHeaderOpen(current=>!current)}>{headerOpen?"Collapse header":"Expand header"}</button>
+      <nav hidden={!headerOpen} className="mesh-layers" aria-label="Application layers">
         {LAYERS.map(item => <button key={item.id} type="button" aria-current={layer === item.id ? "true" : undefined}
           onClick={() => { if (layer !== item.id) onWorkspaceChange(item.workspaces[0].id); }}>{t(item.label)}</button>)}
       </nav>
-      <div className="mesh-header-context">
+      <div hidden={!headerOpen} id="mesh-header-tools" className="mesh-header-context">
         <span className="mesh-source">{t(source)}</span>
         <button type="button" aria-pressed={showSimulationTools} onClick={onSimulationToolsToggle}
           aria-label={t("Simulation tools")} title="Show or hide isolated simulation tools"><Icon name="simulation" /><span>{t("Simulation tools")}</span></button>

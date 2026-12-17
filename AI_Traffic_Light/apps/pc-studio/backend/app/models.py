@@ -31,6 +31,7 @@ class Zone(BaseModel):
 
 
 class SaveZonesRequest(BaseModel):
+    expected_zones: list[dict[str, Any]] | None = None
     zones: list[Zone] = Field(default_factory=list, max_length=32)
 
 
@@ -116,7 +117,16 @@ class RuntimeSettingsRequest(BaseModel):
     expected_settings: dict[str, Any] | None = None
 
 
+class SignalRulesResetRequest(BaseModel):
+    expected_config: dict[str, Any] | None = None
+
+
+class ZonesResetRequest(BaseModel):
+    expected_zones: list[dict[str, Any]] | None = None
+
+
 class SignalRulesConfigRequest(BaseModel):
+    expected_config: dict[str, Any] | None = None
     config: dict[str, Any]
 
 
@@ -197,3 +207,16 @@ class NetworkSimulationExperimentRunRequest(BaseModel):
 
 class InferenceLoadRequest(BaseModel):
     model_id: str | None = Field(default=None, min_length=1, max_length=120)
+
+
+class ConfigurationRecoveryRequest(BaseModel):
+    section: Literal["runtime", "junctions", "crosswalks", "zones", "signal_rules", "retention"]
+    configuration: dict[str, Any]
+    expected_configuration: dict[str, Any]
+    confirmed: Literal[True]
+
+
+class SourceRetentionRequest(BaseModel):
+    configuration: dict[str, Any]
+    expected_configuration: dict[str, Any]
+    confirmed: Literal[True]

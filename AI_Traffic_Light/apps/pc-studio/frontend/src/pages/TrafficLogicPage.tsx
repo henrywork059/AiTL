@@ -1,9 +1,12 @@
+import type { PollingContext } from "../lib/pollingScope";
+import { useDraftExitGuard } from "../lib/useDraftExitGuard";
+import { apiErrorMessage } from "../lib/apiClient";
 import { confirmAction, useNotifications } from "../components/Overlays";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   clearSignalDecisionHistory,
   clearSignalIncident,
-  fetchActiveZones,
+  fetchActiveZonesStrict,
   fetchSignalDecisionHistory,
   fetchSignalRules,
   fetchSignalStatus,
@@ -181,9 +184,10 @@ export function TrafficLogicPage() {
     setHistory(await fetchSignalDecisionHistory(300));
   }, []);
 
-  const pollLiveState = useCallback(async () => {
+  const pollLiveState = useCallback(async (context?:PollingContext) => {
     try {
-      const [nextTraffic, nextSignal] = await Promise.all([fetchTrafficStateStrict(), fetchSignalStatus()]);
+      const [nextTraffic, nextSignal] = await Promise.all([fetchTrafficStateStrict(context?.signal), fetchSignalStatus(context?.signal)]);
+      if(context&&!context.isCurrent())return;
       setTraffic(nextTraffic as ScenarioTrafficState);
       const scenarioSignal = nextSignal as unknown as ScenarioSignalStatus;
       setSignal(scenarioSignal);
@@ -191,8 +195,9 @@ export function TrafficLogicPage() {
       setTestInputs(scenarioSignal.test_inputs);
       setError(null);
     } catch (nextError) {
+      if(context&&!context.isCurrent())return;
       setTraffic(null); setSignal(null); setReceivedAt(null); setPreview(null);
-      setError(nextError instanceof Error ? nextError.message : "Traffic state could not be evaluated.");
+      setError(apiErrorMessage(nextError, "Traffic state could not be evaluated."));
     }
   }, []);
 
@@ -205,7 +210,7 @@ export function TrafficLogicPage() {
           fetchSignalStatus(),
           fetchSignalRules(),
           fetchSignalDecisionHistory(300),
-          fetchActiveZones(),
+          fetchActiveZonesStrict(),
         ]);
         if (cancelled) return;
         const scenarioConfig = config as unknown as ScenarioSignalRulesConfig;
@@ -221,7 +226,7 @@ export function TrafficLogicPage() {
         setSelectedScenarioId(scenarioConfig.profiles[scenarioConfig.active_profile].scenarios[0]?.id ?? null);
         setError(null);
       } catch (nextError) {
-        if (!cancelled) setError(nextError instanceof Error ? nextError.message : "Traffic logic could not be loaded.");
+        if (!cancelled) setError(apiErrorMessage(nextError, "Traffic logic could not be loaded."));
       }
     }
     void initial();
@@ -241,6 +246,7 @@ export function TrafficLogicPage() {
     () => Boolean(savedConfig && draftConfig && JSON.stringify(savedConfig) !== JSON.stringify(draftConfig)),
     [savedConfig, draftConfig],
   );
+  useDraftExitGuard(dirty || saving);
   const scenarioStatuses = signal?.scenario_status ?? [];
   const statusById = useMemo(
     () => new Map(scenarioStatuses.map((item) => [item.scenario_id, item])),
@@ -333,31 +339,32 @@ export function TrafficLogicPage() {
     if (!draftConfig) return;
     setSaving(true);
     try {
-      const config = await saveSignalRules(draftConfig) as unknown as ScenarioSignalRulesConfig;
+      const config = await saveSignalRules(draftConfig, savedConfig) as unknown as ScenarioSignalRulesConfig;
       setSavedConfig(config);
       setDraftConfig(cloneConfig(config));
       setNotice("Signal scenarios saved. Rank 1 is highest; only the highest-ranked eligible triggered scenario executes each evaluation.");
       setError(null);
       await pollLiveState();
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : "Signal scenarios could not be saved.");
+      setError(apiErrorMessage(nextError, "Signal scenarios could not be saved."));
     } finally {
       setSaving(false);
     }
   }
 
   async function resetDefaults() {
+    if (!savedConfig || saving) return;
     if (!(await confirmAction("Reset signal timing and scenario rules to source defaults? Runtime datasets, models, regions, analytics and experiment results are not deleted."))) return;
     setSaving(true);
     try {
-      const config = await resetSignalRules() as unknown as ScenarioSignalRulesConfig;
+      const config = await resetSignalRules(savedConfig) as unknown as ScenarioSignalRulesConfig;
       setSavedConfig(config);
       setDraftConfig(cloneConfig(config));
       setSelectedScenarioId(config.profiles[config.active_profile].scenarios[0]?.id ?? null);
       setNotice("Default signal timing and ranked scenarios restored.");
       setError(null);
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : "Signal scenarios could not be reset.");
+      setError(apiErrorMessage(nextError, "Signal scenarios could not be reset."));
     } finally {
       setSaving(false);
     }
@@ -371,7 +378,7 @@ export function TrafficLogicPage() {
       setNotice("Manual test inputs applied. Mobility/fall flags are Test-mode inputs only.");
       setError(null);
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : "Test inputs could not be applied.");
+      setError(apiErrorMessage(nextError, "Test inputs could not be applied."));
     }
   }
 
@@ -388,7 +395,7 @@ export function TrafficLogicPage() {
       setPreview(next);
       setError(null);
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : "Scenario preview failed.");
+      setError(apiErrorMessage(nextError, "Scenario preview failed."));
     }
   }
 

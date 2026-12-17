@@ -14,6 +14,7 @@ logger = get_logger(__name__)
 
 class SaveCrosswalksRequest(BaseModel):
     config: dict[str, Any]
+    expected_config: dict[str, Any] | None = None
 
 
 @router.get("")
@@ -23,7 +24,7 @@ def list_crosswalks(request: Request) -> dict:
 
 @router.put("")
 def save_crosswalks(payload: SaveCrosswalksRequest, request: Request) -> dict:
-    saved = crosswalk_service.save(payload.config)
+    saved = crosswalk_service.save(payload.config, expected_config=payload.expected_config)
     logger.info("Crosswalks saved", extra={
         "request_id": request.state.request_id,
         "crosswalk_count": len(saved["crosswalks"]),

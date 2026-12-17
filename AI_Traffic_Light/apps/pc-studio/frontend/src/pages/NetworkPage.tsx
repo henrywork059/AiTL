@@ -1,3 +1,6 @@
+import { fetchCrosswalkSignalNetwork, type CrosswalkSignalNetwork } from "../api";
+import { CrossingEvidence } from "../components/CrossingEvidence";
+import { apiErrorMessage } from "../lib/apiClient";
 import { useEffect, useMemo, useState } from "react";
 import { PhysicalShowcase } from "../components/PhysicalShowcase";
 import { NetworkMap } from "../components/network/NetworkMap";
@@ -9,7 +12,7 @@ import { currentMapSimulation, currentNetworkObservation, mergeNetworkEvents, ne
 import { fetchSimulationScene, type SimulationScene } from "../lib/remoteCameraApi";
 import { ApiRequestError } from "../lib/apiClient";
 import { inspectionSelection, type InspectionSelection } from "../lib/inspectionSelection";
-import { useWorkspaceVisible } from "../lib/WorkspaceVisibility";
+import { WorkspaceVisibility, useWorkspaceVisible } from "../lib/WorkspaceVisibility";
 import { usePresentation } from "../lib/PresentationContext";
 import { useObservationFreshness } from "../lib/useObservationFreshness";
 import { useSerialPolling } from "../lib/useSerialPolling";
@@ -20,6 +23,8 @@ import type { CameraStatus } from "../types";
 export function NetworkPage({ cameraStatus, onConfigure, onAnalytics, inspection, onInspection, onOpen }: { onOpen: (page: AppPageId) => void; cameraStatus: CameraStatus | null; onConfigure: (id: string) => void; onAnalytics: (id: string) => void; inspection?: InspectionSelection | null; onInspection?: (selection: InspectionSelection) => void }) {
   const { t, active } = usePresentation();
   const [snapshot, setSnapshot] = useState<{ data: JunctionNetworkOverview; receivedAt: number } | null>(null);
+  const [crossings,setCrossings]=useState<{data:CrosswalkSignalNetwork;received:number}|null>(null);
+  const crossingsFresh=useObservationFreshness(crossings?.received??null,0);
   const [available, setAvailable] = useState(false);
   const [localSelected, setSelected] = useState<string | null>(null);
   const selected = inspection?.id ?? localSelected;
@@ -28,13 +33,16 @@ export function NetworkPage({ cameraStatus, onConfigure, onAnalytics, inspection
   const [feed, setFeed] = useState<SeenNetworkEvent[]>([]);
   const [scene, setScene] = useState<SimulationScene | null>(null);
   const [vision, setVision] = useState<VisionMode>("closed");
+  const [visionVisited, setVisionVisited] = useState(false);
+  useEffect(() => { if (vision !== "closed") setVisionVisited(true); }, [vision]);
   const [mapDetail,setMapDetail]=useState<"far"|"middle"|"near">("far");
   const [visionSources, setVisionSources] = useState<Record<string, string>>({});
   const { runNow } = useSerialPolling(async context => {
     try {
       const started = Date.now();
-      const data = await fetchJunctionNetworkOverview(context.signal);
+      const [data,crossingStatus] = await Promise.all([fetchJunctionNetworkOverview(context.signal),fetchCrosswalkSignalNetwork(context.signal).catch(()=>null)]);
       if (!context.isCurrent()) return;
+      setCrossings(crossingStatus?.simulation_only===true&&crossingStatus.crosswalks&&typeof crossingStatus.crosswalks==="object"?{data:crossingStatus,received:started}:null);
       setSnapshot({ data, receivedAt: started }); setAvailable(true); setError(null);
       setSelected(current => current && data.junctions.some(node => node.id === current) ? current : data.network.active_intersection_id);
       const events = networkEvents(data, Date.now()-started);
@@ -46,9 +54,9 @@ export function NetworkPage({ cameraStatus, onConfigure, onAnalytics, inspection
       if (context.isCurrent()) setScene(nextScene);
     } catch (reason) {
       if (!context.isCurrent()) return;
-      setAvailable(false); setScene(null);
+      setAvailable(false); setScene(null);setCrossings(null);
       const detail = reason instanceof ApiRequestError ? [reason.code, reason.requestId].filter(Boolean).join(" · ") : "";
-      setError(`${reason instanceof Error ? reason.message : "Network unavailable."}${detail ? " · " + detail : ""}`);
+      setError(`${apiErrorMessage(reason, "Network unavailable.")}${detail ? " · " + detail : ""}`);
     }
   }, 1000);
   const data = snapshot?.data;
@@ -89,14 +97,17 @@ export function NetworkPage({ cameraStatus, onConfigure, onAnalytics, inspection
         {mapDetail==="near" && current && <section className="panel compact-panel" aria-label="Near junction details"><h3>{current.label} · junction detail</h3><p>{currentLive ? current.live.decision_reason ?? "Decision reason unavailable" : "Current selected-source decision unavailable"}</p><p className="small-note">Saved camera regions use original image coordinates, not a calibrated road projection. Inspect them in Vision.</p><button type="button" disabled={!statusAvailable || !current.source_ids.length} onClick={()=>setVision("pinned")}>Inspect camera regions</button></section>}
         </div>
         {vision !== "closed" && !statusAvailable && <p className="warning-box" role="status">{t("Vision paused until assigned sources can be verified.")}</p>}
-        {vision !== "closed" && current && statusAvailable && <VisionPanel key={current.id} node={current} mode={vision}
-          overview={snapshot} cameraStatus={cameraStatus} sourceId={inspection?.id === current.id ? inspection.preferredSourceId : visionSources[current.id] ?? null} onMode={setVision}
-          onSource={id => { setVisionSources(previous => ({ ...previous, [current.id]: id })); if (current.source_ids.includes(id)) onInspection?.({...inspectionSelection(current, inspection ?? null), preferredSourceId:id}); }} />}
+        {visionVisited && current && <WorkspaceVisibility active={vision !== "closed"}><VisionPanel node={current} mode={vision === "closed" ? "pinned" : vision}
+          overview={statusAvailable ? snapshot : null} cameraStatus={cameraStatus} sourceId={inspection?.id === current.id ? inspection.preferredSourceId : visionSources[current.id] ?? null} onMode={setVision}
+          onSource={id => { setVisionSources(previous => ({ ...previous, [current.id]: id })); if (current.source_ids.includes(id)) onInspection?.({...inspectionSelection(current, inspection ?? null), preferredSourceId:id}); }} /></WorkspaceVisibility>}
       </div>
       <div className="mesh-network-inspection">
       {current && statusAvailable && preferredSource !== current.live.source_id && <p className="small-note">The selected inspection camera is not the current attributed controller observation. Its live demand and decision are unavailable here.</p>}
       <JunctionInspector node={current} current={currentLive} statusAvailable={statusAvailable} links={data?.links ?? []}
         onVision={() => setVision("pinned")} onConfigure={() => current && onConfigure(current.id)} onAnalytics={() => current && onAnalytics(current.id)} />
+      {current && statusAvailable && <section className="panel page-stack"><h3>Assigned crossing request evidence</h3><p className="small-note">Each crossing uses its own assigned-camera evidence; these records are separate from the selected global source. Physical execution remains unavailable.</p>
+        {crossingsFresh && crossings ? Object.values(data?.network.intersections.find(node=>node.id===current.id)?.crosswalk_edges??{}).filter((id):id is string=>typeof id==="string").map(id=>crossings.data.crosswalks[id]?<CrossingEvidence key={id} crossing={crossings.data.crosswalks[id]} receivedAt={crossings.received}/>:<p key={id}>Crossing {id}: current evidence unavailable.</p>):<p>Crossing controller status unavailable or stale.</p>}
+      </section>}
       </div>
     </div>
     <section className="panel">

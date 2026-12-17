@@ -72,7 +72,7 @@ class ZoneService:
         zones, _ = self._load_zones()
         return zones
 
-    def save(self, zones: list[dict[str, Any]]) -> dict[str, Any]:
+    def save(self, zones: list[dict[str, Any]], *, expected_zones: list[dict[str, Any]] | None = None) -> dict[str, Any]:
         validated = self._validate_zones(zones)
         payload = {
             "reference_resolution": {"width": REFERENCE_WIDTH, "height": REFERENCE_HEIGHT},
@@ -80,6 +80,8 @@ class ZoneService:
         }
         try:
             with self._lock:
+                if expected_zones is not None and self.zones() != self._validate_zones(expected_zones):
+                    raise AppError(ErrorCode.ZONE_SAVE_FAILED, "Region configuration changed. Reload before recovery.", status_code=409)
                 write_json_atomic(self._zone_path, payload)
         except (OSError, TypeError, ValueError) as exc:
             logger.exception("Zone configuration save failed", extra={"error_code": ErrorCode.ZONE_SAVE_FAILED.value})
@@ -91,8 +93,8 @@ class ZoneService:
         logger.info("Zone configuration saved", extra={"zone_count": len(validated)})
         return self.status()
 
-    def reset_defaults(self) -> dict[str, Any]:
-        return self.save([dict(zone) for zone in DEFAULT_ZONES])
+    def reset_defaults(self, *, expected_zones: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+        return self.save([dict(zone) for zone in DEFAULT_ZONES], expected_zones=expected_zones)
 
     def _load_zones(self) -> tuple[list[dict[str, Any]], str]:
         with self._lock:

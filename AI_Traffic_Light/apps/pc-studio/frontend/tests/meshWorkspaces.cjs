@@ -21,7 +21,7 @@ try {
   fs.copyFileSync(path.join(root, "src/lib/cooperationContext.ts"), path.join(temp, "lib/cooperationContext.ts"));
   fs.copyFileSync(path.join(root, "src/lib/crossingEvidenceState.ts"), path.join(temp, "lib/crossingEvidenceState.ts"));
   fs.copyFileSync(path.join(root, "src/lib/technologyEvidence.ts"), path.join(temp, "lib/technologyEvidence.ts"));
-  for (const file of ["junctionNetworkView.ts", "regionCounts.ts", "inspectionSelection.ts", "configComparison.ts", "showcaseEvidence.ts", "viewPreferences.ts"]) fs.copyFileSync(path.join(root, "src/lib", file), path.join(temp, "lib", file));
+  for (const file of ["junctionNetworkView.ts", "regionCounts.ts", "inspectionSelection.ts", "configComparison.ts", "showcaseEvidence.ts", "viewPreferences.ts", "featureRecordContracts.ts", "technologyFeatures.ts", "featureCopyZh.ts"]) fs.copyFileSync(path.join(root, "src/lib", file), path.join(temp, "lib", file));
   fs.copyFileSync(path.join(root, "src/types/crosswalks.ts"), path.join(temp, "types/crosswalks.ts"));
   fs.writeFileSync(path.join(temp, "package.json"), '{"type":"commonjs"}');
   fs.writeFileSync(path.join(temp, "tsconfig.json"), JSON.stringify({
@@ -29,6 +29,20 @@ try {
     include: ["constants/*.ts", "types/*.ts", "lib/*.ts", "types.ts"]
   }));
   execFileSync(process.execPath, [path.join(root, "node_modules/typescript/bin/tsc"), "-p", temp], { stdio: "inherit" });
+  const { FEATURES } = require(path.join(temp,"dist/lib/technologyFeatures.js"));
+  const { FEATURE_COPY_ZH } = require(path.join(temp,"dist/lib/featureCopyZh.js"));
+  assert.deepEqual(Object.keys(FEATURE_COPY_ZH).sort(),FEATURES.map(feature=>feature.id).sort());
+  for(const copy of Object.values(FEATURE_COPY_ZH))assert.ok(copy.length===4&&copy.every(value=>typeof value==="string"&&value.length>0));
+  const { recordEvidenceFeature, qualifyFeatureRecord } = require(path.join(temp,"dist/lib/featureRecordContracts.js"));
+  assert.equal(recordEvidenceFeature("dataset.delete"),true);
+  assert.equal(recordEvidenceFeature("not-a-feature"),false);
+  assert.throws(()=>qualifyFeatureRecord("traffic.history",{points:[],stored_samples:-1,max_samples:100}));
+  assert.throws(()=>qualifyFeatureRecord("dataset.review",{captures:[{capture_id:"a",source_id:"cam"},{capture_id:"a",source_id:"cam"}],total:2}));
+  const empty=qualifyFeatureRecord("traffic.history",{points:[],stored_samples:0,max_samples:100});
+  assert.ok(empty.description.includes("empty dataset"));
+  assert.ok(qualifyFeatureRecord("dataset.delete",{captures:[],total:0}).description.includes("no labels changed or images deleted"));
+  assert.throws(()=>qualifyFeatureRecord("zones.edit",{zones:[{id:"x",type:"crossing",vertices:[]}]}));
+  assert.ok(qualifyFeatureRecord("zones.edit",{zones:[{id:"x",type:"crossing",polygon:[[0,0],[1,0],[1,1]]}]}));
   const { inspectionPreference, languagePreference, booleanPreference, readViewPreference } = require(path.join(temp,"dist/lib/viewPreferences.js"));
   assert.deepEqual(inspectionPreference({id:"j",preferredSourceId:"cam",sourceIds:["untrusted"],enabled:true}),{id:"j",preferredSourceId:"cam"});
   assert.equal(inspectionPreference({id:"../bad"}),null);
@@ -63,6 +77,10 @@ try {
   const { sourceKind, phaseAspects, mapPosition, mapStructureKey, mapNode } = require(path.join(temp, "dist/lib/networkMapModel.js"));
   assert.equal(sourceKind(["esp32_cam", "simulation"]), "mixed");
   assert.equal(sourceKind(["other_source"]), "unknown");
+  assert.deepEqual(phaseAspects("pedestrian_flashing"), {vehicle:"red",pedestrian:"flashing_green"});
+  assert.deepEqual(phaseAspects("all_red"), {vehicle:"red",pedestrian:"red"});
+  assert.deepEqual(phaseAspects("vehicle_yellow"), {vehicle:"amber",pedestrian:"red"});
+  assert.deepEqual(phaseAspects("vehicle_green"), {vehicle:"green",pedestrian:"red"});
   assert.deepEqual(phaseAspects("unknown"), { vehicle: null, pedestrian: null });
   assert.deepEqual(phaseAspects("pedestrian_green"), { vehicle: "red", pedestrian: "green" });
   assert.deepEqual(mapPosition({ x: 50, y: 50 }), { x: 0, z: 0 });

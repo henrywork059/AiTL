@@ -1,3 +1,5 @@
+import { useDraftExitGuard } from "../lib/useDraftExitGuard";
+import { apiErrorMessage } from "../lib/apiClient";
 import { useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { CameraStatus, Zone } from "../types";
@@ -55,6 +57,22 @@ export function CrosswalkRegionEditor({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useDraftExitGuard(hasUnsavedChanges || saving);
+  const [undoStack,setUndoStack] = useState<CrosswalkRegion[][]>([]);
+  const [redoStack,setRedoStack] = useState<CrosswalkRegion[][]>([]);
+  function remember() {
+    setUndoStack(current=>[...current.slice(-49),structuredClone(crosswalk.regions)]);
+    setRedoStack([]);
+  }
+  function restoreEdit(direction:"undo"|"redo") {
+    if(saving || dragRef.current)return;
+    const source=direction==="undo"?undoStack:redoStack, previous=source[source.length-1];
+    if(!previous)return;
+    const reverse=direction==="undo"?setRedoStack:setUndoStack, forward=direction==="undo"?setUndoStack:setRedoStack;
+    reverse(current=>[...current.slice(-49),structuredClone(crosswalk.regions)]);
+    forward(current=>current.slice(0,-1));onRegionsChange(structuredClone(previous));
+    setSelectedId(current=>previous.some(region=>region.id===current)?current:previous[0]?.id??null);
+  }
   const sideKey = side === "camera_side_a_id" ? "a" : "b";
   const visibleRegions = crosswalk.regions.filter((region) => !region.camera_side || region.camera_side === sideKey);
   const selected = visibleRegions.find((region) => region.id === selectedId) ?? null;
@@ -74,11 +92,13 @@ export function CrosswalkRegionEditor({
 
   function updateRegion(id: string, patch: Partial<CrosswalkRegion>) {
     if (saving) return;
+    if(!dragRef.current) remember();
     onRegionsChange(crosswalk.regions.map((region) => region.id === id ? { ...region, ...patch } : region));
   }
 
   function addRegion() {
     if (saving || crosswalk.regions.length >= MAX_REGIONS) return;
+    remember();
     const region = newRegion(crosswalk.regions);
     onRegionsChange([...crosswalk.regions, region]);
     setSelectedId(region.id);
@@ -87,6 +107,7 @@ export function CrosswalkRegionEditor({
 
   function removeRegion() {
     if (saving || !selected) return;
+    remember();
     const remaining = crosswalk.regions.filter((region) => region.id !== selected.id);
     onRegionsChange(remaining);
     setSelectedId(remaining.find((region) => !region.camera_side || region.camera_side === sideKey)?.id ?? null);
@@ -99,6 +120,7 @@ export function CrosswalkRegionEditor({
     const svg = event.currentTarget.ownerSVGElement;
     if (!svg) return;
     svg.setPointerCapture(event.pointerId);
+    remember();
     dragRef.current = { id, index, pointerId: event.pointerId, side: sideKey };
     setSelectedId(id);
   }
@@ -139,7 +161,7 @@ export function CrosswalkRegionEditor({
       await selectRemoteCamera(sourceId);
       onCameraStatusChange(await refreshCameraAfterRemoteChange());
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not select camera.");
+      setError(apiErrorMessage(reason, "Could not select camera."));
     } finally {
       setBusy(false);
     }
@@ -151,7 +173,7 @@ export function CrosswalkRegionEditor({
     try {
       await onSimulationChange(!simulated);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not change simulation mode.");
+      setError(apiErrorMessage(reason, "Could not change simulation mode."));
     } finally {
       setBusy(false);
     }
@@ -167,6 +189,8 @@ export function CrosswalkRegionEditor({
         <div className="button-row">
           <button className="primary" type="button" onClick={() => void onSave()} disabled={saving || !hasUnsavedChanges}>{saving ? "Saving…" : "Save regions"}</button>
           <button type="button" disabled={saving} onClick={onClose}>Back to crosswalks</button>
+          <button type="button" disabled={saving || !undoStack.length} onClick={()=>restoreEdit("undo")}>Undo region edit</button>
+          <button type="button" disabled={saving || !redoStack.length} onClick={()=>restoreEdit("redo")}>Redo region edit</button>
           {hasUnsavedChanges && <span className="status-pill status-planned">Unsaved changes</span>}
         </div>
       </div>

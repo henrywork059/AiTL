@@ -1,3 +1,5 @@
+import type { HistoricalDecisionTarget } from "../components/HistoricalDecisionEvidence";
+import { apiErrorMessage } from "../lib/apiClient";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { fetchSignalDecisionHistory, fetchTrafficFlow, fetchTrafficHistory } from "../api";
 import { TrafficFlowChart } from "../components/TrafficFlowChart";
@@ -44,7 +46,7 @@ function WaitChart({ points }: { points: ReturnType<typeof waitTrend> }) {
     <p className="small-note">Each point is the mean of completed waiting-region visits in that minute.</p>
   </div>;
 }
-export function AnalyticsWorkspace({ target = null }: { target?: { id: string; sourceId?: string | null } | null }) {
+export function AnalyticsWorkspace({ target = null, onDecision }: { target?: { id: string; sourceId?: string | null } | null; onDecision?:(record:HistoricalDecisionTarget)=>void }) {
   const { t: translate } = usePresentation();
   const [tab, setTab] = useState<Tab>("Traffic");
   const [tools, setTools] = useState(false);
@@ -53,6 +55,7 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
   const [from, setFrom] = useState(() => localInput(Date.now() - 3600000));
   const [to, setTo] = useState(() => localInput(Date.now()));
   const [scope, setScope] = useState("");
+  const [requestedSource,setRequestedSource] = useState<string|null>(null);
   const [junction, setJunction] = useState<string | null>(null);
   useEffect(() => { if (target) { setJunction(target.id); setScope(""); setStrategy(""); setCategory(""); setProfile(""); setClassFilter(""); setFeature(""); } }, [target]);
   const [category, setCategory] = useState("");
@@ -64,17 +67,18 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
   const [eventPage, setEventPage] = useState(0);
   const [data, setData] = useState<Data | null>(null);
   const [telemetrySession, setTelemetrySession] = useState("");
-  const key = JSON.stringify([windowSize,telemetrySession]);
+  const querySource = junction && target?.id === junction ? target.sourceId : requestedSource;
+  const key = JSON.stringify([windowSize,telemetrySession,querySource]);
   const minutes = windowSize === "custom" ? 0 : Number(windowSize);
   const { runNow } = useSerialPolling(async context => {
     const results = await Promise.allSettled([
-      fetchTrafficHistory(minutes, null, context.signal),
-      fetchTrafficFlow(minutes, null, null, null, context.signal),
-      fetchSignalDecisionHistory(2000, context.signal),
+      fetchTrafficHistory(minutes, null, context.signal, querySource),
+      fetchTrafficFlow(minutes, null, null, null, context.signal, querySource),
+      fetchSignalDecisionHistory(2000, context.signal, querySource),
       fetchAnalyticsTelemetry(telemetrySession, context.signal),
     ]);
     if (!context.isCurrent()) return;
-    const errors = results.flatMap((r, i) => r.status === "rejected" ? [`${["Occupancy", "Flow", "Controller history", "Controller telemetry"][i]} · ${r.reason instanceof Error ? r.reason.message : "unavailable"}`] : []);
+    const errors = results.flatMap((r, i) => r.status === "rejected" ? [`${["Occupancy", "Flow", "Controller history", "Controller telemetry"][i]} · ${apiErrorMessage(r.reason,"unavailable")}`] : []);
     setData({ key, receivedAt: Date.now(), history: results[0].status === "fulfilled" ? results[0].value : null,
       flow: results[1].status === "fulfilled" ? results[1].value : null,
       decisions: results[2].status === "fulfilled" ? results[2].value.events : null, telemetry: results[3].status === "fulfilled" ? results[3].value : null, errors });
@@ -127,8 +131,8 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
   const filterKey = JSON.stringify([selected, windowSize, from, to, strategy, profile, classFilter, feature, category]);
   function exportRows() {
     if (tab === "Traffic") download("mesh-traffic-events.csv", csvText(
-      ["timestamp_ms", "source_id", "junction_id", "provenance", "session_generation", "source_epoch", "mode_generation", "source_frame_number", "source_timestamp_ms", "strategy", "signal_profile", "event_id", "event_type", "class", "line_id", "region_id", "direction", "dwell_ms", "visit_id", "visit_quality", "qualified_dwell_ms", "censor_reason"],
-      events.slice().reverse().map(e => [e.timestamp_ms, e.source_id, e.intersection_id, e.provenance, e.session_generation, e.source_epoch, e.mode_generation, e.source_frame_number, flowSourceTimestamp(e), e.strategy, JSON.parse(policyKey(flowProfile(e))), e.event_id, e.event_type, e.class_name, e.line_id, e.region_id, e.direction, e.dwell_ms, visitMetadata(e).id, visitMetadata(e).quality, visitMetadata(e).dwell, visitMetadata(e).censorReason])));
+      ["timestamp_ms", "source_id", "junction_id", "provenance", "session_generation", "source_epoch", "mode_generation", "source_frame_number", "source_timestamp_ms", "strategy", "signal_profile", "event_id", "event_type", "class", "line_id", "region_id", "direction", "dwell_ms", "visit_id", "visit_quality", "qualified_dwell_ms", "censor_reason", "lifecycle_recorded_at_ms", "observation_role"],
+      events.slice().reverse().map(e => [e.timestamp_ms, e.source_id, e.intersection_id, e.provenance, e.session_generation, e.source_epoch, e.mode_generation, e.source_frame_number, flowSourceTimestamp(e), e.strategy, JSON.parse(policyKey(flowProfile(e))), e.event_id, e.event_type, e.class_name, e.line_id, e.region_id, e.direction, e.dwell_ms, visitMetadata(e).id, visitMetadata(e).quality, visitMetadata(e).dwell, visitMetadata(e).censorReason,e.lifecycle_recorded_at_ms,e.observation_role])));
     else if (tab === "Efficiency") download("mesh-wait-visits.csv", csvText(
       ["timestamp_ms", "source_id", "junction_id", "provenance", "session_generation", "source_epoch", "mode_generation", "source_frame_number", "source_timestamp_ms", "strategy", "signal_profile", "event_id", "region_id", "visit_id", "visit_quality", "qualified_dwell_ms"],
       waitEvents.slice().reverse().map(e => [e.timestamp_ms, e.source_id, e.intersection_id, e.provenance, e.session_generation, e.source_epoch, e.mode_generation, e.source_frame_number, flowSourceTimestamp(e), e.strategy, JSON.parse(policyKey(flowProfile(e))), e.event_id, e.region_id, visitMetadata(e).id, visitMetadata(e).quality, visitMetadata(e).dwell])));
@@ -159,8 +163,9 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
           </select></label>
           {windowSize === "custom" && <><label>From<input type="datetime-local" value={from} onChange={e => setFrom(e.target.value)} /></label>
             <label>To<input type="datetime-local" value={to} onChange={e => setTo(e.target.value)} /></label></>}
-          {junction && <p className="small-note">Selected junction: {junction}{target?.id === junction && target.sourceId ? " · Source: " + target.sourceId : ""} <button type="button" onClick={() => { setJunction(null); setScope(""); setStrategy(""); setCategory(""); setProfile(""); setClassFilter(""); setFeature(""); }}>Show all junctions</button></p>}
-          <label>Junction / source / provenance<select value={selected} onChange={e => { setScope(e.target.value); setStrategy(""); setCategory(""); setProfile(""); setClassFilter(""); setFeature(""); }}>
+          {junction && <p className="small-note">Selected junction: {junction}{target?.id === junction && target.sourceId ? " · Source: " + target.sourceId : ""} <button type="button" onClick={() => { setJunction(null); setScope(""); setRequestedSource(null); setStrategy(""); setCategory(""); setProfile(""); setClassFilter(""); setFeature(""); }}>Show all junctions</button></p>}
+          {!junction && requestedSource && <button type="button" onClick={()=>{setRequestedSource(null);setScope("");}}>Discover all retained sources</button>}
+          <label>Junction / source / provenance<select value={selected} onChange={e => { setScope(e.target.value); setRequestedSource(e.target.value ? JSON.parse(e.target.value)[1] : null); setStrategy(""); setCategory(""); setProfile(""); setClassFilter(""); setFeature(""); }}>
             {!visibleScopes.length && !selected && <option value="">No attributed records</option>}
             {selected && !visibleScopes.some(([key]) => key === selected) && <option value={selected}>{scopeLabel({junction: JSON.parse(selected)[0], source: JSON.parse(selected)[1], provenance: JSON.parse(selected)[2], session: JSON.parse(selected)[3]})} — no retained records</option>}
             {visibleScopes.map(([k, s]) => <option key={k} value={k}>{scopeLabel(s.scope)}</option>)}
@@ -180,7 +185,7 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
         <p className="small-note">Times use {zone}. Records are bounded to the latest 10,000 occupancy samples, 50,000 flow events and 2,000 controller events. Older records may be outside this view. Sources are kept separate.</p>
         <p className="small-note">Occupancy: {current?.history ? retainedResponseNotice(current.history.points.length,current.history.stored_samples,10000,minutes,current.history) : "Unavailable"}. Flow: {current?.flow ? retainedResponseNotice(current.flow.events.length,current.flow.stored_events,50000,minutes,current.flow) : "Unavailable"}. Decisions: {current?.decisions ? retainedResponseNotice(current.decisions.length,null,2000,0) : "Unavailable"}.</p>
         <p className="small-note">Strategy and signal profile are separate recorded fields. Unknown is not a known policy. The policy filters apply to all scoped records; flow records without a profile match only All profiles or Unknown. Event class and track feature apply only to flow/visits, not whole-frame occupancy; decision category applies only to decisions. Global controller sampling has its own scope below.</p>
-        <p className="small-note">Retention is global by record count, not a per-source expiry policy: occupancy configured cap {current?.history?.max_samples ?? "Unavailable"}, flow configured cap {current?.flow?.max_events ?? "Unavailable"}. Controller telemetry is separated by backend session. These controls filter display/export only and do not delete saved records. A busy source can consume the global cap; a selected source may have older records outside the returned global query. Source-scoped backend reads filter before limiting, but this workspace does not guarantee independent retention.</p>
+        <p className="small-note">Global record capacities remain in force; optional source policies are configured in System settings: occupancy configured cap {current?.history?.max_samples ?? "Unavailable"}, flow configured cap {current?.flow?.max_events ?? "Unavailable"}. Controller telemetry is separated by backend session. Analytics filters change display/export only. Explicit source retention policies can prune metadata during compaction. A busy source can consume the global cap; selected-source requests filter before API limits. Global discovery can still omit older source identities; clear the scope to rediscover available sources. This workspace does not guarantee independent retention.</p>
         <p className="small-note">Matched after local filters: {current?.history ? points.length : "Unavailable"} occupancy samples · {current?.flow ? events.length : "Unavailable"} flow events · {current?.decisions ? visibleDecisions.length : "Unavailable"} controller events. No full observation coverage is implied.</p>
         {!validRange && <p className="error-message">Choose a valid interval.</p>}
         {current?.errors.map(error => <p key={error} className="error-message" role="alert">{error}</p>)}
@@ -204,8 +209,8 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
         {current?.history && <PagedTable key={filterKey + ":occupancy"} records={points.slice().reverse()} headings={["Recorded time", "Frame", "Vehicles", "Pedestrians", "Strategy", "Signal profile"]} renderRow={p=>[new Date(p.recorded_at_ms).toLocaleString(),String(p.source_frame_number),String(p.vehicles),String(p.pedestrians),p.strategy ?? "Unknown",p.signal_profile ?? "Unknown"]} />}
         <h3>Retained flow records</h3>
         {current?.flow ? <><PageControl index={eventRows.index} count={eventRows.count} total={events.length} onPage={setEventPage} />
-        <EventTable headings={["Time", "Event ID", "Class", "Event", "Scope", "Direction", "Recorded dwell", "Visit ID", "Visit qualification", "Qualified dwell", "Censor reason"]} rows={eventRows.rows.map(e =>
-          [new Date(e.timestamp_ms).toLocaleString(), e.event_id, e.class_name, e.event_type, featureLabel(flowFeature(e)), e.direction ?? "—", seconds(e.dwell_ms), visitMetadata(e).id ?? "Unknown", visitMetadata(e).quality, seconds(visitMetadata(e).dwell ?? undefined), visitMetadata(e).censorReason ?? "—"])} /></> : <p>Flow record table unavailable.</p>}
+        <EventTable headings={["Time", "Event ID", "Class", "Event", "Scope", "Direction", "Recorded dwell", "Visit ID", "Visit qualification", "Qualified dwell", "Censor reason", "Lifecycle recorded", "Observation role"]} rows={eventRows.rows.map(e =>
+          [new Date(e.timestamp_ms).toLocaleString(), e.event_id, e.class_name, e.event_type, featureLabel(flowFeature(e)), e.direction ?? "—", seconds(e.dwell_ms), visitMetadata(e).id ?? "Unknown", visitMetadata(e).quality, seconds(visitMetadata(e).dwell ?? undefined), visitMetadata(e).censorReason ?? "—",e.lifecycle_recorded_at_ms?new Date(e.lifecycle_recorded_at_ms).toLocaleString():"—",e.observation_role??"Current event context"])} /></> : <p>Flow record table unavailable.</p>}
       </section>}
       {tab === "Efficiency" && <section className="panel page-stack">
         <h2>Observed pedestrian waiting-region visits</h2>
@@ -216,7 +221,7 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
         </div>
         {current?.flow ? <><WaitChart points={visitTrend} />
         <PagedTable key={filterKey + ":waits"} records={waitEvents.slice().reverse()} headings={["Exit time", "Event ID", "Region", "Frame", "Visit ID", "Dwell"]} renderRow={e=>[new Date(e.timestamp_ms).toLocaleString(),e.event_id,e.region_id ?? "Unknown",String(e.source_frame_number),visitMetadata(e).id ?? "Unknown",seconds(visitMetadata(e).dwell ?? undefined)]} /></> : <p>Waiting-visit evidence unavailable — flow endpoint missing.</p>}
-        <p className="small-note">Only explicitly observed entry/exit visits without detected gaps or region geometry changes contribute. Recorded dwell is region presence, not proof of stationary waiting.  {current?.flow ? <>Across the filtered flow records: {lifecycle.leftCensoredEntries} left-censored entries · {lifecycle.additionalRetainedEntries} additional entries for the same retained track/region · {lifecycle.blockedQualifiedExits} otherwise-qualified exits blocked by conflicting retained terminal evidence · {lifecycle.censorRecords} distinct censor records · {lifecycle.censoredExits} censored exits · {lifecycle.unknownExits} unknown exits · {lifecycle.ambiguousExits} ambiguous visits · {lifecycle.unresolvedEntries} unmatched retained entries. Unmatched entries may reflect retention, source reset or an ongoing visit, not proven losses.</> : "Lifecycle counts unavailable."} Physical traversal, vehicle delay and continuous observation coverage remain unavailable.</p>
+        <p className="small-note">Only explicitly observed entry/exit visits without detected gaps or region geometry changes contribute. Recorded dwell is region presence, not proof of stationary waiting.  {current?.flow ? <>Across the filtered flow records: {lifecycle.leftCensoredEntries} left-censored entries · {lifecycle.additionalRetainedEntries} additional entries for the same retained track/region · {lifecycle.blockedQualifiedExits} otherwise-qualified exits blocked by conflicting retained terminal evidence · {lifecycle.censorRecords} distinct censor records · {lifecycle.censoredExits} censored exits · {lifecycle.unknownExits} unknown exits · {lifecycle.ambiguousExits} ambiguous visits · {lifecycle.unresolvedEntries} unmatched retained entries. Software retirement censors retain the last observed timestamp; their lifecycle-recorded time is separate and is not a new camera frame. Unmatched entries may reflect retention, process termination or an ongoing visit, not proven losses.</> : "Lifecycle counts unavailable."} Physical traversal, vehicle delay and continuous observation coverage remain unavailable.</p>
       </section>}
       {(tab === "Intelligence" || tab === "Reliability") && <section className="panel page-stack">
         <h2>{tab === "Intelligence" ? "Controller decision records" : "Recorded safety and recovery events"}</h2>
@@ -228,6 +233,7 @@ export function AnalyticsWorkspace({ target = null }: { target?: { id: string; s
             <summary>{new Date(event.timestamp_ms).toLocaleString()} · {event.event_type.replaceAll("_", " ")}</summary>
             <p>Recorded outcome: {typeof event.details.outcome==="string"?event.details.outcome:"Unavailable / not recorded"} · Physical execution: unavailable.</p>
             {(() => { const sample=matchingDecisionSample(event,frameIndex);return sample?<p>Exact attributed occupancy frame {sample.source_frame_number}: {sample.vehicles} vehicles · {sample.pedestrians} pedestrians · {sample.output_kind??"output kind unknown"}</p>:<p>No matching retained source/session/frame sample.</p>; })()}
+            {onDecision&&<button type="button" onClick={()=>onDecision({event:structuredClone(event),sample:structuredClone(matchingDecisionSample(event,frameIndex)??null)})}>Inspect this exact decision in Intelligence</button>}
             <pre>{JSON.stringify(event.details, null, 2)}</pre>
           </details>)}
         {!visibleDecisions.length && <p>{current?.decisions ? "No matching controller records." : "Controller history endpoint unavailable."}</p>}

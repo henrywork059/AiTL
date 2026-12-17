@@ -318,7 +318,7 @@ export function CrosswalkNetworkPanel({ config, overview, onSaved, onRefresh }: 
         positions: Object.fromEntries(Object.entries(draft.positions).filter(([id]) => existing.has(id))),
         links: draft.links.filter((link) => existing.has(link.source_crosswalk_id) && existing.has(link.destination_crosswalk_id)),
       };
-      const saved = await saveCrosswalks({ ...latest, network });
+      const saved = await saveCrosswalks({ ...latest, network },latest);
       setDraft(cloneNetwork(saved.network));
       setSavedKey(JSON.stringify(saved.network ?? EMPTY_NETWORK));
       onSaved(saved);

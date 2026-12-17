@@ -1,5 +1,7 @@
+import { useDraftExitGuard } from "../lib/useDraftExitGuard";
+import { apiErrorMessage } from "../lib/apiClient";
 import { confirmAction, useNotifications } from "../components/Overlays";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import {
   buildTrainingDataset,
@@ -22,7 +24,8 @@ import type {
 } from "../types";
 import "./datasetReview.css";
 
-export function DatasetReviewPage() {
+export function DatasetReviewPage({targetCaptureId,onClearTarget}:{targetCaptureId?:string|null;onClearTarget?:()=>void}={}) {
+  const resolvedTarget=useRef<string|null>(null);
   const [captures, setCaptures] = useState<CaptureSummary[]>([]);
   const [classes, setClasses] = useState<LabelClass[]>([]);
   const [selectedCaptureId, setSelectedCaptureId] = useState<string | null>(null);
@@ -51,7 +54,21 @@ export function DatasetReviewPage() {
     [captures, selectedCaptureId],
   );
 
+  useDraftExitGuard(dirty || saving || deleting || building);
   const busy = loading || refreshing || saving || deleting || building;
+  useEffect(()=>{
+    if(!targetCaptureId){resolvedTarget.current=null;return;}
+    if(loading||busy||resolvedTarget.current===targetCaptureId)return;
+    let retired=false;
+    void (async()=>{
+      resolvedTarget.current=targetCaptureId;
+      if(dirty&&!await confirmAction("Discard unsaved labels and inspect the requested capture?")){setMessage("Record navigation canceled; existing label draft retained.");return;}
+      if(retired)return;
+      setSelectedCaptureId(captures.some(capture=>capture.capture_id===targetCaptureId)?targetCaptureId:null);
+      setDirty(false);
+    })();
+    return ()=>{retired=true;};
+  },[targetCaptureId,loading,busy,dirty,captures]);
   const currentDocument = loadedLabelRevision === labelRevision && selectedCapture && labelDocument?.capture_id === selectedCapture.capture_id && labelDocument.width === selectedCapture.width && labelDocument.height === selectedCapture.height ? labelDocument : null;
 
   const imageReady = Boolean(selectedCapture && decodedImage?.captureId === selectedCapture.capture_id && decodedImage.revision === labelRevision && decodedImage.width === selectedCapture.width && decodedImage.height === selectedCapture.height && currentDocument);
@@ -62,10 +79,10 @@ export function DatasetReviewPage() {
     setCaptures(data.captures);
     setClasses(data.classes);
     setSelectedClassId((current) => data.classes.some((item) => item.id === current) ? current : (data.classes[0]?.id ?? 0));
-    const preferred = preferredCaptureId ?? selectedCaptureId;
+    const preferred = targetCaptureId ?? preferredCaptureId ?? selectedCaptureId;
     const nextId = data.captures.some((item) => item.capture_id === preferred)
       ? preferred
-      : (data.captures[0]?.capture_id ?? null);
+      : targetCaptureId ? null : (data.captures[0]?.capture_id ?? null);
     setSelectedCaptureId(nextId);
   }
 
@@ -89,10 +106,10 @@ export function DatasetReviewPage() {
       setError(null);
       // Dataset-build status is independent of the capture list and review retry.
       try { await refreshTrainingDataset(); }
-      catch (reason) { setError(reason instanceof Error ? reason.message : "Managed dataset status unavailable."); }
+      catch (reason) { setError(apiErrorMessage(reason, "Managed dataset status unavailable.")); }
     } catch (nextError) {
       setListAvailable(false);
-      setError(nextError instanceof Error ? nextError.message : "Capture list could not be refreshed.");
+      setError(apiErrorMessage(nextError, "Capture list could not be refreshed."));
     } finally { setRefreshing(false); }
   }
 
@@ -102,7 +119,7 @@ export function DatasetReviewPage() {
       try {
         await Promise.all([refreshCaptures(null), refreshTrainingDataset()]);
       } catch (nextError) {
-        setError(nextError instanceof Error ? nextError.message : "Dataset review could not be loaded.");
+        setError(apiErrorMessage(nextError, "Dataset review could not be loaded."));
       } finally {
         setLoading(false);
       }
@@ -131,7 +148,7 @@ export function DatasetReviewPage() {
       })
       .catch((nextError) => {
         if (!scope.isCurrent()) return;
-        setError(nextError instanceof Error ? nextError.message : "Labels could not be loaded.");
+        setError(apiErrorMessage(nextError, "Labels could not be loaded."));
       }).finally(() => { if (scope.isCurrent()) setLabelLoading(false); });
     return () => scope.retire();
   }, [selectedCaptureId, selectedCapture?.width, selectedCapture?.height, labelRevision]);
@@ -160,7 +177,7 @@ export function DatasetReviewPage() {
         if (image.naturalWidth !== width || image.naturalHeight !== height) throw new Error("Captured image dimensions differ from labels.");
         setDecodedImage({captureId, revision: labelRevision, width, height, url});
       } catch (reason) {
-        if (scope.isCurrent()) setImageError(reason instanceof Error ? reason.message : "Captured image could not be decoded.");
+        if (scope.isCurrent()) setImageError(apiErrorMessage(reason, "Captured image could not be decoded."));
         if (url) { URL.revokeObjectURL(url); url = null; }
       }
     }
@@ -197,7 +214,7 @@ export function DatasetReviewPage() {
         : `Saved ${saved.labels.length} bounding box${saved.labels.length === 1 ? "" : "es"}.`);
       await Promise.all([refreshCaptures(selectedCapture.capture_id).catch(reason => { setListAvailable(false); throw reason; }), refreshTrainingDataset()]);
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : "Labels could not be saved.");
+      setError(apiErrorMessage(nextError, "Labels could not be saved."));
     } finally {
       setSaving(false);
     }
@@ -227,7 +244,7 @@ export function DatasetReviewPage() {
         ? `Deleted ${result.capture_id}. Rebuild the managed YOLO dataset before the next training run.`
         : `Deleted ${result.capture_id}.`);
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : "Captured image could not be deleted.");
+      setError(apiErrorMessage(nextError, "Captured image could not be deleted."));
     } finally {
       setDeleting(false);
     }
@@ -246,7 +263,7 @@ export function DatasetReviewPage() {
       }
       setMessage(`Managed dataset ready: ${status.train_count} train / ${status.val_count} validation frames.`);
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : "Training dataset could not be built.");
+      setError(apiErrorMessage(nextError, "Training dataset could not be built."));
     } finally {
       setBuilding(false);
     }
@@ -254,6 +271,7 @@ export function DatasetReviewPage() {
 
   return (
     <div className="page-stack">
+      {targetCaptureId&&<p role="status">Requested capture: {targetCaptureId}. {listAvailable&&!captures.some(capture=>capture.capture_id===targetCaptureId)?"This exact capture was not returned; no substitute selected.":selectedCaptureId===targetCaptureId?"The exact requested capture is selected; global camera selection is unchanged.":"Requested capture is not selected. Existing edits remain retained."} <button type="button" onClick={onClearTarget}>Clear record pin</button></p>}
       <div className="dataset-review-layout">
         <aside className="panel capture-browser-panel">
           <div className="panel-header">
@@ -279,6 +297,7 @@ export function DatasetReviewPage() {
                   setLoadedLabelRevision(null);
                   setLabels([]);
                   setDirty(false);
+                  onClearTarget?.();
                   setSelectedCaptureId(capture.capture_id);
                   setMessage(null);
                 }}

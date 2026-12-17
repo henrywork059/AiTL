@@ -8,6 +8,7 @@ from time import time
 from uuid import uuid4
 
 from app.core.logging_config import get_logger
+from app.core.exceptions import AppError
 from app.services.traffic_flow import TrafficFlowService, traffic_flow_service
 from app.services.intersection_network import intersection_network_service
 from app.services.observation_identity import ObservationIdentity
@@ -156,15 +157,41 @@ class ObjectTrackingService:
         self._total_tracks_created = 0
         self._events_recorded = 0
         self._region_geometry: dict[str, tuple] = {}
+        self._last_identity: dict[str, Any] | None = None
 
-    def reset_active(self) -> None:
+    def _censor_retired_locked(self, reason: str) -> None:
+        # Last observed frame is retained verbatim. A software retirement is
+        # neither an observed exit nor a new camera observation.
+        events = []
+        for track in self._tracks.values():
+            for region_id, visit in track.region_visits.items():
+                metadata = visit.censor(track.track_id)
+                geometry = self._region_geometry.get(region_id)
+                if metadata is not None and geometry is not None:
+                    events.append({**self._region_event(track, {"id": region_id, "type": geometry[0]},
+                        "region_censor", track.last_seen_ms, track.last_frame_number, dwell_ms=None),
+                        **(self._last_identity or {}), **metadata, "censor_reason": reason,
+                        "lifecycle_recorded_at_ms": self._clock_ms(),
+                        "observation_role": "last_observed_context_only",
+                        "last_observed_ms": track.last_seen_ms,
+                        "last_observed_frame_number": track.last_frame_number})
+        if events:
+            try:
+                self._events_recorded += self._flow_service.record_events(events)
+            except (AppError, OSError):
+                # Analytics persistence can never prevent a safety/lifecycle reset.
+                logger.warning("Retired visit censor metadata could not be persisted", exc_info=True)
+
+    def reset_active(self, reason: str = "tracking_lifetime_retired") -> None:
         with self._lock:
+            self._censor_retired_locked(reason)
             self._tracks.clear()
             self._last_source_id = None
             self._last_frame_number = None
             self._continuity.reset_active()
             self._live_timestamp = None
             self._region_geometry.clear()
+            self._last_identity = None
 
     def _scope_for(self, source_id: str, width: int, height: int,
                    observation: ObservationIdentity | None) -> TrackingScope:
@@ -197,7 +224,7 @@ class ObjectTrackingService:
 
     def _expire_locked(self) -> None:
         if self._live_timestamp is not None and not 0 <= self._clock_ms() - self._live_timestamp <= TRACKING_MAX_GAP_MS:
-            self.reset_active()
+            self.reset_active("observation_timeout_or_clock_change")
 
     def update(self, detection_frame: dict[str, Any], zones: list[dict[str, Any]], *,
                observation: ObservationIdentity | None = None) -> dict[str, Any]:
@@ -230,6 +257,7 @@ class ObjectTrackingService:
                     self.reset_active()
                 return self._without_tracking_locked(detection_frame)
             if decision == "reset":
+                self._censor_retired_locked("observation_scope_or_continuity_changed")
                 self._tracks.clear()
             geometry = {z['id']: (z.get('type'), tuple(tuple(p) for p in z.get('polygon', [])))
                         for z in zones if z.get('type') not in {'ignore', 'counting_line'}}
@@ -240,6 +268,7 @@ class ObjectTrackingService:
             self._last_source_id = source_id
             self._last_frame_number = frame_number
             self._live_timestamp = timestamp_ms if observation is not None else None
+            self._last_identity = observation_fields(observation, scope) if observation else None
 
             detections = [
                 dict(detection)

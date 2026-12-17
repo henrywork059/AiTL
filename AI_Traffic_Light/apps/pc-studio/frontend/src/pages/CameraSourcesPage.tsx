@@ -1,3 +1,6 @@
+import { useDraftExitGuard } from "../lib/useDraftExitGuard";
+import { sameConfig } from "../lib/configComparison";
+import { apiErrorMessage } from "../lib/apiClient";
 import { confirmAction } from "../components/Overlays";
 import { useRef, useState } from "react";
 import { API_BASE } from "../api";
@@ -174,7 +177,7 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
       if (busyRef.current || changingMode) return;
       const epoch = actionEpochRef.current;
       try {
-        const next = await fetchRemoteCameraStatus();
+        const next = await fetchRemoteCameraStatus(context.signal);
         if (!context.isCurrent() || busyRef.current || epoch !== actionEpochRef.current) return;
         setPollError(null);
         if (!initializedRef.current) {
@@ -185,7 +188,7 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
         }
       } catch (error) {
         if (context.isCurrent() && !busyRef.current && epoch === actionEpochRef.current) {
-          setPollError(error instanceof Error ? error.message : "Camera status unavailable.");
+          setPollError(apiErrorMessage(error, "Camera status unavailable."));
         }
       }
     },
@@ -197,6 +200,8 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
   const selectedProfile = selectedSaved
     ? remote?.cameras.find((camera) => camera.source_id === selectedId) ?? null
     : null;
+  const setupDirty=Boolean(selectedProfile ? selectedProfile.kind!=="simulation" && (selectedProfile.host!==host || selectedProfile.target_fps!==targetFps || !sameConfig(selectedProfile.settings,settings)) : host.trim());
+  useDraftExitGuard(setupDirty || busy);
   const selectedSimulation = selectedProfile?.kind === "simulation";
   const visibleCameras = remote?.cameras.filter((camera) => showSimulationTools || camera.kind !== "simulation") ?? [];
   const effectiveCameraType = showSimulationTools ? newCameraType : "esp32";
@@ -304,7 +309,7 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
       onStatusChange(await refreshCameraAfterRemoteChange());
     } catch (error) {
       onStatusChange(null);
-      setRemoteError(`Camera action completed, but preview status refresh failed: ${error instanceof Error ? error.message : "backend unavailable"}`);
+      setRemoteError(`Camera action completed, but preview status refresh failed: ${apiErrorMessage(error, "backend unavailable")}`);
     }
   }
 
@@ -327,6 +332,7 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
   }
 
   async function chooseSavedCamera(nextSourceId: string) {
+    if(setupDirty && nextSourceId!==selectedId && !await confirmAction("Discard unsaved camera setup changes and select another source?"))return;
     if (nextSourceId === NEW_CAMERA) {
       resetNewCamera();
       return;
@@ -414,7 +420,7 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
       await refreshPipelineStatus();
       setRemoteMessage(`ESP32-CAM ${next.host} is ready. Other ESP streams can remain connected while this camera is selected.`);
     } catch (error) {
-      const reason = error instanceof Error ? error.message : "ESP32-CAM connection failed.";
+      const reason = apiErrorMessage(error, "ESP32-CAM connection failed.");
       withdrawUnverifiedAction(saved ? new Error(`${reason} Saved profile retained; check power, IP and LAN, then retry connection.`) : error, reason);
     } finally {
       endAction();
@@ -672,7 +678,7 @@ export function CameraSourcesPage({ status, showSimulationTools, onSimulationCha
             </div>
 
             <div className="button-row">
-              <button type="button" onClick={() => resetNewCamera()} disabled={busy}>New camera</button>
+              <button type="button" onClick={async () => {if(!setupDirty||await confirmAction("Discard unsaved camera setup and start a new camera draft?"))resetNewCamera();}} disabled={busy}>New camera</button>
               <button type="button" onClick={() => void saveEspProfile()} disabled={busy || changingMode || !host.trim() || !sourceId.trim() || selectedStreaming || Boolean(setupError)}>Save</button>
               <button className="primary" type="button" onClick={() => void connectEsp()} disabled={busy || changingMode || !host.trim() || !sourceId.trim() || selectedStreaming || Boolean(setupError)}>
                 {busy ? "Working..." : health?.state === "error" || health?.state === "unreachable" || remoteError ? "Retry connection" : selectedProfile?.connected ? "Reconnect" : "Connect"}

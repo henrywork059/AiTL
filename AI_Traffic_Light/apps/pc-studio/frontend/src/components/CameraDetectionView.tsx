@@ -40,6 +40,7 @@ export function CameraDetectionView({
   isAvailable,
   children,
 }: Props) {
+  const [decoded,setDecoded]=useState<{url:string;width:number;height:number}|null>(null);
   const [failedImage, setFailedImage] = useState<string | null>(null);
   if (!(isAvailable ?? cameraStatus?.frame_available)) {
     return (
@@ -50,13 +51,14 @@ export function CameraDetectionView({
     );
   }
 
-  const width = frame?.image_width ?? cameraStatus?.resolution?.width ?? 1280;
-  const height = frame?.image_height ?? cameraStatus?.resolution?.height ?? 720;
   const imageUrl = imageUrlOverride ?? (frame?.source_frame_number
     ? inferredFrameUrl(frame.source_id, frame.source_frame_number, frame.timestamp_ms)
     : `${API_BASE}/api/camera/frame?t=${cameraStatus?.frame_number ?? 0}`);
-
-  const shouldRenderOverlay = (showZones && zones.length > 0) || (frame !== null && showBoxes);
+  const currentImage=decoded?.url===imageUrl?decoded:null;
+  const width = frame?.image_width ?? currentImage?.width ?? cameraStatus?.resolution?.width ?? 1280;
+  const height = frame?.image_height ?? currentImage?.height ?? cameraStatus?.resolution?.height ?? 720;
+  const geometryMatches=Boolean(currentImage && currentImage.width===width && currentImage.height===height);
+  const shouldRenderOverlay = geometryMatches && ((showZones && zones.length > 0) || (frame !== null && showBoxes));
 
   if (failedImage === imageUrl) return <div className="live-camera-empty" role="status">
     <strong>Camera image unavailable</strong><span>Waiting for a new frame from this source.</span>
@@ -68,6 +70,7 @@ export function CameraDetectionView({
         className="live-camera-image"
         src={imageUrl}
         alt="Current camera frame"
+        onLoad={event=>{const image=event.currentTarget;if(image.currentSrc===new URL(imageUrl,document.baseURI).href && image.naturalWidth>0 && image.naturalHeight>0)setDecoded({url:imageUrl,width:image.naturalWidth,height:image.naturalHeight});}}
         onError={() => setFailedImage(imageUrl)}
       />
       {shouldRenderOverlay && (
@@ -142,7 +145,7 @@ export function CameraDetectionView({
           })}
         </svg>
       )}
-      {children}
+      {geometryMatches && children}
     </div>
   );
 }

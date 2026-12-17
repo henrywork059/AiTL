@@ -1,3 +1,4 @@
+import { apiErrorMessage } from "../lib/apiClient";
 import { fetchCameraInference, type CameraInferenceResult } from "../api";
 import { fetchRemoteCameraStatus, type RemoteCameraStatus } from "../lib/remoteCameraApi";
 import { currentTracking } from "../lib/trackingPreviewState";
@@ -100,7 +101,7 @@ export function TrafficAnalyticsPage() {
       if (mode === "experimental") setTrackingSnapshot(null);
       else if (mode === "occupancy") setHistory(null);
       else setFlow(null);
-      setError(nextError instanceof Error ? nextError.message : "Traffic analytics could not be loaded.");
+      setError(apiErrorMessage(nextError, "Traffic analytics could not be loaded."));
     } finally {
       if (context.isCurrent()) setRefreshing(false);
     }
@@ -138,7 +139,7 @@ export function TrafficAnalyticsPage() {
       else { await clearTrafficFlow(); setFlow(null); }
       await refreshAnalytics();
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : "Traffic analytics could not be cleared.");
+      setError(apiErrorMessage(nextError, "Traffic analytics could not be cleared."));
     } finally {
       setClearing(false);
     }

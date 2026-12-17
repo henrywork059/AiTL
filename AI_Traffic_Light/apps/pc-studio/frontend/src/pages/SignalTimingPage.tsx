@@ -1,3 +1,5 @@
+import { useDraftExitGuard } from "../lib/useDraftExitGuard";
+import { apiErrorMessage } from "../lib/apiClient";
 import { useNotifications } from "../components/Overlays";
 import { useEffect, useState } from "react";
 import { fetchSignalRules, saveSignalRules } from "../api";
@@ -22,6 +24,7 @@ export function SignalTimingPage() {
   useNotifications(error, notice);
   const active = draft?.profiles[draft.active_profile];
   const dirty = Boolean(saved && draft && JSON.stringify(saved.profiles[saved.active_profile].phases) !== JSON.stringify(active?.phases));
+  useDraftExitGuard(dirty || busy);
 
   async function load() {
     const next = await fetchSignalRules();
@@ -30,7 +33,7 @@ export function SignalTimingPage() {
     setError(null);
   }
 
-  useEffect(() => { void load().catch((reason) => setError(String(reason))); }, []);
+  useEffect(() => { void load().catch((reason) => setError(apiErrorMessage(reason))); }, []);
 
   function update(phase: SignalPhaseKey, value: number) {
     setDraft((current) => {
@@ -55,12 +58,12 @@ export function SignalTimingPage() {
       }
       const next = structuredClone(latest);
       for (const { id } of PHASES) next.profiles[next.active_profile].phases[id].base_seconds = active.phases[id].base_seconds;
-      const result = await saveSignalRules(next);
+      const result = await saveSignalRules(next, latest);
       setSaved(result);
       setDraft(structuredClone(result));
       setNotice("Default signal timings saved. The controller will use the protected phase sequence.");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not save signal timings.");
+      setError(apiErrorMessage(reason, "Could not save signal timings."));
     } finally {
       setBusy(false);
     }
@@ -89,7 +92,7 @@ export function SignalTimingPage() {
         </div>
         <p className="small-note">Changes are simulation/prototype configuration. Adaptive rules may adjust phases within these limits. Do not use this page to command physical roadway traffic lights.</p>
         <div className="button-row">
-          <button type="button" onClick={() => void load().catch((reason) => setError(String(reason)))} disabled={busy}>Reload</button>
+          <button type="button" onClick={() => void load().catch((reason) => setError(apiErrorMessage(reason)))} disabled={busy}>Reload</button>
           <button className="primary" type="button" disabled={!dirty || busy || PHASES.some(({ id }) => {
             const p = active.phases[id];
             return !Number.isFinite(p.base_seconds) || p.base_seconds < p.min_seconds || p.base_seconds > p.max_seconds;

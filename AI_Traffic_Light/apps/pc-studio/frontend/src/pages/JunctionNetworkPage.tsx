@@ -1,3 +1,5 @@
+import { fetchSignalRules } from "../api";
+import { apiErrorMessage } from "../lib/apiClient";
 import { confirmAction, useNotifications } from "../components/Overlays";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
@@ -49,6 +51,9 @@ type Props = {
 };
 
 export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changingMode, onSimulationChange, target, onOpenDevices }: Props) {
+  const [profileNames,setProfileNames]=useState<string[]>([]);
+  const [profileError,setProfileError]=useState<string|null>(null);
+  useEffect(()=>{let current=true;void fetchSignalRules().then(config=>{if(current)setProfileNames(Object.keys(config.profiles));}).catch(reason=>{if(current)setProfileError(apiErrorMessage(reason));});return()=>{current=false;};},[]);
   const [overview, setOverview] = useState<JunctionNetworkOverview | null>(null);
   const [overviewAvailable, setOverviewAvailable] = useState(false);
   const [overviewReceivedAt, setOverviewReceivedAt] = useState<number | null>(null);
@@ -88,16 +93,18 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
 
   useEffect(() => {
     void load(true).catch((nextError) => {
-      setError(nextError instanceof Error ? nextError.message : "Junction Network could not be loaded.");
+      setError(apiErrorMessage(nextError, "Junction Network could not be loaded."));
     });
   }, [load]);
 
-  const refreshCrosswalks = useCallback(async () => {
+  const refreshCrosswalks = useCallback(async (context?:PollingContext) => {
     try {
-      setCrosswalkConfig(await fetchCrosswalks());
+      const next=await fetchCrosswalks(context?.signal);
+      if(context && !context.isCurrent())return;
+      setCrosswalkConfig(next);
       setCrosswalkError(null);
     } catch (nextError) {
-      setCrosswalkError(nextError instanceof Error ? nextError.message : "Crosswalks could not be loaded.");
+      if(!context || context.isCurrent())setCrosswalkError(apiErrorMessage(nextError, "Crosswalks could not be loaded."));
     }
   }, []);
 
@@ -272,7 +279,7 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
     } catch (nextError) {
       setValidated(null);
       try { await load(false); } catch { setOverviewAvailable(false); }
-      setError(nextError instanceof Error ? nextError.message : "Junction network could not be saved.");
+      setError(apiErrorMessage(nextError, "Junction network could not be saved."));
     } finally {
       setSaving(false);
     }
@@ -296,7 +303,7 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
     if (saving || (dirty && !(await confirmAction("Discard unsaved junction changes and reload the latest applied configuration?")))) return;
     setSaving(true); setError(null);
     try { await waitForOverviewIdle(); await load(true); setValidated(null); setNotice("Latest applied junction configuration loaded."); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : "Reload failed; draft retained."); }
+    catch (reason) { setError(apiErrorMessage(reason, "Reload failed; draft retained.")); }
     finally { setSaving(false); }
   }
 
@@ -316,7 +323,7 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
       try { await load(false); } catch { setOverviewAvailable(false); }
       setNotice("Junction network reset to defaults.");
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : "Junction network could not be reset.");
+      setError(apiErrorMessage(nextError, "Junction network could not be reset."));
     } finally {
       setSaving(false);
     }
@@ -329,7 +336,7 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
       mutateConfig(current => { current.intersections = next.intersections; });
       setSelectedId("physical_model_a");
       setNotice("Physical model pair staged, disabled and unassigned. Assign actual saved cameras and crossings before enabling; validate and apply explicitly.");
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Cannot stage model pair."); }
+    } catch (reason) { setError(apiErrorMessage(reason, "Cannot stage model pair.")); }
   }
 
   function addJunction() {
@@ -625,11 +632,17 @@ export function JunctionNetworkPage({ cameraStatus, showSimulationTools, changin
                 <label className="junction-check-row"><input type="checkbox" checked={selectedConfig.enabled} onChange={(event) => mutateJunction(selectedConfig.id, (junction) => { junction.enabled = event.target.checked; })} />Enabled</label>
                 <fieldset id="builder-geometry" tabIndex={-1} className="junction-form-grid"><legend>Schematic road geometry</legend>
                   <label>Road shape<select value={selectedConfig.geometry?.shape ?? "midblock"} onChange={event => mutateJunction(selectedConfig.id, junction => { junction.geometry = {...(junction.geometry ?? DEFAULT_JUNCTION_GEOMETRY), shape: event.target.value as "midblock" | "four_arm" | "t_junction"}; })}><option value="midblock">Single road / crossing</option><option value="four_arm">Four-arm intersection</option><option value="t_junction">T-junction</option></select></label>
-                  {([["length", "Road length", 12, 36, 0.5], ["width", "Road width", 4, 12, 0.1], ["lanes", "Lane count", 1, 4, 1], ["rotation_deg", "Rotation (degrees)", 0, 359, 1]] as const).map(([key, label, min, max, step]) => <label key={key}>{label}<input type="number" min={min} max={max} step={step} value={(selectedConfig.geometry ?? DEFAULT_JUNCTION_GEOMETRY)[key]} onChange={event => { const value = event.target.valueAsNumber; if (Number.isFinite(value)) mutateJunction(selectedConfig.id, junction => { junction.geometry = { ...(junction.geometry ?? DEFAULT_JUNCTION_GEOMETRY), [key]: key === "lanes" ? Math.round(clampNumber(value, min, max)) : clampNumber(value, min, max) }; }); }} /></label>)}
+                  {([["length", "Road length", 12, 36, 0.5], ["width", "Road width", 4, 12, 0.1], ["lanes", "Lane count", 1, 4, 1], ["rotation_deg", "Rotation (degrees)", 0, 359, 1]] as const).map(([key, label, min, max, step]) => <label key={key}>{label}<input type="number" min={min} max={max} step={step} value={(selectedConfig.geometry ?? DEFAULT_JUNCTION_GEOMETRY)[key]} onChange={event => { const value = event.target.valueAsNumber; if (Number.isFinite(value)) mutateJunction(selectedConfig.id, junction => { junction.geometry = { ...(junction.geometry ?? DEFAULT_JUNCTION_GEOMETRY), ...(key === "lanes" ? {lane_directions:Array.from({length:Math.round(clampNumber(value,min,max))},(_,i)=>junction.geometry?.lane_directions?.[i]??"unknown")} : {}), [key]: key === "lanes" ? Math.round(clampNumber(value, min, max)) : clampNumber(value, min, max) }; }); }} /></label>)}
+                  {Array.from({length:selectedConfig.geometry?.lanes??2},(_,index)=><label key={index}>Lane {index+1} direction<select value={selectedConfig.geometry?.lane_directions?.[index]??"unknown"} onChange={event=>mutateJunction(selectedConfig.id,junction=>{const geometry=junction.geometry??DEFAULT_JUNCTION_GEOMETRY;junction.geometry={...geometry,lane_directions:Array.from({length:geometry.lanes},(_,i)=>i===index?event.target.value as "forward"|"reverse"|"unknown":geometry.lane_directions?.[i]??"unknown")};})}><option value="unknown">Unspecified</option><option value="forward">Along positive local road axis</option><option value="reverse">Along negative local road axis</option></select></label>)}
+                  <button type="button" disabled={(selectedConfig.geometry?.sensors?.length??0)>=4} onClick={()=>mutateJunction(selectedConfig.id,junction=>{const geometry=junction.geometry??DEFAULT_JUNCTION_GEOMETRY;junction.geometry={...geometry,sensors:[...(geometry.sensors??[]),{x:4.7,z:-3.8,height:1.28,heading_deg:0}]};})}>Add schematic sensor</button>
+                  {(selectedConfig.geometry?.sensors??[]).map((sensor,index)=><fieldset key={index}><legend>Sensor concept {index+1}</legend>{([["x",-9,9],["z",-6,6],["height",.5,5],["heading_deg",0,359]] as const).map(([key,min,max])=><label key={key}>{key}<input type="number" min={min} max={max} step={key==="heading_deg"?1:.1} value={sensor[key]} onChange={event=>{const value=event.target.valueAsNumber;if(Number.isFinite(value))mutateJunction(selectedConfig.id,junction=>{if(junction.geometry?.sensors)junction.geometry.sensors[index][key]=clampNumber(value,min,max);});}} /></label>)}<button type="button" onClick={()=>mutateJunction(selectedConfig.id,junction=>{if(junction.geometry?.sensors)junction.geometry.sensors.splice(index,1);})}>Remove sensor concept</button></fieldset>)}
+                  <p className="small-note">Lane arrows and sensor direction are schematic configuration, not measured camera calibration or hardware placement.</p>
                   <button type="button" onClick={() => mutateJunction(selectedConfig.id, junction => { delete junction.geometry; })} disabled={!selectedConfig.geometry}>Restore default schematic</button>
                   <p className="small-note">Visual units only; not calibrated road dimensions. Custom geometry does not change signals, camera coordinates or simulator routes.</p>
                 </fieldset>
-                <label>Signal profile<input value={selectedConfig.signal_profile} maxLength={64} onChange={(event) => mutateJunction(selectedConfig.id, (junction) => { junction.signal_profile = event.target.value; })} /></label>
+                <label>Signal profile<select value={selectedConfig.signal_profile} disabled={!profileNames.length} onChange={(event) => mutateJunction(selectedConfig.id, (junction) => { junction.signal_profile = event.target.value; })}>{!profileNames.includes(selectedConfig.signal_profile)&&<option value={selectedConfig.signal_profile}>{selectedConfig.signal_profile} (unresolved)</option>}{profileNames.map(name=><option key={name} value={name}>{name}</option>)}</select></label>
+                {profileError&&<p role="alert">Signal profiles unavailable: {profileError}</p>}
+                <p className="small-note">After Apply, this profile binds the existing virtual controllers of crossings assigned to this junction. Disabled junctions and unresolved profiles withhold those runtimes. Unassigned crossings use the shared active profile. The legacy global preview retains its shared profile. No hardware signal binding or output is enabled.</p>
               </div>
               <div className="junction-inline-actions">
                 <button type="button" onClick={() => mutateConfig((next) => { next.active_intersection_id = selectedConfig.id; })} disabled={draft.active_intersection_id === selectedConfig.id}>Set active junction</button>

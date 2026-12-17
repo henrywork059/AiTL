@@ -1,3 +1,6 @@
+import { FEATURES } from "./technologyFeatures";
+import { FEATURE_COPY_ZH } from "./featureCopyZh";
+import { FUNCTION_REGISTRY } from "../constants/functionRegistry";
 import { languagePreference, readViewPreference, writeViewPreference } from "./viewPreferences";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
@@ -58,6 +61,7 @@ const ZH: Record<string, string> = {
   "Waiting time": "等候時間",
   "Prototype vehicle lamp": "原型車輛燈號",
   "Prototype pedestrian lamp": "原型行人燈號",
+  "flashing_green": "綠燈閃動（清空時段）",
   "Flashing clearance": "閃燈清空時段",
   "red": "紅燈",
   "amber": "黃燈",
@@ -250,6 +254,11 @@ const ZH: Record<string, string> = {
   "Run isolated fixed and adaptive prototype simulations with shared settings.": "以相同設定執行獨立的固定及自適應原型模擬。",
   "Provides a reproducible comparison within the simulator's limits.": "在模擬器限制內提供可重現的比較。",
 };
+
+for(const feature of FEATURES) {
+  const copy=FEATURE_COPY_ZH[feature.id],registry=FUNCTION_REGISTRY.find(item=>item.id===feature.id);
+  if(copy){if(registry)ZH[registry.label]=copy[0];ZH[feature.problem]=copy[1];ZH[feature.approach]=copy[2];ZH[feature.benefit]=copy[3];}
+}
 
 type Presentation = { active: boolean; language: AudienceLanguage; setLanguage: (language: AudienceLanguage) => void;
   toggle: () => void; notice: string | null; t: (text: string) => string };

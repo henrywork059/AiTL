@@ -64,9 +64,11 @@ class CrosswalkService:
                         raise AppError(ErrorCode.CROSSWALK_READ_FAILED, status_code=500) from exc
             return deepcopy(self._cache)
 
-    def save(self, payload: dict[str, Any]) -> dict[str, Any]:
+    def save(self, payload: dict[str, Any], *, expected_config: dict[str, Any] | None = None) -> dict[str, Any]:
         valid = self.validate(payload)
         with self._lock:
+            if expected_config is not None and self.get() != self.validate(expected_config):
+                raise AppError(ErrorCode.CROSSWALK_INVALID, "Saved crossings changed. Reload before recovery.", status_code=409)
             try:
                 write_json_atomic(self._path, valid)
             except OSError as exc:

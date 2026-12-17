@@ -1,3 +1,6 @@
+import { SourceRetention } from "../components/SourceRetention";
+import { ConfigurationRecovery } from "../components/ConfigurationRecovery";
+import { apiErrorMessage } from "../lib/apiClient";
 import { useEffect, useState } from "react";
 import { useDraftExitGuard } from "../lib/useDraftExitGuard";
 import { sameConfig } from "../lib/configComparison";
@@ -41,7 +44,7 @@ export function SettingsPage({ apiState, health, settings, onSettingsChange }: P
       setDraft(next);
       onSettingsChange(next);
     }).catch(reason => {
-      if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "Settings unavailable.");
+      if (!controller.signal.aborted) setError(apiErrorMessage(reason, "Settings unavailable."));
     }).finally(() => {
       if (!controller.signal.aborted) setLoading(false);
     });
@@ -65,7 +68,7 @@ export function SettingsPage({ apiState, health, settings, onSettingsChange }: P
       onSettingsChange(next);
       setMessage("Settings saved and applied.");
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : "Settings could not be saved.");
+      setError(apiErrorMessage(nextError, "Settings could not be saved."));
     } finally {
       setSaving(false);
     }
@@ -153,8 +156,10 @@ export function SettingsPage({ apiState, health, settings, onSettingsChange }: P
       </div>
       <section className="panel">
         <h2>Data management</h2>
-        <p>Retention and backup or recovery controls are unavailable in the current settings API. Existing records and saved configurations are preserved.</p>
+        <p>Analytics retains globally bounded record counts; explicit per-source occupancy/flow limits are available below. Controller telemetry keeps its separate global capacity. Configuration backup and single-section recovery are available below. Dataset/model/history recovery requires separately saved copies.</p>
       </section>
+      <SourceRetention />
+      <ConfigurationRecovery onRecovered={section=>{if(section==="runtime") {setReadConfirmed(false);setMessage("Runtime settings recovered. Reload to reconcile the retained draft.");}}} />
       <FunctionChecklist area="Debug" />
     </div>
   );

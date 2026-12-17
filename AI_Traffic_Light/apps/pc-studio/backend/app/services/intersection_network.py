@@ -300,9 +300,9 @@ class IntersectionNetworkService:
         }
 
     @classmethod
-    def _geometry(cls, value: Any) -> dict[str, float | int]:
+    def _geometry(cls, value: Any) -> dict[str, Any]:
         bounds = {"length": (12, 36), "width": (4, 12), "lanes": (1, 4), "rotation_deg": (0, 359)}
-        if not isinstance(value, dict) or not set(bounds) <= set(value) <= set(bounds) | {"shape"}:
+        if not isinstance(value, dict) or not set(bounds) <= set(value) <= set(bounds) | {"shape", "lane_directions", "sensors"}:
             cls._invalid("geometry must contain length, width, lanes and rotation_deg.")
         for key, (minimum, maximum) in bounds.items():
             number = value[key]
@@ -313,8 +313,25 @@ class IntersectionNetworkService:
         shape = value.get("shape", "midblock")
         if shape not in ("midblock", "four_arm", "t_junction"):
             cls._invalid("Unsupported schematic road shape.")
+        directions = value.get("lane_directions")
+        if directions is not None and (not isinstance(directions, list) or len(directions) != int(value["lanes"])
+                                       or any(direction not in ("forward", "reverse", "unknown") for direction in directions)):
+            cls._invalid("lane_directions must specify forward, reverse or unknown for each lane.")
+        sensors = value.get("sensors")
+        if sensors is not None:
+            if not isinstance(sensors, list) or len(sensors) > 4:
+                cls._invalid("At most four schematic sensors are supported.")
+            for sensor in sensors:
+                if not isinstance(sensor, dict) or set(sensor) != {"x", "z", "height", "heading_deg"}:
+                    cls._invalid("Schematic sensors require x, z, height and heading_deg.")
+                for field, minimum, maximum in (("x", -9, 9), ("z", -6, 6), ("height", .5, 5), ("heading_deg", 0, 359)):
+                    number = sensor[field]
+                    if isinstance(number, bool) or not isinstance(number, (int, float)) or not math.isfinite(number) or not minimum <= number <= maximum:
+                        cls._invalid("Schematic sensor placement is outside supported bounds.")
         return {**{key: float(value[key]) for key in ("length", "width", "rotation_deg")}, "lanes": int(value["lanes"]),
-                **({"shape": shape} if "shape" in value else {})}
+                **({"shape": shape} if "shape" in value else {}),
+                **({"lane_directions": list(directions)} if directions is not None else {}),
+                **({"sensors": deepcopy(sensors)} if sensors is not None else {})}
 
     @classmethod
     def _position(cls, value: Any, *, index: int, total: int) -> dict[str, float]:

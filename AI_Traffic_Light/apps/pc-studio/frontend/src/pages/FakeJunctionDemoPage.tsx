@@ -1,3 +1,4 @@
+import { apiErrorMessage } from "../lib/apiClient";
 import { useEffect, useRef, useState } from "react";
 import { DEMO_SCENARIOS, runFakeJunctionDemo, type DemoScenario, type FakeDemoReport } from "../lib/fakeDemoApi";
 
@@ -30,7 +31,7 @@ export function FakeJunctionDemoPage() {
       setReport(result);
       setDownload(URL.createObjectURL(new Blob([JSON.stringify(result, null, 2)], { type: "application/json" })));
     } catch (reason) {
-      if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "Synthetic demonstration unavailable.");
+      if (!controller.signal.aborted) setError(apiErrorMessage(reason, "Synthetic demonstration unavailable."));
     } finally {
       if (active.current === controller) active.current = null;
       if (!controller.signal.aborted) setBusy(false);

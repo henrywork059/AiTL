@@ -44,7 +44,7 @@ def _replace_with_retry(temporary: Path, destination: Path) -> None:
                 time.sleep(_REPLACE_RETRY_DELAYS_SECONDS[attempt])
 
 
-def write_json_atomic(path: Path, payload: Any, *, indent: int = 2) -> None:
+def write_json_atomic(path: Path, payload: Any, *, indent: int = 2, jsonl: bool = False) -> None:
     """Atomically replace a JSON document without exposing a partial target file.
 
     A unique temporary file is created beside the destination so replacement
@@ -67,8 +67,12 @@ def write_json_atomic(path: Path, payload: Any, *, indent: int = 2) -> None:
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as handle:
             descriptor_open = False
-            json.dump(payload, handle, indent=indent, ensure_ascii=False)
-            handle.write("\n")
+            if jsonl:
+                for record in payload:
+                    handle.write(json.dumps(record, separators=(",", ":"), ensure_ascii=False) + "\n")
+            else:
+                json.dump(payload, handle, indent=indent, ensure_ascii=False)
+                handle.write("\n")
             handle.flush()
             os.fsync(handle.fileno())
         _replace_with_retry(temporary, destination)

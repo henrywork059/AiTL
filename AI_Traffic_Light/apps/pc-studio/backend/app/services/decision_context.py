@@ -91,6 +91,9 @@ def build_decision_context(
             str(network_resolution.get("source_id") or "no-source"),
             str(frame_number if frame_number is not None else "no-frame"),
             str(source_timestamp if source_timestamp is not None else state.get("evaluated_at_ms", "no-time")),
+            str((state.get("traffic_observation") or {}).get("session_generation", "unknown-session")),
+            str((state.get("traffic_observation") or {}).get("source_epoch", "unknown-epoch")),
+            str((state.get("traffic_observation") or {}).get("mode_generation", "unknown-mode")),
             phase,
             str(winner_id or state.get("decision") or "normal"),
         ]
@@ -121,6 +124,7 @@ def build_decision_context(
         "source_mapping_matched": bool(network_resolution.get("source_mapping_matched")),
         "source_timestamp_ms": source_timestamp,
         "source_frame_number": frame_number,
+        "observation_identity": dict(state["traffic_observation"]) if isinstance(state.get("traffic_observation"), dict) else None,
         "constraints": {key: signal.get(key) for key in (
             "mode", "dry_run", "active_profile", "data_fresh", "fallback_reason", "incident_hold",
             "vehicle_go", "pedestrian_walk", "pedestrian_clear", "next_phase", "max_cycle_seconds",
@@ -132,6 +136,8 @@ def build_decision_context(
         "recommended_phase": state.get("recommended_phase", phase if not simulation_enabled else None),
         "decision": state.get("decision"),
         "recommended_decision": state.get("recommended_decision"),
+        "arbitration": [dict(candidate) for candidate in signal.get("scenario_status", []) if isinstance(candidate, dict)],
+        "arbitration_scope": "reported_prototype_candidates_not_physical_causal_execution",
         "scenario": {
             "id": winner_id,
             "label": winner_label,

@@ -1,3 +1,4 @@
+import { useMapRuntime } from "../../lib/MapViewContext";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useWorkspaceVisible } from "../../lib/WorkspaceVisibility";
 import { usePresentation } from "../../lib/PresentationContext";
@@ -19,6 +20,7 @@ type Props = {
 export function NetworkMap({ nodes, links, selected, onSelect, simulation = null, onMove, onDetailChange }: Props) {
   const { t } = usePresentation();
   const visible = useWorkspaceVisible();
+  const runtime=useMapRuntime();
   const surface = useRef<HTMLDivElement>(null);
   const renderer = useRef<NetworkMapRenderer | null>(null);
   const labels = useRef(new Map<string, HTMLButtonElement>());
@@ -42,18 +44,24 @@ export function NetworkMap({ nodes, links, selected, onSelect, simulation = null
     let instance: NetworkMapRenderer | null = null;
     const host = surface.current;
     const lost = (event: Event) => {
-      event.preventDefault(); renderer.current = null; instance?.dispose(); instance = null; setFailed(true);
+      event.preventDefault(); if(instance)runtime.current.pose=instance.snapshotPose();renderer.current = null; instance?.dispose();runtime.current.instance=null;instance = null; setFailed(true);
     };
     host.addEventListener("webglcontextlost", lost, true);
     try {
-      instance = new NetworkMapRenderer(host, id => labels.current.get(id), id => selectRef.current(id), next=>{setDetail(next);detailRef.current?.(next);});
+      const labelFor=(id:string)=>labels.current.get(id),select=(id:string)=>selectRef.current(id),changed=(next:"far"|"middle"|"near")=>{setDetail(next);detailRef.current?.(next);};
+      instance=runtime.current.instance;
+      if(instance)instance.attach(host,labelFor,select,changed);
+      else {instance=new NetworkMapRenderer(host,labelFor,select,changed);if(runtime.current.pose)instance.restorePose(runtime.current.pose);runtime.current.instance=instance;}
+      // Replace the prior workspace's entire scene before its next rendered frame.
+      instance.update(nodes,links,selected,linksVisible,overlay);instance.updateSimulation(simulation,nodes);
       renderer.current = instance;
-    } catch { setFailed(true); }
+    } catch { instance?.dispose(); runtime.current.instance=null; instance=null; renderer.current=null; setFailed(true); }
     return () => {
       host.removeEventListener("webglcontextlost", lost, true);
-      renderer.current = null; instance?.dispose();
+      if(instance)runtime.current.pose=instance.snapshotPose();
+      renderer.current = null; instance?.suspend();
     };
-  }, [visible, failed]);
+  }, [visible, failed, runtime]);
   useEffect(() => {
     if (visible && !failed) renderer.current?.update(nodes, links, selected, linksVisible, overlay);
   }, [nodes, links, selected, linksVisible, overlay, failed, visible]);

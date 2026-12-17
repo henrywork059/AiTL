@@ -1,3 +1,4 @@
+import {MapViewProvider} from "../src/lib/MapViewContext";
 import {useEffect,useState} from "react";
 import type {CameraStatus, CaptureRecord} from "../src/types";
 import {SimulationLabPage} from "../src/pages/SimulationLabPage";
@@ -383,7 +384,7 @@ async function main(){
     Object.defineProperty(document.documentElement,"requestFullscreen",{value:()=>Promise.reject(new Error("Fixture fullscreen unavailable")),configurable:true});
     function PresentationFixture(){
       const [visible,setVisible]=useState(true);
-      return <PresentationProvider><AppShell activePage="network" workspace="network" onWorkspaceChange={id=>{selected=WORKSPACES.find(w=>w.id===id)!.first;}} onPageChange={id=>{selected=id;}} apiState={apiState} cameraStatus={null} showSimulationTools={false} onSimulationToolsToggle={()=>{throw Error("Presentation changed simulation tools");}}><button id="fixture-map-visibility" onClick={()=>setVisible(v=>!v)}>Toggle fixture map visibility</button><WorkspaceVisibility active={visible}><NetworkPage cameraStatus={null} onOpen={id=>{selected=id;}} onConfigure={()=>{throw Error("Unexpected configuration mutation");}} onAnalytics={()=>{selected="traffic_analytics";}} /></WorkspaceVisibility><WorkspaceVisibility active={!visible}><div id="fixture-builder-map"><NetworkMap nodes={junctionOverview().junctions.map(mapNode)} links={[]} selected="j_a" onSelect={()=>{}}/></div></WorkspaceVisibility></AppShell></PresentationProvider>;
+      return <PresentationProvider><MapViewProvider><AppShell activePage="network" workspace="network" onWorkspaceChange={id=>{selected=WORKSPACES.find(w=>w.id===id)!.first;}} onPageChange={id=>{selected=id;}} apiState={apiState} cameraStatus={null} showSimulationTools={false} onSimulationToolsToggle={()=>{throw Error("Presentation changed simulation tools");}}><button id="fixture-map-visibility" onClick={()=>setVisible(v=>!v)}>Toggle fixture map visibility</button><WorkspaceVisibility active={visible}><NetworkPage cameraStatus={null} onOpen={id=>{selected=id;}} onConfigure={()=>{throw Error("Unexpected configuration mutation");}} onAnalytics={()=>{selected="traffic_analytics";}} /></WorkspaceVisibility><WorkspaceVisibility active={!visible}><div id="fixture-builder-map"><NetworkMap nodes={junctionOverview().junctions.map(mapNode)} links={[]} selected="j_a" onSelect={()=>{}}/></div></WorkspaceVisibility></AppShell></MapViewProvider></PresentationProvider>;
     }
     flushSync(()=>root.render(<PresentationFixture/>));
     await waitFor(()=>findButton("Presentation View"),"Presentation entry unavailable");
@@ -430,9 +431,9 @@ async function main(){
     const canvas=document.querySelector(".network-map-surface canvas");
     const chosen=document.querySelector<HTMLSelectElement>(".network-map-picker select")?.value;
     flushSync(()=>document.getElementById("fixture-map-visibility")!.click());
-    await waitFor(()=>document.querySelector("#fixture-builder-map canvas")&&document.querySelectorAll(".network-map-surface canvas").length===1&&!canvas?.isConnected,"Hidden map retained renderer canvas or builder did not acquire context");
+    await waitFor(()=>document.querySelector("#fixture-builder-map canvas")===canvas&&document.querySelectorAll(".network-map-surface canvas").length===1&&Boolean(canvas?.isConnected),"Builder did not acquire the shared renderer canvas");
     flushSync(()=>document.getElementById("fixture-map-visibility")!.click());
-    await waitFor(()=>document.querySelector(".network-map-surface canvas")&&document.querySelector(".network-map-surface canvas")!==canvas&&document.querySelectorAll(".network-map-surface canvas").length===1&&!document.querySelector("#fixture-builder-map canvas"),"Map renderer was not recreated exclusively");
+    await waitFor(()=>document.querySelector(".network-map-surface canvas")===canvas&&document.querySelectorAll(".network-map-surface canvas").length===1&&!document.querySelector("#fixture-builder-map canvas"),"Visual navigation restarted the shared renderer");
     check(document.querySelector<HTMLSelectElement>(".network-map-picker select")?.value===chosen,"Map selection lost across visibility change");
     const currentCanvas=document.querySelector(".network-map-surface canvas")!;
     currentCanvas.dispatchEvent(new Event("webglcontextlost",{bubbles:true,cancelable:true}));

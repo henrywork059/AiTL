@@ -1,3 +1,4 @@
+import { apiErrorMessage } from "../lib/apiClient";
 import { useEffect, useRef, useState } from "react";
 import { confirmAction, useNotifications } from "../components/Overlays";
 import { fetchJunctionNetworkOverview } from "../lib/junctionNetworkApi";
@@ -43,7 +44,7 @@ export function NetworkExperimentsPage() {
     const controller = new AbortController(); pending.current = controller;
     setBusy(true); setError(null); setNotice(null);
     try { await task(operation.isCurrent, controller.signal); }
-    catch (reason) { if (operation.isCurrent() && !controller.signal.aborted) setError(reason instanceof Error ? reason.message : "Network experiment unavailable. Refresh and retry."); }
+    catch (reason) { if (operation.isCurrent() && !controller.signal.aborted) setError(apiErrorMessage(reason, "Network experiment unavailable. Refresh and retry.")); }
     finally { if (operation.isCurrent()) { operation.finish(); pending.current = null; setBusy(false); } }
   }
 

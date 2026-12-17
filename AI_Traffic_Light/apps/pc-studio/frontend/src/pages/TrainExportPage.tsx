@@ -1,7 +1,9 @@
+import { useDraftExitGuard } from "../lib/useDraftExitGuard";
+import { apiErrorMessage } from "../lib/apiClient";
 import { useNotifications } from "../components/Overlays";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
-import { exportTrainingRuntime, fetchRuntimeSettings, fetchTrainingDatasetStatusStrict, fetchTrainingStatusStrict, startTraining } from "../api";
+import { exportTrainingRuntime, fetchRuntimeSettingsStrict, fetchTrainingDatasetStatusStrict, fetchTrainingStatusStrict, startTraining } from "../api";
 import { FunctionChecklist } from "../components/FunctionChecklist";
 import { TrainingConvergenceChart } from "../components/TrainingConvergenceChart";
 import { useSerialPolling } from "../lib/useSerialPolling";
@@ -22,11 +24,13 @@ export function TrainExportPage({ onOpenModels, onOpenReview }: { onOpenModels?:
   const [status, setStatus] = useState<TrainingStatus | null>(null);
   const [managedDataset, setManagedDataset] = useState<TrainingDatasetStatus | null>(null);
   const [config, setConfig] = useState<TrainingConfig>(DEFAULT_CONFIG);
+  const [configBase,setConfigBase]=useState<TrainingConfig>(DEFAULT_CONFIG);
   const [starting, setStarting] = useState(false);
   const [exporting, setExporting] = useState(false);
   const exportRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   useNotifications(error, null);
+  useDraftExitGuard(starting || status?.status==="running" || JSON.stringify(config)!==JSON.stringify(configBase));
   const [statusError, setStatusError] = useState<string | null>(null);
   const startRef = useRef(false);
   const scopeRef = useRef(createPollingScope());
@@ -51,12 +55,12 @@ export function TrainExportPage({ onOpenModels, onOpenReview }: { onOpenModels?:
 
   useEffect(() => {
     let cancelled = false;
-    void fetchRuntimeSettings()
+    void fetchRuntimeSettingsStrict()
       .then((settings) => {
-        if (!cancelled) setConfig((current) => ({ ...current, patience: settings.training_patience }));
+        if (!cancelled) {setConfigBase({...DEFAULT_CONFIG,patience:settings.training_patience});setConfig(current=>current.patience===DEFAULT_CONFIG.patience?{...current,patience:settings.training_patience}:current);}
       })
       .catch((nextError) => {
-        if (!cancelled) setError(nextError instanceof Error ? nextError.message : "Runtime settings could not be loaded.");
+        if (!cancelled) setError(apiErrorMessage(nextError, "Runtime settings could not be loaded."));
       });
     return () => {
       cancelled = true;
@@ -68,7 +72,7 @@ export function TrainExportPage({ onOpenModels, onOpenReview }: { onOpenModels?:
     onError: (nextError) => {
       setStatus(null);
       setManagedDataset(null);
-      setStatusError(nextError instanceof Error ? nextError.message : "Training status could not be refreshed.");
+      setStatusError(apiErrorMessage(nextError, "Training status could not be refreshed."));
     },
   });
 
@@ -101,7 +105,7 @@ export function TrainExportPage({ onOpenModels, onOpenReview }: { onOpenModels?:
       const started = await startTraining(config);
       if (scope.isCurrent()) setStatus(started);
     } catch (nextError) {
-      if (scope.isCurrent()) setError(nextError instanceof Error ? nextError.message : "Training could not start.");
+      if (scope.isCurrent()) setError(apiErrorMessage(nextError, "Training could not start."));
     } finally {
       startRef.current = false;
       if (scope.isCurrent()) setStarting(false);
@@ -118,7 +122,7 @@ export function TrainExportPage({ onOpenModels, onOpenReview }: { onOpenModels?:
       const link = document.createElement("a"); link.href = url; link.download = runId + "-runtime.zip";
       document.body.appendChild(link); link.click(); link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Runtime export failed."); }
+    } catch (reason) { setError(apiErrorMessage(reason, "Runtime export failed.")); }
     finally { exportRef.current = false; setExporting(false); }
   }
   const running = status?.status === "running";

@@ -1,3 +1,5 @@
+import { HistoricalDecisionEvidence, type HistoricalDecisionTarget } from "../components/HistoricalDecisionEvidence";
+import { apiErrorMessage } from "../lib/apiClient";
 import { useState } from "react";
 import { fetchCameraInference, fetchInferenceStatusStrict, fetchCrosswalkSignalNetwork, type CrosswalkSignalNetwork, type CameraInferenceResult } from "../api";
 import { CrossingEvidence } from "../components/CrossingEvidence";
@@ -16,7 +18,7 @@ import type { InferenceStatus } from "../types";
 import type { AppPageId } from "../types/app";
 
 type Snapshot = { overview: JunctionNetworkOverview; received: number; inference: CameraInferenceResult | null; model: InferenceStatus | null; source: string | null; crossings: CrosswalkSignalNetwork | null; requestStarted: number };
-export function IntelligenceWorkspace({ onOpen, inspection, onInspection }: { onOpen: (page: AppPageId) => void; inspection?: InspectionSelection | null; onInspection?: (selection: InspectionSelection) => void }) {
+export function IntelligenceWorkspace({ onOpen, inspection, onInspection, historicalDecision, onCloseHistorical }: { historicalDecision?:HistoricalDecisionTarget|null; onCloseHistorical?:()=>void; onOpen: (page: AppPageId) => void; inspection?: InspectionSelection | null; onInspection?: (selection: InspectionSelection) => void }) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [junctionId, setJunctionId] = useState("");
   const [sourceId, setSourceId] = useState("");
@@ -39,7 +41,7 @@ export function IntelligenceWorkspace({ onOpen, inspection, onInspection }: { on
       setSnapshot({ overview, received: Date.now(), requestStarted, model, source, crossings, inference: inference?.source_id === source ? inference : null });
       setError(null);
     } catch (reason) {
-      if (context.isCurrent()) { setSnapshot(null); setError(reason instanceof Error ? reason.message : "Inspection unavailable."); }
+      if (context.isCurrent()) { setSnapshot(null); setError(apiErrorMessage(reason, "Inspection unavailable.")); }
     }
   }, 1500, { restartKey: JSON.stringify([source, tab]) });
   const matching = snapshot && snapshot.source === source ? snapshot.inference : null;
@@ -62,6 +64,7 @@ export function IntelligenceWorkspace({ onOpen, inspection, onInspection }: { on
   const crossings = crossingFresh && snapshot?.crossings ? crossingIds.flatMap(id => snapshot.crossings?.crosswalks[id] ? [snapshot.crossings.crosswalks[id]] : []) : [];
   const related = snapshot?.overview.links.filter(l => l.source_intersection_id === node?.id || l.destination_intersection_id === node?.id) ?? [];
   return <div className="page-stack">
+    {historicalDecision&&<HistoricalDecisionEvidence target={historicalDecision} onClose={()=>onCloseHistorical?.()}/>}
     <section className="panel page-stack">
       <h2>Read-only intelligence inspection</h2>
       <div className="mesh-filter-row">

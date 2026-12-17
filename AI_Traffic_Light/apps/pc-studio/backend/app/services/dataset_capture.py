@@ -54,6 +54,10 @@ class CaptureRecord:
     observation_epoch: str | None = None
     detector_input_eligible: bool | None = None
     content_sha256: str | None = None
+    observation_provenance: str | None = None
+    session_generation: int | None = None
+    source_epoch: int | None = None
+    mode_generation: int | None = None
 
     def to_dict(self) -> dict:
         data = asdict(self)
@@ -61,7 +65,7 @@ class CaptureRecord:
             data.pop("simulation_engine")
         if self.simulation_demand_digest is None:
             data.pop("simulation_demand_digest")
-        for key in ("coordinate_space","layout_id","observation_epoch","detector_input_eligible","content_sha256"):
+        for key in ("coordinate_space","layout_id","observation_epoch","detector_input_eligible","content_sha256","observation_provenance","session_generation","source_epoch","mode_generation"):
             if data[key] is None: data.pop(key)
         return data
 
@@ -128,6 +132,7 @@ class DatasetCaptureService:
         metadata_path = session_root / "metadata" / f"{capture_id}.json"
         image_relative = image_path.relative_to(self._dataset_root).as_posix()
         metadata_relative = metadata_path.relative_to(self._dataset_root).as_posix()
+        observation=getattr(frame,"observation",None)
         record = CaptureRecord(
             capture_id=capture_id,
             session_id=session_id,
@@ -149,6 +154,10 @@ class DatasetCaptureService:
             coordinate_space=frame.coordinate_space,layout_id=frame.layout_id,observation_epoch=frame.observation_epoch,
             detector_input_eligible=False if frame.evaluation_only else None,
             content_sha256=hashlib.sha256(frame.content).hexdigest(),
+            observation_provenance=getattr(observation,"provenance",None),
+            session_generation=getattr(observation,"session_generation",None),
+            source_epoch=getattr(observation,"source_epoch",None),
+            mode_generation=getattr(observation,"mode_generation",None),
         )
 
         with self._lock:

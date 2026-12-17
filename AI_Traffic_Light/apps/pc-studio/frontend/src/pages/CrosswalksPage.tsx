@@ -1,3 +1,6 @@
+import { useDraftExitGuard } from "../lib/useDraftExitGuard";
+import { useObservationFreshness } from "../lib/useObservationFreshness";
+import { apiErrorMessage } from "../lib/apiClient";
 import { confirmAction, useNotifications } from "../components/Overlays";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchCrosswalks, saveCrosswalks } from "../lib/crosswalksApi";
@@ -41,6 +44,8 @@ export function CrosswalksPage({ cameraStatus, showSimulationTools, changingMode
   const [saved, setSaved] = useState<CrosswalkConfig | null>(null);
   const [draft, setDraft] = useState<CrosswalkConfig | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [camerasReceived,setCamerasReceived]=useState<number|null>(null);
+  const camerasFresh=useObservationFreshness(camerasReceived,0);
   const [cameras, setCameras] = useState<RemoteCameraProfile[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,21 +61,25 @@ export function CrosswalksPage({ cameraStatus, showSimulationTools, changingMode
   }, []);
 
   useEffect(() => {
-    void load().catch((err) => setError(err instanceof Error ? err.message : "Crosswalk loading failed."));
+    void load().catch((err) => setError(apiErrorMessage(err, "Crosswalk loading failed.")));
   }, [load]);
 
   const pollCameras = useCallback(async (context: PollingContext) => {
-    const status = await fetchRemoteCameraStatus();
-    if (context.isCurrent()) setCameras(status.cameras);
+    const started=Date.now();
+    const status = await fetchRemoteCameraStatus(context.signal);
+    if (context.isCurrent()) {setCameras(status.cameras);setCamerasReceived(started);}
   }, []);
-  const { waitForIdle: waitForCameraPoll } = useSerialPolling(pollCameras, 2000, { enabled: !busy, onError: () => undefined });
+  const { waitForIdle: waitForCameraPoll } = useSerialPolling(pollCameras, 2000, { enabled: !busy, onError: () => {setCameras([]);setCamerasReceived(null);} });
 
   const selected = useMemo(
     () => draft?.crosswalks.find((item) => item.id === selectedId) ?? null,
     [draft, selectedId],
   );
-  const cameraById = useMemo(() => new Map(cameras.map((camera) => [camera.source_id, camera])), [cameras]);
+  const currentCameras=camerasFresh?cameras:[];
+  const cameraById = useMemo(() => new Map(currentCameras.map((camera) => [camera.source_id, camera])), [currentCameras]);
   const dirty = Boolean(saved && draft && JSON.stringify(saved) !== JSON.stringify(draft));
+
+  useDraftExitGuard(dirty || busy);
 
   function update(changes: Partial<Crosswalk>) {
     if (!draft || !selected || busy) return;
@@ -110,12 +119,12 @@ export function CrosswalksPage({ cameraStatus, showSimulationTools, changingMode
     setError(null);
     setNotice(null);
     try {
-      const next = await saveCrosswalks(draft);
+      const next = await saveCrosswalks(draft,saved);
       setSaved(next);
       setDraft(structuredClone(next));
       setNotice("Crosswalks saved.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to save crosswalks.");
+      setError(apiErrorMessage(err, "Unable to save crosswalks."));
     } finally {
       setBusy(false);
     }
@@ -133,7 +142,7 @@ export function CrosswalksPage({ cameraStatus, showSimulationTools, changingMode
       update({ camera_side_a_id: "simulation_camera", camera_side_b_id: "simulation_camera_b" });
       setNotice("Simulation pair assigned. Save changes to keep the assignment.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not add simulation camera pair.");
+      setError(apiErrorMessage(err, "Could not add simulation camera pair."));
     } finally {
       setBusy(false);
     }
@@ -147,7 +156,7 @@ export function CrosswalksPage({ cameraStatus, showSimulationTools, changingMode
       await load();
       setNotice("Saved crosswalks reloaded.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to reload crosswalks.");
+      setError(apiErrorMessage(err, "Unable to reload crosswalks."));
     } finally {
       setBusy(false);
     }
@@ -184,7 +193,7 @@ export function CrosswalksPage({ cameraStatus, showSimulationTools, changingMode
     return (
       <CrosswalkRegionEditor
         crosswalk={selected}
-        cameras={cameras}
+        cameras={currentCameras}
         cameraStatus={cameraStatus}
         showSimulationTools={showSimulationTools}
         changingMode={changingMode}
@@ -272,7 +281,7 @@ export function CrosswalksPage({ cameraStatus, showSimulationTools, changingMode
           </div>
           <div className="button-row">
             <span className={cameraStatus?.simulation_enabled ? "status-pill status-implemented" : "status-pill muted"}>
-              {cameraStatus?.simulation_enabled ? "Simulation active" : "Physical cameras"}
+              {cameraStatus ? cameraStatus.simulation_enabled ? "Simulation active" : "Physical cameras" : "Source mode unavailable"}
             </span>
             {showSimulationTools && <button type="button" disabled={changingMode || !cameraStatus}
               onClick={() => void onSimulationChange(!cameraStatus?.simulation_enabled)}>

@@ -20,6 +20,7 @@ export function DecisionEvidenceDetails({ context, expanded = false }: { context
   return <details open={expanded || undefined}><summary>{t("Decision and safety constraints")}</summary>
     <dl className="mesh-description">{fields.map(([label,value]) => <div key={label}><dt>{t(label)}</dt><dd>{t(display(value))}</dd></div>)}</dl>
     {Array.isArray(scenario.conditions) && scenario.conditions.length > 0 && <details><summary>{t("Recorded winning conditions")}</summary><pre>{JSON.stringify(scenario.conditions,null,2)}</pre></details>}
+    {Array.isArray(context.arbitration) && <details><summary>Recorded candidate arbitration</summary><p className="small-note">Producer-reported eligibility, rank, conditions and suppression. This snapshot does not establish causal physical execution.</p><pre>{JSON.stringify(context.arbitration,null,2)}</pre></details>}
     <p className="small-note">{t("Reported prototype policy; permissions do not confirm physical output.")}</p>
   </details>;
 }

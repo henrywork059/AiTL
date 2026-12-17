@@ -1,3 +1,4 @@
+import { apiErrorMessage } from "../lib/apiClient";
 import { confirmAction, useNotifications } from "../components/Overlays";
 import { useEffect, useRef, useState } from "react";
 import { useDraftExitGuard } from "../lib/useDraftExitGuard";
@@ -7,7 +8,7 @@ import { deleteModel, fetchInferenceStatusStrict, fetchModelRegistryStrict, load
 import type { InferenceStatus, ModelRegistryStatus, RuntimeSettings } from "../types";
 
 function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Model registry request failed.";
+  return apiErrorMessage(error, "Model registry request failed.");
 }
 
 function formatSize(sizeBytes: number): string {
@@ -17,11 +18,13 @@ function formatSize(sizeBytes: number): string {
 }
 
 type Props = {
+  targetModelId?:string|null;
+  onClearTarget?:()=>void;
   runtimeSettings: RuntimeSettings;
   onSettingsChange: (value: RuntimeSettings) => void;
 };
 
-export function ModelRegistryPage({ runtimeSettings, onSettingsChange }: Props) {
+export function ModelRegistryPage({ runtimeSettings, onSettingsChange, targetModelId, onClearTarget }: Props) {
   const [registry, setRegistry] = useState<ModelRegistryStatus | null>(null);
   const [inferenceStatus, setInferenceStatus] = useState<InferenceStatus | null>(null);
   const [busyModelId, setBusyModelId] = useState<string | null>(null);
@@ -41,7 +44,7 @@ export function ModelRegistryPage({ runtimeSettings, onSettingsChange }: Props) 
   const modelReady = Boolean(registry && inferenceStatus && registry.active_model_id === inferenceStatus.active_model_id);
   const busy = refreshing || uploading || savingConfidence || busyModelId !== null;
   const fileInput = useRef<HTMLInputElement>(null);
-  const visibleModels = (registry?.models ?? []).filter(model => model.model_id.toLowerCase().includes(modelFilter.trim().toLowerCase())).sort((a,b) => Number(b.is_active)-Number(a.is_active) || Number(b.is_default)-Number(a.is_default) || a.model_id.localeCompare(b.model_id));
+  const visibleModels = (registry?.models ?? []).filter(model => (!targetModelId||model.model_id===targetModelId)&&(targetModelId||model.model_id.toLowerCase().includes(modelFilter.trim().toLowerCase()))).sort((a,b) => Number(b.is_active)-Number(a.is_active) || Number(b.is_default)-Number(a.is_default) || a.model_id.localeCompare(b.model_id));
 
   const settingsDirty = settingsBase !== null && (defaultConfidence !== settingsBase.default_confidence || inferenceInterval !== settingsBase.inference_interval_ms);
   useDraftExitGuard(settingsDirty || savingConfidence);
@@ -230,6 +233,7 @@ export function ModelRegistryPage({ runtimeSettings, onSettingsChange }: Props) 
           </div>
           <span className="status-pill muted">{registry ? `${registry.total} models` : "Unavailable"}</span>
         </div>
+        {targetModelId&&<p role="status">Requested model: {targetModelId}. {registry&&!registry.models.some(model=>model.model_id===targetModelId)?"This exact model is unavailable; no substitute selected.":"Only this exact registry ID is shown."} <button type="button" onClick={onClearTarget}>Clear record pin</button></p>}
         <label className="workspace-model-filter">Find model <input type="search" value={modelFilter} onChange={event => setModelFilter(event.target.value)} placeholder="Model ID" /></label>
         {registry && registry.models.length > 0 && !visibleModels.length && <p role="status">No matching models.</p>}
         <div className="model-list-grid">

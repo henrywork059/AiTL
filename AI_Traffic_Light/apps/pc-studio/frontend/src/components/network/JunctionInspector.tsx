@@ -11,14 +11,17 @@ export function JunctionInspector({ node, current, statusAvailable, links, onVis
 }) {
   const { t } = usePresentation();
   const [collapsed, setCollapsed] = useState(false);
-  if (collapsed) return <aside className="panel mesh-inspector"><button type="button" aria-expanded={false} aria-label="Expand junction inspector" onClick={() => setCollapsed(false)}>{node?.label ?? t("Junction inspection")} · {t("Expand")}</button><p className="small-note">{statusAvailable ? (current ? t("Source") + ": " + (node?.live.source_id ?? t("Unavailable")) : t("Observation unavailable")) : t("Unavailable")}</p>{!statusAvailable ? <p className="warning-box" role="status">{t("Camera and warning status unavailable or stale.")}</p> : node?.warnings.map(warning => <p key={warning.code + (warning.source_id ?? "")} className="warning-box">{warning.message}</p>)}</aside>;
   if (!node) return <aside className="panel mesh-inspector"><h2>{t("Junction inspection")}</h2><p>{t("Select a junction on the map.")}</p></aside>;
   const live = node.live;
   const aspects = phaseAspects(current ? live.phase : null);
   const kinds = [...new Set(node.cameras.map(camera => camera.kind))];
   const related = links.filter(link => link.source_intersection_id === node.id || link.destination_intersection_id === node.id);
   return <aside className="panel mesh-inspector">
-    <div className="panel-header"><div><h2>{node.label}</h2><p className="small-note"><code>{node.id}</code></p></div><button type="button" aria-expanded={true} aria-label="Collapse junction inspector" onClick={() => setCollapsed(true)}>{t("Collapse")}</button></div>
+    <div className="panel-header"><div><h2>{node.label}</h2><p className="small-note"><code>{node.id}</code></p></div><button type="button" aria-expanded={!collapsed} aria-controls={"junction-inspector-details-"+node.id} aria-label={collapsed?"Expand junction inspector":"Collapse junction inspector"} onClick={() => setCollapsed(current=>!current)}>{t(collapsed?"Expand":"Collapse")}</button></div>
+    {collapsed&&<p className="small-note">{statusAvailable ? current ? t("Source")+": "+(node.live.source_id??t("Unavailable")) : t("Observation unavailable") : t("Unavailable")}</p>}
+    {!statusAvailable && <p className="warning-box" role="status">{t("Camera and warning status unavailable or stale.")}</p>}
+    {statusAvailable && node.warnings.map(warning => <p key={warning.code + (warning.source_id ?? "")} className="warning-box">{warning.message}</p>)}
+    <div id={"junction-inspector-details-"+node.id} className={`mesh-inspector-details ${collapsed?"is-collapsed":""}`} aria-hidden={collapsed} inert={collapsed}><div>
     <p className="status-pill muted">{current ? t(live.observation_provenance.replaceAll("_", " ")) : t("Observation unavailable")}</p>
     <dl className="mesh-facts">
       <div><dt>{t("Source")}</dt><dd>{current ? live.source_id : t("Unavailable")}</dd></div>
@@ -46,12 +49,11 @@ export function JunctionInspector({ node, current, statusAvailable, links, onVis
     </li>)}</ul> : <p className="small-note">{t("No sources assigned.")}</p>}
     <h3>{t("Logical links")}</h3>
     <p className="small-note">{related.length ? related.map(link => `${link.source_intersection_id} (${link.source_approach}) → ${link.destination_intersection_id} (${link.destination_approach}) · ${link.travel_time_seconds}s configured${link.enabled ? "" : " (disabled)"}`).join(" · ") : "No configured links."} {t("Configured links do not establish live cooperation.")}</p>
-    {!statusAvailable && <p className="warning-box" role="status">{t("Camera and warning status unavailable or stale.")}</p>}
-    {statusAvailable && node.warnings.map(warning => <p key={warning.code + (warning.source_id ?? "")} className="warning-box">{warning.message}</p>)}
     <div className="button-row wrap-row">
       <button type="button" onClick={onVision} disabled={!node.source_ids.length}>{t("Vision")}</button>
       <button type="button" onClick={onAnalytics}>{t("Analytics")}</button>
       <button type="button" onClick={onConfigure}>{t("Configure")}</button>
     </div>
+    </div></div>
   </aside>;
 }
