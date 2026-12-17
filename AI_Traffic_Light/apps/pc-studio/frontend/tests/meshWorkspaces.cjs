@@ -100,7 +100,13 @@ try {
   assert.notEqual(scopeKey(decisionScope({details:{...attribution,source_epoch:4}})),scopeKey(sampleScope(attribution)));
   assert.equal(decisionScope({details:{}}).session,null);
   assert.deepEqual(directionalPassages([{event_type:"line_crossing",line_id:"l",direction:"left_to_right",class_name:"car"},{event_type:"line_crossing",line_id:"l",class_name:"car"},{event_type:"region_entry",line_id:"l",class_name:"car"}]).map(x=>x.count),[1,1]);
-  console.log("[PASS] M.E.S.H. workspace navigation, geometry, multi-crossing regions and qualified analytics contracts");
+  const { qualifiedDecisionContext } = require(path.join(temp, "dist/lib/networkObservation.js"));
+  const explained = {...liveNode, live:{...liveNode.live, decision_context:{intersection_id:"j",source_id:"cam",source_mapping_matched:true,source_timestamp_ms:9000}}};
+  assert.ok(qualifiedDecisionContext(explained,true,"cam"));
+  assert.equal(qualifiedDecisionContext(explained,true,"other"),null);
+  assert.equal(qualifiedDecisionContext(explained,false,"cam"),null);
+  assert.equal(qualifiedDecisionContext({...explained,live:{...explained.live,source_timestamp_ms:9001}},true,"cam"),null);
+  console.log("[PASS] M.E.S.H. workspace navigation, geometry, multi-crossing regions, qualified analytics and decision context");
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });
 }

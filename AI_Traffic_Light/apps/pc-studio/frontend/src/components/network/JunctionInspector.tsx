@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { DecisionEvidenceDetails } from "../DecisionEvidenceDetails";
+import { qualifiedDecisionContext } from "../../lib/networkObservation";
 import { usePresentation } from "../../lib/PresentationContext";
 import type { JunctionOverviewNode, JunctionLink } from "../../types/junctionNetwork";
 
@@ -23,6 +25,7 @@ export function JunctionInspector({ node, current, statusAvailable, links, onVis
       <div><dt>{t("Decision")}</dt><dd>{current ? live.decision?.replaceAll("_", " ") ?? t("Unavailable") : t("Unavailable")}</dd></div>
     </dl>
     {current && live.decision_reason && <p className="mesh-decision-reason">{live.decision_reason}</p>}
+    <DecisionEvidenceDetails context={qualifiedDecisionContext(node, current)} />
     <p className="small-note">{t("Phase is a prototype controller display. Physical signal feedback is unavailable.")}</p>
     <dl className="mesh-facts"><div><dt>Configured signal profile</dt><dd>{node.signal_profile}</dd></div><div><dt>Primary assigned source</dt><dd>{node.primary_source_id ?? t("Unavailable")}</dd></div><div><dt>Physical command</dt><dd>Disabled</dd></div><div><dt>Physical confirmation</dt><dd>{t("Unavailable")}</dd></div></dl>
     <h3>{t("Assigned sources")}</h3>

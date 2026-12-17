@@ -58,7 +58,18 @@ def main() -> int:
     assert lifecycle_context["requested_service"] == "pedestrian"
     assert lifecycle_context["category"] == "pedestrian_service"
 
-    print("V031 decision-context request semantics regression OK")
+    scoped_state = {**state, "phase": "vehicle_green", "source_timestamp_ms": 1000, "evaluated_frame_number": 2,
+                    "signal_policy": {"data_fresh": True, "phase_min_seconds": 5, "dry_run": False,
+                                      "emergency_priority_active": True, "emergency_priority_source": "crossing_a"}}
+    scoped = build_decision_context(scoped_state, network_resolution=_network_resolution(), simulation_enabled=True)
+    assert scoped["constraints"]["phase_min_seconds"] == 5
+    assert scoped["constraints"]["dry_run"] is False
+    assert scoped["source_timestamp_ms"] == 1000 and scoped["source_frame_number"] == 2
+    assert scoped["emergency_context"]["active"] is True
+    other = build_decision_context(scoped_state, network_resolution={**_network_resolution(), "source_id": "cam_b"}, simulation_enabled=True)
+    assert other["decision_id"] != scoped["decision_id"]
+    assert build_decision_context(scoped_state, network_resolution=_network_resolution(), simulation_enabled=False)["emergency_context"]["active"] is None
+    print("Decision-context request semantics, source identity and constraints regression OK")
     return 0
 
 

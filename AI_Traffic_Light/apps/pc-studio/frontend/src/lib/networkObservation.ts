@@ -71,3 +71,12 @@ export function draftObservationNode(config: JunctionConfig, activeId: string, a
     return fallbackJunctionNode(config, activeId);
   return applied;
 }
+
+/** A decision explanation must belong to this exact qualified observation. */
+export function qualifiedDecisionContext(node: JunctionOverviewNode | undefined, current: boolean, source?: string | null): Record<string, unknown> | null {
+  const d = node?.live.decision_context;
+  if (!node || !current || !d || d.source_mapping_matched !== true || d.intersection_id !== node.id ||
+      d.source_id !== node.live.source_id || (source !== undefined && source !== d.source_id) ||
+      d.source_timestamp_ms !== node.live.source_timestamp_ms || node.live.source_timestamp_ms == null) return null;
+  return d;
+}

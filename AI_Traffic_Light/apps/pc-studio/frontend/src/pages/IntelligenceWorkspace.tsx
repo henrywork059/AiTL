@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { fetchCameraInference, fetchInferenceStatusStrict, type CameraInferenceResult } from "../api";
+import { DecisionEvidenceDetails } from "../components/DecisionEvidenceDetails";
 import { TrackingDetails } from "../components/TrackingPresentation";
 import { fetchJunctionNetworkOverview } from "../lib/junctionNetworkApi";
-import { currentNetworkObservation } from "../lib/networkObservation";
+import { currentNetworkObservation, qualifiedDecisionContext } from "../lib/networkObservation";
 import { currentTracking } from "../lib/trackingPreviewState";
 import { useObservationFreshness } from "../lib/useObservationFreshness";
 import { useSerialPolling } from "../lib/useSerialPolling";
@@ -40,7 +41,7 @@ export function IntelligenceWorkspace({ onOpen }: { onOpen: (page: AppPageId) =>
   const frameFresh = useObservationFreshness(snapshot?.received ?? null, matching?.diagnostics?.frame_age_ms ?? null);
   const frame = frameFresh && matching?.diagnostics?.fresh && matching.diagnostics.frame_age_ms != null && matching.diagnostics.frame_age_ms <= 5000 ? matching.frame : null;
   const tracking = currentTracking(matching?.experimental_tracking, frame, source ?? "", snapshot?.model?.active_model_id ?? null);
-  const live = Boolean(node && snapshot && observationFresh && currentNetworkObservation(node, snapshot.overview, Date.now() - snapshot.received));
+  const live = Boolean(node && snapshot && source === node.live.source_id && observationFresh && currentNetworkObservation(node, snapshot.overview, Date.now() - snapshot.received));
   const related = snapshot?.overview.links.filter(l => l.source_intersection_id === node?.id || l.destination_intersection_id === node?.id) ?? [];
   return <div className="page-stack">
     <section className="panel page-stack">
@@ -77,14 +78,14 @@ export function IntelligenceWorkspace({ onOpen }: { onOpen: (page: AppPageId) =>
     </section>}
     {tab === "Tracking" && <><TrackingDetails data={matching?.experimental_tracking} available={tracking} />
       <section className="panel"><h2>Prediction</h2><p>Predictions are advisory and available only with a current qualified experimental track and its recorded horizon.</p>
-        {tracking?.analytics?.tracks.length ? <pre>{JSON.stringify(tracking.analytics.tracks.map(t => ({ track_id: t.track_id, prediction: t.prediction_px ?? null })), null, 2)}</pre> : <p>Prediction evidence unavailable.</p>}
+        {tracking?.analytics?.tracks.length ? <pre>{JSON.stringify(tracking.analytics.tracks.map(t => ({ track_id: t.track_id, prediction: t.prediction_px && t.prediction_px.expires_at_ms > Date.now() ? t.prediction_px : null })), null, 2)}</pre> : <p>Prediction evidence unavailable.</p>}
       </section></>}
     {tab === "Decisions" && <section className="panel page-stack"><h2>Current decision evidence</h2>
       {live && node ? <><p className="status-pill">{node.live.observation_provenance}</p>
         <dl className="mesh-description"><dt>Source</dt><dd>{node.live.source_id}</dd><dt>Phase</dt><dd>{node.live.phase ?? "Unavailable"}</dd>
           <dt>Decision</dt><dd>{node.live.decision ?? "Unavailable"}</dd><dt>Reason</dt><dd>{node.live.decision_reason ?? "Unavailable"}</dd>
           <dt>Observed at</dt><dd>{node.live.source_timestamp_ms ? new Date(node.live.source_timestamp_ms).toLocaleString() : "Unavailable"}</dd></dl>
-        <details><summary>Supplied decision context</summary><pre>{JSON.stringify(node.live.decision_context, null, 2) ?? "Unavailable"}</pre></details>
+        <DecisionEvidenceDetails context={qualifiedDecisionContext(node, live, source)} expanded />
       </> : <p>No current junction observation. Candidate reasoning and execution confirmation are unavailable.</p>}
       <button type="button" onClick={() => onOpen("traffic_analytics")}>Open decision history</button>
       <p className="small-note">Prototype phase and decision data do not confirm physical signal execution.</p>

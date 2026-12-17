@@ -88,6 +88,7 @@ def build_decision_context(
     identity_source = "|".join(
         [
             intersection_id,
+            str(network_resolution.get("source_id") or "no-source"),
             str(frame_number if frame_number is not None else "no-frame"),
             str(source_timestamp if source_timestamp is not None else state.get("evaluated_at_ms", "no-time")),
             phase,
@@ -118,6 +119,13 @@ def build_decision_context(
         "observation_provenance": provenance,
         "source_id": network_resolution.get("source_id"),
         "source_mapping_matched": bool(network_resolution.get("source_mapping_matched")),
+        "source_timestamp_ms": source_timestamp,
+        "source_frame_number": frame_number,
+        "constraints": {key: signal.get(key) for key in (
+            "mode", "dry_run", "active_profile", "data_fresh", "fallback_reason", "incident_hold",
+            "vehicle_go", "pedestrian_walk", "pedestrian_clear", "next_phase", "max_cycle_seconds",
+            "phase_min_seconds", "phase_max_seconds", "cycle_phase_cap_seconds",
+        )},
         "phase": phase,
         "recommended_phase": state.get("recommended_phase"),
         "decision": state.get("decision"),
@@ -143,9 +151,9 @@ def build_decision_context(
             "total": int(state.get("vehicles_total", 0) or 0),
         },
         "emergency_context": {
-            "active": False,
-            "source": None,
-            "note": "Emergency recognition/pre-emption is not implemented in V025; future events must identify their source as simulated, manual, or AI-derived.",
+            "active": signal.get("emergency_priority_active") if simulation_enabled else None,
+            "source": signal.get("emergency_priority_source") if simulation_enabled else None,
+            "note": "Selected prototype controller status only; independent crossing verification is separate. No physical priority confirmation.",
         },
         "neighbor_context": network_resolution["network_context"].get("neighbors", []),
         "cooperative_control_active": False,

@@ -1,0 +1,23 @@
+const record = (value: unknown): Record<string, unknown> => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+const display = (value: unknown) => typeof value === "boolean" ? (value ? "Yes" : "No") : typeof value === "number" && Number.isFinite(value) ? String(value) : typeof value === "string" && value ? value.replaceAll("_", " ") : "Unavailable";
+export function DecisionEvidenceDetails({ context, expanded = false }: { context: Record<string, unknown> | null; expanded?: boolean }) {
+  if (!context) return <p className="small-note">Source-qualified decision explanation unavailable.</p>;
+  const constraints = record(context.constraints), timing = record(context.timing), scenario = record(context.scenario);
+  const fields = [
+    ["Recommended phase", context.recommended_phase], ["Prototype phase", context.phase],
+    ["Ranked scenario", scenario.label], ["Active service request", context.requested_service],
+    ["Controller mode", constraints.mode], ["Active controller profile", constraints.active_profile],
+    ["Dry run", constraints.dry_run], ["Data fresh", constraints.data_fresh],
+    ["Incident hold", constraints.incident_hold], ["Pedestrian clearance", constraints.pedestrian_clear],
+    ["Vehicle permission", constraints.vehicle_go], ["Pedestrian permission", constraints.pedestrian_walk],
+    ["Next phase", constraints.next_phase], ["Minimum phase (s)", constraints.phase_min_seconds],
+    ["Maximum phase (s)", constraints.phase_max_seconds], ["Cycle phase cap (s)", constraints.cycle_phase_cap_seconds],
+    ["Base duration (s)", timing.base_duration_seconds], ["Effective duration (s)", timing.effective_duration_seconds],
+    ["Remaining (s)", timing.seconds_remaining], ["Fallback reason", constraints.fallback_reason]
+  ] as const;
+  return <details open={expanded || undefined}><summary>Decision and safety constraints</summary>
+    <dl className="mesh-description">{fields.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{display(value)}</dd></div>)}</dl>
+    {Array.isArray(scenario.conditions) && scenario.conditions.length > 0 && <details><summary>Recorded winning conditions</summary><pre>{JSON.stringify(scenario.conditions,null,2)}</pre></details>}
+    <p className="small-note">Reported prototype policy; permissions do not confirm physical output.</p>
+  </details>;
+}
