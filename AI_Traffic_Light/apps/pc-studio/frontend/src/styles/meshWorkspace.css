@@ -149,3 +149,8 @@
   .mesh-presentation .mesh-description { grid-template-columns:minmax(0,1fr); gap:4px; }
   .mesh-presentation .mesh-feature-grid { grid-template-columns:minmax(0,1fr); }
 }
+
+/* Keep keyboard focus and source state visible in compact layouts. */
+.mesh-app :is(button,select,a,summary):focus-visible { outline:2px solid var(--color-primary); outline-offset:2px; }
+@media(max-width:900px) { .mesh-header-context .mesh-source { display:inline; white-space:normal; overflow-wrap:anywhere; max-width:110px; } }
+@media(max-width:600px) { .mesh-header-context { min-width:0; justify-content:flex-end; gap:4px; } .mesh-header-context button { min-height:36px; } .mesh-source { font-size:.72rem; } }

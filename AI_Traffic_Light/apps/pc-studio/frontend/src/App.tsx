@@ -3,11 +3,10 @@ import {
   fallbackRuntimeSettings,
   fetchActiveZones,
   fetchHealth,
-  fetchCameraStatus,
   fetchCameraStatusStrict,
   fetchMockFrame,
   fetchRecentLogs,
-  fetchRuntimeSettings,
+  fetchRuntimeSettingsStrict,
   fetchSmokeStatus,
   fetchTrafficState,
   setCameraSimulation,
@@ -15,6 +14,7 @@ import {
 import { PresentationProvider } from "./lib/PresentationContext";
 import { AppStatusBar } from "./components/AppStatusBar";
 import { AppShell } from "./layout/AppShell";
+import { inspectionPreference, readViewPreference, writeViewPreference } from "./lib/viewPreferences";
 import { sameInspection, type InspectionSelection } from "./lib/inspectionSelection";
 import { WorkspaceVisibility } from "./lib/WorkspaceVisibility";
 import { WORKSPACES, workspaceForPage, type WorkspaceId } from "./constants/workspaces";
@@ -60,7 +60,6 @@ const TechnologyWorkspace = lazy(() => import("./pages/TechnologyWorkspace").the
 const EvidenceWorkspace = lazy(() => import("./pages/EvidenceWorkspace").then(module => ({ default: module.EvidenceWorkspace })));
 const NetworkPage = lazy(() => import("./pages/NetworkPage").then(module => ({ default: module.NetworkPage })));
 
-const CAMERA_POLL_PAGES: AppPageId[] = ["dashboard", "camera_sources", "network", "camera_settings", "crosswalks", "junction_network", "dataset_capture", "zone_editor", "live_ai"];
 
 export default function App() {
   return <PresentationProvider><StudioApp /></PresentationProvider>;
@@ -92,8 +91,12 @@ function StudioApp() {
     setPage(destination.first);
     setVisitedPages(current => current.includes(destination.first) ? current : [...current, destination.first]);
   }, []);
-  const [inspection, setInspection] = useState<InspectionSelection | null>(null);
+  const [inspection, setInspection] = useState<InspectionSelection | null>(() => {
+    const saved = inspectionPreference(readViewPreference("inspection"));
+    return saved ? {...saved, sourceIds: []} : null;
+  });
   const updateInspection = useCallback((next: InspectionSelection) => setInspection(current => sameInspection(current, next) ? current : next), []);
+  useEffect(() => { if (inspection) writeViewPreference("inspection", {id:inspection.id, preferredSourceId:inspection.preferredSourceId}); }, [inspection]);
   const analyticsTarget = useMemo(() => inspection ? {id: inspection.id, sourceId: inspection.preferredSourceId} : null, [inspection]);
   const [evidenceTarget, setEvidenceTarget] = useState<{ feature: string; kind: "single" | "network" } | null>(null);
   const [builderTarget, setBuilderTarget] = useState<{ id: string } | null>(null);
@@ -107,11 +110,13 @@ function StudioApp() {
   const [cameraModeError, setCameraModeError] = useState<string | null>(null);
   const changingCameraModeRef = useRef(false);
   const runtimeInitialized = useRef(false);
+  const settingsGenerationRef = useRef(0);
   const refreshInFlightRef = useRef<Promise<void> | null>(null);
   const cameraModeGenerationRef = useRef(0);
 
   const refreshAllOnce = useCallback(async () => {
     const cameraModeGeneration = cameraModeGenerationRef.current;
+    const settingsGeneration = settingsGenerationRef.current;
     setRefreshing(true);
     setApiState({ status: "checking", message: "Refreshing API data..." });
 
@@ -124,7 +129,7 @@ function StudioApp() {
         fetchTrafficState(),
         fetchRecentLogs(),
         fetchCameraStatusStrict().catch(() => null),
-        fetchRuntimeSettings(),
+        fetchRuntimeSettingsStrict().catch(() => null),
       ]);
 
       setHealth(nextHealth);
@@ -136,10 +141,9 @@ function StudioApp() {
       if (cameraModeGeneration === cameraModeGenerationRef.current) {
         setCameraStatus(nextCameraStatus);
       }
-      setRuntimeSettings(nextSettings);
-      if (!runtimeInitialized.current) {
-        runtimeInitialized.current = true;
-        setConfidenceThreshold(nextSettings.default_confidence);
+      if (nextSettings && settingsGeneration === settingsGenerationRef.current) {
+        setRuntimeSettings(nextSettings);
+        if (!runtimeInitialized.current) { runtimeInitialized.current = true; setConfidenceThreshold(nextSettings.default_confidence); }
       }
 
       const fallbackMode = nextHealth.mode.includes("fallback") || nextSmoke.mode.includes("fallback");
@@ -175,35 +179,26 @@ function StudioApp() {
     void refreshAll();
   }, [refreshAll]);
 
-  const strictDevicePoll = activePage === "dashboard" || activePage === "camera_settings" || activePage === "camera_sources";
+  // One strict camera-status owner, independent of navigation.
   const pollCameraStatus = useCallback(async (context: PollingContext) => {
     const generation = cameraModeGenerationRef.current;
     let status: CameraStatus | null;
     try {
-      status = strictDevicePoll ? await fetchCameraStatusStrict(context.signal) : await fetchCameraStatus();
+      status = await fetchCameraStatusStrict(context.signal);
     } catch {
       status = null;
     }
     if (context.isCurrent() && generation === cameraModeGenerationRef.current) setCameraStatus(status);
-  }, [strictDevicePoll]);
-
-  const pollLiveContext = useCallback(async () => {
-    const [nextTraffic, nextZones] = await Promise.all([fetchTrafficState(), fetchActiveZones()]);
-    setTraffic(nextTraffic);
-    setZones(nextZones.zones);
   }, []);
+
 
   const { waitForIdle: waitForCameraStatusIdle } = useSerialPolling(
     pollCameraStatus,
     activePage === "live_ai" ? runtimeSettings.live_poll_interval_ms : 1000,
-    { enabled: CAMERA_POLL_PAGES.includes(activePage) && !changingCameraMode && !(strictDevicePoll && refreshing), immediate: true, restartKey: strictDevicePoll },
+    { enabled: !changingCameraMode && !refreshing, immediate: true },
   );
 
-  useSerialPolling(
-    pollLiveContext,
-    1000,
-    { enabled: activePage === "live_ai", immediate: true },
-  );
+
 
   const changeCameraSimulation = useCallback(async (enabled: boolean) => {
     if (changingCameraModeRef.current) return;
@@ -228,6 +223,8 @@ function StudioApp() {
   }, [waitForCameraStatusIdle]);
 
   const applyRuntimeSettings = useCallback((settings: RuntimeSettings) => {
+    settingsGenerationRef.current += 1;
+    runtimeInitialized.current = true;
     setRuntimeSettings(settings);
     setConfidenceThreshold(settings.default_confidence);
   }, []);

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { APP_VERSION_LABEL, PAGE_DETAILS } from "../constants/appNavigation";
 import { LAYERS, WORKSPACES, layerForWorkspace, type WorkspaceId } from "../constants/workspaces";
 import type { ApiConnectionState, CameraStatus } from "../types";
@@ -23,6 +23,8 @@ type Props = {
 export function AppShell({ activePage, workspace, onPageChange, onWorkspaceChange, showSimulationTools,
   onSimulationToolsToggle, apiState, cameraStatus, children }: Props) {
   const [railOpen, setRailOpen] = useState(false);
+  const railToggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (!railOpen) return; const close = (event: KeyboardEvent) => { if (event.key === "Escape") { setRailOpen(false); railToggle.current?.focus(); } }; document.addEventListener("keydown",close); return () => document.removeEventListener("keydown",close); }, [railOpen]);
   const { active, language, setLanguage, toggle, notice, t } = usePresentation();
   const layer = layerForWorkspace(workspace);
   const current = WORKSPACES.find(item => item.id === workspace)!;
@@ -43,7 +45,7 @@ export function AppShell({ activePage, workspace, onPageChange, onWorkspaceChang
       <div className="mesh-header-context">
         <span className="mesh-source">{t(source)}</span>
         <button type="button" aria-pressed={showSimulationTools} onClick={onSimulationToolsToggle}
-          title="Show or hide isolated simulation tools"><Icon name="simulation" /><span>{t("Simulation tools")}</span></button>
+          aria-label={t("Simulation tools")} title="Show or hide isolated simulation tools"><Icon name="simulation" /><span>{t("Simulation tools")}</span></button>
         <button type="button" aria-pressed={active} onClick={() => { if (!active) onPageChange("network"); toggle(); }}>{t(active ? "Exit presentation" : "Presentation View")}</button>
         {active && <label className="mesh-language">{t("Language")} <select value={language} onChange={e => setLanguage(e.target.value as AudienceLanguage)}>
           <option value="en">English</option><option value="zh-Hant">繁體中文</option>
@@ -51,10 +53,10 @@ export function AppShell({ activePage, workspace, onPageChange, onWorkspaceChang
       </div>
     </header>
     <aside className="mesh-rail" aria-label="Workspaces">
-      <button type="button" className="mesh-rail-toggle" aria-label="Expand workspace navigation" aria-expanded={railOpen}
+      <button ref={railToggle} type="button" className="mesh-rail-toggle" aria-label={railOpen ? "Collapse workspace navigation" : "Expand workspace navigation"} aria-controls="mesh-workspace-navigation" aria-expanded={railOpen}
         onClick={() => setRailOpen(!railOpen)}><Icon name="menu" /><span>Workspaces</span></button>
       <div className="mesh-rail-heading">{t(section.label)}</div>
-      <nav aria-label={section.label + " workspaces"}>
+      <nav id="mesh-workspace-navigation" aria-label={section.label + " workspaces"}>
         {section.workspaces.map(item => <button type="button" key={item.id} aria-label={t(item.label)}
           title={t(item.label)} aria-current={workspace === item.id ? "page" : undefined}
           onClick={() => { onWorkspaceChange(item.id); setRailOpen(false); }}>

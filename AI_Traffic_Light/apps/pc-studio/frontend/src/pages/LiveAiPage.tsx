@@ -3,6 +3,7 @@ import { currentTracking } from "../lib/trackingPreviewState";
 import type { ExperimentalTracking } from "../types/experimentalTracking";
 import { usePresentation } from "../lib/PresentationContext";
 import { useNotifications } from "../components/Overlays";
+import { useBooleanViewPreference } from "../lib/useViewPreference";
 import { useEffect, useMemo, useState } from "react";
 import { cameraPreviewUrl, fetchCameraInference, fetchInferenceStatus, inferredFrameUrl, type CameraInferenceDiagnostics } from "../api";
 import { CameraDetectionView } from "../components/CameraDetectionView";
@@ -42,18 +43,18 @@ export function LiveAiPage({ cameraStatus, onRefresh, refreshing, onDetectionCou
   const mappingFresh = useObservationFreshness(verifiedSources?.received ?? null, 0);
   const allowed = context?.junctionId ? mappingFresh ? verifiedSources?.ids ?? [] : [] : context?.sourceIds;
   const sourceId = allowed ? chooseInspectionSource(allowed, context?.preferredSourceId ?? localSource, localSource) ?? "" : localSource;
-  const [imagePlane, setImagePlane] = useState(false);
-  const [rawOnly, setRawOnly] = useState(false);
+  const [imagePlane, setImagePlane] = useBooleanViewPreference("vision.imagePlane", false);
+  const [rawOnly, setRawOnly] = useBooleanViewPreference("vision.rawOnly", false);
   const [frame, setFrame] = useState<DetectionFrame | null>(null);
   const [tracking, setTracking] = useState<ExperimentalTracking | null>(null);
   const [trackingVisibility, setTrackingVisibility] = useState<TrackingVisibility>({trails:true,predictions:true,id:true,className:true,speed:false,waiting:false});
   const [diagnostics, setDiagnostics] = useState<CameraInferenceDiagnostics | null>(null);
   const [error, setError] = useState<string | null>(null);
   useNotifications(error, null);
-  const [showTracking, setShowTracking] = useState(true);
-  const [showBoxes, setShowBoxes] = useState(true);
-  const [showLabels, setShowLabels] = useState(true);
-  const [showRegions, setShowRegions] = useState(true);
+  const [showTracking, setShowTracking] = useBooleanViewPreference("vision.showTracking", true);
+  const [showBoxes, setShowBoxes] = useBooleanViewPreference("vision.showBoxes", true);
+  const [showLabels, setShowLabels] = useBooleanViewPreference("vision.showLabels", true);
+  const [showRegions, setShowRegions] = useBooleanViewPreference("vision.showRegions", true);
   const [imageTick, setImageTick] = useState(0);
 
   useSerialPolling(async (poll) => {

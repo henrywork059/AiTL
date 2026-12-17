@@ -62,6 +62,11 @@ export function NetworkPage({ cameraStatus, onConfigure, onAnalytics, inspection
   const nodes = useMemo(() => data ? networkMapNodes(data, fresh ? elapsed : elapsed + 5001, statusAvailable) : [], [data, elapsed, statusAvailable, fresh]);
   const current = data?.junctions.find(node => node.id === selected);
   useEffect(() => {
+    if (!visible || !statusAvailable || !data || !inspection || current) return;
+    const fallback = data.junctions.find(node => node.id === data.network.active_intersection_id);
+    if (fallback) onInspection?.(inspectionSelection(fallback, null));
+  }, [visible,statusAvailable,data,inspection,current,onInspection]);
+  useEffect(() => {
     if (visible && statusAvailable && current && onInspection) onInspection(inspectionSelection(current, inspection ?? null));
   }, [visible, statusAvailable, current, inspection, onInspection]);
   const selectNode = (id: string) => { setSelected(id); const node = data?.junctions.find(item => item.id === id); if (node && statusAvailable) onInspection?.(inspectionSelection(node, inspection ?? null)); };

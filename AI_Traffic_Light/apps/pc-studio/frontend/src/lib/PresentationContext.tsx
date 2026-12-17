@@ -1,3 +1,4 @@
+import { languagePreference, readViewPreference, writeViewPreference } from "./viewPreferences";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 export type AudienceLanguage = "en" | "zh-Hant";
@@ -256,17 +257,19 @@ const Context = createContext<Presentation>({ active: false, language: "en", set
 export const usePresentation = () => useContext(Context);
 export function PresentationProvider({ children }: { children: ReactNode }) {
   const [active, setActive] = useState(false);
-  const [language, setLanguage] = useState<AudienceLanguage>("en");
+  const [preferredLanguage, setPreferredLanguage] = useState<AudienceLanguage>(() => languagePreference(readViewPreference("language")));
+  const language: AudienceLanguage = active ? preferredLanguage : "en";
+  const setLanguage = (next: AudienceLanguage) => { setPreferredLanguage(next); writeViewPreference("language", next); };
   const [notice, setNotice] = useState<string | null>(null);
   useEffect(() => {
-    const changed = () => { if (!document.fullscreenElement) { setActive(false); setLanguage("en"); setNotice(null); } };
+    const changed = () => { if (!document.fullscreenElement) { setActive(false); setNotice(null); } };
     document.addEventListener("fullscreenchange", changed);
     return () => document.removeEventListener("fullscreenchange", changed);
   }, []);
   function toggle() {
     setNotice(null);
     if (active) {
-      setActive(false); setLanguage("en");
+      setActive(false);
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
       return;
     }

@@ -18,7 +18,7 @@ try {
   fs.copyFileSync(path.join(root, "src/lib/analyticsHistory.ts"), path.join(temp, "lib/analyticsHistory.ts"));
   fs.copyFileSync(path.join(root, "src/lib/networkMapModel.ts"), path.join(temp, "lib/networkMapModel.ts"));
   fs.copyFileSync(path.join(root, "src/lib/networkObservation.ts"), path.join(temp, "lib/networkObservation.ts"));
-  for (const file of ["junctionNetworkView.ts", "regionCounts.ts", "inspectionSelection.ts", "configComparison.ts", "showcaseEvidence.ts"]) fs.copyFileSync(path.join(root, "src/lib", file), path.join(temp, "lib", file));
+  for (const file of ["junctionNetworkView.ts", "regionCounts.ts", "inspectionSelection.ts", "configComparison.ts", "showcaseEvidence.ts", "viewPreferences.ts"]) fs.copyFileSync(path.join(root, "src/lib", file), path.join(temp, "lib", file));
   fs.copyFileSync(path.join(root, "src/types/crosswalks.ts"), path.join(temp, "types/crosswalks.ts"));
   fs.writeFileSync(path.join(temp, "package.json"), '{"type":"commonjs"}');
   fs.writeFileSync(path.join(temp, "tsconfig.json"), JSON.stringify({
@@ -26,6 +26,13 @@ try {
     include: ["constants/*.ts", "types/*.ts", "lib/*.ts", "types.ts"]
   }));
   execFileSync(process.execPath, [path.join(root, "node_modules/typescript/bin/tsc"), "-p", temp], { stdio: "inherit" });
+  const { inspectionPreference, languagePreference, booleanPreference, readViewPreference } = require(path.join(temp,"dist/lib/viewPreferences.js"));
+  assert.deepEqual(inspectionPreference({id:"j",preferredSourceId:"cam",sourceIds:["untrusted"],enabled:true}),{id:"j",preferredSourceId:"cam"});
+  assert.equal(inspectionPreference({id:"../bad"}),null);
+  assert.equal(inspectionPreference({id:"j",preferredSourceId:42}).preferredSourceId,null);
+  assert.equal(languagePreference("zh-Hant"),"zh-Hant");assert.equal(languagePreference("invalid"),"en");
+  assert.equal(booleanPreference("false",true),true);assert.equal(booleanPreference(false,true),false);
+  assert.equal(readViewPreference("inspection"),null); // storage absent in Node
   const { chooseInspectionSource, inspectionSelection, sameInspection } = require(path.join(temp, "dist/lib/inspectionSelection.js"));
   assert.equal(chooseInspectionSource(["a","b"],"b","a"),"b");
   assert.equal(chooseInspectionSource(["a"],"b","b"),"a");
