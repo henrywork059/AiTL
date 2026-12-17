@@ -206,6 +206,8 @@ export type CrosswalkSignalSummary = {
   region_class_counts?: Record<string, Record<string, number>>;
   source_timestamp_ms?: number;
   emergency_priority?: { source_crosswalk_id: string; reason: string; expires_at: number } | null;
+  emergency_priority_remaining_ms?: number | null;
+  emergency_verification?: { state: "confirmed" | "candidate" | "not_confirmed"; model_id: string | null; sources: { source_id: string; distinct_positive_frames: number; span_ms: number; valid_for_ms: number }[]; minimum_distinct_frames: number; minimum_span_ms: number; max_age_ms: number } | null;
   coordination_reason: string;
   coordination_status?: "held" | "permitted" | "independent" | "unavailable";
   coordination_wait_seconds?: number | null;

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchSimulationExperiment, fetchSimulationExperiments, simulationExperimentEvidenceUrl } from "../experimentApi";
-import { fetchNetworkExperiment, fetchNetworkExperiments } from "../lib/networkExperimentsApi";
+import { fetchNetworkExperiment, fetchNetworkExperiments, networkExperimentExportUrl } from "../lib/networkExperimentsApi";
 import { usePresentation } from "../lib/PresentationContext";
 import { useSerialPolling } from "../lib/useSerialPolling";
 import { NETWORK_METRICS, networkMetricValue, type NetworkExperiment, type NetworkMode } from "../types/networkExperiments";
@@ -11,10 +11,12 @@ type Entry = { id: string; kind: "single" | "network"; label: string; time: numb
 type Result = { kind: "single"; value: SimulationExperiment } | { kind: "network"; value: NetworkExperiment };
 const key = (e: Entry) => e.kind + ":" + e.id;
 const number = (v: unknown, unit: string) => typeof v === "number" && Number.isFinite(v) ? v.toLocaleString(undefined, { maximumFractionDigits: 2 }) + " " + unit : "Unavailable";
-export function EvidenceWorkspace({ onOpen, simulationTools }: { onOpen: (page: AppPageId) => void; simulationTools: boolean }) {
+export function EvidenceWorkspace({ onOpen, simulationTools, target }: { onOpen: (page: AppPageId) => void; simulationTools: boolean; target?: { feature: string; kind: "single" | "network" } | null }) {
   const { t } = usePresentation();
   const [entries, setEntries] = useState<Entry[]>([]);
   const [selected, setSelected] = useState("");
+  const [kind, setKind] = useState<"all" | "single" | "network">("all");
+  useEffect(() => { if (target) { setKind(target.kind); setSelected(""); } }, [target]);
   const [result, setResult] = useState<{ key: string; value: Result } | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [detailError, setDetailError] = useState<string | null>(null);
@@ -27,7 +29,8 @@ export function EvidenceWorkspace({ onOpen, simulationTools }: { onOpen: (page: 
     setEntries(list.sort((a, b) => b.time - a.time));
     setErrors([single, network].flatMap((r, i) => r.status === "rejected" ? [`${i ? "Network" : "Single-junction"} records unavailable: ${r.reason instanceof Error ? r.reason.message : "request failed"}`] : []));
   }, 30000);
-  const entry = entries.find(e => key(e) === selected) ?? entries[0];
+  const visibleEntries = entries.filter(e => kind === "all" || e.kind === kind);
+  const entry = visibleEntries.find(e => key(e) === selected) ?? visibleEntries[0];
   const selectedKey = entry ? key(entry) : "";
   useEffect(() => {
     if (!entry) return;
@@ -55,10 +58,12 @@ export function EvidenceWorkspace({ onOpen, simulationTools }: { onOpen: (page: 
     <section className="panel page-stack">
       <h2>{t("Stored evidence")}</h2>
       <p>Inspect executed prototype simulations, their settings and limitations. Physical validation records are currently unavailable here.</p>
+      {target && <p className="small-note">Opened from {target.feature}. Related simulation category only; not proof of this individual capability.</p>}
       <div className="mesh-filter-row">
+        <label>Evidence type<select value={kind} onChange={e => { setKind(e.target.value as typeof kind); setSelected(""); }}><option value="all">All simulations</option><option value="single">Single-junction</option><option value="network">Network</option></select></label>
         <label>Stored run<select value={selectedKey} onChange={e => setSelected(e.target.value)}>
           {!entry && <option value="">No stored runs</option>}
-          {entries.map(e => <option key={key(e)} value={key(e)}>{e.label || e.id} · {e.kind} · {new Date(e.time).toLocaleString()}</option>)}
+          {visibleEntries.map(e => <option key={key(e)} value={key(e)}>{e.label || e.id} · {e.kind} · {new Date(e.time).toLocaleString()}</option>)}
         </select></label>
         <button type="button" onClick={() => void runNow()}>Refresh records</button>
         {simulationTools && <button type="button" onClick={() => onOpen("simulation_lab")}>Open research tools</button>}
@@ -103,6 +108,9 @@ function SingleEvidence({ value }: { value: SimulationExperiment }) {
 function NetworkEvidence({ value }: { value: NetworkExperiment }) {
   return <>
     <h3>Recorded network metrics</h3>
+    <p className="small-note">Recorded comparison modes: {value.scenario.comparison?.join(", ") || "Unavailable"}. Synthetic transfer share: {number(value.scenario.transfer_share_percent, "%")}.</p>
+    <p>Decision evidence records: {number(value.decision_evidence?.record_count, "")} · Applied: {number(value.decision_evidence?.applied_count, "")}</p>
+    <div className="button-row wrap-row"><a href={networkExperimentExportUrl(value.run_id)}>Export network metrics</a><a href={networkExperimentExportUrl(value.run_id, true)}>Export network evidence</a></div>
     {value.scenario.comparison?.map(mode => <details key={mode}><summary>{mode}</summary>
       <dl className="mesh-description">{NETWORK_METRICS.map(m => <div key={m.key}><dt>{m.label}</dt><dd>{number(networkMetricValue(value, mode as NetworkMode, m.key), m.unit)}</dd></div>)}</dl>
     </details>)}

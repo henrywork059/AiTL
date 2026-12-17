@@ -92,6 +92,7 @@ function StudioApp() {
     setVisitedPages(current => current.includes(destination.first) ? current : [...current, destination.first]);
   }, []);
   const [analyticsTarget, setAnalyticsTarget] = useState<{ id: string } | null>(null);
+  const [evidenceTarget, setEvidenceTarget] = useState<{ feature: string; kind: "single" | "network" } | null>(null);
   const [builderTarget, setBuilderTarget] = useState<{ id: string } | null>(null);
   const [showSimulationTools, setShowSimulationTools] = useState(false);
   const [apiState, setApiState] = useState<ApiConnectionState>({
@@ -239,9 +240,9 @@ function StudioApp() {
         return <NetworkPage onOpen={setActivePage} cameraStatus={cameraStatus} onAnalytics={id => { setAnalyticsTarget({ id }); setActivePage("traffic_analytics"); }}
           onConfigure={id => { setBuilderTarget({ id }); setActivePage("junction_network"); }} />;
       case "technology":
-        return <TechnologyWorkspace onOpen={setActivePage} />;
+        return <TechnologyWorkspace onOpen={page => { setEvidenceTarget(null); setActivePage(page); }} onEvidence={(feature, kind) => { setEvidenceTarget({feature,kind}); setActivePage("evidence"); }} />;
       case "evidence":
-        return <EvidenceWorkspace onOpen={setActivePage} simulationTools={showSimulationTools} />;
+        return <EvidenceWorkspace onOpen={setActivePage} simulationTools={showSimulationTools} target={evidenceTarget} />;
       case "intelligence":
         return <IntelligenceWorkspace onOpen={setActivePage} />;
       case "architecture":

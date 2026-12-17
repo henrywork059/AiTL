@@ -383,3 +383,17 @@ Conservative cumulative source score: **65/176 (36.9%)** (FE05 7/20; all other p
 Fourth-batch follow-up: the selected live-zone producer now passes only its already-qualified frame identity to the existing rule-history writer. Fresh adaptive rule applications persist that identity with explicit strategy and prototype outcome; stale/manual/combined/fixed paths are not attributed by inference. FE05.09/10 remain PARTIAL until wider event/outcome coverage is implemented. Renderer workflow path filters now include the modified network/Vision/analytics sources and isolated harness, so these changes trigger the existing browser gate.
 
 Local focused evidence: Node v22.16.0 executed 10/10 passing checks against byte-for-byte Git-blob-matched `regionCounts.ts` (368760e6a2f0cad2f54c6043e993a1a3ea24f16f) and `analyticsHistory.ts` (fd1c75e28185f7929965915f189fd72cd4b49e85), including multiple assignments, coordinate scaling, overlap, invalid dimensions, legacy side deduplication, explicit session matching and mismatch, missing attribution, directional grouping and prior wait/CSV behavior. The full checkout is unavailable locally (DNS resolution of github.com fails); exact application CI, backend regressions and owner acceptance are separate. Source score remains 65/176.
+
+### Fifth corrective batch — intelligence and evidence
+
+| Requirement | Source delta | Evidence and limit |
+|---|---|---|
+| FE03.08 / FE08.08 | PARTIAL — advanced | Shared decision inspector requires matching source, junction, frame timestamp and fresh observation; displays recorded recommendation, prototype phase, ranked conditions, timing bounds, permissions, incident and fallback state. Candidate causality and full constraints not yet qualified. |
+| FE04.03 / FE08.09 | PARTIAL — advanced | Existing crossing confirmation records projected as distinct positive frames and time span per source; current virtual request and coordination status shown separately in engineering inspection and diagnostics. No physical authority or durable lifecycle timeline. |
+| FE08.07 | PARTIAL — advanced | Expired predictions excluded from engineering JSON at render; full predictive validity remains open. |
+| FE06.04 | PARTIAL — advanced | Explicit related experiment category from curated technology links; no fabricated feature-specific validation. |
+| FE06.10 | COMPLETE — SOURCE REVIEWED | Stored single experiment export and network metrics/evidence CSV links use existing endpoints for the selected immutable run. |
+| FE09.11 / FE09.13 | PARTIAL — advanced | Crossing status and verification with freshness bounds; full diagnostics/recovery qualification remains open. |
+| FE11.09 | PARTIAL — advanced | Exact previous standard CI passed; renderer failed tracking view button lookup. Browser fixture now waits for enabled rendered control, preserving original tracking checks. Added deterministic source and verification regressions. |
+
+Conservative cumulative source assessment **66/176 (37.5%)**; FE06 5/11, other package counts unchanged. 97 partial, 2 placeholders, 4 missing, 7 blocked. All packages remain partial. No physical actuation, saved-data migration or release promotion. Exact new CI pending.

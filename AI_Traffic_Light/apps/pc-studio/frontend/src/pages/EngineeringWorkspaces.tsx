@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CrossingEvidence } from "../components/CrossingEvidence";
 import { fetchCrosswalkSignalNetwork, fetchSignalStatus } from "../api";
 import { useObservationFreshness } from "../lib/useObservationFreshness";
 import { useSerialPolling } from "../lib/useSerialPolling";
@@ -77,6 +78,10 @@ export function DiagnosticsWorkspace({ onOpen }: { onOpen: Open }) {
       {errors.map(e => <p key={e} role="alert" className="error-message">{e}</p>)}
       <button type="button" onClick={() => void runNow()}>Refresh status</button>
       <p className="small-note">Status is reported by the existing prototype services. It does not confirm hardware execution or field safety.</p>
+    </section>
+    <section className="panel page-stack"><h2>Crossing controller diagnostics</h2>
+      {network && receivedAt !== null ? Object.values(network.crosswalks).map(crossing => <CrossingEvidence key={crossing.crosswalk_id} crossing={crossing} receivedAt={receivedAt} />) : <p>Crossing status unavailable.</p>}
+      <p className="small-note">Software-only requests and interlocks; no confirmed physical movement.</p>
     </section>
     <section className="panel page-stack"><h2>Diagnostic tools</h2>
       <p>Camera diagnostics are started explicitly in their existing workspace. Review logs for request IDs and error codes.</p>

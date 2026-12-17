@@ -75,6 +75,8 @@ def main() -> None:
         state = ingest(service, positive_a1, frame("sim_b", 1, t0, []))
         state = ingest(service, positive_a1, frame("sim_b", 2, t0 + 1100, []))
         assert state["crosswalks"]["cross_b"]["emergency_priority"] is None, state
+        verification = state["crosswalks"]["cross_a"]["emergency_verification"]
+        assert verification["state"] == "candidate" and verification["sources"][0]["distinct_positive_frames"] == 1
 
         # Distinct synchronized views of one event still span zero time.
         service = setup(root, clock)
@@ -87,6 +89,8 @@ def main() -> None:
                        frame("sim_b", 2, t0 + 1100, ["ambulance"]))
         priority = state["crosswalks"]["cross_b"]["emergency_priority"]
         assert priority and priority["source_crosswalk_id"] == "cross_a", state
+        assert state["crosswalks"]["cross_a"]["emergency_verification"]["state"] == "confirmed"
+        assert 0 < state["crosswalks"]["cross_b"]["emergency_priority_remaining_ms"] <= 30000
         assert state["hardware_actuation_enabled"] is False
         assert state["crosswalks"]["cross_b"]["signal"]["effective_duration_seconds"] <= 30
 

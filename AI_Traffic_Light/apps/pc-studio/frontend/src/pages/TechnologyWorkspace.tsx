@@ -25,13 +25,14 @@ const FEATURES: Feature[] = [...CURATED, ...FUNCTION_REGISTRY.filter(item => !CU
     item.area === "Model" || item.area === "AI inference" ? "model_registry" as const :
     item.area === "Debug" ? "diagnostics_safety" as const : "evidence" as const,
 }))];
-export function TechnologyWorkspace({ onOpen }: { onOpen: (page: AppPageId) => void }) {
+export function TechnologyWorkspace({ onOpen, onEvidence }: { onOpen: (page: AppPageId) => void; onEvidence?: (feature: string, kind: "single" | "network") => void }) {
   const { t } = usePresentation();
   const [selected, setSelected] = useState(FEATURES[0].id);
   const feature = FEATURES.find(item => item.id === selected)!;
   const registry = FUNCTION_REGISTRY.find(item => item.id === feature.id);
   const status = registry?.status === "later" || registry?.status === "planned" ? "Planned" :
     registry?.status === "placeholder" ? "Foundation" : feature.id.startsWith("traffic.experiment") || feature.id === "traffic.signal_timing" || feature.id === "traffic.adaptive_rules" ? "Simulation only" : registry?.status === "implemented" ? "Implemented" : "Unavailable";
+  const evidenceKind = feature.id === "traffic.experiment_compare" || feature.id === "traffic.adaptive_rules" || feature.id === "traffic.signal_timing" ? "single" : feature.id === "traffic.junction_network" ? "network" : null;
   return <div className="page-stack">
     <section className="panel page-stack">
       <h2>{t("Technology gallery")}</h2>
@@ -49,7 +50,8 @@ export function TechnologyWorkspace({ onOpen }: { onOpen: (page: AppPageId) => v
       <div className="mesh-tool-nav">
         <button type="button" onClick={() => onOpen(feature.inspect)}>{t("Inspect capability")}</button>
         <button type="button" onClick={() => onOpen("network")}>{t("Open network")}</button>
-        <button type="button" onClick={() => onOpen("evidence")}>{t("Review evidence")}</button>
+        <button type="button" onClick={() => evidenceKind && onEvidence ? onEvidence(feature.id, evidenceKind) : onOpen("evidence")}>{evidenceKind ? "Review related simulation records" : t("Review evidence")}</button>
+        {!evidenceKind && <p className="small-note">No feature-specific experiment linkage established.</p>}
       </div>
     </section>
   </div>;

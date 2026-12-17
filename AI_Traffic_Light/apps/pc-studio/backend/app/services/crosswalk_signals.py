@@ -15,7 +15,7 @@ from app.core.exceptions import AppError
 from app.services.crosswalks import CrosswalkService, crosswalk_service
 from app.services.crosswalk_observations import MAX_FRAME_AGE_MS, crosswalk_observation
 from app.services.crosswalk_signal_coordinator import coordinate_crosswalk_signals
-from app.services.emergency_evidence import confirmed_emergency
+from app.services.emergency_evidence import confirmed_emergency, emergency_verification_summary
 from app.services.signal_rules import (
     PROJECT_ROOT, SignalRulesService, signal_rules_service,
 )
@@ -194,6 +194,14 @@ class CrosswalkSignalService:
                         "observation_provenance": "unavailable", "camera_sources": [],
                         "camera_coverage": "unavailable", "region_class_counts": {},
                     }),
+                    "emergency_verification": (
+                        emergency_verification_summary(self._emergency_evidence.get(item["id"]), int(time.time() * 1000), MAX_FRAME_AGE_MS)
+                        if running else None
+                    ),
+                    "emergency_priority_remaining_ms": (
+                        max(0, int((self._priority_requests[item["id"]]["expires_at"] - self._clock()) * 1000))
+                        if running and item["id"] in self._priority_requests else None
+                    ),
                     "emergency_priority": (
                         self._priority_requests[item["id"]]
                         if running and item["id"] in self._priority_requests

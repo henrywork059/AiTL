@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { fetchCameraInference, fetchInferenceStatusStrict, type CameraInferenceResult } from "../api";
+import { fetchCameraInference, fetchInferenceStatusStrict, fetchCrosswalkSignalNetwork, type CrosswalkSignalNetwork, type CameraInferenceResult } from "../api";
+import { CrossingEvidence } from "../components/CrossingEvidence";
 import { DecisionEvidenceDetails } from "../components/DecisionEvidenceDetails";
 import { TrackingDetails } from "../components/TrackingPresentation";
 import { fetchJunctionNetworkOverview } from "../lib/junctionNetworkApi";
@@ -11,7 +12,7 @@ import type { JunctionNetworkOverview } from "../types/junctionNetwork";
 import type { InferenceStatus } from "../types";
 import type { AppPageId } from "../types/app";
 
-type Snapshot = { overview: JunctionNetworkOverview; received: number; inference: CameraInferenceResult | null; model: InferenceStatus | null; source: string | null };
+type Snapshot = { overview: JunctionNetworkOverview; received: number; inference: CameraInferenceResult | null; model: InferenceStatus | null; source: string | null; crossings: CrosswalkSignalNetwork | null; requestStarted: number };
 export function IntelligenceWorkspace({ onOpen }: { onOpen: (page: AppPageId) => void }) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [junctionId, setJunctionId] = useState("");
@@ -22,18 +23,20 @@ export function IntelligenceWorkspace({ onOpen }: { onOpen: (page: AppPageId) =>
   const source = node && node.source_ids.includes(sourceId) ? sourceId : node?.primary_source_id ?? node?.source_ids[0] ?? null;
   const { runNow } = useSerialPolling(async context => {
     try {
-      const [overview, model, inference] = await Promise.all([
+      const requestStarted = Date.now();
+      const [overview, model, inference, crossings] = await Promise.all([
         fetchJunctionNetworkOverview(context.signal),
         fetchInferenceStatusStrict(context.signal).catch(() => null),
         source ? fetchCameraInference(source, context.signal).catch(() => null) : Promise.resolve(null),
+        tab === "Decisions" || tab === "Cooperation" ? fetchCrosswalkSignalNetwork(context.signal).catch(() => null) : Promise.resolve(null),
       ]);
       if (!context.isCurrent()) return;
-      setSnapshot({ overview, received: Date.now(), model, source, inference: inference?.source_id === source ? inference : null });
+      setSnapshot({ overview, received: Date.now(), requestStarted, model, source, crossings, inference: inference?.source_id === source ? inference : null });
       setError(null);
     } catch (reason) {
       if (context.isCurrent()) { setSnapshot(null); setError(reason instanceof Error ? reason.message : "Inspection unavailable."); }
     }
-  }, 1500, { restartKey: source });
+  }, 1500, { restartKey: JSON.stringify([source, tab]) });
   const matching = snapshot && snapshot.source === source ? snapshot.inference : null;
   const observed = snapshot?.overview.junctions.find(j => j.id === snapshot?.overview.observation_intersection_id);
   const observedAge = snapshot && observed?.live.source_timestamp_ms != null ? snapshot.overview.generated_at_ms - observed.live.source_timestamp_ms : null;
@@ -42,6 +45,9 @@ export function IntelligenceWorkspace({ onOpen }: { onOpen: (page: AppPageId) =>
   const frame = frameFresh && matching?.diagnostics?.fresh && matching.diagnostics.frame_age_ms != null && matching.diagnostics.frame_age_ms <= 5000 ? matching.frame : null;
   const tracking = currentTracking(matching?.experimental_tracking, frame, source ?? "", snapshot?.model?.active_model_id ?? null);
   const live = Boolean(node && snapshot && source === node.live.source_id && observationFresh && currentNetworkObservation(node, snapshot.overview, Date.now() - snapshot.received));
+  const crossingFresh = useObservationFreshness(snapshot?.requestStarted ?? null, 0);
+  const crossingIds = Object.values(snapshot?.overview.network.intersections.find(j => j.id === node?.id)?.crosswalk_edges ?? {}).filter((id): id is string => typeof id === "string");
+  const crossings = crossingFresh && snapshot?.crossings ? crossingIds.flatMap(id => snapshot.crossings?.crosswalks[id] ? [snapshot.crossings.crosswalks[id]] : []) : [];
   const related = snapshot?.overview.links.filter(l => l.source_intersection_id === node?.id || l.destination_intersection_id === node?.id) ?? [];
   return <div className="page-stack">
     <section className="panel page-stack">
@@ -89,6 +95,10 @@ export function IntelligenceWorkspace({ onOpen }: { onOpen: (page: AppPageId) =>
       </> : <p>No current junction observation. Candidate reasoning and execution confirmation are unavailable.</p>}
       <button type="button" onClick={() => onOpen("traffic_analytics")}>Open decision history</button>
       <p className="small-note">Prototype phase and decision data do not confirm physical signal execution.</p>
+    </section>}
+    {(tab === "Decisions" || tab === "Cooperation") && <section className="panel page-stack"><h2>Mapped crossing verification and virtual priority</h2>
+      {crossings.length && snapshot ? crossings.map(crossing => <CrossingEvidence key={crossing.crosswalk_id} crossing={crossing} receivedAt={snapshot.requestStarted} />) : <p>No current mapped crossing controller evidence.</p>}
+      <p className="small-note">Crossing evidence belongs to its own assigned cameras; it is not the selected global camera observation.</p>
     </section>}
     {tab === "Cooperation" && <section className="panel page-stack"><h2>Configured relationships</h2>
       {related.length ? related.map(l => <div key={l.id}><strong>{l.source_intersection_id} → {l.destination_intersection_id}</strong>
