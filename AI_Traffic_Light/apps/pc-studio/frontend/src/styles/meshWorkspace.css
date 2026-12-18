@@ -15,7 +15,7 @@
 .mesh-brand span, .mesh-source, .mesh-rail-version { color: var(--color-text-secondary); font-size: .8rem; }
 .mesh-layers, .mesh-header-context, .mesh-tool-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .mesh-layers { margin-inline: auto; }
-.mesh-layers button, .mesh-tool-nav button, .mesh-header-context button { border-radius: 999px; }
+.mesh-layers button, .mesh-tool-nav button, .mesh-header-context button { border-radius: var(--radius-pill); }
 .mesh-layers button[aria-current], .mesh-tool-nav button[aria-current] {
   color: var(--color-primary); background: var(--color-primary-surface); border-color: var(--color-primary);
 }
@@ -48,11 +48,11 @@
 .mesh-page-header span { color: var(--color-text-secondary); }
 .mesh-tool-nav { margin-bottom: var(--mesh-gap); }
 .mesh-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px,100%),1fr)); gap: var(--mesh-gap); }
-.mesh-workspace-card { display: grid; gap: 6px; text-align: left; align-content: start; padding: 16px; border-radius: 14px; }
+.mesh-workspace-card { display: grid; gap: 6px; text-align: left; align-content: start; padding: 16px; border-radius: var(--radius-lg); }
 .mesh-workspace-card span { color: var(--color-text-secondary); font-size: .875rem; }
 .mesh-network-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 300px); gap: var(--mesh-gap); align-items: start; }
 .mesh-map-column { display: grid; gap: var(--mesh-gap); min-width: 0; }
-.mesh-vision-panel { min-width: 0; padding: 16px; border: 1px solid var(--color-border-subtle); border-radius: 16px; background: var(--color-surface); }
+.mesh-vision-panel { min-width: 0; padding: 16px; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); background: var(--color-surface); }
 .mesh-vision-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
 .mesh-vision-header :is(h2,p) { margin: 0; }
 .mesh-vision-panel .live-layout { grid-template-columns: minmax(0,1fr); }
@@ -74,7 +74,7 @@
 .mesh-filter-row { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; }
 .mesh-filter-row label { display: grid; gap: 4px; min-width: min(180px,100%); }
 .mesh-filter-row select { max-width: min(380px, 80vw); }
-.mesh-history-event { padding: 10px; border: 1px solid var(--color-border-subtle); border-radius: 10px; }
+.mesh-history-event { padding: 10px; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-md); }
 .mesh-history-event summary { cursor: pointer; }
 .mesh-history-event pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 1050px) {
@@ -99,7 +99,7 @@
 .mesh-feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-2, 10px); }
 .mesh-feature-grid button { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; text-align: left; height: auto; min-height: 54px; }
 .mesh-feature-grid button span { color: var(--color-text-secondary); font-size: .9em; }
-.mesh-feature-grid button[aria-pressed="true"] { border-color: var(--color-primary); }
+.mesh-feature-grid button[aria-pressed="true"], .mesh-presentation-guide button[aria-pressed="true"], .mesh-header-context button[aria-pressed="true"] { color:var(--color-primary); background:var(--color-primary-surface); border-color:var(--color-primary); }
 .mesh-description { display: grid; grid-template-columns: minmax(100px, auto) 1fr; gap: 8px 16px; margin: 0; }
 .mesh-description > div { display: contents; }
 .mesh-description dt { color: var(--color-text-secondary); }
@@ -113,7 +113,7 @@
 .mesh-presentation .mesh-header-context { gap: 6px; }
 .mesh-language { display: flex; align-items: center; gap: 6px; }
 .mesh-language select { width: auto; }
-.mesh-presentation-guide { border: 1px solid var(--color-border-subtle); background: var(--color-surface); border-radius: 12px; padding: 12px; margin-bottom: var(--mesh-gap); }
+.mesh-presentation-guide { border: 1px solid var(--color-border-subtle); background: var(--color-surface); border-radius: var(--radius-lg); padding: 12px; margin-bottom: var(--mesh-gap); }
 .mesh-presentation-guide summary { cursor: pointer; color: var(--color-primary); }
 .mesh-presentation-guide .mesh-tool-nav { margin: 12px 0; }
 .mesh-presentation-guide button[aria-pressed="true"] { border-color: var(--color-primary); }
@@ -151,7 +151,7 @@
 }
 
 /* Keep keyboard focus and source state visible in compact layouts. */
-.mesh-app :is(button,select,a,summary):focus-visible { outline:2px solid var(--color-primary); outline-offset:2px; }
+.mesh-app :is(button,input,textarea,select,a,summary):focus-visible { outline:3px solid var(--color-focus); outline-offset:2px; }
 @media(max-width:900px) { .mesh-header-context .mesh-source { display:inline; white-space:normal; overflow-wrap:anywhere; max-width:110px; } }
 @media(max-width:600px) { .mesh-header-context { min-width:0; justify-content:flex-end; gap:4px; } .mesh-header-context button { min-height:36px; } .mesh-source { font-size:.72rem; } }
 

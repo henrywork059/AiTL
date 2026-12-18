@@ -108,7 +108,10 @@ button.danger:hover:not(:disabled),
   color: var(--color-text-inverse);
 }
 
-button:disabled {
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
   cursor: not-allowed;
   opacity: 0.52;
 }
@@ -121,9 +124,9 @@ textarea {
   transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
-input:hover,
-select:hover,
-textarea:hover {
+input:hover:not(:disabled),
+select:hover:not(:disabled),
+textarea:hover:not(:disabled) {
   border-color: var(--color-border-strong);
 }
 

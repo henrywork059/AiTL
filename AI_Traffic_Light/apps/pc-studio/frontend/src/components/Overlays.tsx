@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import { Icon } from "./Icon";
+import { tooltipDescription, notificationPaused } from "../lib/overlayInteraction";
 
 type Confirmation = { id: number; message: string; resolve: (approved: boolean) => void; trigger: HTMLElement | null };
 type Toast = { id: number; message: string; kind: "success" | "info" | "warning" | "error"; remaining: number };
@@ -42,14 +43,16 @@ export function useNotifications(error?: string | null, notice?: string | null) 
 
 function ToastItem({ toast }: { toast: Toast }) {
   const [remaining, setRemaining] = useState(toast.remaining);
-  const [paused, setPaused] = useState(false);
+  const [hovered,setHovered]=useState(false);
+  const [focused,setFocused]=useState(false);
+  const paused=notificationPaused(hovered,focused);
   useEffect(() => {
     if (paused || toast.kind === "warning" || toast.kind === "error") return;
     const start = performance.now();
     const timeout = window.setTimeout(() => { toasts = toasts.filter(item => item.id !== toast.id); publish(); }, remaining);
     return () => { clearTimeout(timeout); const rest = Math.max(0, remaining - (performance.now() - start)); toast.remaining = rest; setRemaining(rest); };
   }, [paused, toast]);
-  return <article className={`toast ${toast.kind}`} role={toast.kind === "error" || toast.kind === "warning" ? "alert" : "status"} onPointerEnter={() => setPaused(true)} onPointerLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false); }}>
+  return <article className={`toast ${toast.kind}`} role={toast.kind === "error" || toast.kind === "warning" ? "alert" : "status"} onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)} onFocus={() => setFocused(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
     <Icon name="status" /><p>{toast.message}</p><button type="button" aria-label="Dismiss notification" onClick={() => { toasts = toasts.filter(item => item.id !== toast.id); publish(); }}><Icon name="close" /></button>
     {toast.kind !== "warning" && toast.kind !== "error" && <span className="toast-countdown" style={{ animationDuration: `${remaining}ms`, animationPlayState: paused ? "paused" : "running" }} key={remaining} />}
   </article>;
@@ -89,7 +92,7 @@ export function TooltipLayer() {
       const text = next.dataset.tooltip || nativeTitle;
       if (!text) return;
       next.removeAttribute("title");
-      const display = () => { const rect = next.getBoundingClientRect(); const above = rect.bottom + 100 > innerHeight; next.setAttribute("aria-describedby", "mesh-tooltip"); setTip({ text, x: Math.min(Math.max(rect.x + rect.width / 2, 140), Math.max(140, innerWidth - 140)), y: above ? rect.top - 8 : rect.bottom + 8, above }); };
+      const display = () => { if(target!==next||!next.isConnected)return; const rect = next.getBoundingClientRect(); const above = rect.bottom + 100 > innerHeight; next.setAttribute("aria-describedby", tooltipDescription(oldDescription)); setTip({ text, x: Math.min(Math.max(rect.x + rect.width / 2, 140), Math.max(140, innerWidth - 140)), y: above ? rect.top - 8 : rect.bottom + 8, above }); };
       if (event.type === "focusin" || (event instanceof PointerEvent && event.pointerType === "touch")) display(); else timer = window.setTimeout(display, 1500);
     };
     const leave = (event: Event) => {

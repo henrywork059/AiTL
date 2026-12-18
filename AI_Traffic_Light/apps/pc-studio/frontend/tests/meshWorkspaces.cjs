@@ -34,6 +34,7 @@ try {
   fs.copyFileSync(path.join(root, "src/lib/cooperationContext.ts"), path.join(temp, "lib/cooperationContext.ts"));
   fs.copyFileSync(path.join(root, "src/lib/crossingEvidenceState.ts"), path.join(temp, "lib/crossingEvidenceState.ts"));
   fs.copyFileSync(path.join(root, "src/lib/systemSourceStatus.ts"), path.join(temp, "lib/systemSourceStatus.ts"));
+  fs.copyFileSync(path.join(root, "src/lib/overlayInteraction.ts"), path.join(temp, "lib/overlayInteraction.ts"));
   fs.copyFileSync(path.join(root, "src/lib/regionDraftState.ts"), path.join(temp, "lib/regionDraftState.ts"));
   fs.copyFileSync(path.join(root, "src/lib/recordNavigation.ts"), path.join(temp, "lib/recordNavigation.ts"));
   fs.copyFileSync(path.join(root, "src/lib/technologyEvidence.ts"), path.join(temp, "lib/technologyEvidence.ts"));
@@ -53,6 +54,14 @@ try {
   assert.equal(systemSourceStatus({status:"connected"},{...camera,frame_available:false}).frame,"Unavailable");
   assert.deepEqual(systemSourceStatus({status:"failed"},camera),{source:"Unavailable",frame:"Unavailable"});
   assert.deepEqual(systemSourceStatus({status:"connected"},null),{source:"Unavailable",frame:"Unavailable"});
+  const { tooltipDescription, notificationPaused } = require(path.join(temp,"dist/lib/overlayInteraction.js"));
+  assert.equal(tooltipDescription(null),"mesh-tooltip");
+  assert.equal(tooltipDescription("field-help error-detail"),"field-help error-detail mesh-tooltip");
+  assert.equal(tooltipDescription("field-help mesh-tooltip"),"field-help mesh-tooltip");
+  assert.equal(notificationPaused(false,false),false);
+  assert.equal(notificationPaused(true,false),true);
+  assert.equal(notificationPaused(false,true),true);
+  assert.equal(notificationPaused(true,true),true);
   const { regionDraftChanged } = require(path.join(temp,"dist/lib/regionDraftState.js"));
   const region={id:"r",label:"Region",type:"crossing",polygon:[[0,0],[1,0],[1,1]]};
   assert.equal(regionDraftChanged(region,{...region}),false);
