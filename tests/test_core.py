@@ -1,11 +1,27 @@
 import unittest
 from core.signals import CYCLE, phase_at, permissions
-from core.world import World
+from core.world import World, Entity
 
 class CoreTests(unittest.TestCase):
     def test_no_conflicting_permissions(self):
         for tick in range(CYCLE * 20):
             self.assertFalse(all(permissions(phase_at(tick / 20))))
+
+    def test_occupancy_blocks_conflicting_entry(self):
+        world = World()
+        world.entities = [Entity(1, "pedestrian", 2, 30)]
+        self.assertEqual(world.safe_phase("vehicle_green"), "all_red_occupancy")
+        world.entities = [Entity(2, "vehicle", 0, 30)]
+        self.assertEqual(world.safe_phase("walk"), "all_red_occupancy")
+
+    def test_crossing_occupancy(self):
+        for seed in range(5):
+            world = World(seed)
+            for _ in range(8000):
+                world.step()
+                groups = {e.lane == 2 for e in world.entities
+                          if world.STOP < e.position < world.EXIT}
+                self.assertLessEqual(len(groups), 1)
 
     def test_reproducible(self):
         a, b = World(7), World(7)

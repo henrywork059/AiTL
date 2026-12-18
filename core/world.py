@@ -24,7 +24,16 @@ class World:
 
     @property
     def phase(self):
-        return phase_at(self.tick * self.DT)
+        return self.safe_phase(phase_at(self.tick * self.DT))
+
+    def safe_phase(self, requested):
+        drive, walk = permissions(requested)
+        occupied = [e for e in self.entities if self.STOP < e.position < self.EXIT]
+        if (drive and any(e.lane == 2 for e in occupied)) or (
+            walk and any(e.lane != 2 for e in occupied)
+        ):
+            return "all_red_occupancy"
+        return requested
 
     def step(self):
         drive, walk = permissions(self.phase)

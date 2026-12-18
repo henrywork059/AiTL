@@ -6,7 +6,7 @@ Accepted baseline: none
 
 ## Current task
 Complete minimum virtual crossing (PROJECT.md acceptance).
-First validate actual crossing occupancy/clearance before exposing commands. Then standalone process, HTTP observations/commands, safe fallback, NiceGUI app and visibility-dependent viewer; inspect legacy procedural assets for compatible reuse.
+Added virtual occupancy guard and standalone local HTTP read-only observations. Next: verify regressions, implement explicit safe command/lease contract and controller, NiceGUI app and on-demand viewer; inspect compatible legacy assets.
 
 ## Validation
-Movement/phase primitives and tests authored; CI configured, execution unverified at last implementation publication. Exclusive phase permissions alone do not prove occupancy safety. No physical outputs or owner PASS.
+Occupancy regressions authored; execution unverified. Guard uses point positions, not physical vehicle footprints; no physical safety claim. Simulator currently uses its own fixed-time cycle; external commands not exposed. No owner PASS.

@@ -12,5 +12,6 @@ Separate world state, rendering and control. Simulator independently validates c
 ## Source owners
 - core/signals.py: fixed-time phase and permission primitives.
 - core/world.py: deterministic movement and observation snapshots.
+- simulator.py: standalone local HTTP read-only observation process.
 - tests/test_core.py: focused core tests.
 These are partial source implementations, not complete safety/control contracts.
