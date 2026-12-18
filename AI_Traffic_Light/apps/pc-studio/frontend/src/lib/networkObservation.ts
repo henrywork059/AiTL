@@ -8,7 +8,7 @@ export const NETWORK_OBSERVATION_MAX_AGE_MS = 5000;
 export function currentNetworkObservation(node: JunctionOverviewNode, overview: JunctionNetworkOverview,
   elapsedSinceReceiptMs: number): boolean {
   const live = node.live;
-  if (!node.enabled || !live.available || !live.source_mapping_matched || live.observation_provenance === "unavailable" ||
+  if (!overview.source_mapping_matched || live.observation_provenance !== overview.observation_provenance || !Number.isFinite(elapsedSinceReceiptMs) || elapsedSinceReceiptMs < 0 || !node.enabled || !live.available || !live.source_mapping_matched || live.observation_provenance === "unavailable" ||
       !live.source_id || live.source_id !== overview.current_frame_source_id ||
       node.id !== overview.observation_intersection_id || !node.source_ids.includes(live.source_id) ||
       live.source_timestamp_ms == null) return false;
@@ -43,7 +43,7 @@ export function currentMapSimulation<T extends SceneIdentity>(scene: T | null, o
   if (!scene || !overview.simulation_enabled || overview.observation_provenance !== "simulation" ||
       !overview.source_mapping_matched || scene.source_id !== overview.current_frame_source_id ||
       scene.observation?.source_id !== scene.source_id || scene.observation.observation_kind !== "synthetic_ground_truth" ||
-      scene.width <= 0 || scene.height <= 0) return null;
+      !Number.isFinite(scene.width) || !Number.isFinite(scene.height) || scene.width <= 0 || scene.height <= 0) return null;
   const age = overview.generated_at_ms - scene.observation.received_at_ms + Math.max(0, elapsedMs);
   const node = overview.junctions.find(item => item.id === overview.observation_intersection_id);
   return node && !customGeometry(node.geometry) && currentNetworkObservation(node, overview, elapsedMs) && age >= 0 && age <= NETWORK_OBSERVATION_MAX_AGE_MS

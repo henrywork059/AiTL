@@ -43,6 +43,7 @@ export function NetworkPage({ cameraStatus, onConfigure, onAnalytics, inspection
       const [data,crossingStatus] = await Promise.all([fetchJunctionNetworkOverview(context.signal),fetchCrosswalkSignalNetwork(context.signal).catch(()=>null)]);
       if (!context.isCurrent()) return;
       setCrossings(crossingStatus?.simulation_only===true&&crossingStatus.crosswalks&&typeof crossingStatus.crosswalks==="object"?{data:crossingStatus,received:started}:null);
+      setScene(null);
       setSnapshot({ data, receivedAt: started }); setAvailable(true); setError(null);
       setSelected(current => current && data.junctions.some(node => node.id === current) ? current : data.network.active_intersection_id);
       const events = networkEvents(data, Date.now()-started);
@@ -100,7 +101,7 @@ export function NetworkPage({ cameraStatus, onConfigure, onAnalytics, inspection
         {vision !== "closed" && !statusAvailable && <p className="warning-box" role="status">{t("Vision paused until assigned sources can be verified.")}</p>}
         {visionVisited && current && <WorkspaceVisibility active={vision !== "closed"}><VisionPanel node={current} mode={vision === "closed" ? "pinned" : vision}
           overview={statusAvailable ? snapshot : null} cameraStatus={cameraStatus} sourceId={inspection?.id === current.id ? inspection.preferredSourceId : visionSources[current.id] ?? null} onMode={setVision}
-          onSource={id => { setVisionSources(previous => ({ ...previous, [current.id]: id })); if (current.source_ids.includes(id)) onInspection?.({...inspectionSelection(current, inspection ?? null), preferredSourceId:id}); }} /></WorkspaceVisibility>}
+          onSource={id => { if (!statusAvailable || !current.source_ids.includes(id)) return; setVisionSources(previous => ({ ...previous, [current.id]: id })); if (current.source_ids.includes(id)) onInspection?.({...inspectionSelection(current, inspection ?? null), preferredSourceId:id}); }} /></WorkspaceVisibility>}
       </div>
       <div className="mesh-network-inspection">
       {current && statusAvailable && preferredSource !== current.live.source_id && <p className="small-note">The selected inspection camera is not the current attributed controller observation. Its live demand and decision are unavailable here.</p>}

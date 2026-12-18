@@ -173,8 +173,12 @@ try {
   const { currentNetworkObservation, networkMapNodes, networkEvents, currentMapSimulation } = require(path.join(temp, "dist/lib/networkObservation.js"));
   const liveNode = { ...rawNode, source_ids: ["cam"], live: { available: true, source_id: "cam",
     source_mapping_matched: true, observation_provenance: "ai_detection", source_timestamp_ms: 9000, phase: "vehicle_green" }, events: [] };
-  const overview = { generated_at_ms: 10000, current_frame_source_id: "cam", observation_intersection_id: "j", junctions: [liveNode] };
+  const overview = { source_mapping_matched:true, observation_provenance:"ai_detection", generated_at_ms: 10000, current_frame_source_id: "cam", observation_intersection_id: "j", junctions: [liveNode] };
   assert.equal(currentNetworkObservation(liveNode, overview, 0), true);
+  assert.equal(currentNetworkObservation(liveNode,{...overview,source_mapping_matched:false},0),false);
+  assert.equal(currentNetworkObservation(liveNode,{...overview,observation_provenance:"simulation"},0),false);
+  assert.equal(currentNetworkObservation(liveNode,overview,-1),false);
+  assert.equal(currentNetworkObservation(liveNode,overview,NaN),false);
   const { showcaseEvidence } = require(path.join(temp,"dist/lib/showcaseEvidence.js"));
   const physical={...liveNode,cameras:[{source_id:"cam",kind:"esp32_cam",saved:true,stream_connected:true}],live:{...liveNode.live,pipeline_source_active:true}};
   const physicalOverview={...overview,simulation_enabled:false,observation_provenance:"ai_detection",junctions:[physical]};
@@ -216,7 +220,10 @@ try {
   const scene = { source_id: "cam", width: 1280, height: 720,
     observation: { source_id: "cam", observation_kind: "synthetic_ground_truth", received_at_ms: 9000 } };
   assert.equal(currentMapSimulation(scene, overview, 0), null);
-  assert.equal(currentMapSimulation(scene, { ...overview, simulation_enabled: true, observation_provenance: "simulation", source_mapping_matched: true }, 0).junctionId, "j");
+  const simulationOverview={...overview,simulation_enabled:true,observation_provenance:"simulation",junctions:[{...liveNode,live:{...liveNode.live,observation_provenance:"simulation"}}]};
+  assert.equal(currentMapSimulation(scene,simulationOverview,0).junctionId,"j");
+  assert.equal(currentMapSimulation({...scene,width:NaN},simulationOverview,0),null);
+  assert.equal(currentMapSimulation(scene,{...simulationOverview,junctions:[liveNode]},0),null);
   const { completedWaits, waitSummary, waitTrend, passageBuckets, scopeKey, sampleScope, csvText } = require(path.join(temp, "dist/lib/analyticsHistory.js"));
   const visits = [{ event_type: "region_exit", region_type: "pedestrian_waiting", class_name: "person", dwell_ms: 1000, timestamp_ms: 61000 },
     { event_type: "region_exit", region_type: "pedestrian_waiting", class_name: "person", dwell_ms: 3000, timestamp_ms: 62000 },
