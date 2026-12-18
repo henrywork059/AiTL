@@ -49,21 +49,24 @@ class ModuleRegistry:
     def _bind_page(self, spec: ModuleSpec) -> None:
         @ui.page(spec.route)
         def _page() -> None:
-            if spec.render is not None:
-                spec.render()
-                return
-            _render_skeleton_page(spec, self.list_modules())
+            from mesh.shell import render_shell
+
+            def _content() -> None:
+                if spec.render is not None:
+                    spec.render()
+                    return
+                _render_skeleton_page(spec)
+
+            render_shell(spec, self.list_modules(), _content)
 
 
-def _render_skeleton_page(spec: ModuleSpec, modules: tuple[ModuleSpec, ...]) -> None:
-    """Minimal C01 skeleton page; full shell and module UIs are deferred to C02+."""
-    with ui.column().classes("w-full max-w-3xl mx-auto p-6 gap-4"):
-        ui.label(f"M.E.S.H. Core — {spec.label}").classes("text-2xl font-semibold")
-        if spec.description:
-            ui.label(spec.description).classes("text-sm text-gray-600")
-        with ui.row().classes("gap-3 flex-wrap"):
-            for mod in modules:
-                ui.link(mod.label, mod.route).classes("text-blue-600 underline")
+def _render_skeleton_page(spec: ModuleSpec) -> None:
+    """Minimal placeholder workspace for modules pending functional UI."""
+    from mesh.controls import page_header, section_card
+
+    page_header(spec.label, spec.description)
+    with section_card("Workspace"):
+        ui.label(f"Route: {spec.route}").classes("text-sm text-slate-600")
 
 
 def register_default_modules(registry: ModuleRegistry) -> None:

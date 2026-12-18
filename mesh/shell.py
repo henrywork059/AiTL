@@ -1,0 +1,45 @@
+"""Shared application shell, navigation, and responsive workspace."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Callable
+
+from nicegui import ui
+
+from mesh.controls import status_badge
+from mesh.theme import WORKSPACE_CLASSES, apply_theme
+
+if TYPE_CHECKING:
+    from mesh.registry import ModuleSpec
+
+
+def render_shell(
+    active_spec: ModuleSpec,
+    modules: tuple[ModuleSpec, ...],
+    content_fn: Callable[[], None],
+) -> None:
+    """Render the shared NiceGUI application shell for any registered page."""
+    apply_theme()
+
+    drawer = ui.left_drawer(value=True, bordered=True).classes("bg-slate-50 p-3 gap-2")
+    with drawer:
+        ui.label("Navigation").classes("text-xs font-semibold uppercase tracking-wider text-slate-500 px-2 py-1")
+        with ui.column().classes("w-full gap-1"):
+            for mod in modules:
+                is_active = mod.route == active_spec.route
+                link_classes = (
+                    "w-full px-3 py-2 rounded text-sm font-medium bg-slate-200 text-slate-900 no-underline"
+                    if is_active
+                    else "w-full px-3 py-2 rounded text-sm text-slate-700 hover:bg-slate-100 no-underline"
+                )
+                ui.link(mod.label, mod.route).classes(link_classes)
+
+    with ui.header(elevated=False).classes("bg-white text-slate-900 border-b border-slate-200 px-4 py-2 items-center justify-between"):
+        with ui.row().classes("items-center gap-3"):
+            ui.button(icon="menu", on_click=drawer.toggle).props("flat round dense color=dark")
+            ui.label("M.E.S.H. Core").classes("text-base font-semibold tracking-tight")
+        with ui.row().classes("items-center gap-2"):
+            status_badge(active_spec.label, tone="info")
+
+    with ui.column().classes(WORKSPACE_CLASSES):
+        content_fn()
