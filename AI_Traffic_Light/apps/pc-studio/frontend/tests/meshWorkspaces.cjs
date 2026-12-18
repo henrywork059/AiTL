@@ -33,6 +33,7 @@ try {
   fs.copyFileSync(path.join(root, "src/lib/networkObservation.ts"), path.join(temp, "lib/networkObservation.ts"));
   fs.copyFileSync(path.join(root, "src/lib/cooperationContext.ts"), path.join(temp, "lib/cooperationContext.ts"));
   fs.copyFileSync(path.join(root, "src/lib/crossingEvidenceState.ts"), path.join(temp, "lib/crossingEvidenceState.ts"));
+  fs.copyFileSync(path.join(root, "src/lib/systemSourceStatus.ts"), path.join(temp, "lib/systemSourceStatus.ts"));
   fs.copyFileSync(path.join(root, "src/lib/recordNavigation.ts"), path.join(temp, "lib/recordNavigation.ts"));
   fs.copyFileSync(path.join(root, "src/lib/technologyEvidence.ts"), path.join(temp, "lib/technologyEvidence.ts"));
   for (const file of ["junctionNetworkView.ts", "regionCounts.ts", "inspectionSelection.ts", "configComparison.ts", "showcaseEvidence.ts", "viewPreferences.ts", "featureRecordContracts.ts", "technologyFeatures.ts", "featureCopyZh.ts"]) fs.copyFileSync(path.join(root, "src/lib", file), path.join(temp, "lib", file));
@@ -43,6 +44,14 @@ try {
     include: ["constants/*.ts", "types/*.ts", "lib/*.ts", "types.ts"]
   }));
   execFileSync(process.execPath, [path.join(root, "node_modules/typescript/bin/tsc"), "-p", temp], { stdio: "inherit" });
+  const { systemSourceStatus } = require(path.join(temp,"dist/lib/systemSourceStatus.js"));
+  const camera = {simulation_enabled:true,simulation_paused:false,simulation_fault:null,frame_available:true,stale:false};
+  assert.deepEqual(systemSourceStatus({status:"connected"},camera),{source:"Simulation",frame:"Available"});
+  assert.deepEqual(systemSourceStatus({status:"connected"},{...camera,simulation_paused:true,stale:true}),{source:"Simulation paused",frame:"Stale"});
+  assert.equal(systemSourceStatus({status:"connected"},{...camera,simulation_fault:"fault"}).frame,"Unavailable");
+  assert.equal(systemSourceStatus({status:"connected"},{...camera,frame_available:false}).frame,"Unavailable");
+  assert.deepEqual(systemSourceStatus({status:"failed"},camera),{source:"Unavailable",frame:"Unavailable"});
+  assert.deepEqual(systemSourceStatus({status:"connected"},null),{source:"Unavailable",frame:"Unavailable"});
   const { createRecordNavigationGate } = require(path.join(temp,"dist/lib/recordNavigation.js"));
   const navigation = createRecordNavigationGate();
   const first = navigation.begin();

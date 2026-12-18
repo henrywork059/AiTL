@@ -185,3 +185,9 @@ dialog.mesh-vision-panel:not(.is-expanded) { position:relative; inset:auto; }
 .mesh-inspector-details.is-collapsed { grid-template-rows:0fr; opacity:0; }
 .mesh-inspector-details > div { min-height:0; overflow:hidden; display:grid; gap:10px; }
 @media(prefers-reduced-motion:reduce) { .mesh-inspector-details { transition:none; } }
+
+/* Compact persistent status may wrap; keep the final workspace controls reachable. */
+.mesh-app { padding-bottom: max(var(--shell-bottom, 44px), 112px); }
+.status-bar { max-height: 40dvh; overflow-y: auto; overflow-wrap: anywhere; }
+.status-bar > .critical-status, .status-bar > .status-pill { white-space: normal; min-width: 0; max-width: 100%; }
+@media (max-width: 600px) { .mesh-app { padding-bottom: max(var(--shell-bottom, 44px), 40dvh); } }

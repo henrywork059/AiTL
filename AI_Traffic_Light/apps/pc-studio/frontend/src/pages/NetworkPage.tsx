@@ -84,9 +84,10 @@ export function NetworkPage({ cameraStatus, onConfigure, onAnalytics, inspection
   return <div className="page-stack">
     <div className="mesh-network-summary">
       <span className="status-pill muted">{data ? `${data.summary.junction_count} configured junctions` : t("Network unavailable")}</span>
-      <span className="status-pill muted">{statusAvailable ? t("Overview connected") : t("Overview unavailable")}</span>
+      <span className="status-pill muted">{statusAvailable ? t("Overview connected") : error ? t("Overview unavailable") : data ? "Overview stale" : "Loading overview…"}</span>
       <button type="button" onClick={() => void runNow()}>{t("Refresh")}</button>
     </div>
+    {!statusAvailable && data && !error && <p className="warning-box" role="status">{t("Showing last known topology only.")}</p>}
     {error && <p className="error-message" role="alert">{error} {data && t("Showing last known topology only.")}</p>}
     {active && <PhysicalShowcase overview={data} node={current} source={current && inspection?.id === current.id ? inspection.preferredSourceId : current ? visionSources[current.id] ?? current.primary_source_id ?? current.source_ids[0] ?? null : null} statusAvailable={statusAvailable} elapsedMs={elapsed} onVision={() => setVision("pinned")} onTechnology={() => onOpen("technology")} onEvidence={() => onOpen("evidence")} />}
     <div className={`mesh-network-layout${vision !== "closed" ? " has-vision" : ""}`}>

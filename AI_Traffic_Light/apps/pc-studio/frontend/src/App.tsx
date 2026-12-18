@@ -383,7 +383,7 @@ function StudioApp() {
           <WorkspaceBoundary workspace={page} onNetwork={()=>setActivePage("network")}><Suspense fallback={<section className="panel" role="status">Loading workspace…</section>}>{renderPage(page)}</Suspense></WorkspaceBoundary>
         </WorkspaceVisibility>)}
       </AppShell>
-      <AppStatusBar cameraStatus={currentCameraStatus} recentLogs={logsAvailable&&logsFresh?recentLogs:undefined} apiState={currentApiState} detectionCount={statusBarDetectionCount} preview={activePage === "live_ai"} />
+      <AppStatusBar cameraModeError={cameraModeError} cameraStatus={currentCameraStatus} recentLogs={logsAvailable&&logsFresh?recentLogs:undefined} apiState={currentApiState} detectionCount={statusBarDetectionCount} preview={activePage === "live_ai"} />
     </>
   );
 }
