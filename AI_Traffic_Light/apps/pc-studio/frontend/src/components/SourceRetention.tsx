@@ -16,14 +16,14 @@ export function SourceRetention() {
   useEffect(()=>{const controller=new AbortController();void requestJsonStrict<Configuration>(API_BASE+"/api/settings/source-retention",{signal:controller.signal}).then(value=>{if(!controller.signal.aborted){setApplied(value);setDraft(structuredClone(value));}}).catch(reason=>{if(!controller.signal.aborted)setError(apiErrorMessage(reason));});return ()=>controller.abort();},[]);
   async function save(prune:boolean) {
     if(!draft||!applied||inFlight.current)return;
-    if(!await confirmAction(prune?"Apply these source retention limits and permanently prune matching occupancy/flow and explicitly limited controller-event metadata now? This cannot be undone without separately exported history. Removed-crossing archives and other saved data are excluded.":"Save these retention limits? Routine compaction will permanently prune matching occupancy/flow and explicitly limited controller-event metadata. Empty limits retain existing global policy."))return;
     inFlight.current=true;setBusy(true);setError(null);setMessage(null);
     try{
+    if(!await confirmAction(prune?"Apply these source retention limits and permanently prune matching occupancy/flow and explicitly limited controller-event metadata now? This cannot be undone without separately exported history. Removed-crossing archives and other saved data are excluded.":"Save these retention limits? Routine compaction will permanently prune matching occupancy/flow and explicitly limited controller-event metadata. Empty limits retain existing global policy."))return;
       if(prune){await requestJsonStrict(API_BASE+"/api/settings/source-retention/apply",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({configuration:draft,expected_configuration:applied,confirmed:true})});}
       else {await requestJsonStrict(API_BASE+"/api/settings/source-retention",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({configuration:draft,expected_configuration:applied,confirmed:true})});}
       const next=await requestJsonStrict<Configuration>(API_BASE+"/api/settings/source-retention");setApplied(next);setDraft(structuredClone(next));
-      setMessage(prune?"Source policy saved and metadata compaction completed.":"Source policy saved. Routine compaction applies limits after at most 250 new records; there is no wall-clock deletion guarantee while recording is idle.");
-    }catch(reason){setError(apiErrorMessage(reason,"Retention operation failed. A policy or the first collection may already be applied. Reload before retrying."));}
+      setMessage(prune?"Source policy saved and metadata compaction completed.":"Source policy saved. Routine compaction checks limits every 250 occupancy/controller records or 500 flow records; there is no wall-clock deletion guarantee while recording is idle.");
+    }catch(reason){setError(apiErrorMessage(reason,"Retention operation failed.")+" A policy or some metadata collections may already be applied. Reload and inspect history before retrying.");}
     finally{inFlight.current=false;setBusy(false);}
   }
   function update(index:number,patch:Partial<Policy>){setDraft(current=>current?{...current,policies:current.policies.map((policy,i)=>i===index?{...policy,...patch}:policy)}:current);}

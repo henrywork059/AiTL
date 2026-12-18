@@ -18,6 +18,8 @@ class SourceRetentionService:
         self.path = Path(os.environ.get("MESH_SOURCE_RETENTION_PATH") or path or Path(__file__).resolve().parents[5] / "config/source_retention.json")
         self.path = self.path.expanduser().resolve()
         self._lock = RLock()
+        # Serialize mutations without blocking policy readers inside archive locks.
+        self._mutation_lock = RLock()
 
     @staticmethod
     def validate(value: Any) -> dict[str, Any]:
@@ -54,7 +56,7 @@ class SourceRetentionService:
 
     def save(self, value: dict[str, Any], expected: dict[str, Any]) -> dict[str, Any]:
         valid, expected = self.validate(value), self.validate(expected)
-        with self._lock:
+        with self._mutation_lock, self._lock:
             if self.get() != expected:
                 raise AppError(ErrorCode.SETTINGS_WRITE_FAILED, "Retention policy changed. Reload before saving.", status_code=409)
             try:
@@ -66,6 +68,10 @@ class SourceRetentionService:
     def apply(self, value: dict[str, Any], expected: dict[str, Any]) -> dict[str, Any]:
         from app.services.traffic_history import traffic_history_service
         from app.services.traffic_flow import traffic_flow_service
+        with self._mutation_lock:
+            return self._apply_locked(value, expected, traffic_history_service, traffic_flow_service)
+
+    def _apply_locked(self, value, expected, traffic_history_service, traffic_flow_service):
         policy = self.save(value, expected)
         # Independent files are not an atomic transaction. Failure can follow a
         # successful first compaction; callers must reload before retrying.
@@ -77,7 +83,7 @@ class SourceRetentionService:
                 from app.services.crosswalk_signals import crosswalk_signal_service
                 signal_rules_service.compact_history(policy["controller_max_events"])
                 crosswalk_signal_service.compact_histories(policy["controller_max_events"])
-        except AppError as exc:
+        except (AppError, OSError, ValueError, TypeError) as exc:
             raise AppError(ErrorCode.SETTINGS_WRITE_FAILED, "Retention policy saved; some metadata collections may already be pruned. Reload policy and inspect history before retrying.", status_code=500) from exc
         return {"occupancy": occupancy, "flow": flow, "scope": "occupancy_flow_and_explicit_controller_event_metadata"}
 

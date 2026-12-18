@@ -113,6 +113,21 @@ def main():
         assert history.apply_retention()["stored_samples"] == 100
         assert flow.apply_retention()["stored_events"] == 100
         assert len(flow._known_event_ids) == 100
+        reopened_flow = TrafficFlowService(flow_path=root / "flow.jsonl", max_events=500, retention=retention)
+        assert reopened_flow.record_events([{"event_id": "149", "timestamp_ms": now}]) == 0
+        flow.status()
+        assert flow._known_event_ids == {str(row["event_id"]) for row in flow._read_all(full=True)}
+        flow.record_events([{"event_id": "extra", "timestamp_ms": now, "source_id": "quiet"}])
+        before_flow = (root / "flow.jsonl").read_bytes()
+        before_ids = set(flow._known_event_ids)
+        with patch("app.services.traffic_flow.write_json_atomic", side_effect=OSError("fixture")):
+            try:
+                flow.apply_retention()
+            except AppError:
+                assert (root / "flow.jsonl").read_bytes() == before_flow
+                assert flow._known_event_ids == before_ids
+            else:
+                raise AssertionError("Compaction failure was not reported")
         # Defaults preserve existing controller events; explicit limits are needed.
         assert retention.get()["controller_max_events"] is None
         limited = {**retention.get(), "controller_max_events": 2000}

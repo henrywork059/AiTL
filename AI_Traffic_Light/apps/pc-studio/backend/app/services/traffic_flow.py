@@ -52,6 +52,7 @@ class TrafficFlowService:
         self._retention = retention
         self._lock = RLock()
         self._known_event_ids: set[str] = set()
+        self._index_loaded = False
         self._append_count = 0
 
     @property
@@ -64,12 +65,14 @@ class TrafficFlowService:
             return 0
         recorded = 0
         with self._lock:
+            if not self._index_loaded:
+                self._known_event_ids = {str(record['event_id']) for record in self._read_all(full=True)}
+                self._index_loaded = True
             for event in events:
                 event_id = str(event.get("event_id") or "")
                 if not event_id or event_id in self._known_event_ids:
                     continue
                 self._append({**event, "schema_version": 1})
-                self._known_event_ids.add(event_id)
                 recorded += 1
         return recorded
 
@@ -371,12 +374,13 @@ class TrafficFlowService:
                 "Failed to persist traffic flow event.",
                 status_code=500,
             ) from exc
+        self._known_event_ids.add(str(event['event_id']))
         self._append_count += 1
         if self._append_count >= 500:
             self._append_count = 0
             self._compact_if_needed()
 
-    def _read_all(self) -> list[dict[str, Any]]:
+    def _read_all(self, *, full: bool = False) -> list[dict[str, Any]]:
         with self._lock:
             if not self._flow_path.is_file():
                 return []
@@ -400,9 +404,7 @@ class TrafficFlowService:
                 continue
             if isinstance(record, dict) and record.get("event_id") and record.get("timestamp_ms") is not None:
                 records.append(record)
-        with self._lock:
-            self._known_event_ids.update(str(record["event_id"]) for record in records)
-        return records[-self.max_events :]
+        return records if full else records[-self.max_events :]
 
     def apply_retention(self, *, policy: dict[str, Any] | None = None) -> dict[str, Any]:
         with self._lock:
@@ -411,13 +413,14 @@ class TrafficFlowService:
 
     def _compact_if_needed(self, *, policy: dict[str, Any] | None = None) -> None:
         with self._lock:
-            records = self._read_all()
+            records = self._read_all(full=True)
             retained = ((self._retention or source_retention_service).retain(records, "flow", policy=policy) if self._retention is not None or policy is not None else records)[-self.max_events:]
             if retained == records and len(records) < self.max_events:
                 return
             try:
                 write_json_atomic(self._flow_path, retained, jsonl=True)
                 self._known_event_ids = {str(record["event_id"]) for record in retained}
+                self._index_loaded = True
             except OSError as exc:
                 raise AppError(ErrorCode.TRAFFIC_FLOW_WRITE_FAILED, "Failed to compact retained flow metadata.", status_code=500) from exc
 
