@@ -12,7 +12,7 @@ STATE.md = current task/release; PROJECT.md = scope/acceptance; ARCHITECTURE.md 
 - Once contract, acceptance and validation are understood, implement the approved objective. No speculative work, duplicate owners, premature abstraction, unrelated refactors or unapproved dependencies.
 - Preserve working code/data; reuse Core functionality. Cohesive modules, explicit interfaces/failures, deterministic behavior and bounded resources where relevant. Split by responsibility, not line count.
 - Batch independent reads/checks; use concise search results, diffs and failure excerpts instead of full logs. Never truncate evidence needed for correctness.
-- Implement related changes together within the approved objective. Do not request approval for routine choices or stop merely to produce a progress report.
+- Use functional milestones; batch related edits and validation at integration boundaries. Prefer targeted edits. Continue autonomously until milestone completion, genuine blocker, required owner decision, unexpected HEAD movement or execution limit; do not stop for routine approvals or progress reports.
 - Use economical reasoning for routine work; deeper review for difficult/safety-critical work. Avoid routine subagents; bound and separate their tasks when necessary.
 
 ## Safety and evidence
