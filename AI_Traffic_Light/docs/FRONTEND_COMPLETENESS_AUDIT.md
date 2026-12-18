@@ -706,3 +706,7 @@ Parent 7116b507a4305fc90427bd2d4a4f505cfe4798db. Baseline 1177bd1132210d7eee08ce
 ## Corrective update 06C — changed entry points
 
 At parent c574b22846b6da8af9f8ee25895ee8f93384fe87, seven previously unresolved migration rows now point to actual changed entry points: polling context, builder props, add/save/reset controls, profile selection and new camera confirmation. These are source entry-point traces, not full semantic or runtime parity. Preserve validation, stale-draft and confirmation guards. FE00 counts unchanged.
+
+## Corrective update 06D — control and Vision source intervals
+
+Parent a79f29f901c5941208a3c9e0ab1b1b0832a7b20d. Baseline 1177bd1132210d7eee08ce563042bdb09eaf0812. Unique exact lines / unresolved: LiveAiPage 0/7; ZoneEditorPage 22/0; SignalTimingPage 6/1; LiveSignalAdjustmentsPage 14/1; TrafficLogicPage 66/3. No positional substitutions retained for unresolved rows. Callback bodies, reachability and guard parity require separate review; FE00 counts unchanged. No runtime validation.
