@@ -131,6 +131,27 @@ def main() -> int:
         assert cleared["stored_samples"] == 0
         assert not history_path.exists()
 
+    with TemporaryDirectory(prefix="aitl-history-identity-") as directory:
+        service = TrafficHistoryService(history_path=Path(directory) / "history.jsonl", sample_interval_ms=1000)
+        sample = state(timestamp=1000, frame=1, pedestrians=1, vehicles=2,
+                       left_pedestrians=1, left_vehicles=2, phase="vehicle_green")
+        sample["traffic_observation"] = dict(
+            available=True, source_id="camera-a", intersection_id="junction-a",
+            provenance="esp32_stream", session_generation=1, source_epoch=1,
+            mode_generation=1, source_timestamp_ms=1000, source_frame_number=2,
+        )
+        assert not service.record_state(sample, force=True)
+        sample["traffic_observation"]["source_frame_number"] = 1
+        sample["traffic_observation"]["source_timestamp_ms"] = 999
+        assert not service.record_state(sample, force=True)
+        sample["traffic_observation"]["source_timestamp_ms"] = 1000
+        assert service.record_state(sample)
+        sample["evaluated_at_ms"] = 2000
+        assert not service.record_state(sample)
+        sample["traffic_observation"]["source_epoch"] = 2
+        assert service.record_state(sample)
+        assert service.query(zones=ZONES, minutes=0)["summary"]["sample_count"] == 2
+
     from app.services.controller_telemetry import ControllerTelemetry
     telemetry = ControllerTelemetry(1000, capacity=3)
     telemetry.record({"data_source":"simulation_signal+no_camera_frame","signal_policy":{"mode":"adaptive","data_fresh":False}},timestamp_ms=1000,monotonic_ms=1000)

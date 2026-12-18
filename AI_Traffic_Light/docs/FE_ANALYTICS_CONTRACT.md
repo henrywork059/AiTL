@@ -49,3 +49,7 @@ Source retention schema 1 supports up to 128 exact source IDs; occupancy 100–2
 ### 06H selected lifetime boundary
 
 Junction overview additionally compares the selected frame's source, provenance, session generation, source epoch and mode generation to the qualified observation before exposing available load or decision evidence. A newer frame in the same lifetime does not invalidate an otherwise fresh inference result. Historical exact joins in analyticsHistory.ts require complete recorded frame identity and reject duplicate occupancy matches; historical inspection never substitutes live evidence. Backend archive session remains separate. This is not an exhaustive producer or navigation audit.
+
+### 06I occupancy persistence boundary
+
+New occupancy writes reject explicit disagreement between nested observation frame/timestamp and outer evaluated state, even when forced. Duplicate suppression includes source, junction, provenance and all three lifetime generations in addition to frame/timestamp; sampling cadence remains global. Legacy absent observation metadata remains compatible and is not inferred. Flow query preserves recorded attribution and filters before limit; controller telemetry route returns the session-specific query envelope without flattening. These observations do not establish exhaustive decision producer or navigation parity.

@@ -63,7 +63,7 @@ class TrafficHistoryService:
         self._retention = retention
         self._lock = RLock()
         self._last_recorded_at_ms: int | None = None
-        self._last_source_key: tuple[Any, Any, Any] | None = None
+        self._last_source_key: tuple[Any, ...] | None = None
         self._append_count = 0
 
     @property
@@ -78,12 +78,22 @@ class TrafficHistoryService:
             return False
 
         observation = state.get("traffic_observation")
-        if observation is not None and not observation.get("available"):
+        if observation is not None and (not isinstance(observation, dict) or observation.get("available") is not True):
             return False
         attribution = observation or {}
+        # Never combine explicitly contradictory frame identities.
+        for key, expected in (("source_frame_number", frame_number),
+                              ("source_timestamp_ms", source_timestamp_ms)):
+            if key in attribution and attribution[key] != expected:
+                return False
         policy = state.get("signal_policy") if isinstance(state.get("signal_policy"), dict) else {}
         recorded_at_ms = int(state.get("evaluated_at_ms") or time() * 1000)
-        source_key = (attribution.get("source_id"), frame_number, source_timestamp_ms)
+        source_key = (
+            attribution.get("source_id"), attribution.get("intersection_id"),
+            attribution.get("provenance"), attribution.get("session_generation"),
+            attribution.get("source_epoch"), attribution.get("mode_generation"),
+            frame_number, source_timestamp_ms,
+        )
         with self._lock:
             if not force:
                 if source_key == self._last_source_key:

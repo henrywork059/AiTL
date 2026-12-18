@@ -738,3 +738,7 @@ At parent a54e0cc1355dee6847d8287701dc916f3eebcce6, camera-kind projection alrea
 ## Corrective update 06H
 
 Require selected observation lifetime correspondence in junction overview; add matching and retired epoch regression source. Inspect historical exact-frame join and controller scope distinction. FE00 counts unchanged; full producer and navigation review remains open. No runtime validation.
+
+## Corrective update 06I
+
+Correct occupancy identity mismatch and lifetime-aware duplicate suppression; add unexecuted regression source. Inspect flow query/export attribution and controller telemetry route envelope. FE00 counts unchanged; decision producer and navigation review outstanding.
