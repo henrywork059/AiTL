@@ -18,6 +18,11 @@ assert.ok(labSource.indexOf('if (!visible) return null;') < labSource.indexOf('i
 assert.ok(labSource.includes('if (!visibleRef.current || busy || !profiles.includes(profile)'));
 assert.ok(appSource.includes('setEvidenceTarget(null);setFeatureSnapshot(snapshot)'));
 assert.ok(appSource.includes('setFeatureSnapshot(null);setEvidenceTarget({feature,kind,runId})'));
+// Nested comparison preferences survive child retirement; stored identity is revalidated.
+assert.ok(labSource.includes('view={networkView} onViewChange={setNetworkView}'));
+const networkSource=fs.readFileSync(path.join(root,"src/pages/NetworkExperimentsPage.tsx"),"utf8");
+assert.ok(networkSource.includes('refresh(view?.selectedId)'));
+assert.ok(networkSource.includes('pending.current?.abort()'));
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "mesh-workspaces-"));
 try {
   fs.mkdirSync(path.join(temp, "constants"));
@@ -35,6 +40,7 @@ try {
   fs.copyFileSync(path.join(root, "src/lib/crossingEvidenceState.ts"), path.join(temp, "lib/crossingEvidenceState.ts"));
   fs.copyFileSync(path.join(root, "src/lib/systemSourceStatus.ts"), path.join(temp, "lib/systemSourceStatus.ts"));
   fs.copyFileSync(path.join(root, "src/lib/overlayInteraction.ts"), path.join(temp, "lib/overlayInteraction.ts"));
+  fs.copyFileSync(path.join(root, "src/lib/experimentRunState.ts"), path.join(temp, "lib/experimentRunState.ts"));
   fs.copyFileSync(path.join(root, "src/lib/regionDraftState.ts"), path.join(temp, "lib/regionDraftState.ts"));
   fs.copyFileSync(path.join(root, "src/lib/recordNavigation.ts"), path.join(temp, "lib/recordNavigation.ts"));
   fs.copyFileSync(path.join(root, "src/lib/technologyEvidence.ts"), path.join(temp, "lib/technologyEvidence.ts"));
@@ -62,6 +68,13 @@ try {
   assert.equal(notificationPaused(true,false),true);
   assert.equal(notificationPaused(false,true),true);
   assert.equal(notificationPaused(true,true),true);
+  const {chooseStoredRunId,verifiedExperimentResult}=require(path.join(temp,"dist/lib/experimentRunState.js"));
+  const savedRuns=[{run_id:"latest"},{run_id:"previous"}];
+  assert.equal(chooseStoredRunId(savedRuns,undefined),"latest");
+  assert.equal(chooseStoredRunId(savedRuns,"previous"),"previous");
+  assert.equal(chooseStoredRunId(savedRuns,"missing"),"");
+  assert.equal(chooseStoredRunId(savedRuns,""),"");
+  assert.equal(verifiedExperimentResult("previous",savedRuns[0]),null);
   const { regionDraftChanged } = require(path.join(temp,"dist/lib/regionDraftState.js"));
   const region={id:"r",label:"Region",type:"crossing",polygon:[[0,0],[1,0],[1,1]]};
   assert.equal(regionDraftChanged(region,{...region}),false);

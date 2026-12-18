@@ -10,8 +10,9 @@ import "./networkExperiments.css";
 
 function format(value: number | null) { return value === null ? "Unavailable" : new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value); }
 
+export type NetworkViewPreference = {selectedId?:string;metricKey:NetworkMetricKey};
 type NetworkDraft = {duration:number;density:"light"|"normal"|"busy";seed:number;interval:number;transfer:number;emergency:boolean;label:string;linkId:string};
-export function NetworkExperimentsPage({draft,onDraftChange}:{draft?:NetworkDraft;onDraftChange?:(value:NetworkDraft)=>void}={}) {
+export function NetworkExperimentsPage({draft,onDraftChange,view,onViewChange}:{draft?:NetworkDraft;onDraftChange?:(value:NetworkDraft)=>void;view?:NetworkViewPreference;onViewChange?:(value:NetworkViewPreference)=>void}={}) {
   const [duration, setDuration] = useState(draft?.duration ?? 120);
   const [density, setDensity] = useState<"light" | "normal" | "busy">(draft?.density ?? "normal");
   const [seed, setSeed] = useState(draft?.seed ?? 27027);
@@ -25,11 +26,11 @@ export function NetworkExperimentsPage({draft,onDraftChange}:{draft?:NetworkDraf
   const [topologyError, setTopologyError] = useState<string | null>(null);
   const [runs, setRuns] = useState<NetworkExperimentSummary[]>([]);
   const [listingAvailable, setListingAvailable] = useState(false);
-  const [selectedId, setSelectedId] = useState("");
+  const [selectedId, setSelectedId] = useState(view?.selectedId ?? "");
   const [loaded, setLoaded] = useState<NetworkExperiment | null>(null);
   const [combinedExport, setCombinedExport] = useState<{ runId: string; url: string } | null>(null);
   const result = verifiedExperimentResult(selectedId, loaded);
-  const [metricKey, setMetricKey] = useState<NetworkMetricKey>("total_vehicle_wait_seconds");
+  const [metricKey, setMetricKey] = useState<NetworkMetricKey>(view?.metricKey ?? "total_vehicle_wait_seconds");
   const metric = NETWORK_METRICS.find(item => item.key === metricKey)!;
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +53,7 @@ export function NetworkExperimentsPage({draft,onDraftChange}:{draft?:NetworkDraf
 
   async function loadRun(id: string, current: () => boolean, signal: AbortSignal) {
     if (!current()) return;
-    setSelectedId(id); setLoaded(null);
+    setSelectedId(id); onViewChange?.({selectedId:id,metricKey}); setLoaded(null);
     if (!id) return;
     const next = await fetchNetworkExperiment(id, signal);
     if (current()) setLoaded(next);
@@ -76,7 +77,7 @@ export function NetworkExperimentsPage({draft,onDraftChange}:{draft?:NetworkDraf
     });
   }
 
-  useEffect(() => { void refresh(); return () => { lifetime.current = Symbol("retired-network-workspace"); gate.retire(); pending.current?.abort(); }; }, []);
+  useEffect(() => { void refresh(view?.selectedId); return () => { lifetime.current = Symbol("retired-network-workspace"); gate.retire(); pending.current?.abort(); }; }, []);
   useEffect(() => () => { if (combinedExport) URL.revokeObjectURL(combinedExport.url); }, [combinedExport]);
   useEffect(() => { setCombinedExport(null); }, [selectedId]);
 
@@ -89,7 +90,7 @@ export function NetworkExperimentsPage({draft,onDraftChange}:{draft?:NetworkDraf
       const next = await runNetworkExperiment({ duration_seconds: duration, density, seed, sample_interval_seconds: interval, profile: null, label, link_id: linkId, transfer_share_percent: transfer, emergency_event_enabled: emergency }, signal);
       if (!current()) return;
       const summary: NetworkExperimentSummary = { run_id: next.run_id, created_at_ms: next.created_at_ms, label: next.label, scenario: next.scenario };
-      setRuns(old => [summary, ...old.filter(item => item.run_id !== next.run_id)].slice(0, 50)); setSelectedId(next.run_id); setLoaded(next); setListingAvailable(true);
+      setRuns(old => [summary, ...old.filter(item => item.run_id !== next.run_id)].slice(0, 50)); setSelectedId(next.run_id); onViewChange?.({selectedId:next.run_id,metricKey}); setLoaded(next); setListingAvailable(true);
       setNotice("Synthetic network comparison saved. The selected result is independent of the next-run draft.");
       try {
         const listing = await fetchNetworkExperiments(signal);
@@ -112,7 +113,7 @@ export function NetworkExperimentsPage({draft,onDraftChange}:{draft?:NetworkDraf
       const response = await deleteNetworkExperiment(id, signal);
       if (!current()) return;
       if (response.deleted !== true || response.run_id !== id) throw new Error("Network comparison deletion was not confirmed. Refresh stored runs before continuing.");
-      setSelectedId(""); setRuns(old => old.filter(item => item.run_id !== id)); setNotice("Stored network comparison deleted.");
+      setSelectedId(""); onViewChange?.({selectedId:"",metricKey}); setRuns(old => old.filter(item => item.run_id !== id)); setNotice("Stored network comparison deleted.");
     });
   }
 
@@ -162,7 +163,7 @@ export function NetworkExperimentsPage({draft,onDraftChange}:{draft?:NetworkDraf
           <button type="button" className="danger" disabled={busy} onClick={() => void remove()}>Delete network run</button>
         </div>
         <p className="small-note">Combined evidence contains this selected stored synthetic experiment, its CSVs and hash manifest. It adds no live camera, physical hardware or endurance measurement.</p>
-        <label>Chart metric<select aria-label="Network chart metric" value={metricKey} onChange={event => setMetricKey(event.target.value as NetworkMetricKey)}>{NETWORK_METRICS.map(item => <option key={item.key} value={item.key}>{item.label} ({item.unit})</option>)}</select></label>
+        <label>Chart metric<select aria-label="Network chart metric" value={metricKey} disabled={busy} onChange={event => {const key=event.target.value as NetworkMetricKey;setMetricKey(key);onViewChange?.({selectedId,metricKey:key});}}>{NETWORK_METRICS.map(item => <option key={item.key} value={item.key}>{item.label} ({item.unit})</option>)}</select></label>
         <p className="small-note">{metric.lower ? "Lower" : "Higher"} is preferable for this metric. Bars use one zero-based scale for the selected metric; unavailable support is not zero. Compare policies within this stored synthetic run only.</p>
         <div className="network-metric-chart" aria-label={`${metric.label} by synthetic policy`}>{values.map(({ mode, value }) => <div key={mode} className="network-metric-row" data-network-chart-mode={mode}><span>{NETWORK_MODE_LABELS[mode]}</span><span className="network-metric-track" aria-hidden="true"><span style={{ width: `${(value ?? 0) / maximum * 100}%` }} /></span><strong>{format(value)}{value !== null && ` ${metric.unit}`}</strong></div>)}</div>
         <div className="network-comparison-table" role="region" aria-label="Network policy metric comparison" tabIndex={0}><table><caption className="visually-hidden">Stored synthetic network policy results; all wait totals are agent-seconds, not per-agent averages.</caption><thead><tr><th scope="col">Policy</th>{NETWORK_METRICS.map(item => <th key={item.key} scope="col">{item.label}<small>{item.unit}</small></th>)}</tr></thead><tbody>{NETWORK_MODES.map(mode => <tr key={mode} data-network-table-mode={mode}><th scope="row">{NETWORK_MODE_LABELS[mode]}</th>{NETWORK_METRICS.map(item => <td key={item.key} data-network-metric={item.key}>{format(networkMetricValue(result, mode, item.key))}</td>)}</tr>)}</tbody></table></div>

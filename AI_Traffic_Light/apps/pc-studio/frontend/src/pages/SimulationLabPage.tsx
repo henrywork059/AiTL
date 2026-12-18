@@ -16,7 +16,7 @@ import { createExperimentOperationGate, chooseStoredRunId, verifiedExperimentRes
 import "./simulationLab.css";
 import {NativeSimulationWorkspace} from "./NativeSimulationWorkspace";
 import {FakeJunctionDemoPage} from "./FakeJunctionDemoPage";
-import { NetworkExperimentsPage } from "./NetworkExperimentsPage";
+import { NetworkExperimentsPage, type NetworkViewPreference } from "./NetworkExperimentsPage";
 
 type TabId = "summary" | "waiting" | "throughput" | "signal" | "samples";
 type SampleMode = "fixed" | "adaptive";
@@ -84,6 +84,7 @@ export function SimulationLabPage() {
   visibleRef.current = visible;
   const [nativeWorkspace,setNativeWorkspace]=useState(false);
   const [nativeSource,setNativeSource]=useState("simulation_camera");
+  const [networkView,setNetworkView]=useState<NetworkViewPreference>({metricKey:"total_vehicle_wait_seconds"});
   const [networkDraft,setNetworkDraft]=useState({duration:120,density:"normal" as "light"|"normal"|"busy",seed:27027,interval:1,transfer:70,emergency:true,label:"",linkId:""});
   const [demoScenario,setDemoScenario]=useState<import("../lib/fakeDemoApi").DemoScenario>("nominal");
   const [demoWorkspace,setDemoWorkspace]=useState(false);
@@ -259,7 +260,7 @@ export function SimulationLabPage() {
 
   // Retain the parent experiment form, but retire interactive child workspaces when hidden.
   if (!visible) return null;
-  if(networkWorkspace)return <div className="experiment-page"><button type="button" onClick={()=>setNetworkWorkspace(false)}>Back to single-junction experiments</button><NetworkExperimentsPage draft={networkDraft} onDraftChange={setNetworkDraft}/></div>;
+  if(networkWorkspace)return <div className="experiment-page"><button type="button" onClick={()=>setNetworkWorkspace(false)}>Back to single-junction experiments</button><NetworkExperimentsPage draft={networkDraft} onDraftChange={setNetworkDraft} view={networkView} onViewChange={setNetworkView}/></div>;
   if(demoWorkspace)return <div className="experiment-page"><button type="button" onClick={()=>setDemoWorkspace(false)}>Back to legacy experiments</button><FakeJunctionDemoPage scenario={demoScenario} onScenarioChange={setDemoScenario}/></div>;
   if(nativeWorkspace)return <div className="experiment-page native-lab-page"><button type="button" onClick={()=>setNativeWorkspace(false)}>Back to legacy experiments</button><NativeSimulationWorkspace profile={profile||undefined} source={nativeSource} onSourceChange={setNativeSource}/></div>;
 
