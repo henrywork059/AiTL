@@ -718,3 +718,7 @@ All twelve changed rows in the preceding batch now point to actual current entry
 ## Corrective update 06E — analytics and research source intervals
 
 Parent 78cfa33b43f55f4fa11b8acf0a3ffb632fc46046. Baseline 1177bd1132210d7eee08ce563042bdb09eaf0812. Unique exact lines / unresolved: TrafficAnalyticsPage 15/1; SimulationLabPage 43/0; DatasetCapturePage 9/0; DatasetReviewPage 18/1; TrainExportPage 13/0; ModelRegistryPage 23/1. Unresolved positional substitutions removed. Callback bodies and guards require separate review. FE00 counts unchanged; no runtime qualification.
+
+### 06E changed entry-point follow-up
+
+Three changed entries traced at 0b38d5b966d1522c1555c2725c3666ae52916cb1: Traffic Analytics tracking selector and read-only refresh; Dataset Review exact capture target with dirty-label confirmation and no substitute; Model Registry exact model filter with clear pin. Source inspection also confirms explicit capture/model deletion confirmations. Full callback parity and runtime qualification remain outstanding. FE00 remains 4/8.
