@@ -6,11 +6,13 @@ Work only on mesh-core; no main changes, force-push or history rewrite. Legacy c
 STATE.md = current task/release; PROJECT.md = scope/acceptance; ARCHITECTURE.md = technical contracts/module owners.
 
 ## Context and implementation
-- Read this file and STATE first. Read relevant PROJECT/ARCHITECTURE sections only.
+- Read this file and STATE once per task (reuse current context). For new work, read applicable PROJECT acceptance and ARCHITECTURE contracts; routine fixes need only affected sections.
 - Check branch, HEAD and local changes once at start. Never discard changes or switch over dirty work.
 - Locate owner and nearest test by path/symbol; read relevant ranges and direct dependencies. Expand only for unresolved questions or safety risks. Reuse context; avoid repeated reads, inventories, audits and successful commands.
 - Once contract, acceptance and validation are understood, implement the approved objective. No speculative work, duplicate owners, premature abstraction, unrelated refactors or unapproved dependencies.
 - Preserve working code/data; reuse Core functionality. Cohesive modules, explicit interfaces/failures, deterministic behavior and bounded resources where relevant. Split by responsibility, not line count.
+- Batch independent reads/checks; use concise search results, diffs and failure excerpts instead of full logs. Never truncate evidence needed for correctness.
+- Implement related changes together within the approved objective. Do not request approval for routine choices or stop merely to produce a progress report.
 - Use economical reasoning for routine work; deeper review for difficult/safety-critical work. Avoid routine subagents; bound and separate their tasks when necessary.
 
 ## Safety and evidence
@@ -19,8 +21,8 @@ Classify evidence as measured, executed simulation, estimate, external literatur
 
 ## Delivery
 1. Confirm observable acceptance if not approved; inspect, implement, add focused behavioral tests.
-2. Execute relevant checks unless explicitly deferred; expand for safety, shared contracts, persistence and failure cases. Inspect diff; never claim unexecuted checks passed.
-3. Update STATE for material progress; other docs only for changed authoritative decisions or module owners. No duplicate plans/audits/release bundles. Keep docs and tool output concise.
+2. Execute focused checks unless explicitly deferred; expand for safety, shared contracts, persistence and failure cases. Reuse results only for unchanged relevant inputs; rerun affected checks after fixes. Inspect exact-commit CI when relevant; do not poll repeatedly. Inspect diff; never claim unexecuted checks passed.
+3. Update STATE for material progress; other docs only for changed authoritative decisions or module owners. No duplicate plans/audits/release bundles. Keep docs and tool output concise. At a genuine blocker or session limit, record the next actionable step and unverified checks in STATE; no separate handoff document.
 4. Recheck remote HEAD; stop on unexpected movement. Commit coherent changes, push without force, verify remote HEAD.
 5. Report SHA, result, checks, limitations and next action.
 Version X_Y_Z: new candidate increments Z exactly once; fixes to same unaccepted candidate retain version; X/Y require approval. Only explicit owner PASS establishes baseline; CI is not acceptance.
