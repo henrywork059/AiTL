@@ -79,12 +79,15 @@ def register_default_modules(registry: ModuleRegistry) -> None:
             description="M.E.S.H. Core application skeleton.",
         )
     )
+    from mesh.sim_page import render_simulation_page
+
     registry.register(
         ModuleSpec(
             key="simulation",
             label="Simulation",
             route="/simulation",
-            description="Simulation module route (UI deferred to C04).",
+            description="Headless virtual crossing with on-demand 3D rendering.",
+            render=render_simulation_page,
         )
     )
     registry.register(
