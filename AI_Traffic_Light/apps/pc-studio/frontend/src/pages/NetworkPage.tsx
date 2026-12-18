@@ -8,7 +8,7 @@ import { JunctionInspector } from "../components/network/JunctionInspector";
 import { VisionPanel, type VisionMode } from "../components/network/VisionPanel";
 import { fetchJunctionNetworkOverview } from "../lib/junctionNetworkApi";
 import { customGeometry } from "../lib/networkMapModel";
-import { currentMapSimulation, currentNetworkObservation, mergeNetworkEvents, networkEvents, networkMapNodes, type SeenNetworkEvent } from "../lib/networkObservation";
+import { currentMapSimulation, currentNetworkObservation, mapSceneWithinBudget, mergeNetworkEvents, networkEvents, networkMapNodes, type SeenNetworkEvent } from "../lib/networkObservation";
 import { fetchSimulationScene, type SimulationScene } from "../lib/remoteCameraApi";
 import { ApiRequestError } from "../lib/apiClient";
 import { inspectionSelection, type InspectionSelection } from "../lib/inspectionSelection";
@@ -94,6 +94,7 @@ export function NetworkPage({ cameraStatus, onConfigure, onAnalytics, inspection
     <div className={`mesh-network-layout${vision !== "closed" ? " has-vision" : ""}`}>
       <div className={`mesh-map-column${vision !== "closed" ? " has-vision" : ""}`}>
         <div className="mesh-map-primary">
+        {scene && statusAvailable && !mapSceneWithinBudget(scene) && <p className="warning-box" role="status">Synthetic road users unavailable: the scene is invalid or exceeds the map rendering limit. No partial scene is displayed.</p>}
         {observed && data?.simulation_enabled && customGeometry(observed.geometry) && <p className="small-note">Synthetic road users are hidden on custom schematic geometry because its coordinates do not match the simulator.</p>}
         <NetworkMap nodes={nodes} links={data?.links ?? []} selected={selected} onSelect={selectNode} simulation={simulation} onDetailChange={setMapDetail} />
         {mapDetail==="near" && current && <section className="panel compact-panel" aria-label="Near junction details"><h3>{current.label} · junction detail</h3><p>{currentLive ? current.live.decision_reason ?? "Decision reason unavailable" : "Current selected-source decision unavailable"}</p><p className="small-note">Saved camera regions use original image coordinates, not a calibrated road projection. Inspect them in Vision.</p><button type="button" disabled={!statusAvailable || !current.source_ids.length} onClick={()=>setVision("pinned")}>Inspect camera regions</button></section>}

@@ -808,3 +808,15 @@ Network observation qualification now requires overview mapping and provenance a
 ## Update 08B — schematic geometry and renderer continuity
 
 Cache actual built node bounds for frustum culling; skip offscreen aspect updates, reject hidden raycast descendants, suppress offscreen flashing and reset pointer on suspension. Sensor offsets compensate for road scale (schematic metres, not calibration); mount shape still scales with road. Existing TL-01-R1 and vehicle/pedestrian factories retained. Publish overview and scene together after serial fetch, preserving prior qualified snapshot until replacement or expiry; failed scene fetch clears actors. Two sensor-coordinate behavioral assertions added, not executed. FE02.06/.15/.18/.19 advanced; no new closure credit. FE02.14 existing asset reuse inspected, exhaustive approved variant trace remains open. FE02.19 historical source closure retained, current shared lifecycle endurance unverified. Overall 91/176 unchanged, FE00/FE01 frozen, release unchanged. No validation execution.
+
+
+## FE02 geometry and resource follow-up — 18 December 2026
+
+Base `306dd5a3cbceb0bad486b5cf6fb657d9ed399160`. This amendment supersedes older classifications for the following row only.
+
+| Requirement | Source classification | Implementation and remaining acceptance |
+| --- | --- | --- |
+| FE02.06 | COMPLETE — SOURCE REVIEWED | `JunctionNetworkPage.tsx` edits lane count, per-lane direction and local sensor position, height and heading in the existing draft; `junctionDraftValidation.ts` checks the same bounds as `intersection_network.py`. The existing expected-config save, backend validation and persistent reload path retain the fields; `NetworkMapRenderer.ts` renders lane arrows and a road-rotated but unscaled sensor fixture frame. `test_intersection_network.py` and `meshWorkspaces.cjs` contain unexecuted round-trip, invalid-input and draft regressions. Coordinates and direction are schematic, not measured calibration, and do not change simulator routes or control. Actual model placement and visual/Windows acceptance remain owner work. |
+| FE02.18 | PARTIAL — advanced | `networkObservation.ts` admits at most 256 synthetic actors in total and rejects an invalid or over-limit scene as a whole; `NetworkPage.tsx` displays an explicit warning. The shared renderer skips off-screen actor animation; existing topology and geometry bounds and culling remain. `meshWorkspaces.cjs` contains unexecuted boundary assertions. This limit is a protective allocation ceiling, not a measured performance guarantee. GPU/CPU measurements, allocation endurance and repeated lifecycle acceptance remain open. |
+
+FE02 rises from 14/20 to 15/20; overall source completeness is **92/176**, with 76 partial, seven blocked and one missing. FE02.12/.14/.15/.17 remain partial; no asset, calibration, physical observation or exact frame identity is inferred. FE02.19 retains its later source-complete classification; lifetime endurance is still unverified. FE00 and FE01 remain frozen. No tests, builds, typechecks, simulations, benchmarks, hardware acceptance or manual CI reruns were executed in this update.

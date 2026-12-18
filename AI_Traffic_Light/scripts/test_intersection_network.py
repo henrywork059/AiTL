@@ -135,6 +135,25 @@ def main() -> None:
         assert IntersectionNetworkService(config_path=path).get()["intersections"][0]["geometry"]["lanes"] == 3
         geometry_config["intersections"][0]["geometry"]["shape"] = "four_arm"
         assert service.save(geometry_config)["intersections"][0]["geometry"]["shape"] == "four_arm"
+        # Direction and device concepts belong to the same persisted draft;
+        # saving them must not turn schematic geometry into calibration.
+        geometry = geometry_config["intersections"][0]["geometry"]
+        geometry["lane_directions"] = ["forward", "reverse", "unknown"]
+        geometry["sensors"] = [
+            {"x": 4.7, "z": -3.8, "height": 1.28, "heading_deg": 90},
+            {"x": -7, "z": 5, "height": 3, "heading_deg": 270},
+        ]
+        assert service.save(geometry_config)["intersections"][0]["geometry"] == geometry
+        assert IntersectionNetworkService(config_path=path).get()["intersections"][0]["geometry"] == geometry
+        bad_directions = deepcopy(geometry_config)
+        bad_directions["intersections"][0]["geometry"]["lane_directions"] = ["forward"]
+        expect_invalid(service, bad_directions)
+        bad_sensor = deepcopy(geometry_config)
+        bad_sensor["intersections"][0]["geometry"]["sensors"][0]["heading_deg"] = 360
+        expect_invalid(service, bad_sensor)
+        too_many_sensors = deepcopy(geometry_config)
+        too_many_sensors["intersections"][0]["geometry"]["sensors"] *= 3
+        expect_invalid(service, too_many_sensors)
         bad_shape = deepcopy(geometry_config)
         bad_shape["intersections"][0]["geometry"]["shape"] = "unknown"
         expect_invalid(service, bad_shape)

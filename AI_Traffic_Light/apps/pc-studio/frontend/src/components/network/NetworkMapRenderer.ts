@@ -2,7 +2,7 @@ import type { MapPose } from "../../lib/MapViewContext";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { makeSignalVisual, type SignalVisual } from "../signalMeshes";
-import { customGeometry, sensorLocalPosition, DEFAULT_JUNCTION_GEOMETRY, mapPosition, mapStructureKey, overlayMarker, phaseAspects, mapDetailLevel, type MapLink, type MapOverlay, type NetworkMapNode } from "../../lib/networkMapModel";
+import { customGeometry, DEFAULT_JUNCTION_GEOMETRY, mapPosition, mapStructureKey, overlayMarker, phaseAspects, mapDetailLevel, type MapLink, type MapOverlay, type NetworkMapNode } from "../../lib/networkMapModel";
 import { NetworkSimulationVisuals, type MapSimulation } from "./NetworkSimulationVisuals";
 
 type NodeVisual = { bounds: THREE.Sphere; group: THREE.Group; detail: THREE.Group; signals: THREE.Group; marker: THREE.Mesh; ring: THREE.Mesh; vehicleVisual:SignalVisual; pedestrianVisual:SignalVisual };
@@ -158,15 +158,19 @@ export class NetworkMapRenderer {
       for(const sign of [-1,1]) {const wing=this.box(arrow,.45,0,sign*.18,.65,.04,.12,"stripe");wing.rotation.y=-sign*.65;}
       detail.add(arrow);
     }
-    // Concept locations are independent of actual camera calibration.
+    // Fixtures use the road's rotation, but not its non-uniform scale. Their
+    // positions and headings are local schematic units, not calibration.
+    const fixtures = new THREE.Group();
+    fixtures.rotation.y = road.rotation.y;
+    group.add(fixtures);
     for(const sensor of geometry.sensors??[]) {
-      const mount=new THREE.Group(); const local=sensorLocalPosition(sensor.x,sensor.z,geometry); mount.position.set(local.x,0,local.z);mount.rotation.y=sensor.heading_deg*Math.PI/180;
+      const mount=new THREE.Group(); mount.position.set(sensor.x,0,sensor.z);mount.rotation.y=sensor.heading_deg*Math.PI/180;
       this.box(mount,0,sensor.height/2,0,.16,sensor.height,.16,"kerb");
       this.box(mount,0,sensor.height,0,.85,.5,.5,"device");
       this.box(mount,0,sensor.height+.02,.27,.63,.12,.04,"accent");
-      this.box(mount,0,.16,.85,.08,.03,1.2,"accent");detail.add(mount);
+      this.box(mount,0,.16,.85,.08,.03,1.2,"accent");fixtures.add(mount);
     }
-    const signals = new THREE.Group(); detail.add(signals);
+    const signals = new THREE.Group(); fixtures.add(signals);
     const vehicleVisual=makeSignalVisual("vehicle"),pedestrianVisual=makeSignalVisual("pedestrian");
     vehicleVisual.group.position.set(2.1,.15,-3.8);vehicleVisual.group.rotation.y=Math.PI/2;
     pedestrianVisual.group.position.set(-2.1,.15,3.8);pedestrianVisual.group.rotation.y=Math.PI;
@@ -371,9 +375,9 @@ export class NetworkMapRenderer {
     if(!far && !this.reducedMotion.matches && this.flashTimer===null && this.nodes.some(node=>this.visuals.get(node.id)?.group.visible&&node.observed&&node.phase==="pedestrian_flashing")) {
       this.flashTimer=window.setTimeout(()=>{this.flashTimer=null;this.schedule();},500);
     }
-    this.simulation.group.visible = !far;
-    const animating = this.simulation.render(performance.now());
-    if (!far && animating) this.schedule();
+    const simulationVisible = !far && Boolean(this.simulation.junctionId && this.visuals.get(this.simulation.junctionId)?.group.visible);
+    this.simulation.group.visible = simulationVisible;
+    if (simulationVisible && this.simulation.render(performance.now())) this.schedule();
     this.renderer.render(this.scene, this.camera);
     const width = this.host.clientWidth, height = this.host.clientHeight;
     const occupied: { x: number; y: number; w: number; h: number }[] = [];

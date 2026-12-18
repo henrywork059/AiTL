@@ -22,6 +22,7 @@ export class NetworkSimulationVisuals {
   private scope = "";
   private scene: SimulationScene | null = null;
   private origin = { x: 0, z: 0 };
+  junctionId: string | null = null;
 
   update(input: MapSimulation | null, nodes: NetworkMapNode[], now: number) {
     const node = nodes.find(item => item.id === input?.junctionId && item.observed);
@@ -30,6 +31,7 @@ export class NetworkSimulationVisuals {
     const scope = scene ? JSON.stringify([input?.junctionId, scene.source_id, scene.observation?.epoch, scene.observation?.generation]) : "";
     if (scope !== this.scope) { this.clear(); this.scope = scope; }
     this.scene = scene;
+    this.junctionId = scene && node ? node.id : null;
     if (!scene || !node) return;
     this.origin = mapPosition(node.position);
     this.motion.update(scene, now); this.pedestrianMotion.update(scene, now);

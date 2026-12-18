@@ -219,12 +219,17 @@ try {
   assert.equal(visionSignalEvidence({data:overview,receivedAt:10000},"cam","j",14001),null);
   const {mapDetailLevel}=require(path.join(temp,"dist/lib/networkMapModel.js"));
   assert.deepEqual([146,145,55,54].map(mapDetailLevel),["far","middle","middle","near"]);
-  const scene = { source_id: "cam", width: 1280, height: 720,
+  const scene = { source_id: "cam", width: 1280, height: 720, vehicles: [], pedestrians: [],
     observation: { source_id: "cam", observation_kind: "synthetic_ground_truth", received_at_ms: 9000 } };
   assert.equal(currentMapSimulation(scene, overview, 0), null);
   const simulationOverview={...overview,simulation_enabled:true,observation_provenance:"simulation",junctions:[{...liveNode,live:{...liveNode.live,observation_provenance:"simulation"}}]};
   assert.equal(currentMapSimulation(scene,simulationOverview,0).junctionId,"j");
   assert.equal(currentMapSimulation({...scene,width:NaN},simulationOverview,0),null);
+  const {mapSceneWithinBudget,NETWORK_MAP_MAX_SYNTHETIC_ACTORS}=require(path.join(temp,"dist/lib/networkObservation.js"));
+  assert.equal(mapSceneWithinBudget({...scene,vehicles:Array(NETWORK_MAP_MAX_SYNTHETIC_ACTORS).fill({})}),true);
+  assert.equal(mapSceneWithinBudget({...scene,vehicles:Array(NETWORK_MAP_MAX_SYNTHETIC_ACTORS).fill({}),pedestrians:[{}]}),false);
+  assert.equal(currentMapSimulation({...scene,vehicles:Array(NETWORK_MAP_MAX_SYNTHETIC_ACTORS+1).fill({})},simulationOverview,0),null);
+  assert.equal(mapSceneWithinBudget({...scene,pedestrians:null}),false);
   assert.equal(currentMapSimulation(scene,{...simulationOverview,junctions:[liveNode]},0),null);
   const { completedWaits, waitSummary, waitTrend, passageBuckets, scopeKey, sampleScope, csvText } = require(path.join(temp, "dist/lib/analyticsHistory.js"));
   const visits = [{ event_type: "region_exit", region_type: "pedestrian_waiting", class_name: "person", dwell_ms: 1000, timestamp_ms: 61000 },
@@ -264,6 +269,13 @@ try {
   assert.ok(validateJunctionDraft({...draft,intersections:[{...draft.intersections[0],geometry:{...geom,shape:"bad"}}]}).length);
   assert.deepEqual(validateJunctionDraft({...draft,intersections:[{...draft.intersections[0],geometry:geom}]}),[]);
   assert.ok(validateJunctionDraft({...draft,intersections:[{...draft.intersections[0],geometry:{...geom,lanes:2.5}}]}).length);
+  const configuredGeometry={...geom,lane_directions:["forward","reverse","unknown"],sensors:[{x:4.7,z:-3.8,height:1.28,heading_deg:90}]};
+  const validateGeometry=geometry=>validateJunctionDraft({...draft,intersections:[{...draft.intersections[0],geometry}]});
+  assert.deepEqual(validateGeometry(configuredGeometry),[]);
+  assert.ok(validateGeometry({...configuredGeometry,lane_directions:["forward"]}).length);
+  assert.ok(validateGeometry({...configuredGeometry,lane_directions:["forward","reverse","invalid"]}).length);
+  assert.ok(validateGeometry({...configuredGeometry,sensors:[{...configuredGeometry.sensors[0],heading_deg:360}]}).length);
+  assert.ok(validateGeometry({...configuredGeometry,sensors:Array(5).fill(configuredGeometry.sensors[0])}).length);
   const { decisionScope, directionalPassages } = require(path.join(temp, "dist/lib/analyticsHistory.js"));
   const attribution={source_id:"cam",intersection_id:"j",provenance:"simulation",session_generation:1,source_epoch:2,mode_generation:3};
   assert.equal(scopeKey(decisionScope({details:attribution})),scopeKey(sampleScope(attribution)));

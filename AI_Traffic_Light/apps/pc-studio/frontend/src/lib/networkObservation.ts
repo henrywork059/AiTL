@@ -37,10 +37,18 @@ export function networkEvents(overview: JunctionNetworkOverview, elapsedMs: numb
     })) : []);
 }
 type SceneIdentity = { source_id: string; width: number; height: number;
+  vehicles?: unknown; pedestrians?: unknown;
   observation?: { source_id: string; observation_kind: string; received_at_ms: number } };
+// Protective allocation limit for the map, not a measured performance target.
+// Reject the entire scene rather than silently presenting an incomplete crowd.
+export const NETWORK_MAP_MAX_SYNTHETIC_ACTORS = 256;
+export function mapSceneWithinBudget(scene: Pick<SceneIdentity, "vehicles" | "pedestrians">): boolean {
+  return Array.isArray(scene.vehicles) && Array.isArray(scene.pedestrians) &&
+    scene.vehicles.length + scene.pedestrians.length <= NETWORK_MAP_MAX_SYNTHETIC_ACTORS;
+}
 export function currentMapSimulation<T extends SceneIdentity>(scene: T | null, overview: JunctionNetworkOverview,
   elapsedMs: number): { junctionId: string; scene: T } | null {
-  if (!scene || !overview.simulation_enabled || overview.observation_provenance !== "simulation" ||
+  if (!scene || !mapSceneWithinBudget(scene) || !overview.simulation_enabled || overview.observation_provenance !== "simulation" ||
       !overview.source_mapping_matched || scene.source_id !== overview.current_frame_source_id ||
       scene.observation?.source_id !== scene.source_id || scene.observation.observation_kind !== "synthetic_ground_truth" ||
       !Number.isFinite(scene.width) || !Number.isFinite(scene.height) || scene.width <= 0 || scene.height <= 0) return null;
