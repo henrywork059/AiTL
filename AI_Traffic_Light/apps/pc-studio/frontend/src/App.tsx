@@ -91,6 +91,7 @@ function StudioApp() {
   const [workspace, setWorkspace] = useState<WorkspaceId>("network");
   const [visitedPages, setVisitedPages] = useState<AppPageId[]>(["network"]);
   const setActivePage = useCallback((page: AppPageId) => {
+    if (page === "junction_network") setBuilderTarget(null);
     setPage(page);
     setWorkspace(current => workspaceForPage(page, current).id);
     setVisitedPages(current => current.includes(page) ? current : [...current, page]);
@@ -98,6 +99,7 @@ function StudioApp() {
   const openWorkspace = useCallback((id: WorkspaceId) => {
     const destination = WORKSPACES.find(item => item.id === id);
     if (!destination) return;
+    if (destination.first === "junction_network") setBuilderTarget(null);
     setWorkspace(id);
     setPage(destination.first);
     setVisitedPages(current => current.includes(destination.first) ? current : [...current, destination.first]);
@@ -252,7 +254,7 @@ function StudioApp() {
     switch (page) {
       case "network":
         return <NetworkPage onOpen={setActivePage} cameraStatus={currentCameraStatus} inspection={inspection} onInspection={updateInspection} onAnalytics={() => setActivePage("traffic_analytics")}
-          onConfigure={id => { setBuilderTarget({ id }); setActivePage("junction_network"); }} />;
+          onConfigure={id => { setActivePage("junction_network"); setBuilderTarget({ id }); }} />;
       case "technology":
         return <TechnologyWorkspace onSnapshot={snapshot=>{setFeatureSnapshot(snapshot);setActivePage("evidence");}} onRecord={(kind,id)=>{setRecordTarget({kind,id});setActivePage(kind==="model"?"model_registry":"dataset_review");}} inspection={inspection} onInspection={updateInspection} onOpen={page => { setEvidenceTarget(null); setActivePage(page); }} onEvidence={(feature, kind, runId) => { setEvidenceTarget({feature,kind,runId}); setActivePage("evidence"); }} />;
       case "evidence":
@@ -316,7 +318,7 @@ function StudioApp() {
       case "junction_network":
         return (
           <JunctionNetworkPage
-            target={analyticsTarget ?? builderTarget}
+            target={builderTarget ?? analyticsTarget}
             onOpenDevices={()=>setActivePage("camera_settings")}
             showSimulationTools={showSimulationTools}
             cameraStatus={currentCameraStatus}

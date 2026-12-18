@@ -746,3 +746,7 @@ Correct occupancy identity mismatch and lifetime-aware duplicate suppression; ad
 ## Corrective update 06J
 
 Correct decision event identity ownership at persistence boundary; regression source covers caller override and unavailable observation. Reviewed tracker identity attachment, flow attribution and frontend exact-frame identity consumer, plus App capture/model/training routes. FE00.03/.06/.07 remain partial; .08 missing. No runtime validation.
+
+## Corrective update 06K — navigation ownership
+
+Explicit Network Builder target now precedes inspection context; ordinary Builder navigation clears the prior explicit target, and Configure sets its target after navigation. Visited pages retain mounted state via WorkspaceVisibility; nested visibility inherits parent. NetworkMap uses shared provider and layout cleanup/suspend before attach. Builder draft exit guard, validated apply, stale draft and discard/reload confirmation inspected. Source-structure regression added, not executed. Simulation tool hiding still unmounts Simulation Lab; exact record and nested state parity not exhaustively reviewed. FE00.03/.06/.07 remain partial; .08 missing. No runtime validation.

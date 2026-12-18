@@ -5,6 +5,12 @@ const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 
 const root = path.resolve(__dirname, "..");
+// Explicit Builder navigation must win over an unrelated inspection selection.
+const appSource = fs.readFileSync(path.join(root, "src/App.tsx"), "utf8");
+assert.ok(appSource.includes('target={builderTarget ?? analyticsTarget}'));
+assert.ok(appSource.includes('setActivePage("junction_network"); setBuilderTarget({ id });'));
+assert.ok(appSource.includes('if (page === "junction_network") setBuilderTarget(null);'));
+assert.ok(appSource.includes('if (destination.first === "junction_network") setBuilderTarget(null);'));
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "mesh-workspaces-"));
 try {
   fs.mkdirSync(path.join(temp, "constants"));
