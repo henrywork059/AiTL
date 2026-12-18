@@ -1,3 +1,4 @@
+import { useWorkspaceVisible } from "../lib/WorkspaceVisibility";
 import { confirmAction, useNotifications } from "../components/Overlays";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, ReactNode } from "react";
@@ -78,6 +79,9 @@ function metricRow(label: string, fixed: number, adaptive: number, unit = "") {
 }
 
 export function SimulationLabPage() {
+  const visible = useWorkspaceVisible();
+  const visibleRef = useRef(visible);
+  visibleRef.current = visible;
   const [nativeWorkspace,setNativeWorkspace]=useState(false);
   const [demoWorkspace,setDemoWorkspace]=useState(false);
   const [networkWorkspace, setNetworkWorkspace] = useState(false);
@@ -159,7 +163,7 @@ export function SimulationLabPage() {
   }, []); // Load once; retiring the operation also protects StrictMode remounts.
 
   async function runExperiment() {
-    if (busy || !profiles.includes(profile) || !Number.isInteger(seed) || seed < 0 || seed > 2147483647) return;
+    if (!visibleRef.current || busy || !profiles.includes(profile) || !Number.isInteger(seed) || seed < 0 || seed > 2147483647) return;
     await performOperation(async (isCurrent) => {
       const next = await runSimulationExperiment({
         duration_seconds: duration,
@@ -224,6 +228,7 @@ export function SimulationLabPage() {
 
   async function deleteRun() {
     if (busy || !result || !(await confirmAction("Delete this stored simulation experiment? This only removes its experiment result JSON."))) return;
+    if (!visibleRef.current) return;
     const runId = result.run_id;
     await performOperation(async (isCurrent) => {
       // A failed or uncertain deletion must not leave stale export/delete actions.
@@ -249,6 +254,8 @@ export function SimulationLabPage() {
     [sampleSource, clampedSamplePage, pageSize],
   );
 
+  // Retain the parent experiment form, but retire interactive child workspaces when hidden.
+  if (!visible) return null;
   if(networkWorkspace)return <div className="experiment-page"><button type="button" onClick={()=>setNetworkWorkspace(false)}>Back to single-junction experiments</button><NetworkExperimentsPage/></div>;
   if(demoWorkspace)return <div className="experiment-page"><button type="button" onClick={()=>setDemoWorkspace(false)}>Back to legacy experiments</button><FakeJunctionDemoPage/></div>;
   if(nativeWorkspace)return <div className="experiment-page native-lab-page"><button type="button" onClick={()=>setNativeWorkspace(false)}>Back to legacy experiments</button><NativeSimulationWorkspace profile={profile||undefined}/></div>;

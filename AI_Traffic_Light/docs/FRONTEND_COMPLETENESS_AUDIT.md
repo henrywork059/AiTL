@@ -750,3 +750,7 @@ Correct decision event identity ownership at persistence boundary; regression so
 ## Corrective update 06K — navigation ownership
 
 Explicit Network Builder target now precedes inspection context; ordinary Builder navigation clears the prior explicit target, and Configure sets its target after navigation. Visited pages retain mounted state via WorkspaceVisibility; nested visibility inherits parent. NetworkMap uses shared provider and layout cleanup/suspend before attach. Builder draft exit guard, validated apply, stale draft and discard/reload confirmation inspected. Source-structure regression added, not executed. Simulation tool hiding still unmounts Simulation Lab; exact record and nested state parity not exhaustively reviewed. FE00.03/.06/.07 remain partial; .08 missing. No runtime validation.
+
+## Corrective update 06L
+
+Retain Simulation Lab parent form/results across tool hiding and ordinary navigation, but unmount interactive child workspaces when hidden to retire client playback. Explicit run and post-confirm deletion require current visibility. Already submitted backend jobs may finish; no cancellation guarantee. Feature snapshot and stored-run navigation clear the competing target. Source assertions added, not executed; nested child state still resets, exact capture target confirmation races and historical decision navigation require further review. FE00 counts unchanged; .08 missing. No runtime validation.

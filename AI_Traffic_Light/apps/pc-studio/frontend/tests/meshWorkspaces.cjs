@@ -11,6 +11,13 @@ assert.ok(appSource.includes('target={builderTarget ?? analyticsTarget}'));
 assert.ok(appSource.includes('setActivePage("junction_network"); setBuilderTarget({ id });'));
 assert.ok(appSource.includes('if (page === "junction_network") setBuilderTarget(null);'));
 assert.ok(appSource.includes('if (destination.first === "junction_network") setBuilderTarget(null);'));
+const labSource = fs.readFileSync(path.join(root, "src/pages/SimulationLabPage.tsx"), "utf8");
+assert.ok(appSource.includes('return <SimulationLabPage />;'));
+assert.ok(appSource.includes('page !== "simulation_lab" || showSimulationTools'));
+assert.ok(labSource.indexOf('if (!visible) return null;') < labSource.indexOf('if(nativeWorkspace)return'));
+assert.ok(labSource.includes('if (!visibleRef.current || busy || !profiles.includes(profile)'));
+assert.ok(appSource.includes('setEvidenceTarget(null);setFeatureSnapshot(snapshot)'));
+assert.ok(appSource.includes('setFeatureSnapshot(null);setEvidenceTarget({feature,kind,runId})'));
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "mesh-workspaces-"));
 try {
   fs.mkdirSync(path.join(temp, "constants"));

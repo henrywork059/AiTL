@@ -256,7 +256,7 @@ function StudioApp() {
         return <NetworkPage onOpen={setActivePage} cameraStatus={currentCameraStatus} inspection={inspection} onInspection={updateInspection} onAnalytics={() => setActivePage("traffic_analytics")}
           onConfigure={id => { setActivePage("junction_network"); setBuilderTarget({ id }); }} />;
       case "technology":
-        return <TechnologyWorkspace onSnapshot={snapshot=>{setFeatureSnapshot(snapshot);setActivePage("evidence");}} onRecord={(kind,id)=>{setRecordTarget({kind,id});setActivePage(kind==="model"?"model_registry":"dataset_review");}} inspection={inspection} onInspection={updateInspection} onOpen={page => { setEvidenceTarget(null); setActivePage(page); }} onEvidence={(feature, kind, runId) => { setEvidenceTarget({feature,kind,runId}); setActivePage("evidence"); }} />;
+        return <TechnologyWorkspace onSnapshot={snapshot=>{setEvidenceTarget(null);setFeatureSnapshot(snapshot);setActivePage("evidence");}} onRecord={(kind,id)=>{setRecordTarget({kind,id});setActivePage(kind==="model"?"model_registry":"dataset_review");}} inspection={inspection} onInspection={updateInspection} onOpen={page => { setEvidenceTarget(null); setActivePage(page); }} onEvidence={(feature, kind, runId) => { setFeatureSnapshot(null);setEvidenceTarget({feature,kind,runId}); setActivePage("evidence"); }} />;
       case "evidence":
         return <EvidenceWorkspace featureSnapshot={featureSnapshot} onCloseFeatureSnapshot={()=>setFeatureSnapshot(null)} onCapture={id=>{setRecordTarget({kind:"capture",id});setActivePage("dataset_review");}} onOpen={setActivePage} simulationTools={showSimulationTools} target={evidenceTarget} />;
       case "intelligence":
@@ -347,7 +347,7 @@ function StudioApp() {
       case "traffic_analytics":
         return <AnalyticsWorkspace target={analyticsTarget} onDecision={record=>{setHistoricalDecision(record);setActivePage("intelligence");}} />;
       case "simulation_lab":
-        return showSimulationTools ? <SimulationLabPage /> : null;
+        return <SimulationLabPage />;
       case "dataset_capture":
         return <DatasetCapturePage cameraStatus={currentCameraStatus} />;
       case "dataset_review":
@@ -375,7 +375,7 @@ function StudioApp() {
     <>
       <AppShell apiState={currentApiState} cameraStatus={currentCameraStatus} activePage={activePage} workspace={workspace} onPageChange={setActivePage} onWorkspaceChange={openWorkspace} showSimulationTools={showSimulationTools} onSimulationToolsToggle={toggleSimulationTools}>
         {cameraModeError && <p className="error-message" role="alert">Camera mode: {cameraModeError} <button type="button" onClick={() => setCameraModeError(null)}>Dismiss</button></p>}
-        {visitedPages.map(page => <WorkspaceVisibility key={page} active={page === activePage}>
+        {visitedPages.map(page => <WorkspaceVisibility key={page} active={page === activePage && (page !== "simulation_lab" || showSimulationTools)}>
           <WorkspaceBoundary workspace={page} onNetwork={()=>setActivePage("network")}><Suspense fallback={<section className="panel" role="status">Loading workspace…</section>}>{renderPage(page)}</Suspense></WorkspaceBoundary>
         </WorkspaceVisibility>)}
       </AppShell>
