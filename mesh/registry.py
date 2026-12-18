@@ -112,11 +112,14 @@ def register_default_modules(registry: ModuleRegistry) -> None:
             render=render_control_page,
         )
     )
+    from mesh.settings_page import render_settings_page
+
     registry.register(
         ModuleSpec(
             key="settings",
             label="Settings",
             route="/settings",
-            description="Settings module route (UI deferred to C07).",
+            description="Connection management, module health, and safe recovery.",
+            render=render_settings_page,
         )
     )
