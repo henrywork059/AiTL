@@ -65,6 +65,12 @@ class EntityState:
     lane: int
     position: float
     speed: float | None = None
+    x: float | None = None
+    y: float | None = None
+    heading: float | None = None
+    length: float | None = None
+    width: float | None = None
+    height: float | None = None
 
 
 @dataclass(frozen=True)

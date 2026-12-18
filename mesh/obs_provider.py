@@ -51,10 +51,27 @@ def summarize_observation(
             age_s=None,
         )
 
+    from core.geometry import DEFAULT_GEOMETRY
+
     now = monotonic_now()
     age_s = max(0.0, now - snapshot.observed_at_monotonic)
     validity: ValidityStatus = "valid" if is_fresh(snapshot.observed_at_monotonic, max_age_s, now) else "stale"
-    crossing_occupied = any(25.0 < ent.position < 35.0 for ent in snapshot.entities)
+    crossing_occupied = False
+    for ent in snapshot.entities:
+        if ent.x is not None and ent.y is not None:
+            length = ent.length if ent.length is not None else (
+                DEFAULT_GEOMETRY.ped_length if ent.kind == "pedestrian" else DEFAULT_GEOMETRY.vehicle_length
+            )
+            width = ent.width if ent.width is not None else (
+                DEFAULT_GEOMETRY.ped_width if ent.kind == "pedestrian" else DEFAULT_GEOMETRY.vehicle_width
+            )
+            heading = ent.heading if ent.heading is not None else 0.0
+            if DEFAULT_GEOMETRY.is_in_conflict_zone(ent.x, ent.y, length, width, heading):
+                crossing_occupied = True
+                break
+        elif 25.0 < ent.position < 35.0:
+            crossing_occupied = True
+            break
 
     return ObservationSummary(
         source=snapshot.source,

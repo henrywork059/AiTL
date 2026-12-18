@@ -32,6 +32,13 @@ def snapshot_from_dict(data: dict[str, object], source_id: str = "sim-local") ->
                         kind="pedestrian" if item.get("kind") == "pedestrian" else "vehicle",
                         lane=int(item["lane"]),
                         position=float(item["position"]),
+                        speed=float(item["speed"]) if isinstance(item.get("speed"), (int, float)) else None,
+                        x=float(item["x"]) if isinstance(item.get("x"), (int, float)) else None,
+                        y=float(item["y"]) if isinstance(item.get("y"), (int, float)) else None,
+                        heading=float(item["heading"]) if isinstance(item.get("heading"), (int, float)) else None,
+                        length=float(item["length"]) if isinstance(item.get("length"), (int, float)) else None,
+                        width=float(item["width"]) if isinstance(item.get("width"), (int, float)) else None,
+                        height=float(item["height"]) if isinstance(item.get("height"), (int, float)) else None,
                     )
                 )
     produced_at = data.get("produced_at_monotonic")
