@@ -702,3 +702,7 @@ Network Builder migration rows checked against baseline 1177bd1132210d7eee08ce56
 ## Corrective update 06B — bounded migration batch
 
 Parent 7116b507a4305fc90427bd2d4a4f505cfe4798db. Baseline 1177bd1132210d7eee08ce563042bdb09eaf0812. Exact unique line matches / unresolved: DashboardPage 4/0; LogsPage 2/1; CrosswalksPage 22/0; CameraSourcesPage 50/1; CameraDiagnosticsPage 10/0. Unresolved positional substitutions removed. Exact line matches do not establish callback reachability, guards or runtime parity. FE00 counts unchanged; historical rendered baseline missing. No runtime validation.
+
+## Corrective update 06C — changed entry points
+
+At parent c574b22846b6da8af9f8ee25895ee8f93384fe87, seven previously unresolved migration rows now point to actual changed entry points: polling context, builder props, add/save/reset controls, profile selection and new camera confirmation. These are source entry-point traces, not full semantic or runtime parity. Preserve validation, stale-draft and confirmation guards. FE00 counts unchanged.
