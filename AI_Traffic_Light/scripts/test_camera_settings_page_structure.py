@@ -29,7 +29,18 @@ def main() -> int:
     assert "standaloneOnly initialGeometry=\"midblock\" cameraWorkspace" in page
     assert "Return to selected camera" in page
     assert "!cameraSettingsView && showSimulationTools && (" in page
-    assert page.count("fetchRemoteCameraStatus()") == 1
+    # Keep a single registry polling owner and propagate cancellation to its request.
+    assert page.count("fetchRemoteCameraStatus(") == 1
+    poll = page.split("useSerialPolling(", 1)[1].split("function ", 1)[0]
+    assert "fetchRemoteCameraStatus(context.signal)" in poll
+    assert "if (busyRef.current || changingMode) return;" in poll
+    assert "if (!context.isCurrent() || busyRef.current || epoch !== actionEpochRef.current) return;" in poll
+    assert "enabled: !busy && !changingMode" in poll
+    assert poll.index("if (!context.isCurrent()") < poll.index("loadSelectedProfile(next)")
+    assert "actionEpochRef.current += 1" in page
+    remote_api = (ROOT / "lib" / "remoteCameraApi.ts").read_text(encoding="utf-8")
+    assert 'fetchRemoteCameraStatus(signal?: AbortSignal)' in remote_api
+    assert '/api/camera/remote/status`,{signal}' in remote_api
     for call in ("saveRemoteCamera(", "selectRemoteCamera(", "connectRemoteCamera(",
                  "startRemoteCamera(", "stopRemoteCamera(", "deleteRemoteCamera("):
         assert call in page, call
