@@ -778,3 +778,7 @@ FE01 reconciliation (carried source-reviewed closures, not new runtime qualifica
 ## Update 07C
 
 Shared Live AI source selection now uses a functional update against the current inspection and rejects unassigned source IDs; unchanged selections preserve identity. Skip link explicitly focuses workspace main; header double-click collapse restores focus to its visible toggle. Four behavioral assertions exercise source selection, no-op and immutability. No execution. FE01.06/.11 advanced but partial; .07/.12/.14/.17 not closed. No new closure credit; prior master count 91/176 unchanged, FE00 frozen. Candidate and baseline unchanged.
+
+## Update 07D
+
+Zone editor now distinguishes unapplied geometry from applied configuration drafts, guards new/select/remove through shared confirmation, blocks save until geometry applied, requires loaded editable status for save, exposes selected region via aria-pressed. Capture metadata and model upload/in-flight actions now participate in existing unload guard. Five pure geometry-draft behavioral assertions added, not executed. FE01.07 advanced but partial (remaining nested editors, async confirmation and mutation races); .12/.14/.17 partial (shared confirmation used, no universal control migration). No closure credit; 91/176 unchanged. FE00 frozen. No tests/builds/typechecks/simulations/CI reruns.

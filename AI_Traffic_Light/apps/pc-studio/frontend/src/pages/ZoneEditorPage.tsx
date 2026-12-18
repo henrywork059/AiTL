@@ -1,3 +1,4 @@
+import { regionDraftChanged } from "../lib/regionDraftState";
 import { useDraftExitGuard } from "../lib/useDraftExitGuard";
 import { apiErrorMessage } from "../lib/apiClient";
 import { confirmAction, useNotifications } from "../components/Overlays";
@@ -32,7 +33,13 @@ export function ZoneEditorPage({ cameraStatus }: Props) {
   const [error, setError] = useState<string | null>(null);
   useNotifications(error, message);
   const [saving, setSaving] = useState(false);
-  useDraftExitGuard(saving || Boolean(status && JSON.stringify(status.zones)!==JSON.stringify(zones)) || Boolean(zoneId && (selectedId ? JSON.stringify(zones.find(z=>z.id===selectedId))!==JSON.stringify({id:zoneId,label,type:zoneType,polygon:points}) : points.length)));
+  const geometryDirty = regionDraftChanged(zones.find(zone=>zone.id===selectedId)??null,{id:zoneId,label,type:zoneType,polygon:points});
+  useDraftExitGuard(saving || geometryDirty || Boolean(status && JSON.stringify(status.zones)!==JSON.stringify(zones)));
+  async function switchDraft(next:()=>void) {
+    if (saving || !status) return;
+    if (geometryDirty && !(await confirmAction("Discard unapplied geometry changes? Applied configuration drafts are retained."))) return;
+    next();
+  }
 
   async function loadZones() {
     const next = await fetchActiveZonesStrict();
@@ -120,10 +127,11 @@ export function ZoneEditorPage({ cameraStatus }: Props) {
   }
 
   async function persistZones() {
+    if (saving || !status?.editable || geometryDirty) return;
     setSaving(true);
     setError(null);
     try {
-      const next = await saveActiveZones(zones,status?.zones);
+      const next = await saveActiveZones(zones,status.zones);
       setStatus(next);
       setZones(next.zones);
       setMessage(`Saved ${next.zones.length} regions to ${next.config_path}.`);
@@ -213,7 +221,7 @@ export function ZoneEditorPage({ cameraStatus }: Props) {
 
         <aside className="side-column">
           <section className="panel compact-panel zone-editor-form">
-            <div className="panel-header"><h2>Geometry draft</h2><button type="button" onClick={newZone}>New</button></div>
+            <div className="panel-header"><h2>Geometry draft</h2><button type="button" disabled={saving || !status} onClick={()=>void switchDraft(newZone)}>New</button></div>
             <label>Region ID<input value={zoneId} onChange={(event) => setZoneId(event.target.value)} /></label>
             <label>Display label<input value={label} onChange={(event) => setLabel(event.target.value)} /></label>
             <label>Type
@@ -232,8 +240,8 @@ export function ZoneEditorPage({ cameraStatus }: Props) {
             <div className="button-row wrap-row">
               <button type="button" onClick={() => setPoints((current) => current.slice(0, -1))} disabled={points.length === 0}>Undo point</button>
               <button type="button" onClick={() => setPoints([])} disabled={points.length === 0}>Clear points</button>
-              <button className="primary" type="button" onClick={applyDraft}>Apply draft</button>
-              <button className="danger" type="button" onClick={deleteDraft}>Remove draft</button>
+              <button className="primary" type="button" disabled={saving || !status} onClick={applyDraft}>Apply draft</button>
+              <button className="danger" type="button" disabled={saving || !status} onClick={()=>void switchDraft(deleteDraft)}>Remove draft</button>
             </div>
           </section>
 
@@ -241,13 +249,14 @@ export function ZoneEditorPage({ cameraStatus }: Props) {
             <div className="panel-header"><h2>Saved configuration</h2><span className="status-pill muted">{zones.length} regions</span></div>
             <div className="zone-selector-list">
               {zones.map((zone) => (
-                <button type="button" key={zone.id} className={zone.id === selectedId ? "active" : ""} onClick={() => selectZone(zone)}>
+                <button type="button" key={zone.id} className={zone.id === selectedId ? "active" : ""} disabled={saving} aria-pressed={zone.id===selectedId} onClick={() => void switchDraft(()=>selectZone(zone))}>
                   <strong>{zone.label}</strong><span>{zone.type.split("_").join(" ")}</span>
                 </button>
               ))}
             </div>
+            {geometryDirty && <p role="status" className="warning-box">Apply geometry changes before saving the configuration.</p>}
             <div className="button-row wrap-row">
-              <button className="primary" type="button" onClick={() => void persistZones()} disabled={saving || !status?.editable}>{saving ? "Saving..." : "Save regions"}</button>
+              <button className="primary" type="button" onClick={() => void persistZones()} disabled={saving || !status?.editable || geometryDirty}>{saving ? "Saving..." : "Save regions"}</button>
               <button type="button" onClick={() => void restoreDefaults()} disabled={saving || !status?.editable}>Restore defaults</button>
             </div>
             {message && <p className="success-message">{message}</p>}

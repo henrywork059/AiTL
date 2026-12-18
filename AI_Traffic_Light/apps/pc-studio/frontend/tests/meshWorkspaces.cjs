@@ -34,6 +34,7 @@ try {
   fs.copyFileSync(path.join(root, "src/lib/cooperationContext.ts"), path.join(temp, "lib/cooperationContext.ts"));
   fs.copyFileSync(path.join(root, "src/lib/crossingEvidenceState.ts"), path.join(temp, "lib/crossingEvidenceState.ts"));
   fs.copyFileSync(path.join(root, "src/lib/systemSourceStatus.ts"), path.join(temp, "lib/systemSourceStatus.ts"));
+  fs.copyFileSync(path.join(root, "src/lib/regionDraftState.ts"), path.join(temp, "lib/regionDraftState.ts"));
   fs.copyFileSync(path.join(root, "src/lib/recordNavigation.ts"), path.join(temp, "lib/recordNavigation.ts"));
   fs.copyFileSync(path.join(root, "src/lib/technologyEvidence.ts"), path.join(temp, "lib/technologyEvidence.ts"));
   for (const file of ["junctionNetworkView.ts", "regionCounts.ts", "inspectionSelection.ts", "configComparison.ts", "showcaseEvidence.ts", "viewPreferences.ts", "featureRecordContracts.ts", "technologyFeatures.ts", "featureCopyZh.ts"]) fs.copyFileSync(path.join(root, "src/lib", file), path.join(temp, "lib", file));
@@ -52,6 +53,13 @@ try {
   assert.equal(systemSourceStatus({status:"connected"},{...camera,frame_available:false}).frame,"Unavailable");
   assert.deepEqual(systemSourceStatus({status:"failed"},camera),{source:"Unavailable",frame:"Unavailable"});
   assert.deepEqual(systemSourceStatus({status:"connected"},null),{source:"Unavailable",frame:"Unavailable"});
+  const { regionDraftChanged } = require(path.join(temp,"dist/lib/regionDraftState.js"));
+  const region={id:"r",label:"Region",type:"crossing",polygon:[[0,0],[1,0],[1,1]]};
+  assert.equal(regionDraftChanged(region,{...region}),false);
+  assert.equal(regionDraftChanged(region,{...region,id:""}),true);
+  assert.equal(regionDraftChanged(region,{...region,polygon:[]}),true);
+  assert.equal(regionDraftChanged(null,{id:"",label:"",type:"crossing",polygon:[]}),false);
+  assert.equal(regionDraftChanged(null,{id:"new",label:"",type:"crossing",polygon:[]}),true);
   const { createRecordNavigationGate } = require(path.join(temp,"dist/lib/recordNavigation.js"));
   const navigation = createRecordNavigationGate();
   const first = navigation.begin();

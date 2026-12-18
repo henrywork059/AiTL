@@ -1,3 +1,4 @@
+import { useDraftExitGuard } from "../lib/useDraftExitGuard";
 import { apiErrorMessage } from "../lib/apiClient";
 import { confirmAction, notify } from "../components/Overlays";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -23,6 +24,7 @@ export function DatasetCapturePage({ cameraStatus }: Props) {
   const [message, setMessage] = useState<string | null>(null);
   const [lastCapture, setLastCapture] = useState<CaptureRecord | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
+  useDraftExitGuard(saving || deleting || sessionId !== "default" || qualityTag !== "unreviewed" || note !== "");
   const mutationRef = useRef(false);
   const scopeRef = useRef(createPollingScope());
   useLayoutEffect(() => {

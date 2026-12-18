@@ -47,7 +47,7 @@ export function ModelRegistryPage({ runtimeSettings, onSettingsChange, targetMod
   const visibleModels = (registry?.models ?? []).filter(model => (!targetModelId||model.model_id===targetModelId)&&(targetModelId||model.model_id.toLowerCase().includes(modelFilter.trim().toLowerCase()))).sort((a,b) => Number(b.is_active)-Number(a.is_active) || Number(b.is_default)-Number(a.is_default) || a.model_id.localeCompare(b.model_id));
 
   const settingsDirty = settingsBase !== null && (defaultConfidence !== settingsBase.default_confidence || inferenceInterval !== settingsBase.inference_interval_ms);
-  useDraftExitGuard(settingsDirty || savingConfidence);
+  useDraftExitGuard(settingsDirty || savingConfidence || uploading || uploadFile !== null || uploadId !== "" || busyModelId !== null);
   async function reloadSettings() {
     if (busy || (settingsDirty && !(await confirmAction("Discard unsaved AI defaults and reload applied settings?")))) return;
     const operation = gate.begin(); if (!operation) return;
