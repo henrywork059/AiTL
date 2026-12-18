@@ -1,7 +1,7 @@
 import { useDraftExitGuard } from "../lib/useDraftExitGuard";
 import { apiErrorMessage } from "../lib/apiClient";
-import { useNotifications } from "../components/Overlays";
-import { useEffect, useState } from "react";
+import { confirmAction, useNotifications } from "../components/Overlays";
+import { useEffect, useRef, useState } from "react";
 import { fetchSignalRules, saveSignalRules } from "../api";
 import type { SignalPhaseKey, SignalRulesConfig } from "../types";
 import "./signalRules.css";
@@ -19,6 +19,7 @@ export function SignalTimingPage() {
   const [saved, setSaved] = useState<SignalRulesConfig | null>(null);
   const [draft, setDraft] = useState<SignalRulesConfig | null>(null);
   const [busy, setBusy] = useState(false);
+  const pending=useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   useNotifications(error, notice);
@@ -45,9 +46,17 @@ export function SignalTimingPage() {
     });
   }
 
+  async function reload() {
+    if(busy||pending.current)return;
+    pending.current=true;setBusy(true);
+    try {if(!dirty||await confirmAction("Discard unsaved signal timings and reload?"))await load();}
+    catch(reason){setError(apiErrorMessage(reason));}
+    finally{pending.current=false;setBusy(false);}
+  }
+
   async function save() {
-    if (!saved || !draft || !active) return;
-    setBusy(true);
+    if (busy || pending.current || !saved || !draft || !active) return;
+    pending.current=true;setBusy(true);
     setError(null);
     try {
       // Merge just the phase bases with the latest config: never overwrite live-adjustment rules.
@@ -65,7 +74,7 @@ export function SignalTimingPage() {
     } catch (reason) {
       setError(apiErrorMessage(reason, "Could not save signal timings."));
     } finally {
-      setBusy(false);
+      pending.current=false;setBusy(false);
     }
   }
 
@@ -83,7 +92,7 @@ export function SignalTimingPage() {
               const phase = active.phases[id];
               return <tr key={id}>
                 <td><strong>{label}</strong></td>
-                <td><input aria-label={label + " default seconds"} type="number" step="0.5" min={phase.min_seconds} max={phase.max_seconds}
+                <td><input disabled={busy} aria-label={label + " default seconds"} type="number" step="0.5" min={phase.min_seconds} max={phase.max_seconds}
                   value={phase.base_seconds} onChange={(event) => update(id, Number(event.target.value))} /></td>
                 <td>{phase.min_seconds} s</td><td>{phase.max_seconds} s</td>
               </tr>;
@@ -92,7 +101,7 @@ export function SignalTimingPage() {
         </div>
         <p className="small-note">Changes are simulation/prototype configuration. Adaptive rules may adjust phases within these limits. Do not use this page to command physical roadway traffic lights.</p>
         <div className="button-row">
-          <button type="button" onClick={() => void load().catch((reason) => setError(apiErrorMessage(reason)))} disabled={busy}>Reload</button>
+          <button type="button" onClick={() => void reload()} disabled={busy}>Reload</button>
           <button className="primary" type="button" disabled={!dirty || busy || PHASES.some(({ id }) => {
             const p = active.phases[id];
             return !Number.isFinite(p.base_seconds) || p.base_seconds < p.min_seconds || p.base_seconds > p.max_seconds;

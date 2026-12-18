@@ -57,6 +57,8 @@ try {
   const region={id:"r",label:"Region",type:"crossing",polygon:[[0,0],[1,0],[1,1]]};
   assert.equal(regionDraftChanged(region,{...region}),false);
   assert.equal(regionDraftChanged(region,{...region,id:""}),true);
+  assert.equal(regionDraftChanged(region,{...region,label:"Changed"}),true);
+  assert.equal(regionDraftChanged(region,{...region,type:"ignore"}),true);
   assert.equal(regionDraftChanged(region,{...region,polygon:[]}),true);
   assert.equal(regionDraftChanged(null,{id:"",label:"",type:"crossing",polygon:[]}),false);
   assert.equal(regionDraftChanged(null,{id:"new",label:"",type:"crossing",polygon:[]}),true);
