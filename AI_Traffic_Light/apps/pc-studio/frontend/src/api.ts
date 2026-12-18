@@ -15,6 +15,7 @@ import type {
   ModelRegistryStatus,
   RecentLog,
   RuntimeSettings,
+  SignalDecisionEvent,
   SignalDecisionHistory,
   SignalRulesConfig,
   SignalRulesPreview,
