@@ -118,15 +118,25 @@ class CrosswalkSignalService:
                 return self._response(crosswalks, neighbors, False, False, {}, False)
 
             now = self._clock()
-            rules_configuration = self._rules.get_config()
+            try:
+                rules_configuration = self._rules.get_config()
+                junctions = self._junction_configuration()["intersections"] if self._junction_configuration is not None else []
+            except (AppError, OSError, ValueError, KeyError, TypeError):
+                self._stop_locked()
+                self._profile_bindings.clear()
+                return self._response(crosswalks, neighbors, False, False, {}, simulation_enabled)
             bindings: dict[str, dict[str, Any]] = {}
             if self._junction_configuration is not None:
-                for junction in self._junction_configuration()["intersections"]:
+                for junction in junctions:
                     for crossing_id in junction["crosswalk_edges"].values():
                         if crossing_id:
-                            bindings[crossing_id] = {"intersection_id": junction["id"],
-                                "signal_profile": junction["signal_profile"], "enabled": junction["enabled"]}
-            settings_key = json.dumps([rules_configuration, bindings], sort_keys=True)
+                            if crossing_id in bindings:
+                                bindings[crossing_id] = {"enabled": False, "signal_profile": None,
+                                                         "reason": "Ambiguous junction binding"}
+                            else:
+                                bindings[crossing_id] = {"intersection_id": junction["id"],
+                                    "signal_profile": junction["signal_profile"], "enabled": junction["enabled"]}
+            settings_key = json.dumps([rules_configuration, bindings, config], sort_keys=True)
             mode = "simulation" if simulation_enabled else "virtual"
             if not self._running or settings_key != self._rules_key or mode != self._controller_mode:
                 self._stop_locked()
@@ -277,7 +287,7 @@ class CrosswalkSignalService:
                     "coordination_status": (
                         "held" if states.get(item["id"], {}).get("coordination_hold")
                         else "permitted" if conflicts_configured else "independent"
-                    ) if running else "unavailable",
+                    ) if running and item["id"] in states else "unavailable",
                     "coordination_wait_seconds": states.get(item["id"], {}).get("coordination_wait_seconds"),
                 }
                 for item in crosswalks
@@ -367,8 +377,15 @@ class CrosswalkSignalService:
                         previous = evidence["latest"].get(source)
                         # Source counters may reset on reconnect; a newer timestamp
                         # is authoritative, while repeated/older samples stay ignored.
-                        if previous and (timestamp <= previous[1] or frame_number == previous[0]):
+                        if previous and timestamp <= previous[1]:
                             continue
+                        if previous and frame_number <= previous[0]:
+                            # Never confirm across a counter reset or reused frame ID.
+                            evidence["positive"] = {key: value for key, value in evidence["positive"].items()
+                                                    if key[0] != source}
+                            if frame_number == previous[0]:
+                                evidence["latest"][source] = (frame_number, timestamp)
+                                continue
                         evidence["latest"][source] = (frame_number, timestamp)
                         if frame["ambulance_observed"]:
                             evidence["positive"][identity] = timestamp

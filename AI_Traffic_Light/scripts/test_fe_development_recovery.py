@@ -190,7 +190,16 @@ def main():
         response = bound.status(simulation_enabled=True)
         assert response["crosswalks"]["a"]["status"] == "unavailable"
         assert response["crosswalks"]["a"]["signal"] is None
+        assert response["crosswalks"]["a"]["coordination_status"] == "unavailable"
         assert response["hardware_actuation_enabled"] is False
+        binding_config["intersections"][0]["signal_profile"] = "Accessibility"
+        assert bound.status(simulation_enabled=True)["crosswalks"]["a"]["signal"] is not None
+        binding_config["intersections"][0]["enabled"] = False
+        assert bound.status(simulation_enabled=True)["crosswalks"]["a"]["signal"] is None
+        binding_config.clear()
+        unavailable = bound.status(simulation_enabled=True)
+        assert all(item["signal"] is None for item in unavailable["crosswalks"].values())
+        assert unavailable["hardware_actuation_enabled"] is False
         # Schematic geometry round trip has no calibration or control authority.
         config = network.get()
         geometry = {"length": 18, "width": 5.8, "lanes": 2, "rotation_deg": 0,
