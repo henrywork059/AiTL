@@ -714,3 +714,7 @@ Parent a79f29f901c5941208a3c9e0ab1b1b0832a7b20d. Baseline 1177bd1132210d7eee08ce
 ### 06D changed entry-point follow-up
 
 All twelve changed rows in the preceding batch now point to actual current entry points at 87fc725fe1ac0c67e76769dea0eb83ca152cb687. Vision source changes invalidate old frame/diagnostics/tracking; raw-only mode disables overlay controls. Timing/rule reloads use structured errors; Traffic Logic preview is availability guarded. History clear retains confirmation. These traces do not establish complete callback-body parity or runtime qualification. FE00 remains 4/8.
+
+## Corrective update 06E — analytics and research source intervals
+
+Parent 78cfa33b43f55f4fa11b8acf0a3ffb632fc46046. Baseline 1177bd1132210d7eee08ce563042bdb09eaf0812. Unique exact lines / unresolved: TrafficAnalyticsPage 15/1; SimulationLabPage 43/0; DatasetCapturePage 9/0; DatasetReviewPage 18/1; TrainExportPage 13/0; ModelRegistryPage 23/1. Unresolved positional substitutions removed. Callback bodies and guards require separate review. FE00 counts unchanged; no runtime qualification.
