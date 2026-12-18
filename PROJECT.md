@@ -1,27 +1,15 @@
 # M.E.S.H. Core
+M.E.S.H. (Multi-intersection Ecosystem for Smart Harmony; 路有靈犀) is a student competition invention for safe intelligent road infrastructure.
 
-M.E.S.H. (Multi-intersection Ecosystem for Smart Harmony; 路有靈犀) is a student invention exploring modular intelligent road infrastructure.
-
-## Approved development direction
-Clean restart, with AI usage efficiency as an engineering requirement. Maximize useful validated functionality while minimizing repeated context acquisition, unnecessary code, dependencies and administrative work. Maintain quality and safety.
-
-The legacy AiTL repository name is retained. The mesh-core branch is independent of the legacy main development programme. No legacy feature, UI, architecture or requirement is automatically binding.
-
-## Mission
-Develop a credible, safe and experimentally defensible intelligent traffic/pedestrian control prototype. Detailed use cases, requirements and demonstration scope will be approved before implementation.
+## Approved scope
+- R01.01–03: focused competition invention; design progressively; build a minimum end-to-end system first.
+- R01.04–06: virtual-first hybrid development; one two-way road and pedestrian crossing; fixed-time control first, demand-responsive and adaptive later.
+- R02.10: first candidate connects standalone simulator and M.E.S.H. through observations, decisions and virtual signal actions.
+- Physical camera AI, hardware integration, additional intersections and advanced control are deferred.
+- Legacy AiTL main and FE00–FE11 are reference only. Selectively reuse approved compatible 3D assets, not legacy engines or architecture.
 
 ## Boundaries
-- No public-road signal actuation.
-- Physical demonstrations require explicit authorization and controlled conditions.
-- Safety, privacy, security and research integrity are mandatory.
-- Do not claim unimplemented capabilities or unverified results.
+No public-road actuation. Controlled physical demonstrations require explicit authorization. Safety, privacy, security and research integrity are mandatory. Never claim unimplemented capabilities or unverified results. Distinguish simulation ground truth from measured physical evidence.
 
-## Scope status
-Detailed functional requirements: not yet approved.
-Technology stack: not yet selected.
-Application, hardware interfaces and simulation: not yet implemented.
-Previous FE00–FE11 framework is retired for Core.
-
-## Decision order
-Mission and use cases → essential requirements → minimal stack and module contracts → validation criteria → implementation.
-Approve one bounded objective at a time. Defer optional functionality until justified.
+## First candidate acceptance
+Continuous virtual movement independent of viewer; visible scene on demand; direct simulated observations; safe fixed-time signal cycle; independent simulator command validation and safe disconnection fallback; focused behavioral tests. No owner PASS until explicitly confirmed.
