@@ -90,12 +90,15 @@ def register_default_modules(registry: ModuleRegistry) -> None:
             render=render_simulation_page,
         )
     )
+    from mesh.obs_page import render_observation_page
+
     registry.register(
         ModuleSpec(
             key="observation",
             label="Observation",
             route="/observation",
-            description="Observation module route (UI deferred to C05).",
+            description="Direct simulation observations and normalized summaries (no AI inference).",
+            render=render_observation_page,
         )
     )
     registry.register(

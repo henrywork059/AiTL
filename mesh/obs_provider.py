@@ -1,0 +1,98 @@
+"""Direct observation provider, normalization, and summaries (no AI inference)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal
+
+from mesh.contracts import (
+    EndpointConfig,
+    ObservationSnapshot,
+    ValidityStatus,
+    is_fresh,
+    monotonic_now,
+)
+from mesh.sim_backend import fetch_simulator_snapshot, get_simulation_service
+
+ProviderMode = Literal["in_process", "http"]
+
+
+@dataclass(frozen=True)
+class ObservationSummary:
+    """Normalized summary derived from direct simulation observations."""
+
+    source: str
+    source_id: str
+    validity: ValidityStatus
+    tick: int
+    phase: str
+    vehicles: int
+    pedestrians: int
+    crossing_occupied: bool
+    age_s: float | None
+
+
+def summarize_observation(
+    snapshot: ObservationSnapshot | None,
+    *,
+    max_age_s: float = 2.0,
+) -> ObservationSummary:
+    """Summarize an ObservationSnapshot with explicit freshness and no AI inference."""
+    if snapshot is None:
+        return ObservationSummary(
+            source="unknown",
+            source_id="unavailable",
+            validity="unavailable",
+            tick=0,
+            phase="unknown",
+            vehicles=0,
+            pedestrians=0,
+            crossing_occupied=False,
+            age_s=None,
+        )
+
+    now = monotonic_now()
+    age_s = max(0.0, now - snapshot.observed_at_monotonic)
+    validity: ValidityStatus = "valid" if is_fresh(snapshot.observed_at_monotonic, max_age_s, now) else "stale"
+    crossing_occupied = any(25.0 < ent.position < 35.0 for ent in snapshot.entities)
+
+    return ObservationSummary(
+        source=snapshot.source,
+        source_id=snapshot.source_id,
+        validity=validity,
+        tick=snapshot.tick,
+        phase=snapshot.phase,
+        vehicles=snapshot.vehicles,
+        pedestrians=snapshot.pedestrians,
+        crossing_occupied=crossing_occupied,
+        age_s=age_s,
+    )
+
+
+class ObservationProvider:
+    """Provides direct simulation observations from in-process or local HTTP source."""
+
+    def __init__(
+        self,
+        mode: ProviderMode = "in_process",
+        endpoint: EndpointConfig | None = None,
+    ) -> None:
+        self.mode: ProviderMode = mode
+        self.endpoint = endpoint or EndpointConfig(host="127.0.0.1", port=8765, timeout_s=1.0)
+
+    def read_snapshot(self) -> ObservationSnapshot | None:
+        if self.mode == "http":
+            return fetch_simulator_snapshot(self.endpoint)
+        return get_simulation_service().snapshot()
+
+    def read_summary(self, max_age_s: float = 2.0) -> tuple[ObservationSnapshot | None, ObservationSummary]:
+        snap = self.read_snapshot()
+        return snap, summarize_observation(snap, max_age_s=max_age_s)
+
+
+_DEFAULT_OBS_PROVIDER = ObservationProvider()
+
+
+def get_observation_provider() -> ObservationProvider:
+    """Return the shared ObservationProvider instance."""
+    return _DEFAULT_OBS_PROVIDER
