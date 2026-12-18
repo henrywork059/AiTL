@@ -216,11 +216,12 @@ def main() -> int:
 
         assert junction_a["camera_count"] == 2
         assert junction_a["reachable_camera_count"] == 1
-        assert junction_a["live"]["available"] is True
-        assert junction_a["live"]["vehicle"]["load"] == "heavy"
-        assert junction_a["live"]["pedestrian"]["load"] == "heavy"
-        assert any(item["type"] == "ranked_scenario" for item in junction_a["events"])
-        assert any(item["type"] == "pedestrian_service" for item in junction_a["events"])
+        assert junction_a["live"]["available"] is False
+        assert junction_a["live"]["vehicle"]["load"] == "unavailable"
+        assert junction_a["live"]["pedestrian"]["load"] == "unavailable"
+        assert junction_a["live"]["decision_context"] is None
+        assert junction_a["events"] == []
+        assert any(item["code"] == "traffic_observation_unavailable" for item in junction_a["warnings"])
         assert any(item["code"] == "camera_error" for item in junction_a["warnings"])
 
         assert junction_b["live"]["available"] is False

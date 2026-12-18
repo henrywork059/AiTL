@@ -246,7 +246,8 @@ class JunctionNetworkOverviewService:
 
         observation_intersection_id = str(resolution["intersection_id"])
         qualified = live_state.get("traffic_observation")
-        observation_available = provenance != "unavailable" and bool(resolution.get("source_mapping_matched")) and current_source_id is not None
+        # A timestamp alone cannot establish fresh, source-qualified observation.
+        observation_available = False
         if isinstance(qualified, dict):
             observation_available = observation_for_junction(
                 qualified, observation_intersection_id, current_source_id,
