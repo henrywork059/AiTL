@@ -36,7 +36,7 @@ export async function browser() {
   const call=(method,params={})=>new Promise((resolve,reject)=>{const request=++id;const timer=setTimeout(()=>{pending.delete(request);reject(Error('CDP timeout '+method));},15000);pending.set(request,{resolve,reject,timer});ws.send(JSON.stringify({id:request,method,params}));});
   const evaluate=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result?.value;};
   await call('Runtime.enable');await call('Page.enable');
-  return {call,evaluate,errors,networkErrors,consoleErrors,close(){ws.close();child.kill();}};
+  return {call,evaluate,errors,networkErrors,consoleErrors,on(method,handler){ws.addEventListener('message',event=>{const message=JSON.parse(String(event.data));if(message.method===method)handler(message.params);});},close(){ws.close();child.kill();}};
 }
 
 async function main() {

@@ -3,6 +3,12 @@ import {mkdirSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {browser,delay} from './redesignBrowser.mjs';
 const b=await browser();
+const syntheticFrame=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="1280" height="720" fill="#262626"/></svg>').toString('base64');
+const imageErrors=[];
+b.on('Fetch.requestPaused', params => {
+  void b.call('Fetch.fulfillRequest',{requestId:params.requestId,responseCode:200,responseHeaders:[{name:'Content-Type',value:'image/svg+xml'},{name:'Cache-Control',value:'no-store'}],body:syntheticFrame}).catch(error=>imageErrors.push(String(error)));
+});
+await b.call('Fetch.enable',{patterns:[{urlPattern:'*/api/inference/frame?*',resourceType:'Image'},{urlPattern:'*/api/camera/preview/*',resourceType:'Image'}]});
 const url=process.env.MESH_TRACKING_FIXTURE_URL || (process.env.MESH_URL || 'http://127.0.0.1:5173')+'/trials/tracking.html';
 const output=resolve(process.env.MESH_EVIDENCE || '../../../../outputs/tracking-ui');mkdirSync(output,{recursive:true});
 const wait=async(expression,message)=>{for(let i=0;i<150;i++){if(await b.evaluate(`Boolean(${expression})`))return;await delay(100);}throw Error(message);};
@@ -14,6 +20,7 @@ try {
   await b.call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
   await b.call('Page.navigate',{url});
   await wait(`document.querySelector('[data-observed-trail]') && document.querySelector('[data-predicted-path]')`,'Initial tracking overlay unavailable');
+  assert(await b.evaluate(`(()=>{const i=document.querySelector('.live-camera-image');return i && i.naturalWidth===1280 && i.currentSrc===i.src;})()`),'Requested fixture image must be decoded without URL replacement');
   assert.equal(await b.evaluate(`document.querySelector('[data-predicted-path]').getAttribute('stroke-dasharray')`),'8 6');
   assert(await b.evaluate(`document.querySelector('.experimental-tracking-panel').textContent.includes('Unavailable')`));
   await b.evaluate(`(()=>{const l=[...document.querySelectorAll('label')].find(l=>l.textContent.trim()==='Predicted paths');l.querySelector('input').click();})()`);
@@ -49,5 +56,6 @@ try {
   await shot('analytics-'+width);
   console.log('[PASS] tracking preview/analytics '+width+'; dashed prediction toggle, retired response, stale/model rejection, disabled legacy parity, source/geometry isolation');
  }
+ assert.equal(imageErrors.length,0,JSON.stringify(imageErrors));
  assert.equal(b.errors.length,0,JSON.stringify(b.errors));
 }finally{b.close();}

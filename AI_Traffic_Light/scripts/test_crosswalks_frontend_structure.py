@@ -60,7 +60,8 @@ def main() -> None:
     assert "enabled: !changingCameraMode && !refreshing" in app
     assert "CAMERA_POLL_PAGES" not in app
     assert all(f'case "{page}":' in app for page in ("crosswalks", "dataset_capture"))
-    assert "onCameraStatusChange={setCameraStatus}" in read("App.tsx")
+    assert "onCameraStatusChange={publishCameraStatus}" in app
+    assert "setCameraReceived(next?received:null)" in app
     assert ".crosswalk-region-overlay" in read("pages/crosswalkRegionEditor.css")
     assert 'method: "PUT"' in read("lib/crosswalksApi.ts")
     assert '"/api/crosswalks"' in read("lib/crosswalksApi.ts")
