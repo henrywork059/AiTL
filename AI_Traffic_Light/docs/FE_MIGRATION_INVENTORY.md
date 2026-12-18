@@ -42,3 +42,7 @@ The nested `CrosswalkRegionEditor`, `CrosswalkNetworkPanel`, `NativeSimulationWo
 ## Qualification still required
 
 Baseline browser screenshots at 1440×1000, 1920×1080, 600×900 and 420px, keyboard/touch, reduced motion, source-switch races, Windows runner, physical bench and resource measurements remain unexecuted in this environment. Preserve mandatory CI and record exact candidate evidence when available. No owner PASS is inferred.
+
+## Source interval reconciliation (06–06F)
+
+All 474 extracted intervals in FE_ACTION_MIGRATION.csv now have current source references: 448 unique exact matches and 26 changed/context-resolved entries. These are line-level traces, not proof of exhaustive actions, callback reachability, state preservation or runtime parity. Historical rendered baseline remains missing. Full producer-contract reconciliation remains open.

@@ -726,3 +726,7 @@ Three changed entries traced at 0b38d5b966d1522c1555c2725c3666ae52916cb1: Traffi
 ## Corrective update 06F — remaining nested source intervals
 
 Parent 35504750307b545a0386f599c2bbc4b39a6f17ed. Baseline 1177bd1132210d7eee08ce563042bdb09eaf0812. Unique exact lines / unresolved: SettingsPage 6/1; CrosswalkRegionEditor 27/0; NativeSimulationWorkspace 2/0; NetworkExperimentsPage 20/1; FakeJunctionDemoPage 5/0; CrosswalkNetworkPanel 30/2; LabelingCanvas 9/0. Unresolved positional substitutions removed. Callback bodies and guards require separate review. FE00 counts unchanged; no runtime qualification.
+
+### 06F context follow-up
+
+Four remaining entries traced at bd8ade2df657bf44e87d14c81104e1e9c7a4cf16: guarded settings save, stored experiment selector, movement-conflict and emergency-route draft edits. All 474 extracted intervals now have source entry-point references (448 unique exact matches, 26 changed/context-resolved). This is not exhaustive action inventory or semantic parity; FE00.03/.06/.07 remain partial, .08 missing. No runtime validation.
