@@ -154,7 +154,7 @@ try {
   }
   assert.equal(workspaceForPage("live_ai", "intelligence").id, "intelligence");
   assert.equal(workspaceForPage("live_ai", "network").id, "network");
-  const { sourceKind, phaseAspects, mapPosition, mapStructureKey, mapNode } = require(path.join(temp, "dist/lib/networkMapModel.js"));
+  const { sourceKind, phaseAspects, mapPosition, mapStructureKey, mapNode, sensorLocalPosition } = require(path.join(temp, "dist/lib/networkMapModel.js"));
   assert.equal(sourceKind(["esp32_cam", "simulation"]), "mixed");
   assert.equal(sourceKind(["other_source"]), "unknown");
   assert.deepEqual(phaseAspects("pedestrian_flashing"), {vehicle:"red",pedestrian:"flashing_green"});
@@ -164,6 +164,8 @@ try {
   assert.deepEqual(phaseAspects("unknown"), { vehicle: null, pedestrian: null });
   assert.deepEqual(phaseAspects("pedestrian_green"), { vehicle: "red", pedestrian: "green" });
   assert.deepEqual(mapPosition({ x: 50, y: 50 }), { x: 0, z: 0 });
+  assert.deepEqual(sensorLocalPosition(4,-2,{length:36,width:11.6,lanes:2,rotation_deg:0}),{x:2,z:-1});
+  assert.deepEqual(sensorLocalPosition(4,-2,{length:18,width:5.8,lanes:2,rotation_deg:90}),{x:4,z:-2});
   const rawNode = { id: "j", label: "J", position: { x: 50, y: 50 }, enabled: true,
     cameras: [], warning_count: 0, live: { available: true, source_mapping_matched: false, observation_provenance: "ai_detection", phase: "vehicle_green" } };
   const node = mapNode(rawNode);

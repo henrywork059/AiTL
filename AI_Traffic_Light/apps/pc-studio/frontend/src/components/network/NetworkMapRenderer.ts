@@ -2,10 +2,10 @@ import type { MapPose } from "../../lib/MapViewContext";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { makeSignalVisual, type SignalVisual } from "../signalMeshes";
-import { customGeometry, DEFAULT_JUNCTION_GEOMETRY, mapPosition, mapStructureKey, overlayMarker, phaseAspects, mapDetailLevel, type MapLink, type MapOverlay, type NetworkMapNode } from "../../lib/networkMapModel";
+import { customGeometry, sensorLocalPosition, DEFAULT_JUNCTION_GEOMETRY, mapPosition, mapStructureKey, overlayMarker, phaseAspects, mapDetailLevel, type MapLink, type MapOverlay, type NetworkMapNode } from "../../lib/networkMapModel";
 import { NetworkSimulationVisuals, type MapSimulation } from "./NetworkSimulationVisuals";
 
-type NodeVisual = { group: THREE.Group; detail: THREE.Group; signals: THREE.Group; marker: THREE.Mesh; ring: THREE.Mesh; vehicleVisual:SignalVisual; pedestrianVisual:SignalVisual };
+type NodeVisual = { bounds: THREE.Sphere; group: THREE.Group; detail: THREE.Group; signals: THREE.Group; marker: THREE.Mesh; ring: THREE.Mesh; vehicleVisual:SignalVisual; pedestrianVisual:SignalVisual };
 type Move = { target: THREE.Vector3; position: THREE.Vector3 };
 
 /** One renderer and one set of controls for the entire schematic. */
@@ -98,7 +98,7 @@ export class NetworkMapRenderer {
     this.suspended=false;this.controls.enabled=true;host.prepend(this.renderer.domElement);this.observer.observe(host);this.detailLevel=null;this.resize();
   }
   suspend() {
-    this.suspended=true;this.controls.enabled=false;this.observer.disconnect();this.move=null;
+    this.suspended=true;this.controls.enabled=false;this.observer.disconnect();this.move=null;this.pointer=null;
     if(this.frame!==null){cancelAnimationFrame(this.frame);this.frame=null;}
     if(this.flashTimer!==null){window.clearTimeout(this.flashTimer);this.flashTimer=null;}
     this.renderer.domElement.remove();
@@ -160,7 +160,7 @@ export class NetworkMapRenderer {
     }
     // Concept locations are independent of actual camera calibration.
     for(const sensor of geometry.sensors??[]) {
-      const mount=new THREE.Group(); mount.position.set(sensor.x,0,sensor.z);mount.rotation.y=sensor.heading_deg*Math.PI/180;
+      const mount=new THREE.Group(); const local=sensorLocalPosition(sensor.x,sensor.z,geometry); mount.position.set(local.x,0,local.z);mount.rotation.y=sensor.heading_deg*Math.PI/180;
       this.box(mount,0,sensor.height/2,0,.16,sensor.height,.16,"kerb");
       this.box(mount,0,sensor.height,0,.85,.5,.5,"device");
       this.box(mount,0,sensor.height+.02,.27,.63,.12,.04,"accent");
@@ -178,7 +178,9 @@ export class NetworkMapRenderer {
     ring.rotation.x = -Math.PI / 2; ring.position.y = .04; ring.scale.setScalar(Math.max(10.5, geometry.length / 2 + 1));
     group.add(marker, ring);
     this.root.add(group);
-    this.visuals.set(node.id, { group, detail, signals, marker, ring, vehicleVisual, pedestrianVisual });
+    group.updateMatrixWorld(true);
+    const bounds=new THREE.Box3().setFromObject(group).getBoundingSphere(new THREE.Sphere());
+    this.visuals.set(node.id, { bounds, group, detail, signals, marker, ring, vehicleVisual, pedestrianVisual });
   }
   private buildLinks(links: MapLink[]) {
     const positions = new Map(this.nodes.map(node => [node.id, mapPosition(node.position)]));
@@ -314,7 +316,11 @@ export class NetworkMapRenderer {
     if (!p || e.button !== 0 || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 5) return;
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.raycaster.setFromCamera(new THREE.Vector2((e.clientX - rect.left) / rect.width * 2 - 1, -(e.clientY - rect.top) / rect.height * 2 + 1), this.camera);
-    const hit = this.raycaster.intersectObjects([...this.visuals.values()].map(v => v.group), true)[0];
+    const hit = this.raycaster.intersectObjects([...this.visuals.values()].filter(v=>v.group.visible).map(v => v.group), true).find(hit=>{
+      let object:THREE.Object3D|null=hit.object;
+      while(object){if(!object.visible)return false;object=object.parent;}
+      return true;
+    });
     let object: THREE.Object3D | null = hit?.object ?? null;
     while (object && !object.userData.junctionId) object = object.parent;
     if (object) this.select(String(object.userData.junctionId));
@@ -342,10 +348,8 @@ export class NetworkMapRenderer {
     for (const node of this.nodes) {
       const v = this.visuals.get(node.id);
       if (!v) continue;
-      const g=node.geometry??DEFAULT_JUNCTION_GEOMETRY;
-      const p=mapPosition(node.position);
-      const radius=Math.max(g.length,g.width, g.shape&&g.shape!=="midblock"?18*g.width/5.8:0)*.8+5;
-      v.group.visible=this.frustum.intersectsSphere(new THREE.Sphere(new THREE.Vector3(p.x,2,p.z),radius));
+      v.group.visible=this.frustum.intersectsSphere(v.bounds);
+      if(!v.group.visible)continue;
       v.group.children.forEach(child => { if (child !== v.marker && child !== v.ring) child.visible = !far; });
       v.marker.visible = far || this.overlay !== "overview";
       v.marker.material = this.materials[overlayMarker(node, this.overlay, this.linked.has(node.id))];
@@ -355,8 +359,8 @@ export class NetworkMapRenderer {
       const pedestrianAspect=aspects.pedestrian==="flashing_green"?(this.reducedMotion.matches || Math.floor(performance.now()/500)%2===0?"green":null):aspects.pedestrian;
       v.vehicleVisual.setAspect(aspects.vehicle);v.pedestrianVisual.setAspect(pedestrianAspect);
     }
-    this.vehicleSignal.group.visible = this.pedestrianSignal.group.visible = Boolean(selected && near && !customGeometry(selected.geometry));
-    if (selected && near && !customGeometry(selected.geometry)) {
+    this.vehicleSignal.group.visible = this.pedestrianSignal.group.visible = Boolean(selected && near && this.visuals.get(selected.id)?.group.visible && !customGeometry(selected.geometry));
+    if (selected && near && this.visuals.get(selected.id)?.group.visible && !customGeometry(selected.geometry)) {
       const p = mapPosition(selected.position), aspects = phaseAspects(selected.observed ? selected.phase : null);
       this.vehicleSignal.group.position.set(p.x + 2, .15, p.z - 3.8);
       this.pedestrianSignal.group.position.set(p.x - 2, .15, p.z + 3.8);
@@ -364,7 +368,7 @@ export class NetworkMapRenderer {
       this.pedestrianSignal.group.rotation.y = Math.PI;
       this.vehicleSignal.setAspect(aspects.vehicle); this.pedestrianSignal.setAspect(aspects.pedestrian==="flashing_green"?(this.reducedMotion.matches || Math.floor(performance.now()/500)%2===0?"green":null):aspects.pedestrian);
     }
-    if(!far && !this.reducedMotion.matches && this.flashTimer===null && this.nodes.some(node=>node.observed&&node.phase==="pedestrian_flashing")) {
+    if(!far && !this.reducedMotion.matches && this.flashTimer===null && this.nodes.some(node=>this.visuals.get(node.id)?.group.visible&&node.observed&&node.phase==="pedestrian_flashing")) {
       this.flashTimer=window.setTimeout(()=>{this.flashTimer=null;this.schedule();},500);
     }
     this.simulation.group.visible = !far;

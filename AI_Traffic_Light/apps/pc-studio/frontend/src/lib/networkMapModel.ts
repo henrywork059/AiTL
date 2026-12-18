@@ -65,4 +65,8 @@ export function mapAlertNodes(nodes: NetworkMapNode[]): NetworkMapNode[] {
   return nodes.filter(n=>n.warning || Boolean(n.alerts?.length)).sort((a,b)=>priority(b)-priority(a)||a.label.localeCompare(b.label)||a.id.localeCompare(b.id));
 }
 
+/** Schematic sensor offsets are metres in the local road frame, not scaled road fractions. */
+export function sensorLocalPosition(x:number,z:number,geometry:JunctionGeometry):{x:number;z:number} {
+  return {x:x*18/geometry.length,z:z*5.8/geometry.width};
+}
 export function mapDetailLevel(distance:number): "far"|"middle"|"near" { return distance>145?"far":distance<55?"near":"middle"; }

@@ -42,17 +42,17 @@ export function NetworkPage({ cameraStatus, onConfigure, onAnalytics, inspection
       const started = Date.now();
       const [data,crossingStatus] = await Promise.all([fetchJunctionNetworkOverview(context.signal),fetchCrosswalkSignalNetwork(context.signal).catch(()=>null)]);
       if (!context.isCurrent()) return;
-      setCrossings(crossingStatus?.simulation_only===true&&crossingStatus.crosswalks&&typeof crossingStatus.crosswalks==="object"?{data:crossingStatus,received:started}:null);
-      setScene(null);
-      setSnapshot({ data, receivedAt: started }); setAvailable(true); setError(null);
-      setSelected(current => current && data.junctions.some(node => node.id === current) ? current : data.network.active_intersection_id);
-      const events = networkEvents(data, Date.now()-started);
-      if (events.length) setFeed(current => mergeNetworkEvents(current, events));
       let nextScene: SimulationScene | null = null;
       if (data.simulation_enabled && data.source_mapping_matched && data.observation_provenance === "simulation" && data.current_frame_source_id) {
         try { nextScene = await fetchSimulationScene(data.current_frame_source_id, context.signal); } catch { /* Scene unavailable. */ }
       }
-      if (context.isCurrent()) setScene(nextScene);
+      if (!context.isCurrent()) return;
+      setCrossings(crossingStatus?.simulation_only===true&&crossingStatus.crosswalks&&typeof crossingStatus.crosswalks==="object"?{data:crossingStatus,received:started}:null);
+      setSnapshot({ data, receivedAt: started }); setAvailable(true); setError(null);
+      setSelected(current => current && data.junctions.some(node => node.id === current) ? current : data.network.active_intersection_id);
+      const events = networkEvents(data, Date.now()-started);
+      if (events.length) setFeed(current => mergeNetworkEvents(current, events));
+      setScene(nextScene);
     } catch (reason) {
       if (!context.isCurrent()) return;
       setAvailable(false); setScene(null);setCrossings(null);
