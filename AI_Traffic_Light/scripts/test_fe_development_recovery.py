@@ -33,6 +33,15 @@ def conflict(call):
         raise AssertionError("Stale expected configuration was accepted")
 
 
+def invalid_recovery(call):
+    try:
+        call()
+    except AppError as error:
+        assert error.status_code == 422
+    else:
+        raise AssertionError("Malformed recovery was accepted")
+
+
 def main():
     with TemporaryDirectory(prefix="mesh-recovery-") as directory:
         root = Path(directory)
@@ -56,6 +65,14 @@ def main():
             assert response["saved_data_deleted"] is False
             conflict(lambda: recovery.recover_configuration("runtime", sections["runtime"], sections["runtime"]))
             assert runtime.get()["training_patience"] == 19
+            runtime_before = (root / "runtime.json").read_bytes()
+            invalid_recovery(lambda: recovery.recover_configuration("runtime", {}, runtime.get()))
+            invalid_recovery(lambda: recovery.recover_configuration("runtime", {**runtime.get(), "unexpected": True}, runtime.get()))
+            assert (root / "runtime.json").read_bytes() == runtime_before
+            for malformed in (None, {}, "zones", [None]):
+                invalid_recovery(lambda: recovery.recover_configuration("zones", {"zones": malformed}, sections["zones"]))
+                invalid_recovery(lambda: recovery.recover_configuration("zones", sections["zones"], {"zones": malformed}))
+            assert zones.zones() == sections["zones"]
             for section in ("junctions", "crosswalks", "zones", "signal_rules", "retention"):
                 response = recovery.recover_configuration(section, sections[section], sections[section])
                 assert response["physical_output_allowed"] is False
@@ -65,6 +82,8 @@ def main():
         zones.save(updated, expected_zones=initial)
         before = (root / "zones.json").read_bytes()
         conflict(lambda: zones.save(initial, expected_zones=initial))
+        assert (root / "zones.json").read_bytes() == before
+        conflict(lambda: zones.reset_defaults(expected_zones=initial))
         assert (root / "zones.json").read_bytes() == before
         old = rules.get_config()
         new = {**old, "mode": "adaptive"}

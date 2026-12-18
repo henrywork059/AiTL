@@ -20,7 +20,7 @@ export async function decodeConfigurationBackup(value:unknown):Promise<{backup:C
   return {backup:v as ConfigurationBackup,sections};
 }
 export function recoverConfiguration(section:ConfigurationSection, configuration:Record<string,unknown>, expected:Record<string,unknown>) {
-  return requestJsonStrict<{section:ConfigurationSection; configuration:Record<string,unknown>; physical_output_allowed:false}>(`${API_BASE}/api/settings/configuration-recovery`,{
+  return requestJsonStrict<{section:ConfigurationSection; configuration:Record<string,unknown>; physical_output_allowed:false; scope:"single_configuration_section"; saved_data_deleted:false}>(`${API_BASE}/api/settings/configuration-recovery`,{
     method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({section,configuration,expected_configuration:expected,confirmed:true}),
   });
 }

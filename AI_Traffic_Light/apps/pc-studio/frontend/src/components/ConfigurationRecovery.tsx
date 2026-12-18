@@ -31,8 +31,8 @@ export function ConfigurationRecovery({onRecovered}:{onRecovered:(section:Config
     const applied=await decodeConfigurationBackup(await fetchConfigurationBackup());
     if(!await confirmAction("Replace the applied "+chosen+" configuration with the inspected backup section? "+(chosen==="retention"?"Restored retention limits can permanently prune occupancy/flow and explicitly limited controller-event metadata during later compaction. ":"")+"Existing drafts are retained and must be reloaded or reconciled. Datasets, labels, models and saved history are excluded."))return;
     const saved=await recoverConfiguration(chosen,configuration,applied.sections[chosen]);
-    if(saved.section!==chosen || saved.physical_output_allowed!==false)throw Error("Recovery acknowledgment invalid; inspect the owning workspace before retrying.");
-    setMessage(chosen+" configuration restored. Reload its owning workspace before further edits; other sections and saved data were not changed.");
+    if(saved.section!==chosen || saved.physical_output_allowed!==false || saved.scope!=="single_configuration_section" || saved.saved_data_deleted!==false)throw Error("Recovery acknowledgment invalid; inspect the owning workspace before retrying.");
+    setMessage(chosen+" configuration restored. Reload its owning workspace before further edits; other configuration sections were not replaced. No saved data was deleted by this recovery request.");
     onRecovered(chosen);
   }
   return <section className="panel page-stack"><h2>Configuration backup and recovery</h2>
