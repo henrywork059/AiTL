@@ -8,8 +8,8 @@ const LABELS: Record<DemoScenario, string> = {
   late_ack: "Late acknowledgment", disconnect: "Disconnect", manual_stop: "Explicit stop",
 };
 
-export function FakeJunctionDemoPage() {
-  const [scenario, setScenario] = useState<DemoScenario>("nominal");
+export function FakeJunctionDemoPage({scenario:initialScenario,onScenarioChange}:{scenario?:DemoScenario;onScenarioChange?:(value:DemoScenario)=>void}={}) {
+  const [scenario, setScenario] = useState<DemoScenario>(initialScenario??"nominal");
   const [authorized, setAuthorized] = useState(false);
   const [busy, setBusy] = useState(false);
   const [report, setReport] = useState<FakeDemoReport | null>(null);
@@ -44,7 +44,7 @@ export function FakeJunctionDemoPage() {
       <p className="placeholder-copy">Execute isolated fake lighting and speaker leases, with virtual time and no connection to cameras, live traffic signals or physical devices. No sound is played.</p></div>
       <span className="status-pill muted">Simulation only</span></div>
     <div className="form-grid">
-      <label>Scenario<select aria-label="Demo scenario" value={scenario} disabled={busy} onChange={e=>setScenario(e.target.value as DemoScenario)}>
+      <label>Scenario<select aria-label="Demo scenario" value={scenario} disabled={busy} onChange={e=>{const next=e.target.value as DemoScenario;setScenario(next);onScenarioChange?.(next);}}>
         {DEMO_SCENARIOS.map(key=><option key={key} value={key}>{LABELS[key]}</option>)}
       </select></label>
       <label><input aria-label="Authorize fake leases" type="checkbox" checked={authorized} disabled={busy} onChange={e=>setAuthorized(e.target.checked)}/> Authorize fake leases for this run only</label>

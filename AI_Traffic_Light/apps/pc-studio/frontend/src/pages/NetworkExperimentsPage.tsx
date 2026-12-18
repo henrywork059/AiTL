@@ -10,16 +10,18 @@ import "./networkExperiments.css";
 
 function format(value: number | null) { return value === null ? "Unavailable" : new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value); }
 
-export function NetworkExperimentsPage() {
-  const [duration, setDuration] = useState(120);
-  const [density, setDensity] = useState<"light" | "normal" | "busy">("normal");
-  const [seed, setSeed] = useState(27027);
-  const [interval, setInterval] = useState(1);
-  const [transfer, setTransfer] = useState(70);
-  const [emergency, setEmergency] = useState(true);
-  const [label, setLabel] = useState("");
+type NetworkDraft = {duration:number;density:"light"|"normal"|"busy";seed:number;interval:number;transfer:number;emergency:boolean;label:string;linkId:string};
+export function NetworkExperimentsPage({draft,onDraftChange}:{draft?:NetworkDraft;onDraftChange?:(value:NetworkDraft)=>void}={}) {
+  const [duration, setDuration] = useState(draft?.duration ?? 120);
+  const [density, setDensity] = useState<"light" | "normal" | "busy">(draft?.density ?? "normal");
+  const [seed, setSeed] = useState(draft?.seed ?? 27027);
+  const [interval, setInterval] = useState(draft?.interval ?? 1);
+  const [transfer, setTransfer] = useState(draft?.transfer ?? 70);
+  const [emergency, setEmergency] = useState(draft?.emergency ?? true);
+  const [label, setLabel] = useState(draft?.label ?? "");
   const [links, setLinks] = useState<JunctionLink[]>([]);
-  const [linkId, setLinkId] = useState("");
+  const [linkId, setLinkId] = useState(draft?.linkId ?? "");
+  useEffect(()=>{onDraftChange?.({duration,density,seed,interval,transfer,emergency,label,linkId});},[duration,density,seed,interval,transfer,emergency,label,linkId,onDraftChange]);
   const [topologyError, setTopologyError] = useState<string | null>(null);
   const [runs, setRuns] = useState<NetworkExperimentSummary[]>([]);
   const [listingAvailable, setListingAvailable] = useState(false);

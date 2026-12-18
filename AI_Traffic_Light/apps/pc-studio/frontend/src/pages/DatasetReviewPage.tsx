@@ -1,4 +1,5 @@
 import { createRecordNavigationGate } from "../lib/recordNavigation";
+import { useWorkspaceVisible } from "../lib/WorkspaceVisibility";
 import { useDraftExitGuard } from "../lib/useDraftExitGuard";
 import { apiErrorMessage } from "../lib/apiClient";
 import { confirmAction, useNotifications } from "../components/Overlays";
@@ -26,6 +27,7 @@ import type {
 import "./datasetReview.css";
 
 export function DatasetReviewPage({targetCaptureId,onClearTarget}:{targetCaptureId?:string|null;onClearTarget?:()=>void}={}) {
+  const visible=useWorkspaceVisible();
   const resolvedTarget=useRef<string|null>(null);
   const navigationGate=useRef(createRecordNavigationGate()).current;
   const [captures, setCaptures] = useState<CaptureSummary[]>([]);
@@ -60,7 +62,7 @@ export function DatasetReviewPage({targetCaptureId,onClearTarget}:{targetCapture
   const busy = loading || refreshing || saving || deleting || building;
   useEffect(()=>{
     if(!targetCaptureId){resolvedTarget.current=null;return;}
-    if(loading||busy||resolvedTarget.current===targetCaptureId)return;
+    if(!visible||loading||busy||!listAvailable||resolvedTarget.current===targetCaptureId)return;
     const request=navigationGate.begin();
     void (async()=>{
       const accepted=!dirty||await confirmAction("Discard unsaved labels and inspect the requested capture?");
@@ -72,7 +74,7 @@ export function DatasetReviewPage({targetCaptureId,onClearTarget}:{targetCapture
       setDirty(false);
     })();
     return request.retire;
-  },[targetCaptureId,loading,busy,dirty,captures,selectedCaptureId,navigationGate]);
+  },[targetCaptureId,visible,loading,busy,listAvailable,dirty,captures,selectedCaptureId,navigationGate]);
   const currentDocument = loadedLabelRevision === labelRevision && selectedCapture && labelDocument?.capture_id === selectedCapture.capture_id && labelDocument.width === selectedCapture.width && labelDocument.height === selectedCapture.height ? labelDocument : null;
 
   const imageReady = Boolean(selectedCapture && decodedImage?.captureId === selectedCapture.capture_id && decodedImage.revision === labelRevision && decodedImage.width === selectedCapture.width && decodedImage.height === selectedCapture.height && currentDocument);
@@ -295,7 +297,10 @@ export function DatasetReviewPage({targetCaptureId,onClearTarget}:{targetCapture
                 disabled={busy || !listAvailable}
                 onClick={async () => {
                   if (capture.capture_id === selectedCaptureId) return;
-                  if (dirty && !(await confirmAction("Discard unsaved label changes and switch images?"))) return;
+                  const request=navigationGate.begin();
+                  if (dirty && !(await confirmAction("Discard unsaved label changes and switch images?"))) {request.retire();return;}
+                  if(!request.isCurrent())return;
+                  request.retire();
                   setDecodedImage(null);
                   setLabelDocument(null);
                   setLoadedLabelRevision(null);

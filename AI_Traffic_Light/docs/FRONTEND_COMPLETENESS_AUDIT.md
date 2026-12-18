@@ -758,3 +758,7 @@ Retain Simulation Lab parent form/results across tool hiding and ordinary naviga
 ## Corrective update 06M
 
 Capture confirmation ownership uses retireable tokens; only current requests can resolve, canceled drafts retained, same-record discard reloads labels. Pending exact target owns selection rather than initial list refresh. Ordinary record/intelligence navigation clears previous target; explicit requests publish after navigation. Network evidence checks returned run identity and prototype scope. Behavioral unit regression source exercises supersession and retirement, not browser confirmation. Nested simulation child state remains intentionally retired on hiding; no safe complete retention implementation in this batch. FE00.03/.06/.07 remain partial; .08 missing historical evidence. No runtime validation.
+
+## Corrective update 06N
+
+Lift network experiment input draft, fake scenario selection and native camera view into retained Simulation Lab parent; interactive children still unmount, fake authorization never retained. Native internal scenario settings and nested stored result selection remain unpreserved. Capture target resolution waits for visible verified listing; manual selection uses navigation gate. No new behavioral regression source or exhaustive contract reconciliation in this batch. FE00.03/.06/.07 partial; .08 missing. No tests executed.
