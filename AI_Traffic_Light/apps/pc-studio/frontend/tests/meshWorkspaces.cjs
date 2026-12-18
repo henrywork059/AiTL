@@ -84,11 +84,15 @@ try {
   assert.equal(languagePreference("zh-Hant"),"zh-Hant");assert.equal(languagePreference("invalid"),"en");
   assert.equal(booleanPreference("false",true),true);assert.equal(booleanPreference(false,true),false);
   assert.equal(readViewPreference("inspection"),null); // storage absent in Node
-  const { chooseInspectionSource, inspectionSelection, sameInspection } = require(path.join(temp, "dist/lib/inspectionSelection.js"));
+  const { chooseInspectionSource, inspectionSelection, sameInspection, selectInspectionSource } = require(path.join(temp, "dist/lib/inspectionSelection.js"));
   assert.equal(chooseInspectionSource(["a","b"],"b","a"),"b");
   assert.equal(chooseInspectionSource(["a"],"b","b"),"a");
   assert.equal(chooseInspectionSource([],"b","a"),null);
   const selection=inspectionSelection({id:"j",source_ids:["a","b"],primary_source_id:"a"},null);
+  assert.equal(selection.preferredSourceId,"a");
+  assert.equal(selectInspectionSource(selection,"unassigned"),selection);
+  assert.equal(selectInspectionSource(selection,"a"),selection);
+  assert.deepEqual(selectInspectionSource(selection,"b"),{...selection,preferredSourceId:"b"});
   assert.equal(selection.preferredSourceId,"a");
   assert.equal(inspectionSelection({id:"other",source_ids:["a","b"],primary_source_id:"b"},selection).preferredSourceId,"b");
   assert.ok(sameInspection(selection,{...selection,sourceIds:["a","b"]}));

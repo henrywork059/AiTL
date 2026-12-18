@@ -8,3 +8,9 @@ export function inspectionSelection(node: { id: string; source_ids: string[]; pr
 export function sameInspection(a: InspectionSelection | null, b: InspectionSelection | null): boolean {
   return a === b || Boolean(a && b && a.id === b.id && a.preferredSourceId === b.preferredSourceId && JSON.stringify(a.sourceIds) === JSON.stringify(b.sourceIds));
 }
+
+/** A source change cannot introduce an unassigned source into shared inspection. */
+export function selectInspectionSource(selection: InspectionSelection, sourceId: string): InspectionSelection {
+  if (!selection.sourceIds.includes(sourceId) || selection.preferredSourceId === sourceId) return selection;
+  return {...selection, preferredSourceId: sourceId};
+}

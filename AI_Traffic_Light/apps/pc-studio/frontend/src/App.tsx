@@ -19,7 +19,7 @@ import { PresentationProvider } from "./lib/PresentationContext";
 import { AppStatusBar } from "./components/AppStatusBar";
 import { AppShell } from "./layout/AppShell";
 import { inspectionPreference, readViewPreference, writeViewPreference } from "./lib/viewPreferences";
-import { sameInspection, type InspectionSelection } from "./lib/inspectionSelection";
+import { sameInspection, selectInspectionSource, type InspectionSelection } from "./lib/inspectionSelection";
 import { WorkspaceVisibility } from "./lib/WorkspaceVisibility";
 import { WORKSPACES, workspaceForPage, type WorkspaceId } from "./constants/workspaces";
 import { useSerialPolling } from "./lib/useSerialPolling";
@@ -289,7 +289,7 @@ function StudioApp() {
         return (
           <LiveAiPage
             context={inspection ? {sourceIds: inspection.sourceIds, preferredSourceId: inspection.preferredSourceId, junctionId: inspection.id} : undefined}
-            onSourceChange={id => { if (inspection) updateInspection({...inspection, preferredSourceId:id}); }}
+            onSourceChange={id => setInspection(current => current ? selectInspectionSource(current, id) : current)}
             zones={zones}
             cameraStatus={currentCameraStatus}
             onRefresh={refreshAll}

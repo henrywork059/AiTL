@@ -25,6 +25,8 @@ export function AppShell({ activePage, workspace, onPageChange, onWorkspaceChang
   const [headerOpen,setHeaderOpen]=useState(true);
   const [railOpen, setRailOpen] = useState(false);
   const railToggle = useRef<HTMLButtonElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
+  const headerToggle = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (!railOpen) return; const close = (event: KeyboardEvent) => { if (event.key === "Escape") { setRailOpen(false); railToggle.current?.focus(); } }; document.addEventListener("keydown",close); return () => document.removeEventListener("keydown",close); }, [railOpen]);
   const { active, language, setLanguage, toggle, notice, t } = usePresentation();
   const layer = layerForWorkspace(workspace);
@@ -36,10 +38,10 @@ export function AppShell({ activePage, workspace, onPageChange, onWorkspaceChang
 
   return <div className={`mesh-app ${headerOpen ? "" : "mesh-header-collapsed"} ${railOpen ? "mesh-rail-open" : ""}`}>
     <TooltipLayer />
-    <a className="workspace-skip-link" href="#workspace-content">{t("Skip to workspace")}</a>
-    <header className="mesh-header" onDoubleClick={event=>{if(!(event.target as HTMLElement).closest("button,input,select,a"))setHeaderOpen(current=>!current);}}>
+    <a className="workspace-skip-link" href="#workspace-content" onClick={event=>{event.preventDefault();mainRef.current?.focus();}}>{t("Skip to workspace")}</a>
+    <header className="mesh-header" onDoubleClick={event=>{if(!(event.target as HTMLElement).closest("button,input,select,a")){if(headerOpen)headerToggle.current?.focus();setHeaderOpen(current=>!current);}}}>
       <div className="mesh-brand"><strong>M.E.S.H.</strong><span>PC Studio</span></div>
-      <button type="button" aria-expanded={headerOpen} aria-controls="mesh-header-layers mesh-header-tools" onClick={()=>setHeaderOpen(current=>!current)}>{headerOpen?"Collapse header":"Expand header"}</button>
+      <button ref={headerToggle} type="button" aria-expanded={headerOpen} aria-controls="mesh-header-layers mesh-header-tools" onClick={()=>setHeaderOpen(current=>!current)}>{headerOpen?"Collapse header":"Expand header"}</button>
       <nav id="mesh-header-layers" hidden={!headerOpen} className="mesh-layers" aria-label="Application layers">
         {LAYERS.map(item => <button key={item.id} type="button" aria-current={layer === item.id ? "true" : undefined}
           onClick={() => { if (layer !== item.id) onWorkspaceChange(item.workspaces[0].id); }}>{t(item.label)}</button>)}
@@ -67,7 +69,7 @@ export function AppShell({ activePage, workspace, onPageChange, onWorkspaceChang
       </nav>
       <div className="mesh-rail-version">{APP_VERSION_LABEL}</div>
     </aside>
-    <main className="mesh-main" id="workspace-content" tabIndex={-1}>
+    <main ref={mainRef} className="mesh-main" id="workspace-content" tabIndex={-1}>
       <header className="mesh-page-header"><h1>{t(current.label)}</h1>
         {activePage !== current.first && <span>{t(PAGE_DETAILS[activePage].label)}</span>}
       </header>
