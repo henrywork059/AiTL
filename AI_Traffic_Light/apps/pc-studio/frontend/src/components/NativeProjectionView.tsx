@@ -2,6 +2,7 @@ import {useCallback,useEffect,useLayoutEffect,useRef,useState} from "react";
 import {fetchNativeProjection,fetchNativeEvaluation,nativeEvaluationCommand,nativeEvaluationCaptureUrl,fetchExactNativeFrame,nativeEvaluationExportUrl,runNativeComparison,evaluateNativeControl,type NativeControlReport,renewNativeCamera,releaseNativeCamera,type NativeProjectionScene,type NativeProjectionResponse,type NativeEvaluationState} from "../lib/remoteCameraApi";
 import {useSerialPolling} from "../lib/useSerialPolling";
 import {NativeRoad3D} from "./NativeRoad3D";
+import {initialNativeScenarioDraft,updateNativeScenarioDraft,type NativeScenarioDraft} from "../lib/nativeScenarioDraft";
 import {NativeRegionDraft} from "./NativeRegionDraft";
 
 const SOURCE_TRANSFORM:Record<string,string>={
@@ -43,7 +44,7 @@ function appliedPhase(signal:NativeProjectionScene["signal"]):string{
   if(!signal||typeof signal.applied_vehicle_go!=="boolean"||typeof signal.applied_pedestrian_walk!=="boolean")return "Unknown";
   return signal.applied_vehicle_go&&signal.applied_pedestrian_walk?"Conflicting observation":signal.applied_vehicle_go?"Vehicle":signal.applied_pedestrian_walk?"Pedestrian":"No new entry";
 }
-function NativeContent({sourceId,standalone,profile,initialGeometry,cameraWorkspace=false,workspace=false}:{sourceId:string;standalone:boolean;profile?:string;initialGeometry?:string;cameraWorkspace?:boolean;workspace?:boolean}){
+function NativeContent({sourceId,standalone,profile,initialGeometry,cameraWorkspace=false,workspace=false,scenarioDraft,onScenarioDraftChange}:{scenarioDraft?:NativeScenarioDraft;onScenarioDraftChange?:(value:NativeScenarioDraft)=>void;sourceId:string;standalone:boolean;profile?:string;initialGeometry?:string;cameraWorkspace?:boolean;workspace?:boolean}){
   const [scene,setScene]=useState<NativeProjectionScene|null>(null);
   const [state,setState]=useState<NativeEvaluationState|null>(null);
   const [status,setStatus]=useState("Loading native preview");
@@ -70,15 +71,14 @@ function NativeContent({sourceId,standalone,profile,initialGeometry,cameraWorksp
   const observed=history.identity===historyIdentity?history.rows:[];
   // A view change is presentation-only. Retire playback/draft, not the scenario form or session.
   useLayoutEffect(()=>{play.current=null;setPlaying(false);setRegion(false);},[sourceId]);
-  const [seed,setSeed]=useState(42);
-  const [duration,setDuration]=useState(500);
+  const [localDraft,setLocalDraft]=useState(()=>initialNativeScenarioDraft(initialGeometry));
+  const draft=scenarioDraft??localDraft;
+  const {seed,duration,density,geometry,engine,mode}=draft;
+  const updateDraft=(patch:Partial<NativeScenarioDraft>)=>{const next=updateNativeScenarioDraft(draft,patch);if(onScenarioDraftChange)onScenarioDraftChange(next);else setLocalDraft(next);};
   const validSeed=Number.isInteger(seed)&&seed>=0&&seed<=2147483647;
   const [failed,setFailed]=useState(false);
   const [pending,setPending]=useState(false);
-  const [density,setDensity]=useState("normal");
-  const [geometry,setGeometry]=useState(initialGeometry??"standard");
-  const [engine,setEngine]=useState<"native"|"reference">("native");
-  const [mode,setMode]=useState("fixed");
+
   const latest=useRef({epoch:"",generation:-1,tick:-1});
   const active=useRef<AbortController|null>(null);
   const owner=useRef<string|null>(null);
@@ -230,13 +230,13 @@ function NativeContent({sourceId,standalone,profile,initialGeometry,cameraWorksp
         {three&&<><button type="button" onClick={()=>setTop(!top)}>{top?"Native perspective":"Native top"}</button><button type="button" onClick={()=>setDetail(!detail)}>{detail?"Native overview":"Native detail"}</button></>}
         {standalone&&<button type="button" onClick={()=>{setRegion(false);setThree(false);setImage(!image);}}>{image?"Scene":"PNG"}</button>}</>}
       {standalone&&state&&state.status!=="disabled"&&<>
-        <span className="status-pill muted">Next start/reset</span><select aria-label="Evaluation engine" value={engine} disabled={pending||state.status==="busy"} onChange={e=>{const next=e.target.value as "native"|"reference";setEngine(next);if(next==="reference"&&geometry.startsWith("midblock"))setGeometry("standard");}}><option value="native">SUMO</option><option value="reference">Finite reference</option></select>
-        <select aria-label="Native geometry" value={geometry} disabled={pending} onChange={e=>setGeometry(e.target.value)}><option value="standard">Standard junction</option><option value="compact">Compact junction</option><option value="elongated">Elongated junction</option>{engine==="native"&&<><option value="midblock">Midblock · cyclic slots (trial)</option><option value="midblock_compact">Midblock · compact</option><option value="midblock_wide">Midblock · wider crossing</option></>}</select>
-        <select aria-label="Native density" value={density} disabled={pending} onChange={e=>setDensity(e.target.value)}><option>light</option><option>normal</option><option>busy</option></select>
-        <select aria-label="Native policy" value={mode} disabled={pending} onChange={e=>setMode(e.target.value)}><option>fixed</option><option>adaptive</option></select>
-        <label>Seed <input aria-label="Native seed" type="number" min={0} max={2147483647} value={Number.isNaN(seed)?"":seed} disabled={pending} onChange={e=>setSeed(e.target.valueAsNumber)} style={{width:90}}/></label>
+        <span className="status-pill muted">Next start/reset</span><select aria-label="Evaluation engine" value={engine} disabled={pending||state.status==="busy"} onChange={e=>{const next=e.target.value as "native"|"reference";updateDraft({engine:next});}}><option value="native">SUMO</option><option value="reference">Finite reference</option></select>
+        <select aria-label="Native geometry" value={geometry} disabled={pending} onChange={e=>updateDraft({geometry:e.target.value})}><option value="standard">Standard junction</option><option value="compact">Compact junction</option><option value="elongated">Elongated junction</option>{engine==="native"&&<><option value="midblock">Midblock · cyclic slots (trial)</option><option value="midblock_compact">Midblock · compact</option><option value="midblock_wide">Midblock · wider crossing</option></>}</select>
+        <select aria-label="Native density" value={density} disabled={pending} onChange={e=>updateDraft({density:e.target.value})}><option>light</option><option>normal</option><option>busy</option></select>
+        <select aria-label="Native policy" value={mode} disabled={pending} onChange={e=>updateDraft({mode:e.target.value})}><option>fixed</option><option>adaptive</option></select>
+        <label>Seed <input aria-label="Native seed" type="number" min={0} max={2147483647} value={Number.isNaN(seed)?"":seed} disabled={pending} onChange={e=>updateDraft({seed:e.target.valueAsNumber})} style={{width:90}}/></label>
         <button type="button" disabled={locked||pending||state.status==="busy"||!validSeed} onClick={()=>void command("start",{density,mode,seed,geometry,engine})}>{scene?(engine!==state.engine?"Switch engine (reset)":"Reset evaluation"):"Start evaluation"}</button>
-        {!scene&&<><label>Duration <select value={duration} disabled={pending} onChange={e=>setDuration(Number(e.target.value))}>{[30,60,180,300,500].map(v=><option key={v} value={v}>{v}s</option>)}</select></label><button type="button" disabled={pending||state.status==="busy"||!validSeed} onClick={()=>void compare()}>Compare fixed/adaptive</button>
+        {!scene&&<><label>Duration <select value={duration} disabled={pending} onChange={e=>updateDraft({duration:Number(e.target.value)})}>{[30,60,180,300,500].map(v=><option key={v} value={v}>{v}s</option>)}</select></label><button type="button" disabled={pending||state.status==="busy"||!validSeed} onClick={()=>void compare()}>Compare fixed/adaptive</button>
           {comparisonUrl&&<a href={comparisonUrl} download="mesh-evaluation-comparison.zip" title={comparisonLabel}>Comparison ZIP · {comparisonLabel}</a>}</>}
         {scene&&<>
           <button type="button" disabled={locked||pending||region||scene.paused||scene.tick>=state.max_ticks} onClick={()=>{
@@ -273,11 +273,11 @@ function NativeContent({sourceId,standalone,profile,initialGeometry,cameraWorksp
 }
 
 /** Separate shadow and manually stepped native-only evaluation; neither is a saved camera. */
-export function NativeProjectionView({sourceId,standaloneOnly=false,profile,initialGeometry,cameraWorkspace=false,workspace=false}:{sourceId:string;standaloneOnly?:boolean;profile?:string;initialGeometry?:string;cameraWorkspace?:boolean;workspace?:boolean}){
+export function NativeProjectionView({sourceId,standaloneOnly=false,profile,initialGeometry,cameraWorkspace=false,workspace=false,scenarioDraft,onScenarioDraftChange}:{scenarioDraft?:NativeScenarioDraft;onScenarioDraftChange?:(value:NativeScenarioDraft)=>void;sourceId:string;standaloneOnly?:boolean;profile?:string;initialGeometry?:string;cameraWorkspace?:boolean;workspace?:boolean}){
   const [standalone,setStandalone]=useState(standaloneOnly);
   return <div style={workspace?undefined:{position:"absolute",inset:0}}>
     {/* A camera-owned workspace must retain its lease across presentation-only view changes. */}
-    <NativeContent key={`${standalone}:${cameraWorkspace}:${workspace||cameraWorkspace?"workspace":sourceId}`} sourceId={sourceId} standalone={standalone} profile={profile} initialGeometry={initialGeometry} cameraWorkspace={cameraWorkspace} workspace={workspace}/>
+    <NativeContent key={`${standalone}:${cameraWorkspace}:${workspace||cameraWorkspace?"workspace":sourceId}`} sourceId={sourceId} standalone={standalone} profile={profile} initialGeometry={initialGeometry} cameraWorkspace={cameraWorkspace} workspace={workspace} scenarioDraft={scenarioDraft} onScenarioDraftChange={onScenarioDraftChange}/>
     {!standaloneOnly&&<button type="button" style={{position:"absolute",right:8,top:8,zIndex:6}} onClick={()=>setStandalone(!standalone)}>
       {standalone?"Shadow preview":"Standalone evaluation"}
     </button>}

@@ -41,6 +41,7 @@ try {
   fs.copyFileSync(path.join(root, "src/lib/systemSourceStatus.ts"), path.join(temp, "lib/systemSourceStatus.ts"));
   fs.copyFileSync(path.join(root, "src/lib/overlayInteraction.ts"), path.join(temp, "lib/overlayInteraction.ts"));
   fs.copyFileSync(path.join(root, "src/lib/experimentRunState.ts"), path.join(temp, "lib/experimentRunState.ts"));
+  fs.copyFileSync(path.join(root, "src/lib/nativeScenarioDraft.ts"), path.join(temp, "lib/nativeScenarioDraft.ts"));
   fs.copyFileSync(path.join(root, "src/lib/regionDraftState.ts"), path.join(temp, "lib/regionDraftState.ts"));
   fs.copyFileSync(path.join(root, "src/lib/recordNavigation.ts"), path.join(temp, "lib/recordNavigation.ts"));
   fs.copyFileSync(path.join(root, "src/lib/technologyEvidence.ts"), path.join(temp, "lib/technologyEvidence.ts"));
@@ -75,6 +76,15 @@ try {
   assert.equal(chooseStoredRunId(savedRuns,"missing"),"");
   assert.equal(chooseStoredRunId(savedRuns,""),"");
   assert.equal(verifiedExperimentResult("previous",savedRuns[0]),null);
+  const {initialNativeScenarioDraft,updateNativeScenarioDraft}=require(path.join(temp,"dist/lib/nativeScenarioDraft.js"));
+  const nativeDraft=initialNativeScenarioDraft("midblock");
+  const changedNative=updateNativeScenarioDraft(nativeDraft,{engine:"reference",seed:17,duration:180});
+  assert.equal(changedNative.geometry,"standard");
+  assert.equal(changedNative.seed,17);
+  assert.equal(changedNative.duration,180);
+  assert.equal(nativeDraft.geometry,"midblock");
+  assert.deepEqual(Object.keys(changedNative).sort(),["density","duration","engine","geometry","mode","seed"]);
+  assert.equal(updateNativeScenarioDraft(nativeDraft,{seed:NaN}).seed.toString(),"NaN");
   const { regionDraftChanged } = require(path.join(temp,"dist/lib/regionDraftState.js"));
   const region={id:"r",label:"Region",type:"crossing",polygon:[[0,0],[1,0],[1,1]]};
   assert.equal(regionDraftChanged(region,{...region}),false);
