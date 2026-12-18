@@ -7,12 +7,13 @@ execFileSync(process.execPath,[path.join(root,'trials/exportVehicleAssets.mjs'),
 // Keep module resolution inside the frontend so the installed real Three.js types and runtime are used.
 const tmp=fs.mkdtempSync(path.join(root,'.vehicle-mesh-test-'));
 try{
- for(const name of ['vehicleMeshes.ts','vehicleModelAssets.ts','vehicleMotion.ts','signalMeshes.ts'])fs.copyFileSync(path.join(root,'src/components',name),path.join(tmp,name));
+ for(const name of ['vehicleMeshes.ts','vehicleModelAssets.ts','vehicleMotion.ts','signalMeshes.ts','pedestrianMeshes.ts','pedestrianMotion.ts'])fs.copyFileSync(path.join(root,'src/components',name),path.join(tmp,name));
  fs.writeFileSync(path.join(tmp,'package.json'),JSON.stringify({type:'commonjs'}));
  fs.writeFileSync(path.join(tmp,'tsconfig.json'),JSON.stringify({compilerOptions:{target:'ES2021',module:'NodeNext',moduleResolution:'NodeNext',lib:['ES2021','DOM'],strict:true,skipLibCheck:true,verbatimModuleSyntax:false,types:[],noEmitOnError:true,outDir:'dist'},include:['*.ts']}));
  execFileSync(process.execPath,[path.join(root,'node_modules/typescript/bin/tsc'),'--project',path.join(tmp,'tsconfig.json')],{stdio:'inherit'});
  const {VehicleGeometryPool,makeVehicleVisual,disposeVehicleVisual,selectVehicleModel,vehiclePaint,vehicleSignature}=require(path.join(tmp,'dist/vehicleMeshes.js'));
  const {makeSignalVisual}=require(path.join(tmp,'dist/signalMeshes.js'));
+ const {makePedestrianVisual,setPedestrianGait,disposePedestrianVisual}=require(path.join(tmp,'dist/pedestrianMeshes.js'));
  const mapping={hatchback:['LP-H01-R2',796],suv:['LP-U01',886],sedan:['LP-S01',708],minibus:['LP-V01-R1',896],light_goods_vehicle:['LP-LG01-R1',936],double_decker_bus:['LP-DB01-R1',1494]};
  const pool=new VehicleGeometryPool(),scene=new THREE.Scene(),near=(a,b)=>assert(Math.abs(a-b)<1e-4,a+' != '+b),base={id:'vehicle-1',x:0,y:0,width:145,direction:1,vehicle_type:'car',color:'#aabbcc'};
  let geometryDisposals=0,materialDisposals=0;
@@ -51,8 +52,26 @@ try{
  assert.equal(selectVehicleModel({...base,vehicle_type:'unknown'}),'LP-H01-R2');
  pool.dispose();pool.dispose();assert.equal(geometryDisposals,6);assert.throws(()=>pool.get('LP-H01-R2'));
  const road=fs.readFileSync(path.join(root,'src/components/RoadRenderer.ts'),'utf8'),native=fs.readFileSync(path.join(root,'src/components/NativeRoadRenderer.ts'),'utf8');
+ // The actual MD-01 binary is a metre-scale concept with one optical aperture;
+ // inspect its glTF structure without substituting a procedural box asset.
+ const device=fs.readFileSync(path.join(root,'public/models/MD-01.glb'));
+ assert.equal(device.toString('ascii',0,4),'glTF');assert.equal(device.readUInt32LE(4),2);
+ assert.equal(device.readUInt32LE(8),device.length);
+ const document=JSON.parse(device.toString('utf8',20,20+device.readUInt32LE(12)).trim());
+ const deviceNames=new Set(document.nodes.map(n=>n.name));
+ for(const name of ['front_cover','rear_shell','camera_glass','expansion_blank','pole_adapter_plate'])assert(deviceNames.has(name));
+ assert.equal((document.textures||[]).length,0);
+ const map=fs.readFileSync(path.join(root,'src/components/network/NetworkMapRenderer.ts'),'utf8');
+ assert(map.includes('models/MD-01.glb')&&map.includes('this.deviceAsset.clone(true)')&&map.includes('this.disposeDeviceAsset(this.deviceAsset)'));
  assert(road.includes('makeVehicleVisual(v,this.vehicleGeometry)')&&road.includes('this.vehicleGeometry.dispose()'));
  assert(native.includes('this.vehicleGeometry.dispose()')&&native.includes('},this.vehicleGeometry)'));
+ const pedestrianBox=new THREE.BoxGeometry(1,1,1),pedestrianSphere=new THREE.SphereGeometry(1,10,8);
+ const person=makePedestrianVisual({id:'person',x:0,y:0,direction:1,color:'#778899'},pedestrianBox,pedestrianSphere);
+ scene.add(person.group);assert.equal(person.arms.length,2);assert.equal(person.legs.length,2);
+ setPedestrianGait(person,1);assert.notEqual(person.legs[0].rotation.z,person.legs[1].rotation.z);
+ let personMaterialsDisposed=0;for(const m of person.materials)m.addEventListener('dispose',()=>personMaterialsDisposed++);
+ disposePedestrianVisual(person);assert.equal(person.group.parent,null);assert.equal(personMaterialsDisposed,person.materials.length);
+ pedestrianBox.dispose();pedestrianSphere.dispose();
  for(const kind of ['vehicle','pedestrian']){
    const visual=makeSignalVisual(kind),meshList=[];
    scene.add(visual.group);

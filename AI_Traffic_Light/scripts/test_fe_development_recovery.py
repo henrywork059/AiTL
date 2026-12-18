@@ -72,7 +72,7 @@ def main():
             for malformed in (None, {}, "zones", [None]):
                 invalid_recovery(lambda: recovery.recover_configuration("zones", {"zones": malformed}, sections["zones"]))
                 invalid_recovery(lambda: recovery.recover_configuration("zones", sections["zones"], {"zones": malformed}))
-            assert zones.zones() == sections["zones"]
+            assert zones.zones() == sections["zones"]["zones"]
             for section in ("junctions", "crosswalks", "zones", "signal_rules", "retention"):
                 response = recovery.recover_configuration(section, sections[section], sections[section])
                 assert response["physical_output_allowed"] is False

@@ -1,6 +1,7 @@
 import type { MapPose } from "../../lib/MapViewContext";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { makeSignalVisual, type SignalVisual } from "../signalMeshes";
 import { customGeometry, DEFAULT_JUNCTION_GEOMETRY, mapPosition, mapStructureKey, overlayMarker, phaseAspects, mapDetailLevel, type MapLink, type MapOverlay, type NetworkMapNode } from "../../lib/networkMapModel";
 import { NetworkSimulationVisuals, type MapSimulation } from "./NetworkSimulationVisuals";
@@ -45,10 +46,45 @@ export class NetworkMapRenderer {
   private projection=new THREE.Matrix4();
   private detailLevel: "far"|"middle"|"near"|null = null;
   private reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  private deviceAsset: THREE.Group | null = null;
+  private deviceStatus: "loading" | "loaded" | "unavailable" = "loading";
+
+  private disposeDeviceAsset(asset: THREE.Group) {
+    const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>();
+    asset.traverse(object => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      geometries.add(mesh.geometry);
+      (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach(material => materials.add(material));
+    });
+    geometries.forEach(geometry => geometry.dispose());
+    materials.forEach(material => material.dispose());
+  }
+
+  private populateDevice(body: THREE.Group) {
+    body.clear();
+    if (this.deviceAsset) body.add(this.deviceAsset.clone(true));
+    else {
+      this.box(body,0,0,0,.32,.24,.17,"device");
+      this.box(body,0,-.09,.09,.246,.014,.005,"accent");
+    }
+  }
 
   constructor(private host: HTMLDivElement, private labelFor: (id: string) => HTMLButtonElement | undefined,
-    private select: (id: string) => void, private detailChanged: (detail:"far"|"middle"|"near")=>void = ()=>{}) {
+    private select: (id: string) => void, private detailChanged: (detail:"far"|"middle"|"near")=>void = ()=>{},
+    private deviceChanged: (status:"loading"|"loaded"|"unavailable")=>void = ()=>{}) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    // The concept is visual only. One loaded asset is shared by all mounts;
+    // the schematic fallback remains available if loading fails.
+    new GLTFLoader().load(`${import.meta.env.BASE_URL}models/MD-01.glb`, gltf => {
+      if (this.disposed) { this.disposeDeviceAsset(gltf.scene); return; }
+      this.deviceAsset = gltf.scene;
+      this.deviceStatus = "loaded"; if (!this.suspended) this.deviceChanged(this.deviceStatus);
+      this.root.traverse(object => {
+        if (object.name === "mesh-device-body" && object instanceof THREE.Group) this.populateDevice(object);
+      });
+      this.schedule();
+    }, undefined, () => { if (!this.disposed) { this.deviceStatus = "unavailable"; if (!this.suspended) this.deviceChanged(this.deviceStatus); } });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.setClearColor(0x202522);
@@ -93,8 +129,8 @@ export class NetworkMapRenderer {
     this.observer.observe(host);
     this.resize();
   }
-  attach(host:HTMLDivElement,labelFor:(id:string)=>HTMLButtonElement|undefined,select:(id:string)=>void,detailChanged:(detail:"far"|"middle"|"near")=>void) {
-    this.observer.disconnect();this.host=host;this.labelFor=labelFor;this.select=select;this.detailChanged=detailChanged;
+  attach(host:HTMLDivElement,labelFor:(id:string)=>HTMLButtonElement|undefined,select:(id:string)=>void,detailChanged:(detail:"far"|"middle"|"near")=>void,deviceChanged:(status:"loading"|"loaded"|"unavailable")=>void) {
+    this.observer.disconnect();this.host=host;this.labelFor=labelFor;this.select=select;this.detailChanged=detailChanged;this.deviceChanged=deviceChanged;deviceChanged(this.deviceStatus);
     this.suspended=false;this.controls.enabled=true;host.prepend(this.renderer.domElement);this.observer.observe(host);this.detailLevel=null;this.resize();
   }
   suspend() {
@@ -166,8 +202,8 @@ export class NetworkMapRenderer {
     for(const sensor of geometry.sensors??[]) {
       const mount=new THREE.Group(); mount.position.set(sensor.x,0,sensor.z);mount.rotation.y=sensor.heading_deg*Math.PI/180;
       this.box(mount,0,sensor.height/2,0,.16,sensor.height,.16,"kerb");
-      this.box(mount,0,sensor.height,0,.85,.5,.5,"device");
-      this.box(mount,0,sensor.height+.02,.27,.63,.12,.04,"accent");
+      const body=new THREE.Group();body.name="mesh-device-body";body.position.y=sensor.height;
+      this.populateDevice(body);mount.add(body);
       this.box(mount,0,.16,.85,.08,.03,1.2,"accent");fixtures.add(mount);
     }
     const signals = new THREE.Group(); fixtures.add(signals);
@@ -409,6 +445,7 @@ export class NetworkMapRenderer {
     canvas.removeEventListener("pointercancel", this.cancel); canvas.remove();
     this.clearRoot(); this.linkMaterials.forEach(m => m.dispose());
     this.vehicleSignal.dispose(); this.pedestrianSignal.dispose(); this.simulation.dispose();
+    if (this.deviceAsset) { this.disposeDeviceAsset(this.deviceAsset); this.deviceAsset=null; }
     this.grid.geometry.dispose();
     (Array.isArray(this.grid.material) ? this.grid.material : [this.grid.material]).forEach(m => m.dispose());
     this.cube.dispose(); this.disc.dispose(); this.ringGeometry.dispose();

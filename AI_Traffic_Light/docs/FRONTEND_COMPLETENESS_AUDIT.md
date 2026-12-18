@@ -820,3 +820,14 @@ Base `306dd5a3cbceb0bad486b5cf6fb657d9ed399160`. This amendment supersedes older
 | FE02.18 | PARTIAL — advanced | `networkObservation.ts` admits at most 256 synthetic actors in total and rejects an invalid or over-limit scene as a whole; `NetworkPage.tsx` displays an explicit warning. The shared renderer skips off-screen actor animation; existing topology and geometry bounds and culling remain. `meshWorkspaces.cjs` contains unexecuted boundary assertions. This limit is a protective allocation ceiling, not a measured performance guarantee. GPU/CPU measurements, allocation endurance and repeated lifecycle acceptance remain open. |
 
 FE02 rises from 14/20 to 15/20; overall source completeness is **92/176**, with 76 partial, seven blocked and one missing. FE02.12/.14/.15/.17 remain partial; no asset, calibration, physical observation or exact frame identity is inferred. FE02.19 retains its later source-complete classification; lifetime endurance is still unverified. FE00 and FE01 remain frozen. No tests, builds, typechecks, simulations, benchmarks, hardware acceptance or manual CI reruns were executed in this update.
+
+
+## FE02 approved map assets — 18 December 2026
+
+Base `413dff6b4da36f8dc6b1c89a4458ea5e8646f47a`. This amendment supersedes the prior FE02.14 row.
+
+| Requirement | Source classification | Production path and remaining acceptance |
+| --- | --- | --- |
+| FE02.14 | COMPLETE — SOURCE REVIEWED | The map's `NetworkSimulationVisuals.ts` consumes the shared six-model `vehicleMeshes.ts` factory, procedural volumetric `pedestrianMeshes.ts` factory and bounded source-qualified simulation input. `NetworkMapRenderer.ts` consumes the shared TL-01-R1 vehicle and pedestrian signal factory and now loads the supplied exact MD-01 GLB for configured device concepts. One asset is shared across mounts; late load after disposal is retired and shared resources are disposed once; an explicitly labeled schematic fallback remains if loading fails. `vehicleMeshes.cjs` contains unexecuted asset inventory, model/variant, pedestrian gait and disposal regression source. Configured device placements do not assert physical installations, calibration or sensor capability. Actual desktop/narrow visual acceptance, load-failure behavior and GPU endurance remain unexecuted. |
+
+FE02 is 16/20 source complete; overall **93/176**. Remaining: 75 partial, seven blocked, one missing. FE02.12/.15/.17/.18 remain partial. Current exact source was inspected; no test, build, typecheck, simulation, benchmark, hardware test or manual CI rerun was executed. A recorded `test_fe_development_recovery.py` failure compared a zone list to its enclosing object; the regression source now compares the list to the corresponding list. This has not been executed.

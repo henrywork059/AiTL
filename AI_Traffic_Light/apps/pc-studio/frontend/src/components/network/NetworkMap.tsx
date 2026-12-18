@@ -27,6 +27,7 @@ export function NetworkMap({ nodes, links, selected, onSelect, simulation = null
   const selectRef = useRef(onSelect); selectRef.current = onSelect;
   const detailRef=useRef(onDetailChange);detailRef.current=onDetailChange;
   const [detail,setDetail]=useState<"far"|"middle"|"near">("far");
+  const [deviceStatus,setDeviceStatus]=useState<"loading"|"loaded"|"unavailable">("loading");
   const drag = useRef<{ id: string; pointer: number; x: number; y: number; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
   const [editing, setEditing] = useState(false);
@@ -50,8 +51,8 @@ export function NetworkMap({ nodes, links, selected, onSelect, simulation = null
     try {
       const labelFor=(id:string)=>labels.current.get(id),select=(id:string)=>selectRef.current(id),changed=(next:"far"|"middle"|"near")=>{setDetail(next);detailRef.current?.(next);};
       instance=runtime.current.instance;
-      if(instance)instance.attach(host,labelFor,select,changed);
-      else {instance=new NetworkMapRenderer(host,labelFor,select,changed);if(runtime.current.pose)instance.restorePose(runtime.current.pose);runtime.current.instance=instance;}
+      if(instance)instance.attach(host,labelFor,select,changed,setDeviceStatus);
+      else {setDeviceStatus("loading");instance=new NetworkMapRenderer(host,labelFor,select,changed,setDeviceStatus);if(runtime.current.pose)instance.restorePose(runtime.current.pose);runtime.current.instance=instance;}
       // Replace the prior workspace's entire scene before its next rendered frame.
       instance.update(nodes,links,selected,linksVisible,overlay);instance.updateSimulation(simulation,nodes);
       renderer.current = instance;
@@ -143,6 +144,7 @@ export function NetworkMap({ nodes, links, selected, onSelect, simulation = null
       </div>
       {!nodes.length && <div className="network-map-empty">No configured junctions</div>}
     </div>}
+    {!failed && deviceStatus === "unavailable" && nodes.some(node=>Boolean(node.geometry?.sensors?.length)) && <p className="small-note" role="status">MD-01 model unavailable; schematic sensor placeholders are shown.</p>}
     <p className="network-map-caption">{t("Schematic positions · dashed lines are configured links · drag to rotate, right-drag to pan, scroll to zoom. Signals show prototype phases where available.")}{onMove && " Enable label movement to reposition a draft junction."}{simulation && " Road users show synthetic scene positions."}</p>
   </section>;
 }
