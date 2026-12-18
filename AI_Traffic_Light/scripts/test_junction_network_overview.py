@@ -229,6 +229,26 @@ def main() -> int:
         assert junction_b["event_count"] == 0
         assert any(item["code"] == "no_source_assigned" for item in junction_b["warnings"])
 
+        # A fresh result must belong to the selected camera lifetime.
+        from time import time
+        from types import SimpleNamespace
+        identity = dict(source_id="esp_a", provenance="esp32_stream",
+                        session_generation=2, source_epoch=3, mode_generation=4)
+        frame = SimpleNamespace(source_id="esp_a", observation=SimpleNamespace(**identity))
+        state = fake_traffic_state()
+        state["traffic_observation"] = dict(
+            identity, available=True, intersection_id="junction_a",
+            source_timestamp_ms=int(time() * 1000), source_frame_number=42,
+        )
+        lifetime_service = JunctionNetworkOverviewService(
+            network_service=network, camera_manager=FakeCameraManager(),
+            traffic_state_provider=lambda: state, frame_provider=lambda: frame,
+            simulation_provider=lambda: False,
+        )
+        assert lifetime_service.overview()["junctions"][0]["live"]["available"] is True
+        state["traffic_observation"]["source_epoch"] = 2
+        assert lifetime_service.overview()["junctions"][0]["live"]["available"] is False
+
         # Saved virtual sources must never be counted as physical ESP devices.
         class MixedCameraManager(FakeCameraManager):
             def status(self, *, refresh_device: bool = False) -> dict:

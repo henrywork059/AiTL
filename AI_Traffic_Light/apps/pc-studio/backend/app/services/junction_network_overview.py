@@ -248,7 +248,13 @@ class JunctionNetworkOverviewService:
         qualified = live_state.get("traffic_observation")
         # A timestamp alone cannot establish fresh, source-qualified observation.
         observation_available = False
-        if isinstance(qualified, dict):
+        identity = getattr(frame, "observation", None)
+        # A recent result from a retired camera lifetime is not current evidence.
+        same_lifetime = isinstance(qualified, dict) and identity is not None and all(
+            key in qualified and qualified[key] == getattr(identity, key, None)
+            for key in ("source_id", "provenance", "session_generation", "source_epoch", "mode_generation")
+        )
+        if same_lifetime:
             observation_available = observation_for_junction(
                 qualified, observation_intersection_id, current_source_id,
                 now_ms=int(time.time() * 1000),

@@ -734,3 +734,7 @@ Four remaining entries traced at bd8ade2df657bf44e87d14c81104e1e9c7a4cf16: guard
 ## Corrective update 06G — producer contract and availability
 
 At parent a54e0cc1355dee6847d8287701dc916f3eebcce6, camera-kind projection already correctly distinguishes ESP, simulation and unknown. Removed timestamp-only fallback for junction observation availability; regression source now expects legacy unqualified state to withhold load/events/decision context. Updated analytics retention and durable telemetry wording and distinguished controller archive session from observation generation. FE00.03/.06/.07 remain partial pending full reachability and producer join review; .08 missing. No runtime validation.
+
+## Corrective update 06H
+
+Require selected observation lifetime correspondence in junction overview; add matching and retired epoch regression source. Inspect historical exact-frame join and controller scope distinction. FE00 counts unchanged; full producer and navigation review remains open. No runtime validation.
