@@ -53,3 +53,7 @@ Junction overview additionally compares the selected frame's source, provenance,
 ### 06I occupancy persistence boundary
 
 New occupancy writes reject explicit disagreement between nested observation frame/timestamp and outer evaluated state, even when forced. Duplicate suppression includes source, junction, provenance and all three lifetime generations in addition to frame/timestamp; sampling cadence remains global. Legacy absent observation metadata remains compatible and is not inferred. Flow query preserves recorded attribution and filters before limit; controller telemetry route returns the session-specific query envelope without flattening. These observations do not establish exhaustive decision producer or navigation parity.
+
+### 06J decision identity ownership
+
+For phase_changed, rule_applied, incident_hold_started and incident_recovery, only the qualified contemporaneous observation supplies the eight frame identity fields. Caller details cannot override or supply them when qualification fails. Tracker events use observation_fields after selected-lifetime validation; retired visits use last-observed context, not an inferred exit. Flow query/export retain recorded attribution. App routes expose exact capture/model targets and training links; full navigation state preservation remains unverified. No physical causal inference.

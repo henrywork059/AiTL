@@ -131,7 +131,15 @@ def main() -> None:
         event = service.history(1)["events"][0]
         assert all(event["details"][key] == value for key, value in identity.items())
         assert event["details"]["outcome"] == "prototype_rule_applied"
+        with service._lock:
+            service._record_event_locked("rule_applied", {"source_id": "wrong", "source_frame_number": 999})
+        assert all(service.history(1)["events"][0]["details"][key] == value for key, value in identity.items())
         service.clear_observation()
+        with service._lock:
+            service._record_event_locked("rule_applied", identity)
+        unqualified = service.history(1)["events"][0]["details"]
+        assert not any(key in unqualified for key in identity)
+        assert unqualified["observation_role"] == "unavailable"
         with service._lock:
             service._record_scenario_applied_locked(scenario, 12, 13, 0.0)
         assert "source_id" not in service.history(1)["events"][0]["details"]

@@ -742,3 +742,7 @@ Require selected observation lifetime correspondence in junction overview; add m
 ## Corrective update 06I
 
 Correct occupancy identity mismatch and lifetime-aware duplicate suppression; add unexecuted regression source. Inspect flow query/export attribution and controller telemetry route envelope. FE00 counts unchanged; decision producer and navigation review outstanding.
+
+## Corrective update 06J
+
+Correct decision event identity ownership at persistence boundary; regression source covers caller override and unavailable observation. Reviewed tracker identity attachment, flow attribution and frontend exact-frame identity consumer, plus App capture/model/training routes. FE00.03/.06/.07 remain partial; .08 missing. No runtime validation.

@@ -1334,7 +1334,11 @@ class SignalRulesService:
         details = dict(details)
         if event_type in {"phase_changed", "rule_applied", "incident_hold_started", "incident_recovery"}:
             observation = self._event_observation_locked()
-            details = {**observation, **details}
+            # Only the qualified observation owner may supply frame identity.
+            for key in ("source_id", "intersection_id", "provenance", "source_timestamp_ms",
+                        "source_frame_number", "session_generation", "source_epoch", "mode_generation"):
+                details.pop(key, None)
+            details.update(observation)
             details["observation_role"] = "contemporaneous_context_not_causal_proof" if observation else "unavailable"
             details.setdefault("physical_confirmation", None)
             details.setdefault("output_kind", "prototype_controller_event")
