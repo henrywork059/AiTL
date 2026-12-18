@@ -40,3 +40,22 @@ Continuous virtual movement independent of viewer; on-demand 3D scene; direct si
 | C08.02 | Windows launch and PC acceptance preparation |
 
 Deferred: physical camera AI, ESP32, multiple intersections, adaptive/emergency control, historical analytics, SQLite/CSV, advanced 3D effects, user accounts, remote access and dynamic plugins. Preserve mandatory safety restrictions. Checkpoint grouping is not evidence of source completion.
+
+## Road model correction (RM01–RM07)
+Source review at f67390f: current world uses a 60-unit longitudinal path for all entities, including pedestrians; both vehicle lanes move in the same direction. Renderer uses a 62-by-8 road box, grey crossing rectangle and box entities; no visible stop lines, kerbs, pavements or signals. Occupancy uses longitudinal point positions. These are source findings, not runtime measurements.
+
+Target: one Hong Kong-style midblock signal-controlled pedestrian crossing, two opposing vehicle lanes with left-hand traffic, bidirectional perpendicular pedestrian paths, no junction or additional crossing. Use one shared metric geometry for headless simulation, observation, safety and on-demand rendering. Render actual world coordinates, headings and effective signal states.
+
+Proposed configurable simulation defaults (not statutory standards or surveyed dimensions): road length 80 m; lane width 3.5 m; carriageway 7 m; pavement 2.5 m each side; total width 12 m; crossing width 4 m; stop-line setback 2 m; vehicle speed 30 km/h; walking speed 1.2 m/s. Verify geometry consistency and adjust as needed; no physical deployment authorization.
+
+| ID | Correction |
+|---|---|
+| RM01 | Shared road geometry, dimensions and coordinate system |
+| RM02 | Opposing left-hand vehicle paths and bidirectional perpendicular pedestrian paths; continuous movement and stable IDs |
+| RM03 | Direction-specific stop lines, spatial conflict zones, footprint-aware occupancy and vehicle-length-aware spacing; preserve clearance and safe transitions |
+| RM04 | Road surface, centre line, crossing markings, pavements, kerbs, dropped kerbs and tactile paving |
+| RM05 | Correctly oriented vehicle and pedestrian signal models; display actual effective phase; reuse TL-01-R1 if compatible |
+| RM06 | Reuse approved compatible vehicle and human assets; verify availability and disclose any fallback |
+| RM07 | Synchronize rendering with authoritative simulation positions, headings, geometry and signals; preserve headless lifecycle |
+
+Implement as one coordinated correction, not seven separate sessions. Preserve existing contracts where practical, standalone simulator separation, direct simulated observations without AI, virtual-only actuation, and mandatory safety restrictions. All RM checkpoints pending implementation and owner PC validation. Candidate 0_0_1 remains unaccepted; documentation alone does not change version or establish PASS.
