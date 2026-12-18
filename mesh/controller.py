@@ -1,0 +1,140 @@
+"""Virtual fixed-time controller, safety interlocks, leases, and fallback."""
+
+from __future__ import annotations
+
+import threading
+import uuid
+
+from core.signals import phase_at, permissions
+from mesh.contracts import (
+    ControlDecision,
+    ControlLease,
+    SignalCommand,
+    SignalPhase,
+    monotonic_now,
+)
+from mesh.obs_provider import get_observation_provider
+from mesh.sim_backend import get_simulation_service
+
+
+class ControllerService:
+    """Virtual-only fixed-time controller with lease and occupancy safety interlocks."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._running = False
+        self._lease: ControlLease | None = None
+        self._last_decision: ControlDecision | None = None
+        self._last_command_status: str = "idle"
+
+    @property
+    def is_running(self) -> bool:
+        return self._running
+
+    @property
+    def active_lease(self) -> ControlLease | None:
+        with self._lock:
+            if self._lease is not None and not self._lease.is_active():
+                self._lease = None
+            return self._lease
+
+    @property
+    def last_decision(self) -> ControlDecision | None:
+        with self._lock:
+            return self._last_decision
+
+    @property
+    def last_command_status(self) -> str:
+        with self._lock:
+            return self._last_command_status
+
+    def start(self) -> None:
+        with self._lock:
+            self._running = True
+
+    def stop(self) -> None:
+        with self._lock:
+            self._running = False
+            self._last_command_status = "stopped_fallback"
+
+    def acquire_lease(self, holder_id: str = "mesh-controller", ttl_s: float = 10.0) -> ControlLease:
+        now = monotonic_now()
+        lease = ControlLease(
+            lease_id=f"lease-{uuid.uuid4().hex[:8]}",
+            holder_id=holder_id,
+            acquired_at_monotonic=now,
+            expires_at_monotonic=now + max(1.0, ttl_s),
+        )
+        with self._lock:
+            self._lease = lease
+        return lease
+
+    def release_lease(self) -> None:
+        with self._lock:
+            self._lease = None
+            self._last_command_status = "lease_released"
+
+    def evaluate_and_issue(self) -> ControlDecision:
+        """Evaluate fixed-time policy with safety interlocks and issue virtual command."""
+        now = monotonic_now()
+        snap, summary = get_observation_provider().read_summary(max_age_s=2.0)
+
+        if snap is None or summary.validity != "valid":
+            decision = ControlDecision(
+                decision_id=f"dec-{uuid.uuid4().hex[:8]}",
+                requested_phase="all_red_occupancy",
+                reason=f"safe_fallback: observation {summary.validity}",
+                issued_at_monotonic=now,
+                ttl_s=1.0,
+            )
+            with self._lock:
+                self._last_decision = decision
+                self._last_command_status = "fallback_invalid_observation"
+            return decision
+
+        target_phase: SignalPhase = phase_at(snap.sim_time_s)  # type: ignore[assignment]
+        drive, walk = permissions(target_phase)
+        if drive and walk:
+            target_phase = "all_red_occupancy"
+            reason = "safety_interlock: conflicting_permissions_blocked"
+        elif summary.crossing_occupied and (drive or walk):
+            target_phase = "all_red_occupancy"
+            reason = "safety_interlock: crossing_occupied_clearance_preserved"
+        else:
+            reason = f"fixed_time_cycle: sim_time={snap.sim_time_s:.2f}s"
+
+        decision = ControlDecision(
+            decision_id=f"dec-{uuid.uuid4().hex[:8]}",
+            requested_phase=target_phase,
+            reason=reason,
+            issued_at_monotonic=now,
+            ttl_s=1.0,
+        )
+
+        lease = self.active_lease
+        if lease is None:
+            with self._lock:
+                self._last_decision = decision
+                self._last_command_status = "no_active_lease"
+            return decision
+
+        cmd = SignalCommand(
+            command_id=f"cmd-{uuid.uuid4().hex[:8]}",
+            phase=decision.requested_phase,
+            lease_id=lease.lease_id,
+            issued_at_monotonic=now,
+            expires_at_monotonic=now + decision.ttl_s,
+        )
+        accepted, msg, _ = get_simulation_service().apply_command(cmd, lease)
+        with self._lock:
+            self._last_decision = decision
+            self._last_command_status = "accepted" if accepted else f"rejected:{msg}"
+        return decision
+
+
+_DEFAULT_CONTROLLER = ControllerService()
+
+
+def get_controller_service() -> ControllerService:
+    """Return the shared ControllerService instance."""
+    return _DEFAULT_CONTROLLER

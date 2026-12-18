@@ -101,12 +101,15 @@ def register_default_modules(registry: ModuleRegistry) -> None:
             render=render_observation_page,
         )
     )
+    from mesh.control_page import render_control_page
+
     registry.register(
         ModuleSpec(
             key="control",
             label="Control",
             route="/control",
-            description="Control module route (UI deferred to C06).",
+            description="Virtual-only fixed-time controller with lease validation and occupancy interlocks.",
+            render=render_control_page,
         )
     )
     registry.register(
