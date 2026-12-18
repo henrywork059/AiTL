@@ -33,6 +33,7 @@ try {
   fs.copyFileSync(path.join(root, "src/lib/networkObservation.ts"), path.join(temp, "lib/networkObservation.ts"));
   fs.copyFileSync(path.join(root, "src/lib/cooperationContext.ts"), path.join(temp, "lib/cooperationContext.ts"));
   fs.copyFileSync(path.join(root, "src/lib/crossingEvidenceState.ts"), path.join(temp, "lib/crossingEvidenceState.ts"));
+  fs.copyFileSync(path.join(root, "src/lib/recordNavigation.ts"), path.join(temp, "lib/recordNavigation.ts"));
   fs.copyFileSync(path.join(root, "src/lib/technologyEvidence.ts"), path.join(temp, "lib/technologyEvidence.ts"));
   for (const file of ["junctionNetworkView.ts", "regionCounts.ts", "inspectionSelection.ts", "configComparison.ts", "showcaseEvidence.ts", "viewPreferences.ts", "featureRecordContracts.ts", "technologyFeatures.ts", "featureCopyZh.ts"]) fs.copyFileSync(path.join(root, "src/lib", file), path.join(temp, "lib", file));
   fs.copyFileSync(path.join(root, "src/types/crosswalks.ts"), path.join(temp, "types/crosswalks.ts"));
@@ -42,6 +43,17 @@ try {
     include: ["constants/*.ts", "types/*.ts", "lib/*.ts", "types.ts"]
   }));
   execFileSync(process.execPath, [path.join(root, "node_modules/typescript/bin/tsc"), "-p", temp], { stdio: "inherit" });
+  const { createRecordNavigationGate } = require(path.join(temp,"dist/lib/recordNavigation.js"));
+  const navigation = createRecordNavigationGate();
+  const first = navigation.begin();
+  const second = navigation.begin();
+  assert.equal(first.isCurrent(), false);
+  first.retire();
+  assert.equal(second.isCurrent(), true);
+  second.retire();
+  assert.equal(second.isCurrent(), false);
+  const third = navigation.begin();
+  assert.equal(third.isCurrent(), true);
   const { FEATURES } = require(path.join(temp,"dist/lib/technologyFeatures.js"));
   const { FEATURE_COPY_ZH } = require(path.join(temp,"dist/lib/featureCopyZh.js"));
   assert.deepEqual(Object.keys(FEATURE_COPY_ZH).sort(),FEATURES.map(feature=>feature.id).sort());

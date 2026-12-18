@@ -53,7 +53,11 @@ export function EvidenceWorkspace({ onOpen, simulationTools, target, onCapture, 
           const v = await fetchSimulationExperiment(entry.id, controller.signal);
           if (!verifiedSingleRun(v,entry.id)) throw new Error("Stored run identity or scope did not match.");
           value = { kind: "single", value: v };
-        } else value = { kind: "network", value: await fetchNetworkExperiment(entry.id, controller.signal) };
+         } else {
+          const v = await fetchNetworkExperiment(entry.id, controller.signal);
+          if (v.run_id !== entry.id || v.prototype_only !== true) throw new Error("Stored network run identity or scope did not match.");
+          value = { kind: "network", value: v };
+        }
         if (!controller.signal.aborted) setResult({ key: selectedKey, value });
       } catch (error) {
         if (!controller.signal.aborted) setDetailError(apiErrorMessage(error, "Stored run unavailable."));

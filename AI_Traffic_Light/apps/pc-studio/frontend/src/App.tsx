@@ -92,6 +92,8 @@ function StudioApp() {
   const [visitedPages, setVisitedPages] = useState<AppPageId[]>(["network"]);
   const setActivePage = useCallback((page: AppPageId) => {
     if (page === "junction_network") setBuilderTarget(null);
+    if (page === "intelligence") setHistoricalDecision(null);
+    if (page === "dataset_review" || page === "model_registry") setRecordTarget(null);
     setPage(page);
     setWorkspace(current => workspaceForPage(page, current).id);
     setVisitedPages(current => current.includes(page) ? current : [...current, page]);
@@ -100,6 +102,8 @@ function StudioApp() {
     const destination = WORKSPACES.find(item => item.id === id);
     if (!destination) return;
     if (destination.first === "junction_network") setBuilderTarget(null);
+    if (destination.first === "intelligence") setHistoricalDecision(null);
+    if (destination.first === "dataset_review" || destination.first === "model_registry") setRecordTarget(null);
     setWorkspace(id);
     setPage(destination.first);
     setVisitedPages(current => current.includes(destination.first) ? current : [...current, destination.first]);
@@ -256,9 +260,9 @@ function StudioApp() {
         return <NetworkPage onOpen={setActivePage} cameraStatus={currentCameraStatus} inspection={inspection} onInspection={updateInspection} onAnalytics={() => setActivePage("traffic_analytics")}
           onConfigure={id => { setActivePage("junction_network"); setBuilderTarget({ id }); }} />;
       case "technology":
-        return <TechnologyWorkspace onSnapshot={snapshot=>{setEvidenceTarget(null);setFeatureSnapshot(snapshot);setActivePage("evidence");}} onRecord={(kind,id)=>{setRecordTarget({kind,id});setActivePage(kind==="model"?"model_registry":"dataset_review");}} inspection={inspection} onInspection={updateInspection} onOpen={page => { setEvidenceTarget(null); setActivePage(page); }} onEvidence={(feature, kind, runId) => { setFeatureSnapshot(null);setEvidenceTarget({feature,kind,runId}); setActivePage("evidence"); }} />;
+        return <TechnologyWorkspace onSnapshot={snapshot=>{setEvidenceTarget(null);setFeatureSnapshot(snapshot);setActivePage("evidence");}} onRecord={(kind,id)=>{setActivePage(kind==="model"?"model_registry":"dataset_review");setRecordTarget({kind,id});}} inspection={inspection} onInspection={updateInspection} onOpen={page => { setEvidenceTarget(null); setActivePage(page); }} onEvidence={(feature, kind, runId) => { setFeatureSnapshot(null);setEvidenceTarget({feature,kind,runId}); setActivePage("evidence"); }} />;
       case "evidence":
-        return <EvidenceWorkspace featureSnapshot={featureSnapshot} onCloseFeatureSnapshot={()=>setFeatureSnapshot(null)} onCapture={id=>{setRecordTarget({kind:"capture",id});setActivePage("dataset_review");}} onOpen={setActivePage} simulationTools={showSimulationTools} target={evidenceTarget} />;
+        return <EvidenceWorkspace featureSnapshot={featureSnapshot} onCloseFeatureSnapshot={()=>setFeatureSnapshot(null)} onCapture={id=>{setActivePage("dataset_review");setRecordTarget({kind:"capture",id});}} onOpen={setActivePage} simulationTools={showSimulationTools} target={evidenceTarget} />;
       case "intelligence":
         return <IntelligenceWorkspace onOpen={setActivePage} inspection={inspection} onInspection={updateInspection} historicalDecision={historicalDecision} onCloseHistorical={()=>setHistoricalDecision(null)} />;
       case "architecture":
@@ -345,7 +349,7 @@ function StudioApp() {
       case "live_signal_adjustments":
         return <LiveSignalAdjustmentsPage />;
       case "traffic_analytics":
-        return <AnalyticsWorkspace target={analyticsTarget} onDecision={record=>{setHistoricalDecision(record);setActivePage("intelligence");}} />;
+        return <AnalyticsWorkspace target={analyticsTarget} onDecision={record=>{setActivePage("intelligence");setHistoricalDecision(record);}} />;
       case "simulation_lab":
         return <SimulationLabPage />;
       case "dataset_capture":

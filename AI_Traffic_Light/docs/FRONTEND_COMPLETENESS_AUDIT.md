@@ -754,3 +754,7 @@ Explicit Network Builder target now precedes inspection context; ordinary Builde
 ## Corrective update 06L
 
 Retain Simulation Lab parent form/results across tool hiding and ordinary navigation, but unmount interactive child workspaces when hidden to retire client playback. Explicit run and post-confirm deletion require current visibility. Already submitted backend jobs may finish; no cancellation guarantee. Feature snapshot and stored-run navigation clear the competing target. Source assertions added, not executed; nested child state still resets, exact capture target confirmation races and historical decision navigation require further review. FE00 counts unchanged; .08 missing. No runtime validation.
+
+## Corrective update 06M
+
+Capture confirmation ownership uses retireable tokens; only current requests can resolve, canceled drafts retained, same-record discard reloads labels. Pending exact target owns selection rather than initial list refresh. Ordinary record/intelligence navigation clears previous target; explicit requests publish after navigation. Network evidence checks returned run identity and prototype scope. Behavioral unit regression source exercises supersession and retirement, not browser confirmation. Nested simulation child state remains intentionally retired on hiding; no safe complete retention implementation in this batch. FE00.03/.06/.07 remain partial; .08 missing historical evidence. No runtime validation.

@@ -1,3 +1,4 @@
+import { createRecordNavigationGate } from "../lib/recordNavigation";
 import { useDraftExitGuard } from "../lib/useDraftExitGuard";
 import { apiErrorMessage } from "../lib/apiClient";
 import { confirmAction, useNotifications } from "../components/Overlays";
@@ -26,6 +27,7 @@ import "./datasetReview.css";
 
 export function DatasetReviewPage({targetCaptureId,onClearTarget}:{targetCaptureId?:string|null;onClearTarget?:()=>void}={}) {
   const resolvedTarget=useRef<string|null>(null);
+  const navigationGate=useRef(createRecordNavigationGate()).current;
   const [captures, setCaptures] = useState<CaptureSummary[]>([]);
   const [classes, setClasses] = useState<LabelClass[]>([]);
   const [selectedCaptureId, setSelectedCaptureId] = useState<string | null>(null);
@@ -59,16 +61,18 @@ export function DatasetReviewPage({targetCaptureId,onClearTarget}:{targetCapture
   useEffect(()=>{
     if(!targetCaptureId){resolvedTarget.current=null;return;}
     if(loading||busy||resolvedTarget.current===targetCaptureId)return;
-    let retired=false;
+    const request=navigationGate.begin();
     void (async()=>{
+      const accepted=!dirty||await confirmAction("Discard unsaved labels and inspect the requested capture?");
+      if(!request.isCurrent())return;
       resolvedTarget.current=targetCaptureId;
-      if(dirty&&!await confirmAction("Discard unsaved labels and inspect the requested capture?")){setMessage("Record navigation canceled; existing label draft retained.");return;}
-      if(retired)return;
+      if(!accepted){setMessage("Record navigation canceled; existing label draft retained.");return;}
       setSelectedCaptureId(captures.some(capture=>capture.capture_id===targetCaptureId)?targetCaptureId:null);
+      if(dirty && selectedCaptureId===targetCaptureId)setLabelRevision(value=>value+1);
       setDirty(false);
     })();
-    return ()=>{retired=true;};
-  },[targetCaptureId,loading,busy,dirty,captures]);
+    return request.retire;
+  },[targetCaptureId,loading,busy,dirty,captures,selectedCaptureId,navigationGate]);
   const currentDocument = loadedLabelRevision === labelRevision && selectedCapture && labelDocument?.capture_id === selectedCapture.capture_id && labelDocument.width === selectedCapture.width && labelDocument.height === selectedCapture.height ? labelDocument : null;
 
   const imageReady = Boolean(selectedCapture && decodedImage?.captureId === selectedCapture.capture_id && decodedImage.revision === labelRevision && decodedImage.width === selectedCapture.width && decodedImage.height === selectedCapture.height && currentDocument);
@@ -79,11 +83,11 @@ export function DatasetReviewPage({targetCaptureId,onClearTarget}:{targetCapture
     setCaptures(data.captures);
     setClasses(data.classes);
     setSelectedClassId((current) => data.classes.some((item) => item.id === current) ? current : (data.classes[0]?.id ?? 0));
-    const preferred = targetCaptureId ?? preferredCaptureId ?? selectedCaptureId;
+    const preferred = preferredCaptureId ?? selectedCaptureId;
     const nextId = data.captures.some((item) => item.capture_id === preferred)
       ? preferred
       : targetCaptureId ? null : (data.captures[0]?.capture_id ?? null);
-    setSelectedCaptureId(nextId);
+    if (!targetCaptureId || resolvedTarget.current === targetCaptureId) setSelectedCaptureId(nextId);
   }
 
   async function refreshTrainingDataset() {
