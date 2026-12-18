@@ -6,7 +6,7 @@ Accepted baseline: none
 
 ## Current task
 Complete minimum virtual crossing (PROJECT.md acceptance).
-Added virtual occupancy guard and standalone local HTTP read-only observations. Next: verify regressions, implement explicit safe command/lease contract and controller, NiceGUI app and on-demand viewer; inspect compatible legacy assets.
+Added virtual occupancy guard and standalone local HTTP read-only observations. Next: implement explicit safe command/lease contract and controller, NiceGUI app and on-demand viewer; inspect compatible legacy assets.
 
 ## Validation
-Occupancy regressions authored; execution unverified. Guard uses point positions, not physical vehicle footprints; no physical safety claim. Simulator currently uses its own fixed-time cycle; external commands not exposed. No owner PASS.
+Implementation-first mode: test execution and routine test authoring deferred by owner; occupancy regressions remain unverified. Validate safety and integration before acceptance. Guard uses point positions, not physical vehicle footprints; no physical safety claim. Simulator currently uses its own fixed-time cycle; external commands not exposed. No owner PASS.

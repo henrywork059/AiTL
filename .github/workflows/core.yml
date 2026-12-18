@@ -1,7 +1,6 @@
 name: Core tests
 on:
-  push:
-    branches: [mesh-core]
+  workflow_dispatch:
 jobs:
   core:
     runs-on: ubuntu-latest
