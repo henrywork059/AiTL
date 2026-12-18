@@ -37,3 +37,7 @@ Where supplied, validated pre-limit query counts distinguish exact query truncat
 ## Corrective 17B: retained observation and controller attribution
 
 Sampled observation support uses the source/session/time projection before policy filtering so a strategy selection cannot create false coverage gaps. Controller transition counts remain global session-local evidence; the transition attribution breakdown separates same complete observation scope, missing attribution and changed scope. Adjacent samples claiming available observations without complete scope metadata do not allocate a same-state duration. Archived sample rows expose recorded source, junction and provenance without filling unknowns. Existing source-scoped history/flow reads apply source filtering before limits; the workspace's global discovery response can still omit older source records. No independent expiry, destructive cleanup or authorization boundary is introduced.
+
+## Corrective update 06 — current retention boundary
+
+Earlier statements denying per-source retention are historical. Current `source_retention.py` owns optional source-specific metadata limits, compare-and-save and explicit confirmed apply. Default policy preserves existing global caps. Explicit apply saves policy before independent archive compactions; partial application is possible. Unknown attribution must not be inferred. Controller telemetry SQLite capacity is separate from JSONL event retention. Retention does not establish physical uptime or traversal qualification.
