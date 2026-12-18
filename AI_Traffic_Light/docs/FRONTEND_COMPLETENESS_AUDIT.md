@@ -710,3 +710,7 @@ At parent c574b22846b6da8af9f8ee25895ee8f93384fe87, seven previously unresolved 
 ## Corrective update 06D — control and Vision source intervals
 
 Parent a79f29f901c5941208a3c9e0ab1b1b0832a7b20d. Baseline 1177bd1132210d7eee08ce563042bdb09eaf0812. Unique exact lines / unresolved: LiveAiPage 0/7; ZoneEditorPage 22/0; SignalTimingPage 6/1; LiveSignalAdjustmentsPage 14/1; TrafficLogicPage 66/3. No positional substitutions retained for unresolved rows. Callback bodies, reachability and guard parity require separate review; FE00 counts unchanged. No runtime validation.
+
+### 06D changed entry-point follow-up
+
+All twelve changed rows in the preceding batch now point to actual current entry points at 87fc725fe1ac0c67e76769dea0eb83ca152cb687. Vision source changes invalidate old frame/diagnostics/tracking; raw-only mode disables overlay controls. Timing/rule reloads use structured errors; Traffic Logic preview is availability guarded. History clear retains confirmation. These traces do not establish complete callback-body parity or runtime qualification. FE00 remains 4/8.
