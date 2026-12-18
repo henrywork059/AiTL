@@ -39,8 +39,8 @@ export function AppShell({ activePage, workspace, onPageChange, onWorkspaceChang
     <a className="workspace-skip-link" href="#workspace-content">{t("Skip to workspace")}</a>
     <header className="mesh-header" onDoubleClick={event=>{if(!(event.target as HTMLElement).closest("button,input,select,a"))setHeaderOpen(current=>!current);}}>
       <div className="mesh-brand"><strong>M.E.S.H.</strong><span>PC Studio</span></div>
-      <button type="button" aria-expanded={headerOpen} aria-controls="mesh-header-tools" onClick={()=>setHeaderOpen(current=>!current)}>{headerOpen?"Collapse header":"Expand header"}</button>
-      <nav hidden={!headerOpen} className="mesh-layers" aria-label="Application layers">
+      <button type="button" aria-expanded={headerOpen} aria-controls="mesh-header-layers mesh-header-tools" onClick={()=>setHeaderOpen(current=>!current)}>{headerOpen?"Collapse header":"Expand header"}</button>
+      <nav id="mesh-header-layers" hidden={!headerOpen} className="mesh-layers" aria-label="Application layers">
         {LAYERS.map(item => <button key={item.id} type="button" aria-current={layer === item.id ? "true" : undefined}
           onClick={() => { if (layer !== item.id) onWorkspaceChange(item.workspaces[0].id); }}>{t(item.label)}</button>)}
       </nav>
@@ -61,7 +61,7 @@ export function AppShell({ activePage, workspace, onPageChange, onWorkspaceChang
       <nav id="mesh-workspace-navigation" aria-label={section.label + " workspaces"}>
         {section.workspaces.map(item => <button type="button" key={item.id} aria-label={t(item.label)}
           title={t(item.label)} aria-current={workspace === item.id ? "page" : undefined}
-          onClick={() => { onWorkspaceChange(item.id); setRailOpen(false); }}>
+          onClick={() => { onWorkspaceChange(item.id); setRailOpen(false); railToggle.current?.focus(); }}>
           <Icon name={item.icon} /><span>{t(item.label)}</span>
         </button>)}
       </nav>
