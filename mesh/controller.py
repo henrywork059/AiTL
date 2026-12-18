@@ -23,6 +23,8 @@ class ControllerService:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._running = False
+        self._stop_event = threading.Event()
+        self._worker: threading.Thread | None = None
         self._lease: ControlLease | None = None
         self._last_decision: ControlDecision | None = None
         self._last_command_status: str = "idle"
@@ -50,12 +52,26 @@ class ControllerService:
 
     def start(self) -> None:
         with self._lock:
+            if self._running:
+                return
             self._running = True
+            self._stop_event.clear()
+            self._worker = threading.Thread(target=self._run_loop, daemon=True)
+            self._worker.start()
 
     def stop(self) -> None:
         with self._lock:
             self._running = False
+            self._stop_event.set()
+            worker = self._worker
+            self._worker = None
             self._last_command_status = "stopped_fallback"
+        if worker is not None:
+            worker.join(timeout=1.0)
+
+    def _run_loop(self) -> None:
+        while not self._stop_event.wait(0.5):
+            self.evaluate_and_issue()
 
     def acquire_lease(self, holder_id: str = "mesh-controller", ttl_s: float = 10.0) -> ControlLease:
         now = monotonic_now()

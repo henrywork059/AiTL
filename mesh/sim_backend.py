@@ -34,12 +34,15 @@ def snapshot_from_dict(data: dict[str, object], source_id: str = "sim-local") ->
                         position=float(item["position"]),
                     )
                 )
+    produced_at = data.get("produced_at_monotonic")
+    observed_at = float(produced_at) if isinstance(produced_at, (int, float)) else monotonic_now()
+
     return ObservationSnapshot(
         source="simulation",
         source_id=source_id,
         tick=int(data.get("tick", 0)),
         sim_time_s=float(data.get("time", 0.0)),
-        observed_at_monotonic=monotonic_now(),
+        observed_at_monotonic=observed_at,
         phase=str(data.get("phase", "all_red_occupancy")),
         entities=tuple(entities),
         vehicles=int(data.get("vehicles", 0)),
@@ -115,7 +118,7 @@ class SimulationService:
             return False, "expired_command", None
 
         with self._lock:
-            safe = self._world.safe_phase(command.phase)
+            safe = self._world.set_external_phase(command.phase, command.expires_at_monotonic)
             self._active_command = command
             return True, "accepted", safe  # type: ignore[return-value]
 

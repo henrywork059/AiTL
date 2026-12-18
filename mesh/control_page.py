@@ -57,9 +57,6 @@ def render_control_page() -> None:
         ui.label("Safety: Virtual control only; physical actuation disabled.").classes("text-xs text-slate-500 pt-2")
 
     def _refresh() -> None:
-        if ctrl.is_running:
-            ctrl.evaluate_and_issue()
-
         run_badge.set_text("Running" if ctrl.is_running else "Stopped")
         lease = ctrl.active_lease
         lease_badge.set_text(f"Lease: {lease.lease_id}" if lease else "Lease: None")

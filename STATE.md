@@ -1,11 +1,11 @@
 # Core state
 Branch: mesh-core
-Candidate: 0_0_1 (partial; not runnable end-to-end)
+Candidate: 0_0_1 (ready for owner PC validation)
 Previous: 0_0_0
 Accepted baseline: none
 
 ## Current task
-C01–C07 implemented (`app.py`, `mesh/config.py`, `mesh/logging_setup.py`, `mesh/registry.py`, `mesh/theme.py`, `mesh/controls.py`, `mesh/shell.py`, `mesh/contracts.py`, `mesh/sim_backend.py`, `mesh/sim_page.py`, `mesh/obs_provider.py`, `mesh/obs_page.py`, `mesh/controller.py`, `mesh/control_page.py`, `mesh/settings_service.py`, `mesh/settings_page.py`): service/connection management, HTTP connectivity test, module health monitoring, safe recovery, and `/settings` UI. Next: C08 (module integration, resource lifecycle, Windows launch and PC acceptance preparation). Existing virtual occupancy guard and standalone local HTTP read-only observations remain preserved.
+C01–C08 implemented on `mesh-core`: NiceGUI application shell, routing, config/logging, shared contracts, headless simulation backend with external command/expiry fallback, standalone simulator `POST /command` validation, producer-timestamped observation freshness, background controller execution independent of page visibility, settings/health/recovery, shutdown lifecycle cleanup, `requirements.txt`, and `launch_windows.ps1`. Candidate `0_0_1` implementation complete; awaiting owner PC validation.
 
 ## Validation
-Implementation-first mode: test execution, builds, browser runs and routine test authoring deferred by owner. C01–C07 runtime launch, shell layout, routing, controls, 3D scene rendering, observation provider, controller lifecycle/leases/interlocks, settings/health/recovery and contract integration remain unverified until owner PC validation; occupancy regressions remain unverified. Owner performs PC runtime testing and confirms PASS for virtual candidate acceptance; AI test execution requires explicit request. Separate appropriate safety validation remains mandatory before any authorized physical actuation. Guard uses point positions, not physical vehicle footprints; no physical safety claim. Simulator currently uses its own fixed-time cycle; external commands not exposed. No owner PASS.
+Implementation-first mode: test execution, builds, browser runs and routine test authoring deferred by owner. C01–C08 runtime launch, Windows PowerShell setup, standalone simulator `POST /command`, background controller/lease/interlock execution, 3D scene synchronization and occupancy regressions remain unverified until owner PC validation. Owner performs PC runtime testing and confirms PASS for virtual candidate `0_0_1` acceptance; AI test execution requires explicit request. Separate appropriate safety validation remains mandatory before any authorized physical actuation. Guard uses point positions, not physical vehicle footprints; no physical safety claim. No owner PASS.

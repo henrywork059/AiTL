@@ -31,6 +31,11 @@ def create_app(config: AppConfig | None = None) -> tuple[AppConfig, ModuleRegist
         )
 
     def _on_shutdown() -> None:
+        from mesh.controller import get_controller_service
+        from mesh.sim_backend import get_simulation_service
+
+        get_controller_service().stop()
+        get_simulation_service().stop()
         logger.info("M.E.S.H. Core shutting down")
 
     app.on_startup(_on_startup)

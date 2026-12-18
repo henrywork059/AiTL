@@ -30,6 +30,39 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_POST(self):
+        if self.path != "/command":
+            self.send_error(404)
+            return
+        length = int(self.headers.get("Content-Length", "0"))
+        try:
+            payload = json.loads(self.rfile.read(length).decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            self.send_error(400, "invalid_json")
+            return
+        phase = payload.get("phase")
+        lease_id = payload.get("lease_id")
+        ttl_s = payload.get("ttl_s", 0.0)
+        if not isinstance(phase, str) or not isinstance(lease_id, str) or not lease_id:
+            self.send_error(400, "invalid_command")
+            return
+        try:
+            ttl = float(ttl_s)
+        except (TypeError, ValueError):
+            self.send_error(400, "invalid_ttl")
+            return
+        if ttl <= 0.0 or ttl > 10.0:
+            self.send_error(403, "expired_or_out_of_bounds_ttl")
+            return
+        with lock:
+            safe = world.set_external_phase(phase, time.monotonic() + ttl)
+        resp = json.dumps({"accepted": True, "phase": safe}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(resp)))
+        self.end_headers()
+        self.wfile.write(resp)
+
     def log_message(self, *args):
         pass
 

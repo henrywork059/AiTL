@@ -1,6 +1,7 @@
 """Deterministic path-based virtual crossing, independent of graphics."""
 from dataclasses import dataclass
 from random import Random
+import time
 from .signals import phase_at, permissions
 
 @dataclass
@@ -21,10 +22,22 @@ class World:
         self.tick = 0
         self.entities = []
         self.next_id = 1
+        self.external_phase: str | None = None
+        self.external_expires_at: float | None = None
 
     @property
     def phase(self):
+        if self.external_phase is not None and self.external_expires_at is not None:
+            if time.monotonic() <= self.external_expires_at:
+                return self.safe_phase(self.external_phase)
+            self.external_phase = None
+            self.external_expires_at = None
         return self.safe_phase(phase_at(self.tick * self.DT))
+
+    def set_external_phase(self, requested: str, expires_at_monotonic: float) -> str:
+        self.external_phase = requested
+        self.external_expires_at = expires_at_monotonic
+        return self.safe_phase(requested)
 
     def safe_phase(self, requested):
         drive, walk = permissions(requested)
@@ -61,7 +74,9 @@ class World:
 
     def snapshot(self):
         return {"source": "simulation", "tick": self.tick,
-                "time": self.tick * self.DT, "phase": self.phase,
+                "time": self.tick * self.DT,
+                "produced_at_monotonic": time.monotonic(),
+                "phase": self.phase,
                 "vehicles": sum(e.kind == "vehicle" for e in self.entities),
                 "pedestrians": sum(e.kind == "pedestrian" for e in self.entities),
                 "entities": [vars(e).copy() for e in self.entities]}
