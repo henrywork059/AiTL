@@ -698,3 +698,7 @@ Base `bd1f099ba5296d0a72a39d7f7a98e143ff95cadb`: exact standard 50100628528 and 
 ## Corrective update 06 — partial source reconciliation
 
 Network Builder migration rows checked against baseline 1177bd1132210d7eee08ce563042bdb09eaf0812 and parent f60187dface3c815c3e026166175d44c528ee258: 32 unique exact line traces; 5 unresolved traces with misleading positional mappings removed. Other owners remain unreviewed in this update. FE00.03/.06/.07 remain partial; FE00.08 remains missing historical rendered evidence. Counts unchanged. No runtime qualification executed.
+
+## Corrective update 06B — bounded migration batch
+
+Parent 7116b507a4305fc90427bd2d4a4f505cfe4798db. Baseline 1177bd1132210d7eee08ce563042bdb09eaf0812. Exact unique line matches / unresolved: DashboardPage 4/0; LogsPage 2/1; CrosswalksPage 22/0; CameraSourcesPage 50/1; CameraDiagnosticsPage 10/0. Unresolved positional substitutions removed. Exact line matches do not establish callback reachability, guards or runtime parity. FE00 counts unchanged; historical rendered baseline missing. No runtime validation.
