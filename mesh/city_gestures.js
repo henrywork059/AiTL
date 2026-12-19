@@ -83,6 +83,17 @@
   queueDepthSort(wrap.querySelector('[data-city-depth-layer]'));
 
   const pointers = new Map();
+  let dragStart = null, dragged = false;
+  // Three.js MOUSE: ROTATE=0, DOLLY=1, PAN=2.
+  const configureOrbit = () => {
+    const id = live.dataset.sceneId;
+    const controls = id && typeof getElement === 'function' ? getElement(Number(id))?.controls : null;
+    if (controls?.mouseButtons) {
+      controls.mouseButtons.LEFT = 2;
+      controls.mouseButtons.RIGHT = 0;
+    }
+  };
+  live.addEventListener('pointerdown', configureOrbit, true);
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const active = () => Boolean(live.dataset.sceneId);
   const overMap = (e) => !active() && (e.target === vp || wrap.contains(e.target));
@@ -120,7 +131,7 @@
   vp.addEventListener('click', e => {
     const action = e.target.closest('[data-map-action]')?.dataset.mapAction;
     if (!action) {
-      if (!overMap(e)) return;
+      if (!overMap(e) || dragged) return;
       for (const marker of wrap.querySelectorAll('[data-junction-id]')) {
         const r = marker.getBoundingClientRect();
         if (e.clientX >= r.left && e.clientX <= r.right &&
@@ -143,7 +154,7 @@
     }
   });
   vp.addEventListener('dblclick', e => {
-    if (overMap(e)) focus(e.clientX, e.clientY);
+    if (overMap(e) && !dragged) focus(e.clientX, e.clientY);
   });
   let exiting = null;
   const check3dExit = () => {
@@ -177,8 +188,9 @@
     if (overMap(e)) e.preventDefault();
   });
   vp.addEventListener('pointerdown', (e) => {
-    if (!overMap(e) || (e.pointerType === 'mouse' && e.button !== 2)) return;
+    if (!overMap(e) || (e.pointerType === 'mouse' && e.button !== 0)) return;
     if (pointers.size >= 2) return;
+    if (!pointers.size) { dragStart = [e.clientX, e.clientY]; dragged = false; }
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
     vp.setPointerCapture(e.pointerId);
   });
@@ -189,6 +201,8 @@
       if (vp.hasPointerCapture(e.pointerId)) vp.releasePointerCapture(e.pointerId);
       return;
     }
+    if (dragStart && Math.hypot(e.clientX - dragStart[0], e.clientY - dragStart[1]) > 4) dragged = true;
+    if (pointers.size === 2) dragged = true;
     const old = pointers.size === 2 ? [...pointers.values()] : null;
     const previous = pointers.get(e.pointerId);
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
