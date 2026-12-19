@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from random import Random
 import time
 
+from .fleet import commercial_vehicle
 from .geometry import DEFAULT_GEOMETRY, RoadGeometry
 from .signals import phase_at, permissions
 
@@ -77,8 +78,11 @@ class World:
         length = g.ped_length if is_ped else g.vehicle_length
         width = g.ped_width if is_ped else g.vehicle_width
         height = g.ped_height if is_ped else g.vehicle_height
-        min_clear = length + (g.ped_gap if is_ped else g.vehicle_gap)
-        if any(e.lane == lane and e.position < min_clear for e in self.entities):
+        commercial = None if is_ped else commercial_vehicle(self.next_id)
+        if commercial:
+            _, length, width, height = commercial
+        gap = g.ped_gap if is_ped else g.vehicle_gap
+        if any(e.lane == lane and e.position < (length + e.length) / 2 + gap for e in self.entities):
             return
         x, y, heading = g.pose_for(lane, 0.0)
         self.entities.append(
@@ -109,15 +113,17 @@ class World:
             max_speed = g.pedestrian_speed_mps if is_ped else g.vehicle_speed_mps
             allowed = walk if is_ped else drive
             stop_line = g.ped_stop_progress if is_ped else g.vehicle_stop_progress
-            spacing = (g.ped_length + g.ped_gap) if is_ped else (g.vehicle_length + g.vehicle_gap)
-            front = path_len + spacing
+            gap = g.ped_gap if is_ped else g.vehicle_gap
+            front = None
 
             for e in sorted(
                 (ent for ent in self.entities if ent.lane == lane),
                 key=lambda ent: ent.position,
                 reverse=True,
             ):
-                target = min(e.position + max_speed * self.DT, front - spacing)
+                target = e.position + max_speed * self.DT
+                if front is not None:
+                    target = min(target, front.position - (front.length + e.length) / 2 - gap)
                 # Compare in center coordinates, including pedestrian footprint.
                 # A road user already beyond the line must be allowed to clear.
                 max_center = stop_line - e.length / 2.0
@@ -127,7 +133,7 @@ class World:
                 e.speed = (new_pos - e.position) / self.DT
                 e.position = new_pos
                 e.x, e.y, e.heading = g.pose_for(lane, e.position)
-                front = e.position
+                front = e
 
         self.entities = [
             e

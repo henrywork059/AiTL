@@ -10,6 +10,7 @@ import math
 from pathlib import Path
 from typing import Any
 
+from core.fleet import commercial_vehicle
 from nicegui import ui
 from fastapi import HTTPException, Response
 
@@ -56,7 +57,7 @@ def mount_vehicle_variants(app: Any) -> None:
                         headers={"Cache-Control": "public, max-age=3600"})
 
 
-@lru_cache(maxsize=8)
+@lru_cache(maxsize=12)
 def model_url(name: str) -> str | None:
     if (MODEL_DIR / f"{name}.gltf").is_file():
         return f"{MODEL_ROUTE}/{name}.gltf"
@@ -68,6 +69,9 @@ def road_user_model(kind: str, entity_id: int) -> str | None:
     """Stable visual variants within the existing nominal footprint."""
     if kind == "pedestrian":
         return model_url("pedestrian")
+    commercial = commercial_vehicle(entity_id)
+    if commercial:
+        return model_url(commercial[0])
     name = PASSENGER_MODELS[entity_id % len(PASSENGER_MODELS)]
     paint = tuple(PAINT_COLORS)[(entity_id // len(PASSENGER_MODELS)) % len(PAINT_COLORS)]
     return f"/mesh-vehicle/{name}/{paint}.gltf" if model_url(name) else None
