@@ -31,6 +31,33 @@ class ObservationSummary:
     crossing_occupied: bool
     age_s: float | None
 
+    @property
+    def live(self) -> bool:
+        return self.validity == "valid"
+
+    @property
+    def vehicle_text(self) -> str:
+        return str(self.vehicles) if self.live else "—"
+
+    @property
+    def pedestrian_text(self) -> str:
+        return str(self.pedestrians) if self.live else "—"
+
+    @property
+    def phase_text(self) -> str:
+        return phase_label(self.phase) if self.live else "Phase unknown"
+
+    @property
+    def crossing_text(self) -> str:
+        if not self.live:
+            return "Crossing unknown"
+        return "Crossing · Occupied" if self.crossing_occupied else "Crossing · Clear"
+
+    @property
+    def freshness_text(self) -> str:
+        age = f" · {self.age_s:.2f} s old" if self.age_s is not None else ""
+        return f"{self.validity.capitalize()}{age}"
+
 
 def summarize_observation(
     snapshot: ObservationSnapshot | None,

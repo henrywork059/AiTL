@@ -4,7 +4,7 @@ from nicegui import ui
 
 from mesh.city_config import DEFAULT_CITY_LAYOUT
 from mesh.controls import section_card, status_badge
-from mesh.obs_provider import phase_label, presentation_provider, source_label
+from mesh.obs_provider import presentation_provider, source_label
 
 
 def render_observation_page() -> None:
@@ -47,24 +47,25 @@ def render_observation_page() -> None:
         jid = junction.value
         provider = providers[jid]
         snap, summary = provider.read_summary(junction_id=jid)
-        live = snap is not None and summary.validity == "valid"
+        live = summary.live
         validity.set_text(summary.validity.capitalize())
         tone = {"valid": "positive", "stale": "warning"}.get(summary.validity, "negative")
         validity.props(f"color={tone}")
         source.set_text(source_label(provider, summary))
         source.props(f'aria-label="{jid} observation source"')
-        phase.set_text(phase_label(summary.phase) if live else "Phase unknown")
-        crossing = "Occupied" if summary.crossing_occupied else "Clear"
-        occupancy.set_text(f"Crossing · {crossing}" if live else "Crossing unknown")
-        vehicles.set_text(f"Vehicles  {summary.vehicles if live else '—'}")
-        pedestrians.set_text(f"Pedestrians  {summary.pedestrians if live else '—'}")
+        phase.set_text(summary.phase_text)
+        occupancy.set_text(summary.crossing_text)
+        vehicles.set_text(f"Vehicles  {summary.vehicle_text}")
+        pedestrians.set_text(f"Pedestrians  {summary.pedestrian_text}")
         tick.set_text(f"{summary.source_id} · Tick {summary.tick} · {summary.age_s:.2f} s old" if live else "No current observation")
-        table.rows = [
+        rows = [
             {"id": ent.id, "kind": ent.kind.capitalize(), "lane": ent.lane, "position": f"{ent.position:.2f}"}
             for ent in snap.entities
-        ] if live else []
+        ] if live and snap is not None else []
         table.props('no-data-label="No road users"' if live else 'no-data-label="No current observation"')
-        table.update()
+        if table.rows != rows:
+            table.rows = rows
+            table.update()
 
     def select_junction() -> None:
         settings.set_visibility(junction.value == "J01")

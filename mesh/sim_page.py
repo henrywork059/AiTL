@@ -124,9 +124,13 @@ def sync_scene_entities(
     veh_lamps: list[tuple[Any, Any, Any]],
     ped_lamps: list[tuple[Any, Any]],
     entity_nodes: dict[int, Any],
+    *,
+    previous: ObservationSnapshot | None = None,
 ) -> None:
-    """Synchronize existing 3D scene signals and entity meshes with an ObservationSnapshot."""
-    _update_signal_colors(snap.phase, veh_lamps, ped_lamps)
+    """Synchronize live entities and skip unchanged signal/pose updates."""
+    if previous is None or previous.phase != snap.phase:
+        _update_signal_colors(snap.phase, veh_lamps, ped_lamps)
+    previous_entities = {e.id: e for e in previous.entities} if previous else {}
 
     active_ids = {e.id for e in snap.entities}
     for stale_id in list(entity_nodes.keys()):
@@ -145,6 +149,13 @@ def sync_scene_entities(
         z = height / 2.0
 
         node = entity_nodes.get(ent.id)
+        old = previous_entities.get(ent.id)
+        if node is not None and old is not None:
+            if (old.kind, old.length, old.width, old.height) != (ent.kind, ent.length, ent.width, ent.height):
+                node.delete()
+                node = None
+            elif (old.x, old.y, old.heading, old.position) == (ent.x, ent.y, ent.heading, ent.position):
+                continue
         if node is None:
             color = "#0284c7" if ent.kind == "vehicle" else "#16a34a"
             node = scene.box(width=length, height=width, depth=height).material(color)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+from pathlib import Path
 from typing import Any
 
 from nicegui import ui
@@ -11,9 +12,12 @@ from nicegui import ui
 from mesh.city_config import DEFAULT_CITY_LAYOUT, build_city_svg, build_traffic_svg
 from mesh.controller import get_controller_service
 from mesh.controls import status_badge
-from mesh.contracts import is_fresh
-from mesh.obs_provider import phase_label, presentation_provider, source_label
+from mesh.contracts import ObservationSnapshot, is_fresh, monotonic_now
+from mesh.obs_provider import phase_label, presentation_provider, source_label, summarize_observation
 from mesh.sim_page import DEFAULT_CAMERA_POSITION, _build_signals, _build_static_road, reset_scene_camera, sync_scene_entities
+
+
+_MAP_GESTURES = Path(__file__).with_name("city_gestures.js").read_text(encoding="utf-8")
 
 
 def _health_from_validity(validity: str, ctrl_status: str) -> tuple[str, str]:
@@ -44,7 +48,23 @@ def render_home_page() -> None:
         "ped_lamps": [],
         "entity_nodes": {},
         "render_timer": None,
+        "scene_frame": None,
+        "scene_source": None,
     }
+
+    # Cache only UI reads, never controller observations. Source changes invalidate cached frames.
+    frames: dict[str, tuple[Any, float, ObservationSnapshot | None]] = {}
+
+    def _read_frame(jid: str, interval: float) -> ObservationSnapshot | None:
+        provider = providers[jid]
+        key = (provider.mode, provider.endpoint)
+        now = monotonic_now()
+        cached = frames.get(jid)
+        if cached is not None and cached[0] == key and now - cached[1] < interval:
+            return cached[2]
+        snap = provider.read_snapshot(junction_id=jid)
+        frames[jid] = (key, monotonic_now(), snap)
+        return snap
 
     # Critical warning banner (always accessible irrespective of selection)
     warning_bar = ui.row().classes(
@@ -149,6 +169,7 @@ def render_home_page() -> None:
                     "vehicles_label": v_label,
                     "peds_label": p_label,
                     "phase_label": ph_label,
+                    "crossing": crossing_label,
                     "expand_btn": exp_btn,
                     "details_box": details_box,
                     "freshness_label": fresh_label,
@@ -169,6 +190,7 @@ def render_home_page() -> None:
             timer.cancel()
             state["render_timer"] = None
         state["entity_nodes"].clear()
+        state["scene_frame"] = state["scene_source"] = None
         state["veh_lamps"] = []
         state["ped_lamps"] = []
         state["scene"] = None
@@ -182,14 +204,27 @@ def render_home_page() -> None:
         jid = state["active_3d_id"]
         if scene is None or jid is None:
             return
-        snap = providers[jid].read_snapshot(junction_id=jid)
+        # HTTP polling is bounded to the selected-card rate, local 3D remains at 20 Hz.
+        interval = layout.selected_interval_s if providers[jid].mode == "http" else 0.0
+        snap = _read_frame(jid, interval)
         fresh = snap is not None and is_fresh(snap.observed_at_monotonic, 2.0)
         scene_container.set_visibility(fresh)
         if not fresh:
             mode_badge.set_text(f"{jid} · No current data")
             return
         mode_badge.set_text(f"{jid} · 3D")
-        sync_scene_entities(scene, snap, state["veh_lamps"], state["ped_lamps"], state["entity_nodes"])
+        source = (frames[jid][0], snap.source_id)
+        if source != state["scene_source"]:
+            for node in state["entity_nodes"].values():
+                node.delete()
+            state["entity_nodes"].clear()
+            state["scene_source"] = source
+            state["scene_frame"] = None
+        previous = state["scene_frame"]
+        if previous is None or (snap.phase, snap.entities) != (previous.phase, previous.entities):
+            sync_scene_entities(scene, snap, state["veh_lamps"], state["ped_lamps"],
+                                state["entity_nodes"], previous=previous)
+            state["scene_frame"] = snap
 
     def _activate_3d(jid: str) -> None:
         if state["active_3d_id"] == jid or jid not in junctions:
@@ -236,11 +271,13 @@ def render_home_page() -> None:
 
     def _refresh_card(jid: str) -> str | None:
         refs = card_refs[jid]
-        snap, summary = providers[jid].read_summary(max_age_s=2.0, junction_id=jid)
+        snap = _read_frame(jid, layout.selected_interval_s if providers[jid].mode == "http"
+                           or state["active_3d_id"] == jid else 0.0)
+        summary = summarize_observation(snap)
         if state["scene"] is None:
             content = (build_traffic_svg(layout, junctions[jid], snap)
-                       if snap is not None and summary.validity == "valid" else "")
-            phase = summary.phase if summary.validity == "valid" else "unknown"
+                       if snap is not None and summary.live else "")
+            phase = summary.phase if summary.live else "unknown"
             lamp = {"vehicle_green": "#4ade80", "vehicle_amber": "#fbbf24"}.get(phase)
             if lamp is None:
                 lamp = "#94a3b8" if phase_label(phase) == "Phase unknown" else "#f87171"
@@ -249,7 +286,7 @@ def render_home_page() -> None:
                 "const map = document.querySelector('[data-mesh-svg-wrapper]');"
                 "if (!map) return;"
                 "for (const group of map.querySelectorAll('[data-vehicle-junction]'))"
-                " if (group.dataset.vehicleJunction === jid) group.innerHTML = content;"
+                " if (group.dataset.vehicleJunction === jid && group.innerHTML !== content) group.innerHTML = content;"
                 "for (const light of map.querySelectorAll('[data-signal]'))"
                 " if (light.dataset.signal === jid) light.setAttribute('fill', lamp); })()"
             )
@@ -257,16 +294,13 @@ def render_home_page() -> None:
         refs["health_badge"].set_text(h_label)
         refs["health_badge"].props(f"color={h_tone}")
 
-        live = snap is not None and summary.validity == "valid"
         refs["source_badge"].set_text(source_label(providers[jid], summary))
-        refs["vehicles_label"].set_text(str(summary.vehicles) if live else "—")
-        refs["peds_label"].set_text(str(summary.pedestrians) if live else "—")
-        refs["phase_label"].set_text(phase_label(summary.phase) if live else "Phase unknown")
-        occupancy = "Occupied" if summary.crossing_occupied else "Clear"
-        refs["crossing"].set_text(f"Crossing · {occupancy}" if live else "Crossing unknown")
-        age = f" · {summary.age_s:.2f} s old" if summary.age_s is not None else ""
-        refs["freshness_label"].set_text(f"{summary.validity.capitalize()}{age}")
-        warning = None if live else f"{jid} · Observation {summary.validity}{age}"
+        refs["vehicles_label"].set_text(summary.vehicle_text)
+        refs["peds_label"].set_text(summary.pedestrian_text)
+        refs["phase_label"].set_text(summary.phase_text)
+        refs["crossing"].set_text(summary.crossing_text)
+        refs["freshness_label"].set_text(summary.freshness_text)
+        warning = None if summary.live else f"{jid} · {summary.freshness_text}"
 
         if jid != "J01":
             refs["ctrl_label"].set_text("Controller: local fixed-time cycle")
@@ -282,13 +316,19 @@ def render_home_page() -> None:
         refs["lease_label"].set_text(f"Lease: {lease.lease_id}" if lease else "Lease: none")
         return warning
 
-    def _refresh_all() -> None:
-        warnings = [w for w in (_refresh_card(jid) for jid in junctions) if w]
-        if warnings:
-            warning_label.set_text(" | ".join(warnings))
-            warning_bar.set_visibility(True)
-        else:
-            warning_bar.set_visibility(False)
+    last_card_refresh: dict[str, float] = {}
+    card_warnings: dict[str, str | None] = {}
+
+    def _refresh_all(force: bool = False) -> None:
+        now = monotonic_now()
+        for jid in junctions:
+            interval = layout.selected_interval_s if jid == state["selected_id"] else layout.overview_interval_s
+            if force or now - last_card_refresh.get(jid, -math.inf) >= interval - 0.01:
+                card_warnings[jid] = _refresh_card(jid)
+                last_card_refresh[jid] = now
+        warnings = [warning for warning in card_warnings.values() if warning]
+        warning_label.set_text(" | ".join(warnings))
+        warning_bar.set_visibility(bool(warnings))
 
     # The city owns map gestures; a live canvas owns its native camera gestures.
     def _on_view_event(e: Any) -> None:
@@ -296,7 +336,7 @@ def render_home_page() -> None:
         if args.get("overview"):
             if state["scene"] is not None:
                 _dispose_3d()
-                _refresh_all()
+                _refresh_all(force=True)
         elif args.get("focus") is True:
             _focus_junction(state["selected_id"])
         elif isinstance(args.get("jid"), str):
@@ -305,130 +345,7 @@ def render_home_page() -> None:
     viewport.on("mesh-view", _on_view_event, js_handler="(event) => emit(event.detail)")
     exit_distance = math.hypot(*DEFAULT_CAMERA_POSITION) * layout.zoom_in_threshold / layout.zoom_out_threshold
     ui.run_javascript(
-        """
-(() => {
-  const vp = document.querySelector('[data-mesh-city-viewport]');
-  const wrap = document.querySelector('[data-mesh-svg-wrapper]');
-  const live = document.querySelector('[data-mesh-live-scene]');
-  if (!vp || !wrap || !live || vp.dataset.meshBound) return;
-  vp.dataset.meshBound = '1';
-  const pointers = new Map();
-  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-  const active = () => Boolean(live.dataset.sceneId);
-  const overMap = (e) => !active() && (e.target === vp || wrap.contains(e.target));
-  const {min, max, enterZoom, exitZoom, exitDistance} = MAP_CONFIG;
-  const emit = detail => vp.dispatchEvent(new CustomEvent('mesh-view', { detail }));
-  let zoom = 1, x = 0, y = 0;
-  function draw() {
-    x = clamp(x, -vp.clientWidth * zoom / 2, vp.clientWidth * zoom / 2);
-    y = clamp(y, -vp.clientHeight * zoom / 2, vp.clientHeight * zoom / 2);
-    wrap.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
-  }
-  function focus(px, py) {
-    let best = Infinity, jid;
-    wrap.querySelectorAll('svg [data-junction-id]').forEach(marker => {
-      const r = marker.getBoundingClientRect();
-      const d = Math.hypot(px - r.left - r.width / 2, py - r.top - r.height / 2);
-      if (d < best) { best = d; jid = marker.dataset.junctionId; }
-    });
-    emit(jid ? {jid} : {focus: true});
-  }
-  function zoomAt(factor, px, py, tx = px, ty = py, selected = false) {
-    const r = vp.getBoundingClientRect();
-    const z = clamp(zoom * factor, min, max);
-    const scale = z / zoom;
-    x += tx - px + (px - r.left - r.width / 2 - x) * (1 - scale);
-    y += ty - py + (py - r.top - r.height / 2 - y) * (1 - scale);
-    const enter = zoom < enterZoom && z >= enterZoom;
-    zoom = z;
-    draw();
-    if (enter) {
-      if (selected) emit({focus: true});
-      else focus(tx, ty);
-    }
-  }
-  vp.addEventListener('click', e => {
-    const action = e.target.closest('[data-map-action]')?.dataset.mapAction;
-    if (!action) return;
-    if (action === 'reset') {
-      zoom = 1; x = y = 0; draw();
-      emit({overview: true});
-    } else if (!active()) {
-      const r = vp.getBoundingClientRect();
-      const pad = getComputedStyle(wrap);
-      const cx = r.left + (r.width - parseFloat(pad.paddingRight)) / 2;
-      const cy = r.top + (r.height + parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom)) / 2;
-      zoomAt(action === 'in' ? 1.25 : 0.8, cx, cy, cx, cy, true);
-    }
-  });
-  vp.addEventListener('dblclick', e => {
-    if (overMap(e)) focus(e.clientX, e.clientY);
-  });
-  let exiting = null;
-  const check3dExit = () => {
-    const id = live.dataset.sceneId;
-    if (!id || exiting === id) return;
-    requestAnimationFrame(() => {
-      if (live.dataset.sceneId !== id || exiting === id) return;
-      // Read the native orbit camera after it processes the wheel/pinch.
-      const scene = typeof getElement === "function" ? getElement(Number(id)) : null;
-      const position = scene?.camera?.position, target = scene?.controls?.target;
-      if (position && target && position.distanceTo(target) >= exitDistance) {
-        exiting = id;
-        const ratio = exitZoom / zoom;
-        zoom = exitZoom; x *= ratio; y *= ratio; draw();
-        emit({ overview: true });
-      }
-    });
-  };
-  vp.addEventListener('wheel', (e) => {
-    if (live.contains(e.target)) {
-      if (e.deltaY > 0) check3dExit();
-      return; // native scene zoom, never apply a second city transform
-    }
-    if (!overMap(e)) return;
-    e.preventDefault();
-    const pixels = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? vp.clientHeight : 1);
-    zoomAt(Math.exp(-clamp(pixels, -120, 120) * 0.0015), e.clientX, e.clientY);
-  }, { passive: false, capture: true });
-
-  vp.addEventListener('contextmenu', (e) => {
-    if (overMap(e)) e.preventDefault();
-  });
-  vp.addEventListener('pointerdown', (e) => {
-    if (!overMap(e) || (e.pointerType === 'mouse' && e.button !== 2)) return;
-    if (pointers.size >= 2) return;
-    pointers.set(e.pointerId, [e.clientX, e.clientY]);
-    vp.setPointerCapture(e.pointerId);
-  });
-  vp.addEventListener('pointermove', (e) => {
-    if (!pointers.has(e.pointerId)) return;
-    if (active()) {
-      pointers.delete(e.pointerId);
-      if (vp.hasPointerCapture(e.pointerId)) vp.releasePointerCapture(e.pointerId);
-      return;
-    }
-    const old = pointers.size === 2 ? [...pointers.values()] : null;
-    const previous = pointers.get(e.pointerId);
-    pointers.set(e.pointerId, [e.clientX, e.clientY]);
-    if (old) {
-      const current = [...pointers.values()];
-      const distance = p => Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]);
-      const center = p => [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2];
-      if (distance(old) > 0) zoomAt(distance(current) / distance(old), ...center(old), ...center(current));
-    } else {
-      x += e.clientX - previous[0]; y += e.clientY - previous[1]; draw();
-    }
-  });
-  const release = (e) => {
-    pointers.delete(e.pointerId);
-    if (e.pointerType === 'touch' && live.contains(e.target)) check3dExit();
-  };
-  vp.addEventListener('pointerup', release, true);
-  vp.addEventListener('pointercancel', release);
-  vp.addEventListener('lostpointercapture', release);
-})();
-""".replace("MAP_CONFIG", json.dumps({
+        _MAP_GESTURES.replace("MAP_CONFIG", json.dumps({
             "min": layout.zoom_min, "max": layout.zoom_max,
             "enterZoom": layout.zoom_in_threshold, "exitZoom": layout.zoom_out_threshold,
             "exitDistance": exit_distance,
@@ -436,13 +353,11 @@ def render_home_page() -> None:
     )
 
     _select_junction(state["selected_id"])
-    overview_timer = ui.timer(layout.overview_interval_s, _refresh_all)
-    selected_timer = ui.timer(layout.selected_interval_s, lambda: _refresh_card(state["selected_id"]))
-    _refresh_all()
+    _refresh_all(force=True)
+    card_timer = ui.timer(layout.selected_interval_s, lambda: _refresh_all())
 
     def _on_disconnect() -> None:
-        overview_timer.cancel()
-        selected_timer.cancel()
+        card_timer.cancel()
         _dispose_3d()
 
     ui.context.client.on_disconnect(_on_disconnect)

@@ -14,8 +14,9 @@ Separate world state, rendering and control. Simulator independently validates c
 - core/world.py: deterministic movement and observation snapshots.
 - simulator.py: standalone local HTTP observations and virtual command validation.
 - mesh/sim_page.py: shared 3D road/signal/entity rendering; Home uses `sync_scene_entities` on demand.
-- mesh/home_page.py: competition view for J01 (configured source) and J02 (independent local simulation). Control targets J01.
-- mesh/obs_provider.py: shared source selection and presentation labels for Home and Observation. Only J01 follows the configured HTTP/local mode.
+- mesh/home_page.py: competition view for J01 (configured source) and J02 (independent local simulation). Control targets J01. Owns UI-only frame reuse and card scheduling.
+- mesh/city_gestures.js: client-side Home pan, zoom and scene transitions.
+- mesh/obs_provider.py: shared source selection, freshness summaries and presentation labels for Home and Observation. Only J01 follows the configured HTTP/local mode.
 - mesh/obs_page.py: per-junction summaries and entities with links back to Home.
 - mesh/settings_page.py: local controls for each headless world. Legacy /simulation redirects to Home.
 - tests/test_core.py: focused core tests.
