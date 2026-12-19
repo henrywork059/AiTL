@@ -5,9 +5,9 @@ Previous: 0_0_0
 Accepted baseline: none
 
 ## Current status
-C01–C08, RM01–RM07 and HP01–HP12 implemented in source. Two independent headless worlds; Home and Observation share junction links, status formatting and sources. Live schematic traffic, on-demand 3D, single card scheduler, UI-only snapshot reuse and unchanged-frame suppression. Settings controls both worlds; Control, HTTP selection and safe recovery target J01. Camera AI deferred; compatible external vehicle, human and TL-01-R1 assets absent (procedural fallback).
+C01–C08, RM01–RM07 and HP01–HP12 implemented in source. Two independent headless worlds; Home and Observation share junction links, status formatting and sources. Live schematic traffic, on-demand 3D, single card scheduler, UI-only snapshot reuse and unchanged-frame suppression. Settings controls both worlds; Control, HTTP selection and safe recovery target J01. Camera AI deferred. Junction views use TL-01-R1, three approved passenger designs and the legacy pedestrian figure, with missing-file procedural fallback; gait deferred.
 
 ## Next action and validation
 Owner PC validation; no PASS. Correct reported defects in the same candidate. See AGENTS for AI validation policy.
-Pending checks: C01–C08/Windows/standalone POST /command, leases/interlocks/occupancy; RM01–RM07 road and signals; headless startup and 3D lifecycle, source switching and stale clearing, map depth/traffic continuity, gesture zoom/pan/LOD/reset, card scheduling and UI snapshot reuse, J01/J02 navigation and responsive cards, legacy redirect, independent settings/seed reset.
+Pending checks: C01–C08/Windows/standalone POST /command, leases/interlocks/occupancy; RM01–RM07 road, local model loading, orientation, dimensions, signal aspects; headless startup and 3D lifecycle, source switching and stale clearing, map depth/traffic continuity, gesture zoom/pan/LOD/reset, card scheduling and UI snapshot reuse, J01/J02 navigation and responsive cards, legacy redirect, independent settings/seed reset.
 No physical actuation without separate safety validation and explicit authorization; no public-road actuation.

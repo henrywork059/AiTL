@@ -1,18 +1,15 @@
-"""Reusable junction renderer synchronized with shared metric road geometry (RM01–RM07).
-
-Asset note (RM05/RM06): No external 3D asset files (TL-01-R1, vehicle, or human meshes)
-are present in this repository branch; procedural NiceGUI scene primitives are used as
-disclosed fallback models oriented and scaled to the authoritative RoadGeometry.
-"""
+"""Reusable metric junction renderer with local model assets and live aspects."""
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from nicegui import ui
 
 from core.geometry import DEFAULT_GEOMETRY
 from mesh.contracts import ObservationSnapshot
+from mesh.model_assets import build_signal, road_user_model
 
 _OFF = "#1e293b"
 _RED = "#ef4444"
@@ -73,28 +70,19 @@ def _build_static_road(scene: ui.scene) -> None:
 
 
 def _build_signals(scene: ui.scene) -> tuple[list[tuple[Any, Any, Any]], list[tuple[Any, Any]]]:
-    """Build procedural vehicle and pedestrian signal poles and return their lamp handles."""
+    """Place approved signal models facing their respective approaches."""
     g = DEFAULT_GEOMETRY
     ch = g.carriageway_half
-    stop_offset = g.crossing_half + g.stop_line_setback
-
-    veh_lamps: list[tuple[Any, Any, Any]] = []
-    for sx, sy in ((-stop_offset - 0.5, ch + 0.4), (stop_offset + 0.5, -(ch + 0.4))):
-        scene.cylinder(0.08, 0.08, 3.8).move(sx, sy, 1.9).rotate(1.5708, 0, 0).material("#475569")
-        scene.box(width=0.35, height=0.42, depth=1.1).move(sx, sy, 3.4).material("#1e293b")
-        r_lamp = scene.sphere(0.14).move(sx, sy, 3.72).material(_RED)
-        a_lamp = scene.sphere(0.14).move(sx, sy, 3.40).material(_OFF)
-        g_lamp = scene.sphere(0.14).move(sx, sy, 3.08).material(_OFF)
-        veh_lamps.append((r_lamp, a_lamp, g_lamp))
-
-    ped_lamps: list[tuple[Any, Any]] = []
-    for sx, sy in ((g.crossing_half + 0.35, ch + 0.45), (-(g.crossing_half + 0.35), -(ch + 0.45))):
-        scene.cylinder(0.06, 0.06, 2.8).move(sx, sy, 1.4).rotate(1.5708, 0, 0).material("#475569")
-        scene.box(width=0.3, height=0.35, depth=0.65).move(sx, sy, 2.4).material("#1e293b")
-        pr_lamp = scene.sphere(0.11).move(sx, sy, 2.55).material(_RED)
-        pg_lamp = scene.sphere(0.11).move(sx, sy, 2.25).material(_OFF)
-        ped_lamps.append((pr_lamp, pg_lamp))
-
+    stop = g.crossing_half + g.stop_line_setback + .5
+    veh_lamps = [
+        build_signal(scene, "vehicle", -stop, ch + .4, -math.pi / 2),
+        build_signal(scene, "vehicle", stop, -ch - .4, math.pi / 2),
+    ]
+    ped_lamps = [
+        build_signal(scene, "pedestrian", g.crossing_half + .35, ch + .45, 0),
+        build_signal(scene, "pedestrian", -g.crossing_half - .35, -ch - .45, math.pi),
+    ]
+    _update_signal_colors("all_red", veh_lamps, ped_lamps)
     return veh_lamps, ped_lamps
 
 
@@ -146,7 +134,9 @@ def sync_scene_entities(
         length = ent.length if ent.length is not None else (g.ped_length if ent.kind == "pedestrian" else g.vehicle_length)
         width = ent.width if ent.width is not None else (g.ped_width if ent.kind == "pedestrian" else g.vehicle_width)
         height = ent.height if ent.height is not None else (g.ped_height if ent.kind == "pedestrian" else g.vehicle_height)
-        z = height / 2.0
+        url = road_user_model(ent.kind, ent.id)
+        ground = .11 if ent.kind == "pedestrian" and abs(y) > g.carriageway_half else .025
+        z = ground if url else ground + height / 2
 
         node = entity_nodes.get(ent.id)
         old = previous_entities.get(ent.id)
@@ -157,8 +147,12 @@ def sync_scene_entities(
             elif (old.x, old.y, old.heading, old.position) == (ent.x, ent.y, ent.heading, ent.position):
                 continue
         if node is None:
-            color = "#0284c7" if ent.kind == "vehicle" else "#16a34a"
-            node = scene.box(width=length, height=width, depth=height).material(color)
+            if url:
+                # glTF is normalized X forward/Y up; scale to the authoritative dimensions.
+                node = scene.gltf(url).scale(length, height, width)
+            else:
+                color = "#0284c7" if ent.kind == "vehicle" else "#16a34a"
+                node = scene.box(width=length, height=width, depth=height).material(color)
             entity_nodes[ent.id] = node
         node.move(x, y, z)
-        node.rotate(0, 0, heading)
+        node.rotate(math.pi / 2 if url else 0, 0, heading)
