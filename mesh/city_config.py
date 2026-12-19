@@ -140,13 +140,14 @@ def _building_projected_bounds(b: BuildingSpec) -> tuple[float, float, float, fl
 
 
 def _junction_projected_bounds(j: JunctionSpec, pad: float = 8.0) -> tuple[float, float, float, float]:
-    """Return projected SVG (min_x, min_y, max_x, max_y) for an operational junction crossing and marker."""
+    """Return projected SVG (min_x, min_y, max_x, max_y) for an operational junction crossing and signal posts."""
     pts = [
         _iso(j.x - 2.2, j.y - 3.6),
         _iso(j.x + 2.2, j.y - 3.6),
         _iso(j.x + 2.2, j.y + 3.6),
         _iso(j.x - 2.2, j.y + 3.6),
-        _iso(j.x, j.y, 0.5),
+        _iso(j.x - 4.2, j.y + 4.0, 3.2),
+        _iso(j.x + 4.2, j.y - 4.0, 3.2),
     ]
     xs = [p[0] for p in pts]
     ys = [p[1] for p in pts]
@@ -229,17 +230,23 @@ def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
         parts.append(f'<polygon points="{_poly([t0, t1, t2, t3])}" fill="{b.roof}" stroke="#cbd5e1" stroke-width="0.6"/>')
         parts.append("</g>")
 
-    # Operational junction crossing highlight and marker always rendered on top
+    # Miniature signal-controlled midblock crossings, without map pins.
     for j in operational_junctions:
-        xp = [
-            _iso(j.x - 2.2, j.y - 3.6),
-            _iso(j.x + 2.2, j.y - 3.6),
-            _iso(j.x + 2.2, j.y + 3.6),
-            _iso(j.x - 2.2, j.y + 3.6),
-        ]
-        parts.append(f'<polygon points="{_poly(xp)}" fill="#f8fafc" stroke="#0284c7" stroke-width="2"/>')
-        mx, my = _iso(j.x, j.y, 0.5)
-        parts.append(f'<circle cx="{mx}" cy="{my}" r="7" fill="#0284c7" stroke="#ffffff" stroke-width="2"/>')
+        def rect(x1: float, y1: float, x2: float, y2: float) -> str:
+            return _poly([_iso(j.x + x, j.y + y) for x, y in
+                          ((x1, y1), (x2, y1), (x2, y2), (x1, y2))])
+
+        parts.append(f'<g data-junction-id="{j.junction_id}">')
+        parts.append(f'<polygon points="{rect(-4.5, -3.5, 4.5, 3.5)}" fill="#64748b"/>')
+        for y in (-3, -2, -1, 0, 1, 2):
+            parts.append(f'<polygon points="{rect(-2, y, 2, y + 0.55)}" fill="#f8fafc"/>')
+        for x, y1, y2 in ((-4, 0, 3.5), (4, -3.5, 0)):
+            parts.append(f'<polygon points="{rect(x - 0.15, y1, x + 0.15, y2)}" fill="#f8fafc"/>')
+        for x, y in ((-4.2, 4.0), (4.2, -4.0)):
+            base, top = _iso(j.x + x, j.y + y), _iso(j.x + x, j.y + y, 3.2)
+            parts.append(f'<line x1="{base[0]}" y1="{base[1]}" x2="{top[0]}" y2="{top[1]}" stroke="#475569" stroke-width="1.5"/>')
+            parts.append(f'<rect x="{top[0]-2}" y="{top[1]-4}" width="4" height="7" rx="1" fill="#334155"/>')
+        parts.append("</g>")
 
     parts.append("</svg>")
     return "".join(parts)
