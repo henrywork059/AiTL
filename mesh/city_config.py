@@ -394,11 +394,28 @@ def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
     # Selection overlay is above scenery, independent of live traffic updates.
     for j in operational_junctions:
         jid = escape(j.junction_id, quote=True)
-        outline = _poly([_iso(j.x + x, j.y + y) for x, y in
-                         ((-6, -5), (6, -5), (6, 5), (-6, 5))])
-        parts.append(f'<polygon data-junction-highlight="{jid}" points="{outline}" '
-                     'fill="none" stroke="#0284c7" stroke-width="2.5" '
-                     'stroke-linejoin="round" vector-effect="non-scaling-stroke" '
-                     'pointer-events="none" visibility="hidden"/>')
+        corners = [_iso(j.x + x, j.y + y) for x, y in
+                   ((-6.8, -5.5), (6.8, -5.5), (6.8, 5.5), (-6.8, 5.5))]
+        outline = _poly(corners)
+        brackets = []
+        for i, (x, y) in enumerate(corners):
+            prev, nxt = corners[i - 1], corners[(i + 1) % 4]
+            ends = [(round(x + .28 * (p[0] - x), 1),
+                     round(y + .28 * (p[1] - y), 1)) for p in (prev, nxt)]
+            brackets.append(f'M{ends[0][0]},{ends[0][1]} L{x},{y} L{ends[1][0]},{ends[1][1]}')
+        path = " ".join(brackets)
+        cx, cy = _iso(j.x, j.y)
+        parts.append(
+            f'<g data-junction-highlight="{jid}" pointer-events="none" visibility="hidden">'
+            f'<polygon points="{outline}" fill="#38bdf8" fill-opacity=".10" '
+            'stroke="#0284c7" stroke-opacity=".55" stroke-width="1" vector-effect="non-scaling-stroke"/>'
+            f'<path d="{path}" fill="none" stroke="white" stroke-width="5" '
+            'stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'
+            f'<path d="{path}" fill="none" stroke="#0284c7" stroke-width="2.5" '
+            'stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'
+            f'<g transform="translate({cx} {cy-27})">'
+            '<rect x="-17" y="-10" width="34" height="19" rx="5" fill="#0369a1" stroke="white" stroke-width="1.5"/>'
+            f'<text y="3" text-anchor="middle" fill="white" font-size="10" font-weight="700">{jid}</text></g></g>'
+        )
     parts.append("</svg>")
     return "".join(parts)
