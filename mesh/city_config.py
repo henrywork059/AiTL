@@ -52,8 +52,8 @@ class BuildingSpec:
 class CityLayoutConfig:
     """City overview configuration."""
 
-    city_width: float = 160.0
-    city_height: float = 120.0
+    city_width: float = 240.0
+    city_height: float = 180.0
     zoom_min: float = 0.7
     zoom_max: float = 3.5
     zoom_in_threshold: float = 2.2
@@ -96,8 +96,13 @@ DEFAULT_CITY_LAYOUT = CityLayoutConfig(
         # Perimeter streets with three additional crossings
         RoadSegmentSpec(-65.0, -34.0, 65.0, -34.0, width=7.0),
         RoadSegmentSpec(-65.0, 34.0, 65.0, 34.0, width=7.0),
-        RoadSegmentSpec(-58.0, -38.0, -58.0, 38.0, width=5.0),
-        RoadSegmentSpec(58.0, -38.0, 58.0, 38.0, width=5.0),
+        RoadSegmentSpec(-58.0, -76.0, -58.0, 76.0, width=5.0),
+        RoadSegmentSpec(58.0, -76.0, 58.0, 76.0, width=5.0),
+        # Outer decorative network; keep operational approach extents unchanged.
+        *(RoadSegmentSpec(-108.0, y, 108.0, y, width=6.0) for y in (-76.0, 76.0)),
+        *(RoadSegmentSpec(x, -76.0, x, 76.0, width=6.0) for x in (-108.0, 108.0)),
+        *(RoadSegmentSpec(a, y, b, y, width=7.0)
+          for y in (-34.0, 0.0, 34.0) for a, b in ((-108.0, -65.0), (65.0, 108.0))),
     ),
     buildings=(
         # Soft-colour procedural blocks north of main road
@@ -112,6 +117,15 @@ DEFAULT_CITY_LAYOUT = CityLayoutConfig(
         BuildingSpec(2.0, -18.0, 12.0, 10.0, 20.0, "#f3f0ec", "#ddd6cc", "#c5bcb0"),
         BuildingSpec(20.0, -19.0, 14.0, 9.0, 13.0, "#ebf1f5", "#cfdde6", "#b3c7d4"),
         BuildingSpec(38.0, -18.0, 12.0, 10.0, 17.0, "#eff3f0", "#d3dfd6", "#b8c8bc"),
+        # Outer neighbourhoods: deterministic low-rise and mid-rise blocks.
+        *(BuildingSpec(x, y, 15.0, 12.0, 10.0 + ((i * 7) % 17))
+          for i, (x, y) in enumerate(
+              ( (x, y) for y in (-55.0, 55.0) for x in (-90.0, -70.0, -42.0, -20.0, 2.0, 24.0, 44.0, 72.0, 92.0) )
+          )),
+        *(BuildingSpec(x, y, 14.0, 12.0, 12.0 + ((i * 5) % 13))
+          for i, (x, y) in enumerate(
+              ( (x, y) for x in (-91.0, -72.0, 72.0, 91.0) for y in (-18.0, 18.0) )
+          )),
     ),
 )
 
@@ -256,14 +270,20 @@ def _prism(x1: float, x2: float, y1: float, y2: float, height: float,
 
 def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
     """Build static isometric miniature city SVG from CityLayoutConfig."""
+    hw, hd = layout.city_width / 2, layout.city_height / 2
+    g_pts = [_iso(-hw, -hd), _iso(hw, -hd), _iso(hw, hd), _iso(-hw, hd)]
+    bounds = g_pts + [(x, y) for b in layout.buildings
+                      for x, y in (_building_projected_bounds(b)[:2],
+                                   _building_projected_bounds(b)[2:])]
+    x0, y0 = min(x for x, _ in bounds) - 12, min(y for _, y in bounds) - 12
+    x1, y1 = max(x for x, _ in bounds) + 12, max(y for _, y in bounds) + 12
     parts: list[str] = [
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="162 64 636 392" '
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x0} {y0} {x1-x0} {y1-y0}" '
         'style="width:100%;height:100%;display:block;user-select:none;" '
         'aria-label="M.E.S.H. isometric miniature city">'
     ]
 
     # Soft ground plane
-    g_pts = [_iso(-72, -46), _iso(72, -46), _iso(72, 46), _iso(-72, 46)]
     parts.append(f'<polygon points="{_poly(g_pts)}" fill="#e9eef2" stroke="#cbd5e1" stroke-width="1.5"/>')
 
     # Decorative roads
