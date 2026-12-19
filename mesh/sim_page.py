@@ -20,6 +20,13 @@ _OFF = "#1e293b"
 _RED = "#ef4444"
 _AMBER = "#f59e0b"
 _GREEN = "#22c55e"
+DEFAULT_CAMERA_POSITION = (0, -26, 20)
+
+
+def reset_scene_camera(scene: ui.scene) -> None:
+    """Restore the default crossing camera without changing simulation state."""
+    x, y, z = DEFAULT_CAMERA_POSITION
+    scene.move_camera(x=x, y=y, z=z, look_at_x=0, look_at_y=0, look_at_z=0)
 
 
 def _build_static_road(scene: ui.scene) -> None:
@@ -201,6 +208,9 @@ def render_simulation_page() -> None:
         with ui.row().classes("w-full items-center justify-between flex-wrap gap-2"):
             toggle_btn = action_button("Show 3D", icon="view_in_ar", color="primary")
             render_badge = status_badge("3D: Off", tone="neutral")
+            reset_view_btn = action_button("Reset view", on_click=lambda: reset_scene_camera(state["scene"]) if state["scene"] is not None else None, color="secondary")
+            reset_view_btn.set_visibility(False)
+            ui.label("Wheel: zoom · Right drag: pan · Left drag: rotate").classes("text-xs text-slate-600")
 
         scene_container = ui.column().classes("w-full")
 
@@ -231,12 +241,13 @@ def render_simulation_page() -> None:
             state["visible"] = False
             toggle_btn.set_text("Show 3D")
             render_badge.set_text("3D: Off")
+            reset_view_btn.set_visibility(False)
 
         def _create_scene() -> None:
             _dispose_scene()
             with scene_container:
                 with ui.scene(width=780, height=400).classes("w-full rounded border border-slate-200") as scene:
-                    scene.move_camera(x=0, y=-26, z=20, look_at_x=0, look_at_y=0, look_at_z=0)
+                    reset_scene_camera(scene)
                     _build_static_road(scene)
                     veh_lamps, ped_lamps = _build_signals(scene)
             state["scene"] = scene
@@ -245,6 +256,7 @@ def render_simulation_page() -> None:
             state["visible"] = True
             toggle_btn.set_text("Hide 3D")
             render_badge.set_text("3D: On")
+            reset_view_btn.set_visibility(True)
             _sync_scene()
             state["render_timer"] = ui.timer(0.1, _sync_scene)
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from nicegui import ui
@@ -10,7 +11,7 @@ from mesh.city_config import DEFAULT_CITY_LAYOUT, build_city_svg
 from mesh.controller import get_controller_service
 from mesh.controls import action_button, status_badge
 from mesh.obs_provider import get_observation_provider
-from mesh.sim_page import _build_signals, _build_static_road, sync_scene_entities
+from mesh.sim_page import DEFAULT_CAMERA_POSITION, _build_signals, _build_static_road, reset_scene_camera, sync_scene_entities
 
 
 def _health_from_validity(validity: str, ctrl_status: str) -> tuple[str, str]:
@@ -58,19 +59,20 @@ def render_home_page() -> None:
     # Immersive city viewport container
     with ui.element("div").classes(
         "relative w-full h-[540px] overflow-hidden rounded-lg border border-slate-200 bg-slate-100 touch-none"
-    ).props('id="mesh-city-viewport"') as viewport:
+    ).props('data-mesh-city-viewport="1"') as viewport:
         # Static isometric SVG city layer (with built-in view-dependent occlusion)
         svg_wrapper = ui.element("div").classes(
             "absolute inset-0 flex items-center justify-center origin-center cursor-grab active:cursor-grabbing"
-        ).props('id="mesh-svg-wrapper"')
+        ).props('data-mesh-svg-wrapper="1"')
         with svg_wrapper:
             ui.html(build_city_svg(layout)).classes("w-full h-full pointer-events-none")
         svg_wrapper.on("dblclick", lambda: _focus_junction(state["selected_id"]))
 
         # On-demand 3D scene layer
-        scene_layer = ui.element("div").classes("absolute inset-0 bg-slate-200")
+        scene_layer = ui.element("div").classes("absolute inset-0 bg-slate-200").props('data-mesh-live-scene="1"')
         scene_layer.set_visibility(False)
-        scene_container = ui.column().classes("w-full h-full")
+        with scene_layer:
+            scene_container = ui.column().classes("w-full h-full")
 
         # Compact top-left controls
         with ui.row().classes(
@@ -78,8 +80,10 @@ def render_home_page() -> None:
         ):
             mode_badge = status_badge("City Overview", tone="info")
             zoom_label = ui.label("1.0x").classes("text-xs font-medium text-slate-700 px-1")
-            action_button("+", on_click=lambda: _set_zoom(state["zoom"] + 0.4), color="secondary").props("dense size=sm")
-            action_button("-", on_click=lambda: _set_zoom(state["zoom"] - 0.4), color="secondary").props("dense size=sm")
+            zoom_in_btn = action_button("+", on_click=lambda: _set_zoom(state["zoom"] + 0.4), color="secondary").props("dense size=sm")
+            zoom_out_btn = action_button("-", on_click=lambda: _set_zoom(state["zoom"] - 0.4), color="secondary").props("dense size=sm")
+            camera_hint = ui.label("Wheel: zoom · Right drag: pan").classes("text-xs text-slate-600")
+            camera_hint.set_visibility(False)
             for jid in junctions:
                 action_button(f"Focus {jid}", on_click=lambda j=jid: _focus_junction(j), color="primary").props("dense size=sm")
             action_button("Reset", on_click=lambda: _reset_view(), color="secondary").props("dense size=sm")
@@ -134,10 +138,14 @@ def render_home_page() -> None:
                     "lease_label": l_label,
                 }
 
-    def _apply_transform() -> None:
+    def _apply_transform(update_svg: bool = True) -> None:
         z = state["zoom"]
         px, py = state["pan_x"], state["pan_y"]
-        svg_wrapper.style(f"transform: translate({px:.1f}px, {py:.1f}px) scale({z:.3f});")
+        if update_svg:
+            transform = f"translate({px:.1f}px, {py:.1f}px) scale({z:.3f})"
+            svg_wrapper.style(f"transform: {transform};")
+            # A button/reset must also replace any client-local gesture transform.
+            ui.run_javascript(f"const wrap = document.querySelector('[data-mesh-svg-wrapper]'); if (wrap) wrap.style.transform = {transform!r}")
         zoom_label.set_text(f"{z:.1f}x")
 
     def _dispose_3d() -> None:
@@ -151,8 +159,12 @@ def render_home_page() -> None:
         state["scene"] = None
         state["active_3d_id"] = None
         scene_container.clear()
+        scene_layer.props(remove="data-scene-id")
         scene_layer.set_visibility(False)
         svg_wrapper.set_visibility(True)
+        for element in (zoom_label, zoom_in_btn, zoom_out_btn):
+            element.set_visibility(True)
+        camera_hint.set_visibility(False)
         state["in_3d"] = False
         mode_badge.set_text("City Overview")
 
@@ -176,9 +188,13 @@ def render_home_page() -> None:
         scene_layer.set_visibility(True)
         with scene_container:
             with ui.scene(width=920, height=540).classes("w-full h-full") as scene:
-                scene.move_camera(x=0, y=-26, z=20, look_at_x=0, look_at_y=0, look_at_z=0)
+                reset_scene_camera(scene)
                 _build_static_road(scene)
                 veh_lamps, ped_lamps = _build_signals(scene)
+        scene_layer.props(f'data-scene-id="{scene.id}"')
+        for element in (zoom_label, zoom_in_btn, zoom_out_btn):
+            element.set_visibility(False)
+        camera_hint.set_visibility(True)
         state["scene"] = scene
         state["veh_lamps"] = veh_lamps
         state["ped_lamps"] = ped_lamps
@@ -195,13 +211,13 @@ def render_home_page() -> None:
         elif state["in_3d"] and z <= layout.zoom_out_threshold:
             _dispose_3d()
 
-    def _set_zoom(new_zoom: float, pan_x: float | None = None, pan_y: float | None = None) -> None:
+    def _set_zoom(new_zoom: float, pan_x: float | None = None, pan_y: float | None = None, *, from_map: bool = False) -> None:
         state["zoom"] = max(layout.zoom_min, min(layout.zoom_max, round(new_zoom, 3)))
         if pan_x is not None:
             state["pan_x"] = max(-360.0, min(360.0, pan_x))
         if pan_y is not None:
             state["pan_y"] = max(-240.0, min(240.0, pan_y))
-        _apply_transform()
+        _apply_transform(update_svg=not from_map)
         _check_lod()
 
     def _focus_junction(jid: str) -> None:
@@ -270,68 +286,106 @@ def render_home_page() -> None:
         else:
             warning_bar.set_visibility(False)
 
-    # Interactive cursor-centred wheel zoom, drag-to-pan, and touch pinch/pan
+    # The city owns map gestures; a live canvas owns its native camera gestures.
     def _on_view_event(e: Any) -> None:
         args = e.args if isinstance(e.args, dict) else {}
-        if "zoom" in args:
-            _set_zoom(float(args["zoom"]), args.get("pan_x"), args.get("pan_y"))
+        if args.get("overview") and state["in_3d"]:
+            _set_zoom(layout.zoom_out_threshold)
+        elif "zoom" in args and not state["in_3d"]:
+            _set_zoom(float(args["zoom"]), args.get("pan_x"), args.get("pan_y"), from_map=True)
 
-    viewport.on("mesh-view", _on_view_event)
-    ui.add_body_html(
+    viewport.on("mesh-view", _on_view_event, js_handler="(event) => emit(event.detail)")
+    exit_distance = math.hypot(*DEFAULT_CAMERA_POSITION) * layout.zoom_in_threshold / layout.zoom_out_threshold
+    ui.run_javascript(
         """
-<script>
 (() => {
-  const vp = document.getElementById('mesh-city-viewport');
-  const wrap = document.getElementById('mesh-svg-wrapper');
-  if (!vp || !wrap || vp.dataset.meshBound) return;
+  const vp = document.querySelector('[data-mesh-city-viewport]');
+  const wrap = document.querySelector('[data-mesh-svg-wrapper]');
+  const live = document.querySelector('[data-mesh-live-scene]');
+  if (!vp || !wrap || !live || vp.dataset.meshBound) return;
   vp.dataset.meshBound = '1';
-  let zoom = 1.0, panX = 0, panY = 0;
-  let dragging = false, sx = 0, sy = 0, pinchDist = null;
+  const pointers = new Map();
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-  const emit = () => {
-    wrap.style.transform = `translate(${panX.toFixed(1)}px, ${panY.toFixed(1)}px) scale(${zoom.toFixed(3)})`;
-    vp.dispatchEvent(new CustomEvent('mesh-view', { detail: { zoom, pan_x: panX, pan_y: panY } }));
+  const active = () => Boolean(live.dataset.sceneId);
+  const overMap = (e) => !active() && (e.target === vp || wrap.contains(e.target));
+  const view = () => {
+    const transform = getComputedStyle(wrap).transform;
+    const m = transform === 'none' ? new DOMMatrixReadOnly() : new DOMMatrixReadOnly(transform);
+    return { zoom: m.a, pan_x: m.e, pan_y: m.f };
+  };
+  const emit = (detail) => vp.dispatchEvent(new CustomEvent('mesh-view', { detail }));
+  const update = (zoom, x, y) => {
+    const pan_x = clamp(x, -360, 360), pan_y = clamp(y, -240, 240);
+    wrap.style.transform = `translate(${pan_x}px, ${pan_y}px) scale(${zoom})`;
+    emit({ zoom, pan_x, pan_y });
+  };
+  const zoomAt = (factor, fromX, fromY, toX = fromX, toY = fromY) => {
+    const r = vp.getBoundingClientRect(), v = view();
+    const oldX = fromX - r.left - r.width / 2, oldY = fromY - r.top - r.height / 2;
+    const newX = toX - r.left - r.width / 2, newY = toY - r.top - r.height / 2;
+    const z = clamp(v.zoom * factor, ZOOM_MIN, ZOOM_MAX), ratio = z / v.zoom;
+    update(z, newX - (oldX - v.pan_x) * ratio, newY - (oldY - v.pan_y) * ratio);
+  };
+  let exiting = null;
+  const check3dExit = () => {
+    const id = live.dataset.sceneId;
+    if (!id || exiting === id) return;
+    requestAnimationFrame(() => {
+      if (live.dataset.sceneId !== id || exiting === id) return;
+      // Read the native orbit camera after it processes the wheel/pinch.
+      const scene = typeof getElement === "function" ? getElement(Number(id)) : null;
+      const position = scene?.camera?.position, target = scene?.controls?.target;
+      if (position && target && position.distanceTo(target) >= EXIT_DISTANCE) {
+        exiting = id;
+        emit({ overview: true });
+      }
+    });
   };
   vp.addEventListener('wheel', (e) => {
-    e.preventDefault();
-    const rect = vp.getBoundingClientRect();
-    const cx = e.clientX - rect.left - rect.width / 2;
-    const cy = e.clientY - rect.top - rect.height / 2;
-    const prev = zoom;
-    zoom = clamp(zoom * (e.deltaY < 0 ? 1.15 : 0.87), 0.7, 3.5);
-    const ratio = zoom / prev;
-    panX = clamp(cx - (cx - panX) * ratio, -360, 360);
-    panY = clamp(cy - (cy - panY) * ratio, -240, 240);
-    emit();
-  }, { passive: false });
-  vp.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.q-card, button, a')) return;
-    dragging = true; sx = e.clientX - panX; sy = e.clientY - panY;
-  });
-  window.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
-    panX = clamp(e.clientX - sx, -360, 360);
-    panY = clamp(e.clientY - sy, -240, 240);
-    emit();
-  });
-  window.addEventListener('pointerup', () => { dragging = false; });
-  vp.addEventListener('touchmove', (e) => {
-    if (e.touches.length === 2) {
-      e.preventDefault();
-      const dx = e.touches[0].clientX - e.touches[1].clientX;
-      const dy = e.touches[0].clientY - e.touches[1].clientY;
-      const dist = Math.hypot(dx, dy);
-      if (pinchDist) {
-        zoom = clamp(zoom * (dist / pinchDist), 0.7, 3.5);
-        emit();
-      }
-      pinchDist = dist;
+    if (live.contains(e.target)) {
+      if (e.deltaY > 0) check3dExit();
+      return; // native scene zoom, never apply a second city transform
     }
-  }, { passive: false });
-  vp.addEventListener('touchend', () => { pinchDist = null; });
+    if (!overMap(e)) return;
+    e.preventDefault();
+    zoomAt(Math.pow(1.15, -Math.sign(e.deltaY)), e.clientX, e.clientY);
+  }, { passive: false, capture: true });
+
+  vp.addEventListener('pointerdown', (e) => {
+    if (!overMap(e) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (pointers.size >= 2) return;
+    pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    vp.setPointerCapture(e.pointerId);
+  });
+  vp.addEventListener('pointermove', (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    if (active()) {
+      pointers.delete(e.pointerId);
+      if (vp.hasPointerCapture(e.pointerId)) vp.releasePointerCapture(e.pointerId);
+      return;
+    }
+    const old = [...pointers.values()];
+    const previous = pointers.get(e.pointerId);
+    pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    const current = [...pointers.values()];
+    if (current.length === 2) {
+      const distance = p => Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]);
+      const center = p => [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2];
+      if (distance(old) > 0) zoomAt(distance(current) / distance(old), ...center(old), ...center(current));
+    } else {
+      const v = view();
+      update(v.zoom, v.pan_x + e.clientX - previous[0], v.pan_y + e.clientY - previous[1]);
+    }
+  });
+  const release = (e) => {
+    pointers.delete(e.pointerId);
+    if (e.pointerType === 'touch' && live.contains(e.target)) check3dExit();
+  };
+  vp.addEventListener('pointerup', release, true);
+  vp.addEventListener('pointercancel', release);
+  vp.addEventListener('lostpointercapture', release);
 })();
-</script>
-"""
+""".replace("ZOOM_MIN", str(layout.zoom_min)).replace("ZOOM_MAX", str(layout.zoom_max)).replace("EXIT_DISTANCE", str(exit_distance))
     )
 
     overview_timer = ui.timer(layout.overview_interval_s, _refresh_all)
