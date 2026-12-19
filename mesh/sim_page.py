@@ -153,44 +153,103 @@ def render_simulation_page() -> None:
                 counts_label = ui.label("V: 0 | P: 0").classes("text-sm text-slate-700")
 
     with section_card("3D Scene (On-Demand — Procedural Fallback Models)"):
-        with ui.scene(width=780, height=400).classes("w-full rounded border border-slate-200") as scene:
-            scene.move_camera(x=0, y=-26, z=20, look_at_x=0, look_at_y=0, look_at_z=0)
-            _build_static_road(scene)
-            veh_lamps, ped_lamps = _build_signals(scene)
-            entity_nodes: dict[int, Any] = {}
+        state: dict[str, Any] = {
+            "visible": False,
+            "scene": None,
+            "veh_lamps": [],
+            "ped_lamps": [],
+            "entity_nodes": {},
+            "render_timer": None,
+        }
 
-    def _sync_scene() -> None:
-        snap = sim.snapshot()
-        run_badge.set_text("Running" if sim.is_running else "Paused")
-        phase_badge.set_text(f"phase: {snap.phase}")
-        tick_label.set_text(f"Tick: {snap.tick}")
-        counts_label.set_text(f"V: {snap.vehicles} | P: {snap.pedestrians}")
-        _update_signal_colors(snap.phase, veh_lamps, ped_lamps)
+        with ui.row().classes("w-full items-center justify-between flex-wrap gap-2"):
+            toggle_btn = action_button("Show 3D", icon="view_in_ar", color="primary")
+            render_badge = status_badge("3D: Off", tone="neutral")
 
-        active_ids = {e.id for e in snap.entities}
-        for stale_id in list(entity_nodes.keys()):
-            if stale_id not in active_ids:
-                entity_nodes[stale_id].delete()
-                del entity_nodes[stale_id]
+        scene_container = ui.column().classes("w-full")
 
-        g = DEFAULT_GEOMETRY
-        for ent in snap.entities:
-            x = ent.x if ent.x is not None else ent.position - g.road_half
-            y = ent.y if ent.y is not None else 0.0
-            heading = ent.heading if ent.heading is not None else 0.0
-            length = ent.length if ent.length is not None else (g.ped_length if ent.kind == "pedestrian" else g.vehicle_length)
-            width = ent.width if ent.width is not None else (g.ped_width if ent.kind == "pedestrian" else g.vehicle_width)
-            height = ent.height if ent.height is not None else (g.ped_height if ent.kind == "pedestrian" else g.vehicle_height)
-            z = height / 2.0
+        def _sync_status() -> None:
+            snap = sim.snapshot()
+            run_badge.set_text("Running" if sim.is_running else "Paused")
+            phase_badge.set_text(f"phase: {snap.phase}")
+            tick_label.set_text(f"Tick: {snap.tick}")
+            counts_label.set_text(f"V: {snap.vehicles} | P: {snap.pedestrians}")
 
-            node = entity_nodes.get(ent.id)
-            if node is None:
-                if ent.kind == "vehicle":
-                    node = scene.box(width=length, height=width, depth=height).material("#0284c7")
-                else:
-                    node = scene.box(width=length, height=width, depth=height).material("#16a34a")
-                entity_nodes[ent.id] = node
-            node.move(x, y, z)
-            node.rotate(0, 0, heading)
+        def _sync_scene() -> None:
+            scene = state["scene"]
+            if scene is None:
+                return
+            snap = sim.snapshot()
+            _update_signal_colors(snap.phase, state["veh_lamps"], state["ped_lamps"])
 
-    ui.timer(0.1, _sync_scene)
+            entity_nodes: dict[int, Any] = state["entity_nodes"]
+            active_ids = {e.id for e in snap.entities}
+            for stale_id in list(entity_nodes.keys()):
+                if stale_id not in active_ids:
+                    entity_nodes[stale_id].delete()
+                    del entity_nodes[stale_id]
+
+            g = DEFAULT_GEOMETRY
+            for ent in snap.entities:
+                x = ent.x if ent.x is not None else ent.position - g.road_half
+                y = ent.y if ent.y is not None else 0.0
+                heading = ent.heading if ent.heading is not None else 0.0
+                length = ent.length if ent.length is not None else (g.ped_length if ent.kind == "pedestrian" else g.vehicle_length)
+                width = ent.width if ent.width is not None else (g.ped_width if ent.kind == "pedestrian" else g.vehicle_width)
+                height = ent.height if ent.height is not None else (g.ped_height if ent.kind == "pedestrian" else g.vehicle_height)
+                z = height / 2.0
+
+                node = entity_nodes.get(ent.id)
+                if node is None:
+                    color = "#0284c7" if ent.kind == "vehicle" else "#16a34a"
+                    node = scene.box(width=length, height=width, depth=height).material(color)
+                    entity_nodes[ent.id] = node
+                node.move(x, y, z)
+                node.rotate(0, 0, heading)
+
+        def _dispose_scene() -> None:
+            timer = state["render_timer"]
+            if timer is not None:
+                timer.cancel()
+                state["render_timer"] = None
+            state["entity_nodes"].clear()
+            state["veh_lamps"] = []
+            state["ped_lamps"] = []
+            state["scene"] = None
+            scene_container.clear()
+            state["visible"] = False
+            toggle_btn.set_text("Show 3D")
+            render_badge.set_text("3D: Off")
+
+        def _create_scene() -> None:
+            _dispose_scene()
+            with scene_container:
+                with ui.scene(width=780, height=400).classes("w-full rounded border border-slate-200") as scene:
+                    scene.move_camera(x=0, y=-26, z=20, look_at_x=0, look_at_y=0, look_at_z=0)
+                    _build_static_road(scene)
+                    veh_lamps, ped_lamps = _build_signals(scene)
+            state["scene"] = scene
+            state["veh_lamps"] = veh_lamps
+            state["ped_lamps"] = ped_lamps
+            state["visible"] = True
+            toggle_btn.set_text("Hide 3D")
+            render_badge.set_text("3D: On")
+            _sync_scene()
+            state["render_timer"] = ui.timer(0.1, _sync_scene)
+
+        def _toggle_3d() -> None:
+            if state["visible"]:
+                _dispose_scene()
+            else:
+                _create_scene()
+
+        toggle_btn.on_click(_toggle_3d)
+
+    status_timer = ui.timer(0.25, _sync_status)
+    _sync_status()
+
+    def _on_disconnect() -> None:
+        status_timer.cancel()
+        _dispose_scene()
+
+    ui.context.client.on_disconnect(_on_disconnect)

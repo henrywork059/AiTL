@@ -23,8 +23,11 @@ def create_app(config: AppConfig | None = None) -> tuple[AppConfig, ModuleRegist
     registry.mount_pages()
 
     def _on_startup() -> None:
+        from mesh.sim_backend import get_simulation_service
+
+        get_simulation_service().start()
         logger.info(
-            "M.E.S.H. Core starting on http://%s:%s (%d modules registered)",
+            "M.E.S.H. Core starting on http://%s:%s (%d modules registered; headless simulation running)",
             cfg.host,
             cfg.port,
             len(registry.list_modules()),
