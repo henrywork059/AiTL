@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+from core.geometry import DEFAULT_GEOMETRY
 from mesh.contracts import (
     EndpointConfig,
     ObservationSnapshot,
@@ -78,8 +79,6 @@ def summarize_observation(
             age_s=None,
         )
 
-    from core.geometry import DEFAULT_GEOMETRY
-
     now = monotonic_now()
     age_s = max(0.0, now - snapshot.observed_at_monotonic)
     validity: ValidityStatus = "valid" if is_fresh(snapshot.observed_at_monotonic, max_age_s, now) else "stale"
@@ -139,6 +138,7 @@ class ObservationProvider:
 
 
 _DEFAULT_OBS_PROVIDER = ObservationProvider()
+_LOCAL_OBS_PROVIDER = ObservationProvider()
 
 
 def get_observation_provider() -> ObservationProvider:
@@ -148,7 +148,7 @@ def get_observation_provider() -> ObservationProvider:
 
 def presentation_provider(junction_id: str) -> ObservationProvider:
     """Only J01 follows the shared local/HTTP selection."""
-    return get_observation_provider() if junction_id == "J01" else ObservationProvider()
+    return _DEFAULT_OBS_PROVIDER if junction_id == "J01" else _LOCAL_OBS_PROVIDER
 
 
 def source_label(provider: ObservationProvider, summary: ObservationSummary) -> str:
