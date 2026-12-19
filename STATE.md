@@ -1,11 +1,15 @@
 # Core state
 Branch: mesh-core
-Candidate: 0_0_1 (ready for owner PC validation)
+Candidate: 0_0_1 (owner PC validation pending)
 Previous: 0_0_0
 Accepted baseline: none
 
-## Current task
-C01–C08, RM01–RM07, headless simulation lifecycle correction, HP01–HP12 homepage city overview, and view-dependent decorative building occlusion handling implemented on `mesh-core`: `is_building_occluding_junction` uses the existing `_iso` projection and depth order (`x + y`) to hide only decorative buildings obstructing an operational junction (`visibility:hidden` in place without repositioning, resizing, or deleting), restores visibility when not obstructing, and always renders operational junction markers above buildings (`mesh/city_config.py`). Candidate `0_0_1` remains unaccepted pending owner PC validation.
+## Current status
+Implemented C01–C08, RM01–RM07, headless auto-start/on-demand 3D, HP01–HP12 and decorative building occlusion (fixed isometric projection/depth; unchanged building geometry; junction markers on top). See PROJECT.md and Git history for scope and details.
 
-## Validation
-Implementation-first mode: test execution, builds, browser runs and routine test authoring deferred by owner. C01–C08, RM01–RM07, auto-start lifecycle, on-demand 3D toggle/disposal, HP01–HP12 homepage SVG city/floating card/zoom-driven 3D transition, building occlusion visibility, Windows PowerShell setup, standalone simulator `POST /command`, background controller/lease/interlock execution, 3D scene rendering/orientation/signal colors, and occupancy regressions remain unverified until owner PC validation. No external 3D asset files (TL-01-R1, vehicle, human meshes) exist in this branch; procedural NiceGUI scene primitives are used as disclosed fallback models. Owner performs PC runtime testing and confirms PASS for virtual candidate `0_0_1` acceptance; AI test execution requires explicit request. Separate appropriate safety validation remains mandatory before any authorized physical actuation. No owner PASS.
+## Next action and validation
+Owner PC validation; correct reported defects in the same candidate. No owner PASS. Implementation-first: AI tests, builds, browser runs and routine test authoring deferred unless explicitly requested.
+
+Unverified runtime checks: C01–C08 integration, Windows setup, standalone simulator POST /command, controller/leases/interlocks, occupancy regressions, RM01–RM07 road and signal rendering, headless auto-start and on-demand 3D disposal, homepage SVG/cards/zoom transition and building visibility. External TL-01-R1, vehicle and human assets are absent; procedural NiceGUI primitives remain the fallback.
+
+Separate appropriate safety validation and explicit authorization are mandatory before any controlled physical actuation; no public-road actuation.
