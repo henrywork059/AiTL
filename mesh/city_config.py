@@ -340,5 +340,14 @@ def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
         parts.append(f'<g data-vehicle-junction="{escape(j.junction_id, quote=True)}"></g>')
     parts.extend(near_signals)
     parts.extend(foreground)
+    # Selection overlay is above scenery, independent of live traffic updates.
+    for j in operational_junctions:
+        jid = escape(j.junction_id, quote=True)
+        outline = _poly([_iso(j.x + x, j.y + y) for x, y in
+                         ((-6, -5), (6, -5), (6, 5), (-6, 5))])
+        parts.append(f'<polygon data-junction-highlight="{jid}" points="{outline}" '
+                     'fill="none" stroke="#0284c7" stroke-width="2.5" '
+                     'stroke-linejoin="round" vector-effect="non-scaling-stroke" '
+                     'pointer-events="none" visibility="hidden"/>')
     parts.append("</svg>")
     return "".join(parts)

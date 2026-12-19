@@ -41,7 +41,18 @@
   }
   vp.addEventListener('click', e => {
     const action = e.target.closest('[data-map-action]')?.dataset.mapAction;
-    if (!action) return;
+    if (!action) {
+      if (!overMap(e)) return;
+      for (const marker of wrap.querySelectorAll('[data-junction-id]')) {
+        const r = marker.getBoundingClientRect();
+        if (e.clientX >= r.left && e.clientX <= r.right &&
+            e.clientY >= r.top && e.clientY <= r.bottom) {
+          emit({select: marker.dataset.junctionId});
+          break;
+        }
+      }
+      return;
+    }
     if (action === 'reset') {
       zoom = 1; x = y = 0; draw();
       emit({overview: true});

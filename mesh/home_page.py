@@ -254,6 +254,11 @@ def render_home_page() -> None:
 
     def _select_junction(jid: str) -> None:
         state["selected_id"] = jid
+        ui.run_javascript(
+            "document.querySelectorAll('[data-mesh-svg-wrapper] [data-junction-highlight]')"
+            ".forEach(el => el.setAttribute('visibility', "
+            f"el.dataset.junctionHighlight === {json.dumps(jid)} ? 'visible' : 'hidden'))"
+        )
         for key, refs in card_refs.items():
             colour = "#0284c7" if key == jid else "transparent"
             refs["card"].style(f"border-left: 4px solid {colour}")
@@ -337,6 +342,8 @@ def render_home_page() -> None:
             if state["scene"] is not None:
                 _dispose_3d()
                 _refresh_all(force=True)
+        elif isinstance(args.get("select"), str) and args["select"] in junctions:
+            _select_junction(args["select"])
         elif args.get("focus") is True:
             _focus_junction(state["selected_id"])
         elif isinstance(args.get("jid"), str):
