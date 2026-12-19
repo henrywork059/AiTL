@@ -179,8 +179,8 @@ def is_building_occluding_junction(b: BuildingSpec, j: JunctionSpec) -> bool:
     """Return True when building b is in front of j in isometric depth and overlaps j's projection."""
     if not j.operational:
         return False
-    # The fixed camera sees the road from positive y; only buildings on that side can hide it.
-    if b.y <= j.y:
+    # The isometric camera looks from positive x and y.
+    if b.x + b.y + (b.w + b.d) / 2 <= j.x + j.y:
         return False
     bmin_x, bmin_y, bmax_x, bmax_y = _building_projected_bounds(b)
     jmin_x, jmin_y, jmax_x, jmax_y = _junction_projected_bounds(j)
@@ -286,7 +286,8 @@ def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
     # Soft ground plane
     parts.append(f'<polygon points="{_poly(g_pts)}" fill="#e9eef2" stroke="#cbd5e1" stroke-width="1.5"/>')
 
-    # Decorative roads
+    # Draw opaque road surfaces first, then markings clipped away from intersections.
+    markings = []
     for road in layout.roads:
         dx = road.x2 - road.x1
         dy = road.y2 - road.y1
@@ -299,23 +300,43 @@ def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
             _iso(road.x2 - nx, road.y2 - ny),
             _iso(road.x1 - nx, road.y1 - ny),
         ]
-        parts.append(f'<polygon points="{_poly(r_pts)}" fill="#64748b" opacity="0.92"/>')
-        c1, c2 = _iso(road.x1, road.y1), _iso(road.x2, road.y2)
-        parts.append(
-            f'<line x1="{c1[0]}" y1="{c1[1]}" x2="{c2[0]}" y2="{c2[1]}" '
-            'stroke="#f8fafc" stroke-width="1.2" stroke-dasharray="8 8" opacity="0.7"/>'
-        )
+        parts.append(f'<polygon points="{_poly(r_pts)}" fill="#64748b"/>')
+        horizontal = road.y1 == road.y2
+        lo, hi = sorted((road.x1, road.x2) if horizontal else (road.y1, road.y2))
+        fixed = road.y1 if horizontal else road.x1
+        cuts = []
+        for cross in layout.roads:
+            if horizontal and cross.x1 == cross.x2 and min(cross.y1, cross.y2) <= fixed <= max(cross.y1, cross.y2):
+                center = cross.x1
+            elif not horizontal and cross.y1 == cross.y2 and min(cross.x1, cross.x2) <= fixed <= max(cross.x1, cross.x2):
+                center = cross.y1
+            else:
+                continue
+            cuts.append((center - cross.width / 2, center + cross.width / 2))
+        cursor = lo
+        for start, end in sorted(cuts) + [(hi, hi)]:
+            if start > cursor and cursor < hi:
+                stop = min(start, hi)
+                c1 = _iso(cursor, fixed) if horizontal else _iso(fixed, cursor)
+                c2 = _iso(stop, fixed) if horizontal else _iso(fixed, stop)
+                markings.append(
+                    f'<line x1="{c1[0]}" y1="{c1[1]}" x2="{c2[0]}" y2="{c2[1]}" '
+                    'stroke="#f8fafc" stroke-width="1.2" stroke-dasharray="8 8" opacity="0.7"/>'
+                )
+            cursor = max(cursor, end)
+    parts.extend(markings)
 
     operational_junctions = tuple(j for j in layout.junctions if j.operational)
 
-    # Keep buildings behind and in front of the central road in separate painter layers.
+    # Sort buildings and traffic bands together by isometric ground depth.
     # Buildings obscuring crossings remain hidden in place.
-    foreground = []
+    depth_layers = []
     for idx, b in enumerate(sorted(layout.buildings, key=lambda item: item.x + item.y)):
         hw, hd = b.w / 2.0, b.d / 2.0
         occluded = any(is_building_occluding_junction(b, j) for j in operational_junctions)
         vis_style = "visibility:hidden;" if occluded else "visibility:visible;"
-        layer = foreground if b.y > 0 else parts
+        layer = []
+        depth_layers.append((b.x + b.y, layer))
         layer.append(f'<g data-building-idx="{idx}" data-occluded="{str(occluded).lower()}" style="{vis_style}">')
 
         # Subtle shadow
@@ -332,13 +353,14 @@ def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
         layer.append("</g>")
 
     # Miniature signal-controlled midblock crossings, without map pins.
-    near_signals = []
+    labels = []
     for j in operational_junctions:
         def rect(x1: float, y1: float, x2: float, y2: float) -> str:
             return _poly([_iso(j.x + x, j.y + y) for x, y in
                           ((x1, y1), (x2, y1), (x2, y2), (x1, y2))])
 
         jid = escape(j.junction_id, quote=True)
+        far_signals, near_signals = [], []
         parts.append(f'<g data-junction-id="{jid}">')
         parts.append(f'<polygon points="{rect(-4.5, -3.5, 4.5, 3.5)}" fill="#64748b"/>')
         for y in (-3, -2, -1, 0, 1, 2):
@@ -347,22 +369,22 @@ def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
             parts.append(f'<polygon points="{rect(x - 0.15, y1, x + 0.15, y2)}" fill="#f8fafc"/>')
         for x, y in ((-4.2, 4.0), (4.2, -4.0)):
             base, top = _iso(j.x + x, j.y + y), _iso(j.x + x, j.y + y, 3.2)
-            signal_layer = near_signals if y > 0 else parts
+            signal_layer = near_signals if y > 0 else far_signals
             signal_layer.append(f'<line x1="{base[0]}" y1="{base[1]}" x2="{top[0]}" y2="{top[1]}" stroke="#475569" stroke-width="1.5"/>')
             signal_layer.append(f'<rect x="{top[0]-2}" y="{top[1]-4}" width="4" height="7" rx="1" fill="#334155"/>')
             signal_layer.append(f'<circle data-signal="{jid}" cx="{top[0]}" cy="{top[1]-0.5}" r="1.6" fill="#94a3b8"/>')
         parts.append("</g>")
         cx, cy = _iso(j.x, j.y)
-        near_signals.append(
+        depth_layers.append((j.x + j.y, far_signals + [f'<g data-vehicle-junction="{jid}"></g>'] + near_signals))
+        labels.append(
             f'<g transform="translate({cx} {cy-27})" pointer-events="none">'
             '<rect x="-14" y="-8" width="28" height="15" rx="4" fill="#163451"/>'
             f'<text y="3" text-anchor="middle" fill="white" font-size="9" font-weight="600">{jid}</text></g>'
         )
 
-    for j in operational_junctions:
-        parts.append(f'<g data-vehicle-junction="{escape(j.junction_id, quote=True)}"></g>')
-    parts.extend(near_signals)
-    parts.extend(foreground)
+    for _, layer in sorted(depth_layers, key=lambda item: item[0]):
+        parts.extend(layer)
+    parts.extend(labels)
     # Selection overlay is above scenery, independent of live traffic updates.
     for j in operational_junctions:
         jid = escape(j.junction_id, quote=True)
