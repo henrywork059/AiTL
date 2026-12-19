@@ -18,13 +18,13 @@
       };
     }).sort((a, b) => a.depth - b.depth);
     const behind = (a, b) => a.x2 <= b.x1 || a.y2 <= b.y1;
-    for (let i = 0; i < items.length; i++) {
-      const a = items[i];
-      if (a.hidden) continue;
-      for (let j = i + 1; j < items.length; j++) {
-        const b = items[j];
-        if (b.hidden || a.u2 < b.u1 || b.u2 < a.u1 ||
-            a.v2 < b.v1 || b.v2 < a.v1) continue;
+    const sweep = items.filter(item => !item.hidden).sort((a, b) => a.u1 - b.u1);
+    for (let i = 0; i < sweep.length; i++) {
+      const a = sweep[i];
+      for (let j = i + 1; j < sweep.length; j++) {
+        const b = sweep[j];
+        if (a.u2 < b.u1) break;
+        if (a.v2 < b.v1 || b.v2 < a.v1) continue;
         const ab = behind(a, b), ba = behind(b, a);
         if (ab === ba) continue;
         const [back, front] = ab ? [a, b] : [b, a];
@@ -55,23 +55,29 @@
       if (layer.isConnected) sortDepth(layer);
     });
   }
-  wrap.meshUpdateTraffic = (jid, content, lamp) => {
+  wrap.meshUpdateTraffic = updates => {
     const layer = wrap.querySelector('[data-city-depth-layer]');
     if (!layer) return;
     let frames = trafficFrames.get(layer);
     if (!frames) trafficFrames.set(layer, frames = new Map());
-    if (frames.get(jid) !== content) {
-      for (const node of layer.querySelectorAll('[data-traffic-junction]')) {
-        if (node.dataset.trafficJunction === jid) node.remove();
+    const changed = new Map(), lamps = new Map();
+    for (const [jid, content, lamp] of updates) {
+      lamps.set(jid, lamp);
+      if (content !== null && frames.get(jid) !== content) {
+        changed.set(jid, content);
+        frames.set(jid, content);
       }
-      if (content) layer.insertAdjacentHTML('beforeend', content);
-      frames.set(jid, content);
+    }
+    if (changed.size) {
+      for (const node of layer.querySelectorAll('[data-traffic-junction]')) {
+        if (changed.has(node.dataset.trafficJunction)) node.remove();
+      }
+      layer.insertAdjacentHTML('beforeend', [...changed.values()].join(''));
       queueDepthSort(layer);
     }
     for (const light of layer.querySelectorAll('[data-signal]')) {
-      if (light.dataset.signal === jid && light.getAttribute('fill') !== lamp) {
-        light.setAttribute('fill', lamp);
-      }
+      const lamp = lamps.get(light.dataset.signal);
+      if (lamp && light.getAttribute('fill') !== lamp) light.setAttribute('fill', lamp);
     }
   };
   queueDepthSort(wrap.querySelector('[data-city-depth-layer]'));

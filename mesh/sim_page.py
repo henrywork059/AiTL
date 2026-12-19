@@ -134,10 +134,6 @@ def sync_scene_entities(
         length = ent.length if ent.length is not None else (g.ped_length if ent.kind == "pedestrian" else g.vehicle_length)
         width = ent.width if ent.width is not None else (g.ped_width if ent.kind == "pedestrian" else g.vehicle_width)
         height = ent.height if ent.height is not None else (g.ped_height if ent.kind == "pedestrian" else g.vehicle_height)
-        url = road_user_model(ent.kind, ent.id)
-        ground = .11 if ent.kind == "pedestrian" and abs(y) > g.carriageway_half else .025
-        z = ground if url else ground + height / 2
-
         node = entity_nodes.get(ent.id)
         old = previous_entities.get(ent.id)
         if node is not None and old is not None:
@@ -146,6 +142,9 @@ def sync_scene_entities(
                 node = None
             elif (old.x, old.y, old.heading, old.position) == (ent.x, ent.y, ent.heading, ent.position):
                 continue
+        url = road_user_model(ent.kind, ent.id)
+        ground = .11 if ent.kind == "pedestrian" and abs(y) > g.carriageway_half else .025
+        z = ground if url else ground + height / 2
         if node is None:
             if url:
                 # glTF is normalized X forward/Y up; scale to the authoritative dimensions.

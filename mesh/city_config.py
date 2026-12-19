@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 import math
 from html import escape
 
@@ -130,11 +131,13 @@ DEFAULT_CITY_LAYOUT = CityLayoutConfig(
 )
 
 
+_ISO_COS, _ISO_SIN = math.cos(math.radians(30.0)), math.sin(math.radians(30.0))
+
+
 def _iso(x: float, y: float, z: float = 0.0) -> tuple[float, float]:
     """Project city (x, y, z) into fixed isometric SVG coordinates."""
-    angle = math.radians(30.0)
-    sx = (x - y) * math.cos(angle) * 3.0 + 480.0
-    sy = ((x + y) * math.sin(angle) - z) * 3.0 + 260.0
+    sx = (x - y) * _ISO_COS * 3.0 + 480.0
+    sy = ((x + y) * _ISO_SIN - z) * 3.0 + 260.0
     return (round(sx, 1), round(sy, 1))
 
 
@@ -145,19 +148,12 @@ def _poly(pts: list[tuple[float, float]]) -> str:
 def _building_projected_bounds(b: BuildingSpec) -> tuple[float, float, float, float]:
     """Return projected SVG (min_x, min_y, max_x, max_y) for all 8 corners of a building."""
     hw, hd = b.w / 2.0, b.d / 2.0
-    corners = [
-        _iso(b.x - hw, b.y - hd, 0),
-        _iso(b.x + hw, b.y - hd, 0),
-        _iso(b.x + hw, b.y + hd, 0),
-        _iso(b.x - hw, b.y + hd, 0),
-        _iso(b.x - hw, b.y - hd, b.h),
-        _iso(b.x + hw, b.y - hd, b.h),
-        _iso(b.x + hw, b.y + hd, b.h),
-        _iso(b.x - hw, b.y + hd, b.h),
-    ]
-    xs = [p[0] for p in corners]
-    ys = [p[1] for p in corners]
-    return (min(xs), min(ys), max(xs), max(ys))
+    # Projection is monotonic along each axis; only the extrema are needed.
+    min_x, _ = _iso(b.x - hw, b.y + hd)
+    max_x, _ = _iso(b.x + hw, b.y - hd)
+    _, min_y = _iso(b.x - hw, b.y - hd, b.h)
+    _, max_y = _iso(b.x + hw, b.y + hd)
+    return min_x, min_y, max_x, max_y
 
 
 def _junction_projected_bounds(j: JunctionSpec, pad: float = 8.0) -> tuple[float, float, float, float]:
@@ -273,13 +269,15 @@ def _prism(x1: float, x2: float, y1: float, y2: float, height: float,
     )
 
 
+@lru_cache(maxsize=4)
 def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
     """Build static isometric miniature city SVG from CityLayoutConfig."""
     hw, hd = layout.city_width / 2, layout.city_height / 2
     g_pts = [_iso(-hw, -hd), _iso(hw, -hd), _iso(hw, hd), _iso(-hw, hd)]
-    bounds = g_pts + [(x, y) for b in layout.buildings
-                      for x, y in (_building_projected_bounds(b)[:2],
-                                   _building_projected_bounds(b)[2:])]
+    bounds = g_pts.copy()
+    for b in layout.buildings:
+        bx1, by1, bx2, by2 = _building_projected_bounds(b)
+        bounds.extend(((bx1, by1), (bx2, by2)))
     x0, y0 = min(x for x, _ in bounds) - 12, min(y for _, y in bounds) - 12
     x1, y1 = max(x for x, _ in bounds) + 12, max(y for _, y in bounds) + 12
     parts: list[str] = [

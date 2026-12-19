@@ -12,7 +12,7 @@ from nicegui import ui
 from mesh.city_config import DEFAULT_CITY_LAYOUT, build_city_svg, build_traffic_svg
 from mesh.controller import get_controller_service
 from mesh.controls import status_badge
-from mesh.contracts import ObservationSnapshot, is_fresh, monotonic_now
+from mesh.contracts import EntityState, ObservationSnapshot, is_fresh, monotonic_now
 from mesh.obs_provider import phase_label, presentation_provider, source_label, summarize_observation
 from mesh.sim_page import DEFAULT_CAMERA_POSITION, _build_signals, _build_static_road, reset_scene_camera, sync_scene_entities
 
@@ -54,6 +54,16 @@ def render_home_page() -> None:
 
     # Cache only UI reads, never controller observations. Source changes invalidate cached frames.
     frames: dict[str, tuple[Any, float, ObservationSnapshot | None]] = {}
+    map_frames: dict[str, tuple[tuple[EntityState, ...] | None, str]] = {}
+    map_updates: list[tuple[str, str | None, str]] = []
+
+    def _flush_map() -> None:
+        if map_updates:
+            ui.run_javascript(
+                "document.querySelector('[data-mesh-svg-wrapper]')?.meshUpdateTraffic?.("
+                + json.dumps(map_updates) + ")"
+            )
+            map_updates.clear()
 
     def _read_frame(jid: str, interval: float) -> ObservationSnapshot | None:
         provider = providers[jid]
@@ -272,7 +282,8 @@ def render_home_page() -> None:
             is_open = key == state["expanded_id"]
             refs["details_box"].set_visibility(is_open)
             refs["expand_btn"].props(f'icon={"expand_less" if is_open else "expand_more"}')
-        _refresh_card(jid)
+        card_warnings[jid] = _refresh_card(jid)
+        _flush_map()
 
     def _refresh_card(jid: str) -> str | None:
         refs = card_refs[jid]
@@ -280,16 +291,18 @@ def render_home_page() -> None:
                            or state["active_3d_id"] == jid else 0.0)
         summary = summarize_observation(snap)
         if state["scene"] is None:
-            content = (build_traffic_svg(layout, junctions[jid], snap)
-                       if snap is not None and summary.live else "")
+            entities = snap.entities if snap is not None and summary.live else None
             phase = summary.phase if summary.live else "unknown"
             lamp = {"vehicle_green": "#4ade80", "vehicle_amber": "#fbbf24"}.get(phase)
             if lamp is None:
                 lamp = "#94a3b8" if phase_label(phase) == "Phase unknown" else "#f87171"
-            ui.run_javascript(
-                "document.querySelector('[data-mesh-svg-wrapper]')?.meshUpdateTraffic?.(..."
-                + json.dumps([jid, content, lamp]) + ")"
-            )
+            previous = map_frames.get(jid)
+            if previous != (entities, lamp):
+                content = None  # Lamp-only update keeps existing geometry.
+                if previous is None or previous[0] != entities:
+                    content = build_traffic_svg(layout, junctions[jid], snap) if entities is not None else ""
+                map_updates.append((jid, content, lamp))
+                map_frames[jid] = (entities, lamp)
         h_label, h_tone = _health_from_validity(summary.validity, ctrl.last_command_status if jid == 'J01' else '')
         refs["health_badge"].set_text(h_label)
         refs["health_badge"].props(f"color={h_tone}")
@@ -320,12 +333,15 @@ def render_home_page() -> None:
     card_warnings: dict[str, str | None] = {}
 
     def _refresh_all(force: bool = False) -> None:
+        if force:
+            map_frames.clear()
         now = monotonic_now()
         for jid in junctions:
             interval = layout.selected_interval_s if jid == state["selected_id"] else layout.overview_interval_s
             if force or now - last_card_refresh.get(jid, -math.inf) >= interval - 0.01:
                 card_warnings[jid] = _refresh_card(jid)
                 last_card_refresh[jid] = now
+        _flush_map()
         warnings = [warning for warning in card_warnings.values() if warning]
         warning_label.set_text(" | ".join(warnings))
         warning_bar.set_visibility(bool(warnings))
