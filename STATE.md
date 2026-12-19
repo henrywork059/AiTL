@@ -5,6 +5,8 @@ Previous: 0_0_0
 Accepted baseline: none
 
 ## Current task
+Next: implement approved homepage city overview HP01–HP12 in PROJECT.md as one milestone. Design approved; source implementation pending. Preserve candidate 0_0_1 and existing simulation lifecycle; no owner PASS.
+
 C01–C08, RM01–RM07, and headless simulation lifecycle correction implemented on `mesh-core`: simulation auto-starts at app startup (`app.py`), stays independent of page visibility, stops cleanly on shutdown, and `/simulation` disables 3D rendering by default with a `Show 3D` / `Hide 3D` toggle that creates and disposes `ui.scene`, rendering timer, and graphical references on demand and on disconnect without resetting simulation state (`mesh/sim_page.py`). Candidate `0_0_1` remains unaccepted pending owner PC validation.
 
 ## Validation
