@@ -292,16 +292,21 @@ def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
     # Shadows belong to the ground, not the building's foreground layer.
     operational_junctions = tuple(j for j in layout.junctions if j.operational)
     depth_layers = []
+    shadows = []
     for idx, b in enumerate(layout.buildings):
         hw, hd = b.w / 2.0, b.d / 2.0
         x1, x2, y1, y2 = b.x - hw, b.x + hw, b.y - hd, b.y + hd
         occluded = any(is_building_occluding_junction(b, j) for j in operational_junctions)
         if not occluded:
-            # Contact shadow overlaps the footprint instead of floating beside it.
-            sh = [_iso(x, y) for x, y in
-                  ((x1 - .35, y1 - .35), (x2 + 1.8, y1 - .35),
-                   (x2 + 1.8, y2 + 1.8), (x1 - .35, y2 + 1.8))]
-            parts.append(f'<polygon points="{_poly(sh)}" fill="#64748b" opacity="0.24"/>')
+            # Northwest sun (315° azimuth, 55° elevation); +x east, +y north.
+            # The swept rectangular footprint is a convex hexagon.
+            offset = b.h / (math.tan(math.radians(55)) * math.sqrt(2))
+            sh = [_iso(x, y) for x, y in (
+                (x1, y1), (x1 + offset, y1 - offset),
+                (x2 + offset, y1 - offset), (x2 + offset, y2 - offset),
+                (x2, y2), (x1, y2),
+            )]
+            shadows.append(f'<polygon points="{_poly(sh)}" fill="#475569"/>')
         attrs = f'data-building-idx="{idx}" data-occluded="{str(occluded).lower()}"'
         if occluded:
             attrs += ' visibility="hidden"'
@@ -346,6 +351,8 @@ def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
                     'stroke="#f8fafc" stroke-width="1.2" stroke-dasharray="8 8" opacity="0.7"/>'
                 )
             cursor = max(cursor, end)
+    # One opacity for the entire shadow layer avoids dark overlapping shadows.
+    parts.append('<g opacity="0.22">' + "".join(shadows) + '</g>')
     parts.extend(markings)
 
     # Miniature signal-controlled midblock crossings, without map pins.
