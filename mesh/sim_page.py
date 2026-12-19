@@ -112,6 +112,41 @@ def _update_signal_colors(
         pg_lamp.material(pg)
 
 
+def sync_scene_entities(
+    scene: ui.scene,
+    snap: Any,
+    veh_lamps: list[tuple[Any, Any, Any]],
+    ped_lamps: list[tuple[Any, Any]],
+    entity_nodes: dict[int, Any],
+) -> None:
+    """Synchronize existing 3D scene signals and entity meshes with an ObservationSnapshot."""
+    _update_signal_colors(snap.phase, veh_lamps, ped_lamps)
+
+    active_ids = {e.id for e in snap.entities}
+    for stale_id in list(entity_nodes.keys()):
+        if stale_id not in active_ids:
+            entity_nodes[stale_id].delete()
+            del entity_nodes[stale_id]
+
+    g = DEFAULT_GEOMETRY
+    for ent in snap.entities:
+        x = ent.x if ent.x is not None else ent.position - g.road_half
+        y = ent.y if ent.y is not None else 0.0
+        heading = ent.heading if ent.heading is not None else 0.0
+        length = ent.length if ent.length is not None else (g.ped_length if ent.kind == "pedestrian" else g.vehicle_length)
+        width = ent.width if ent.width is not None else (g.ped_width if ent.kind == "pedestrian" else g.vehicle_width)
+        height = ent.height if ent.height is not None else (g.ped_height if ent.kind == "pedestrian" else g.vehicle_height)
+        z = height / 2.0
+
+        node = entity_nodes.get(ent.id)
+        if node is None:
+            color = "#0284c7" if ent.kind == "vehicle" else "#16a34a"
+            node = scene.box(width=length, height=width, depth=height).material(color)
+            entity_nodes[ent.id] = node
+        node.move(x, y, z)
+        node.rotate(0, 0, heading)
+
+
 def render_simulation_page() -> None:
     """Render the /simulation workspace with on-demand 3D scene and controls."""
     sim = get_simulation_service()

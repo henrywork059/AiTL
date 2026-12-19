@@ -71,12 +71,15 @@ def _render_skeleton_page(spec: ModuleSpec) -> None:
 
 def register_default_modules(registry: ModuleRegistry) -> None:
     """Register the core M.E.S.H. routes for C01."""
+    from mesh.home_page import render_home_page
+
     registry.register(
         ModuleSpec(
             key="home",
             label="Home",
             route="/",
-            description="M.E.S.H. Core application skeleton.",
+            description="Isometric miniature city overview with zoom-driven 3D junction view.",
+            render=render_home_page,
         )
     )
     from mesh.sim_page import render_simulation_page
