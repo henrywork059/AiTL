@@ -59,3 +59,25 @@ Proposed configurable simulation defaults (not statutory standards or surveyed d
 | RM07 | Synchronize rendering with authoritative simulation positions, headings, geometry and signals; preserve headless lifecycle |
 
 Implement as one coordinated correction, not seven separate sessions. Preserve existing contracts where practical, standalone simulator separation, direct simulated observations without AI, virtual-only actuation, and mandatory safety restrictions. All RM checkpoints pending implementation and owner PC validation. Candidate 0_0_1 remains unaccepted; documentation alone does not change version or establish PASS.
+
+## Homepage city overview (HP01–HP12)
+Approved design; implementation pending. Deliver as one milestone on mesh-core, retaining unaccepted candidate 0_0_1. Replace the home workspace, not the application shell or existing module pages.
+
+| ID | Approved decision |
+|---|---|
+| HP01 | Simplified isometric miniature city |
+| HP02 | Automatic seamless zoom-based replacement with existing live 3D junction view |
+| HP03 | Configurable miniature city |
+| HP04 | Floating junction information cards |
+| HP05 | Immersive city workspace with compact controls |
+| HP06 | Fixed isometric camera; pan and cursor-centred zoom, select, double-click to focus, reset overview |
+| HP07 | Expand floating cards for essential details; reuse existing Observation, Control and Settings pages |
+| HP08 | Lightweight interactive SVG city plus existing on-demand 3D renderer |
+| HP09 | Configuration-based junction IDs, positions, orientations, road connections and deterministic decorative buildings; no graphical editor |
+| HP10 | Selection-based updates: all cards slow, selected junction faster; proposed 1 Hz and 5 Hz respectively, active 3D up to 30 FPS |
+| HP11 | Soft-colour miniature city, simple procedural buildings and restrained shadows |
+| HP12 | Unified city with explicit physical/simulation source labels; no separate dashboards |
+
+Acceptance: default home displays the lightweight city, floating cards with junction identity, health, vehicle/pedestrian counts, current effective phase and source; unavailable/stale values explicitly marked, never fabricated. Expand selected card for freshness and available controller/decision details; link to existing module pages without duplicating controls. Health colours distinct from signal indications. Zoom automatically activates detailed 3D only for a supported operational junction, matching fixed camera orientation and location as closely as practical; use hysteresis to avoid repeated creation/disposal. Zoom out or leave page releases scene and rendering timers without resetting or stopping headless simulation. Keep critical warnings accessible irrespective of selection. Reuse existing geometry, observation contracts, configuration and rendering lifecycle; no new engine, dependencies, GIS, data transport or scheduling framework. Static city geometry changes only with layout configuration. Frequencies are proposed defaults, not benchmarks; controller and simulation timing independent of UI.
+
+Current scope: one actual simulated crossing; other decorative roads/buildings are not independently simulated junctions. Do not invent physical feeds, counts, operational junctions or multi-intersection control. Physical integration remains deferred. Preserve existing simulation page and manual Show/Hide 3D behavior there, standalone simulator separation and safety restrictions. Owner PC validation required; no routine test execution under AGENTS.md.
