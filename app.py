@@ -9,7 +9,7 @@ from nicegui import app, ui
 
 from mesh.config import AppConfig, load_config
 from mesh.logging_setup import configure_logging, install_error_handlers
-from mesh.model_assets import MODEL_DIR, MODEL_ROUTE
+from mesh.model_assets import MODEL_DIR, MODEL_ROUTE, mount_vehicle_variants
 from mesh.registry import ModuleRegistry, register_default_modules
 
 
@@ -22,6 +22,7 @@ def create_app(config: AppConfig | None = None) -> tuple[AppConfig, ModuleRegist
     if MODEL_DIR.is_dir():
         app.add_static_files(MODEL_ROUTE, MODEL_DIR)
 
+    mount_vehicle_variants(app)
     registry = ModuleRegistry()
     register_default_modules(registry)
     registry.mount_pages()

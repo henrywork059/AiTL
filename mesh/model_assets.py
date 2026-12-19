@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import json
 from functools import lru_cache
 import logging
 import math
@@ -9,10 +11,49 @@ from pathlib import Path
 from typing import Any
 
 from nicegui import ui
+from fastapi import HTTPException, Response
 
 MODEL_DIR = Path(__file__).with_name("models")
 MODEL_ROUTE = "/mesh-models"
 PASSENGER_MODELS = ("LP-H01-R3", "LP-S01-R1", "LP-U01-R1")
+
+
+# Original body vertex colours (linear RGB bytes); other materials stay intact.
+BODY_COLORS = dict(zip(PASSENGER_MODELS, ((9, 49, 152), (36, 66, 99), (49, 96, 134))))
+PAINT_COLORS = {
+    "white": (210, 210, 210), "black": (7, 8, 10),
+    "silver": (100, 108, 118), "blue": (9, 49, 152),
+    "red": (120, 7, 10), "green": (22, 48, 25),
+}
+
+
+@lru_cache(maxsize=18)
+def vehicle_variant(name: str, paint: str) -> str:
+    """Recolour only body vertices, sharing the original mesh on disk."""
+    original = BODY_COLORS[name]
+    replacement = PAINT_COLORS[paint]
+    model = json.loads((MODEL_DIR / f"{name}.gltf").read_text(encoding="utf-8"))
+    accessor = model["accessors"][model["meshes"][0]["primitives"][0]["attributes"]["COLOR_0"]]
+    view = model["bufferViews"][accessor["bufferView"]]
+    buffer = model["buffers"][view["buffer"]]
+    prefix, encoded = buffer["uri"].split(",", 1)
+    data = bytearray(base64.b64decode(encoded))
+    start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+    stride = view.get("byteStride", 4)
+    for offset in range(start, start + accessor["count"] * stride, stride):
+        if tuple(data[offset:offset + 3]) == original:
+            data[offset:offset + 3] = bytes(replacement)
+    buffer["uri"] = prefix + "," + base64.b64encode(data).decode("ascii")
+    return json.dumps(model, separators=(",", ":"))
+
+
+def mount_vehicle_variants(app: Any) -> None:
+    @app.get("/mesh-vehicle/{name}/{paint}.gltf")
+    def get_variant(name: str, paint: str) -> Response:
+        if name not in BODY_COLORS or paint not in PAINT_COLORS or not model_url(name):
+            raise HTTPException(status_code=404)
+        return Response(vehicle_variant(name, paint), media_type="model/gltf+json",
+                        headers={"Cache-Control": "public, max-age=3600"})
 
 
 @lru_cache(maxsize=8)
@@ -25,8 +66,11 @@ def model_url(name: str) -> str | None:
 
 def road_user_model(kind: str, entity_id: int) -> str | None:
     """Stable visual variants within the existing nominal footprint."""
-    name = "pedestrian" if kind == "pedestrian" else PASSENGER_MODELS[entity_id % len(PASSENGER_MODELS)]
-    return model_url(name)
+    if kind == "pedestrian":
+        return model_url("pedestrian")
+    name = PASSENGER_MODELS[entity_id % len(PASSENGER_MODELS)]
+    paint = tuple(PAINT_COLORS)[(entity_id // len(PASSENGER_MODELS)) % len(PAINT_COLORS)]
+    return f"/mesh-vehicle/{name}/{paint}.gltf" if model_url(name) else None
 
 
 class Aspect:
