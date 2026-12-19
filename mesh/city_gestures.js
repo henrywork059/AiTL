@@ -193,11 +193,12 @@
     dragged = pointers.size > 0;
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
     vp.setPointerCapture(e.pointerId);
+    if (e.pointerType === 'mouse') vp.style.cursor = 'grabbing';
   });
   vp.addEventListener('pointermove', (e) => {
     if (!pointers.has(e.pointerId)) return;
     if (active()) {
-      pointers.delete(e.pointerId);
+      release(e);
       if (vp.hasPointerCapture(e.pointerId)) vp.releasePointerCapture(e.pointerId);
       return;
     }
@@ -216,7 +217,7 @@
     }
   });
   const release = (e) => {
-    pointers.delete(e.pointerId);
+    if (pointers.delete(e.pointerId) && e.pointerType === 'mouse') vp.style.removeProperty('cursor');
     if (e.pointerType === 'touch' && live.contains(e.target)) check3dExit();
   };
   vp.addEventListener('pointerup', release, true);

@@ -14,5 +14,5 @@ Pending PC checks:
 - C01–C08/Windows, standalone POST /command, leases, interlocks, occupancy; both-direction red/green stop-line compliance.
 - RM01–RM07 road, model loading, commercial fleet orientation/livery, mixed-length queues, dimensions, signal aspects and paint/trim.
 - Headless startup, 3D lifecycle and source switching/stale clearing; J01–J05 independence, navigation, settings/seed reset and legacy redirect.
-- City framing, grounded building shadows, scenery, labels, markings, per-object occlusion/traffic continuity, selection brackets and highlighted ID, click stability within 4 px, wheel/left-drag pan/right-drag 3D rotation/LOD/reset and responsive cards; batched updates, unchanged suppression and UI snapshot reuse.
+- City framing, grounded building shadows, scenery, labels, markings, per-object occlusion/traffic continuity, selection brackets and highlighted ID, click stability within 4 px, wheel/left-drag pan and cursor release/right-drag 3D rotation/LOD/reset and responsive cards; batched updates, unchanged suppression and UI snapshot reuse.
 No physical actuation without separate safety validation and explicit authorization; no public-road actuation.
