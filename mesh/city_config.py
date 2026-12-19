@@ -216,16 +216,18 @@ def build_traffic_svg(layout: CityLayoutConfig, j: JunctionSpec, snap: Observati
             return j.x + core + (x - core) * (right - j.x - core) / (extent - core)
         return j.x + x
 
-    vehicles = []
-    walkers = []
+    parts = []
+    attrs = f'data-traffic-junction="{escape(j.junction_id, quote=True)}"'
     for vehicle in snap.entities:
         x, y = vehicle.x, vehicle.y
         if x is None or y is None or not math.isfinite(x) or not math.isfinite(y):
             continue
         if vehicle.kind == "pedestrian":
             if abs(x) <= g.crossing_half and abs(y) <= g.total_width / 2:
-                px, py = _iso(j.x + x, j.y + y, 0.7)
-                walkers.append(f'<circle cx="{px}" cy="{py}" r="1.7" fill="#0f766e" stroke="white" stroke-width=".6"/>')
+                wx, wy = j.x + x, j.y + y
+                px, py = _iso(wx, wy, 0.7)
+                parts.append(_depth_item(wx - 0.4, wx + 0.4, wy - 0.4, wy + 0.4, 1.3,
+                    f'<circle cx="{px}" cy="{py}" r="1.7" fill="#0f766e" stroke="white" stroke-width=".6"/>', attrs))
             continue
         if vehicle.kind != "vehicle":
             continue
@@ -243,17 +245,20 @@ def build_traffic_svg(layout: CityLayoutConfig, j: JunctionSpec, snap: Observati
         y1, y2 = j.y + y - width / 2, j.y + y + width / 2
         if x1 >= x2:
             continue
-        vehicles.append((x1, x2, y1, y2, height, vehicle.lane))
-
-    parts = []
-    for x1, x2, y1, y2, height, lane in sorted(vehicles, key=lambda v: sum(v[:4])):
         roof, left_face, right_face = (
-            ("#bae6fd", "#38bdf8", "#0284c7") if lane == 0
+            ("#bae6fd", "#38bdf8", "#0284c7") if vehicle.lane == 0
             else ("#fed7aa", "#fb923c", "#c2410c")
         )
-        parts.append(_prism(x1, x2, y1, y2, height, roof, left_face, right_face))
-    parts.extend(walkers)
+        parts.append(_depth_item(x1, x2, y1, y2, height,
+                                 _prism(x1, x2, y1, y2, height, roof, left_face, right_face), attrs))
     return "".join(parts)
+
+
+def _depth_item(x1: float, x2: float, y1: float, y2: float, h: float,
+                content: str, attrs: str = "") -> str:
+    """Expose each object's metric footprint to the browser's shared depth sorter."""
+    bounds = " ".join(str(v) for v in (x1, x2, y1, y2, h))
+    return f'<g data-city-bounds="{bounds}" {attrs}>{content}</g>'
 
 
 def _prism(x1: float, x2: float, y1: float, y2: float, height: float,
@@ -285,6 +290,23 @@ def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
 
     # Soft ground plane
     parts.append(f'<polygon points="{_poly(g_pts)}" fill="#e9eef2" stroke="#cbd5e1" stroke-width="1.5"/>')
+
+    # Shadows belong to the ground, not the building's foreground layer.
+    operational_junctions = tuple(j for j in layout.junctions if j.operational)
+    depth_layers = []
+    for idx, b in enumerate(layout.buildings):
+        hw, hd = b.w / 2.0, b.d / 2.0
+        x1, x2, y1, y2 = b.x - hw, b.x + hw, b.y - hd, b.y + hd
+        occluded = any(is_building_occluding_junction(b, j) for j in operational_junctions)
+        if not occluded:
+            sh = [_iso(x + 2.5, y + 2.5) for x, y in
+                  ((x1, y1), (x2, y1), (x2, y2), (x1, y2))]
+            parts.append(f'<polygon points="{_poly(sh)}" fill="#94a3b8" opacity="0.22"/>')
+        attrs = f'data-building-idx="{idx}" data-occluded="{str(occluded).lower()}"'
+        if occluded:
+            attrs += ' visibility="hidden"'
+        depth_layers.append((b.x + b.y, _depth_item(x1, x2, y1, y2, b.h,
+                            _prism(x1, x2, y1, y2, b.h, b.roof, b.left, b.right), attrs)))
 
     # Draw opaque road surfaces first, then markings clipped away from intersections.
     markings = []
@@ -326,32 +348,6 @@ def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
             cursor = max(cursor, end)
     parts.extend(markings)
 
-    operational_junctions = tuple(j for j in layout.junctions if j.operational)
-
-    # Sort buildings and traffic bands together by isometric ground depth.
-    # Buildings obscuring crossings remain hidden in place.
-    depth_layers = []
-    for idx, b in enumerate(sorted(layout.buildings, key=lambda item: item.x + item.y)):
-        hw, hd = b.w / 2.0, b.d / 2.0
-        occluded = any(is_building_occluding_junction(b, j) for j in operational_junctions)
-        vis_style = "visibility:hidden;" if occluded else "visibility:visible;"
-        layer = []
-        depth_layers.append((b.x + b.y, layer))
-        layer.append(f'<g data-building-idx="{idx}" data-occluded="{str(occluded).lower()}" style="{vis_style}">')
-
-        # Subtle shadow
-        sh = [
-            _iso(b.x - hw + 2.5, b.y - hd + 2.5),
-            _iso(b.x + hw + 2.5, b.y - hd + 2.5),
-            _iso(b.x + hw + 2.5, b.y + hd + 2.5),
-            _iso(b.x - hw + 2.5, b.y + hd + 2.5),
-        ]
-        layer.append(f'<polygon points="{_poly(sh)}" fill="#94a3b8" opacity="0.22"/>')
-
-        layer.append(_prism(b.x - hw, b.x + hw, b.y - hd, b.y + hd,
-                            b.h, b.roof, b.left, b.right))
-        layer.append("</g>")
-
     # Miniature signal-controlled midblock crossings, without map pins.
     labels = []
     for j in operational_junctions:
@@ -360,7 +356,6 @@ def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
                           ((x1, y1), (x2, y1), (x2, y2), (x1, y2))])
 
         jid = escape(j.junction_id, quote=True)
-        far_signals, near_signals = [], []
         parts.append(f'<g data-junction-id="{jid}">')
         parts.append(f'<polygon points="{rect(-4.5, -3.5, 4.5, 3.5)}" fill="#64748b"/>')
         for y in (-3, -2, -1, 0, 1, 2):
@@ -369,21 +364,25 @@ def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
             parts.append(f'<polygon points="{rect(x - 0.15, y1, x + 0.15, y2)}" fill="#f8fafc"/>')
         for x, y in ((-4.2, 4.0), (4.2, -4.0)):
             base, top = _iso(j.x + x, j.y + y), _iso(j.x + x, j.y + y, 3.2)
-            signal_layer = near_signals if y > 0 else far_signals
-            signal_layer.append(f'<line x1="{base[0]}" y1="{base[1]}" x2="{top[0]}" y2="{top[1]}" stroke="#475569" stroke-width="1.5"/>')
-            signal_layer.append(f'<rect x="{top[0]-2}" y="{top[1]-4}" width="4" height="7" rx="1" fill="#334155"/>')
-            signal_layer.append(f'<circle data-signal="{jid}" cx="{top[0]}" cy="{top[1]-0.5}" r="1.6" fill="#94a3b8"/>')
+            signal = (
+                f'<line x1="{base[0]}" y1="{base[1]}" x2="{top[0]}" y2="{top[1]}" stroke="#475569" stroke-width="1.5"/>'
+                f'<rect x="{top[0]-2}" y="{top[1]-4}" width="4" height="7" rx="1" fill="#334155"/>'
+                f'<circle data-signal="{jid}" cx="{top[0]}" cy="{top[1]-0.5}" r="1.6" fill="#94a3b8"/>'
+            )
+            wx, wy = j.x + x, j.y + y
+            depth_layers.append((wx + wy, _depth_item(wx - 0.5, wx + 0.5, wy - 0.5, wy + 0.5, 4.6, signal)))
         parts.append("</g>")
         cx, cy = _iso(j.x, j.y)
-        depth_layers.append((j.x + j.y, far_signals + [f'<g data-vehicle-junction="{jid}"></g>'] + near_signals))
         labels.append(
             f'<g transform="translate({cx} {cy-27})" pointer-events="none">'
             '<rect x="-14" y="-8" width="28" height="15" rx="4" fill="#163451"/>'
             f'<text y="3" text-anchor="middle" fill="white" font-size="9" font-weight="600">{jid}</text></g>'
         )
 
-    for _, layer in sorted(depth_layers, key=lambda item: item[0]):
-        parts.extend(layer)
+    # Each volume is a sibling so live objects can interleave with static scenery.
+    parts.append('<g data-city-depth-layer="1">')
+    parts.extend(item for _, item in sorted(depth_layers, key=lambda item: item[0]))
+    parts.append("</g>")
     parts.extend(labels)
     # Selection overlay is above scenery, independent of live traffic updates.
     for j in operational_junctions:

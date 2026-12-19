@@ -4,6 +4,78 @@
   const live = document.querySelector('[data-mesh-live-scene]');
   if (!vp || !wrap || !live || vp.dataset.meshBound) return;
   vp.dataset.meshBound = '1';
+  // All city volumes share one SVG layer. For overlapping projections, a
+  // disjoint footprint on either horizontal axis determines which is behind.
+  function sortDepth(layer) {
+    const items = Array.from(layer.children, node => {
+      const [x1, x2, y1, y2, h] = node.dataset.cityBounds.split(' ').map(Number);
+      return {
+        node, x1, x2, y1, y2, depth: x1 + x2 + y1 + y2,
+        // Projected bounds, in unscaled isometric coordinates (include stroke).
+        u1: x1 - y2 - .4, u2: x2 - y1 + .4,
+        v1: x1 + y1 - 2 * h - .5, v2: x2 + y2 + .5,
+        hidden: node.dataset.occluded === 'true', incoming: 0, after: [],
+      };
+    }).sort((a, b) => a.depth - b.depth);
+    const behind = (a, b) => a.x2 <= b.x1 || a.y2 <= b.y1;
+    for (let i = 0; i < items.length; i++) {
+      const a = items[i];
+      if (a.hidden) continue;
+      for (let j = i + 1; j < items.length; j++) {
+        const b = items[j];
+        if (b.hidden || a.u2 < b.u1 || b.u2 < a.u1 ||
+            a.v2 < b.v1 || b.v2 < a.v1) continue;
+        const ab = behind(a, b), ba = behind(b, a);
+        if (ab === ba) continue;
+        const [back, front] = ab ? [a, b] : [b, a];
+        back.after.push(front);
+        front.incoming++;
+      }
+    }
+    // Stable back-to-front order; center depth breaks ambiguous/cyclic cases.
+    const pending = new Set(items);
+    for (let i = 0; pending.size; i++) {
+      const item = items.find(n => pending.has(n) && n.incoming === 0)
+                || items.find(n => pending.has(n));
+      pending.delete(item);
+      for (const front of item.after) front.incoming--;
+      if (layer.children[i] !== item.node) {
+        layer.insertBefore(item.node, layer.children[i] || null);
+      }
+    }
+  }
+
+  // Batch all junction updates arriving in the same animation frame.
+  const trafficFrames = new WeakMap(), queuedLayers = new WeakSet();
+  function queueDepthSort(layer) {
+    if (!layer || queuedLayers.has(layer)) return;
+    queuedLayers.add(layer);
+    requestAnimationFrame(() => {
+      queuedLayers.delete(layer);
+      if (layer.isConnected) sortDepth(layer);
+    });
+  }
+  wrap.meshUpdateTraffic = (jid, content, lamp) => {
+    const layer = wrap.querySelector('[data-city-depth-layer]');
+    if (!layer) return;
+    let frames = trafficFrames.get(layer);
+    if (!frames) trafficFrames.set(layer, frames = new Map());
+    if (frames.get(jid) !== content) {
+      for (const node of layer.querySelectorAll('[data-traffic-junction]')) {
+        if (node.dataset.trafficJunction === jid) node.remove();
+      }
+      if (content) layer.insertAdjacentHTML('beforeend', content);
+      frames.set(jid, content);
+      queueDepthSort(layer);
+    }
+    for (const light of layer.querySelectorAll('[data-signal]')) {
+      if (light.dataset.signal === jid && light.getAttribute('fill') !== lamp) {
+        light.setAttribute('fill', lamp);
+      }
+    }
+  };
+  queueDepthSort(wrap.querySelector('[data-city-depth-layer]'));
+
   const pointers = new Map();
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const active = () => Boolean(live.dataset.sceneId);

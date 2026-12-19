@@ -16,7 +16,8 @@ Separate world state, rendering and control. Simulator independently validates c
 - mesh/model_assets.py and mesh/models/: local presentation asset selection, TL-01-R1 live aspects and converted legacy model geometry.
 - mesh/sim_page.py: shared 3D road/signal/entity rendering; Home uses `sync_scene_entities` on demand.
 - mesh/home_page.py: competition view for J01 (configured source) and J02–J05 (independent local simulations). Control targets J01. Owns UI-only frame reuse and card scheduling.
-- mesh/city_gestures.js: client-side Home pan, zoom and scene transitions.
+- mesh/city_config.py: static city layout, projection and per-object SVG footprints.
+- mesh/city_gestures.js: client-side Home pan, zoom, scene transitions and shared SVG depth ordering.
 - mesh/obs_provider.py: shared source selection, freshness summaries and presentation labels for Home and Observation. Only J01 follows the configured HTTP/local mode.
 - mesh/obs_page.py: per-junction summaries and entities with links back to Home.
 - mesh/settings_page.py: local controls for each headless world. Legacy /simulation redirects to Home.

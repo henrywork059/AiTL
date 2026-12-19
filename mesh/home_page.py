@@ -287,13 +287,8 @@ def render_home_page() -> None:
             if lamp is None:
                 lamp = "#94a3b8" if phase_label(phase) == "Phase unknown" else "#f87171"
             ui.run_javascript(
-                "(() => { const [jid, content, lamp] = " + json.dumps([jid, content, lamp]) + ";"
-                "const map = document.querySelector('[data-mesh-svg-wrapper]');"
-                "if (!map) return;"
-                "for (const group of map.querySelectorAll('[data-vehicle-junction]'))"
-                " if (group.dataset.vehicleJunction === jid && group.innerHTML !== content) group.innerHTML = content;"
-                "for (const light of map.querySelectorAll('[data-signal]'))"
-                " if (light.dataset.signal === jid) light.setAttribute('fill', lamp); })()"
+                "document.querySelector('[data-mesh-svg-wrapper]')?.meshUpdateTraffic?.(..."
+                + json.dumps([jid, content, lamp]) + ")"
             )
         h_label, h_tone = _health_from_validity(summary.validity, ctrl.last_command_status if jid == 'J01' else '')
         refs["health_badge"].set_text(h_label)
