@@ -83,7 +83,7 @@
   queueDepthSort(wrap.querySelector('[data-city-depth-layer]'));
 
   const pointers = new Map();
-  let dragStart = null, dragged = false;
+  let dragged = false;
   // Three.js MOUSE: ROTATE=0, DOLLY=1, PAN=2.
   const configureOrbit = () => {
     const id = live.dataset.sceneId;
@@ -190,7 +190,7 @@
   vp.addEventListener('pointerdown', (e) => {
     if (!overMap(e) || (e.pointerType === 'mouse' && e.button !== 0)) return;
     if (pointers.size >= 2) return;
-    if (!pointers.size) { dragStart = [e.clientX, e.clientY]; dragged = false; }
+    dragged = pointers.size > 0;
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
     vp.setPointerCapture(e.pointerId);
   });
@@ -201,10 +201,10 @@
       if (vp.hasPointerCapture(e.pointerId)) vp.releasePointerCapture(e.pointerId);
       return;
     }
-    if (dragStart && Math.hypot(e.clientX - dragStart[0], e.clientY - dragStart[1]) > 4) dragged = true;
-    if (pointers.size === 2) dragged = true;
-    const old = pointers.size === 2 ? [...pointers.values()] : null;
     const previous = pointers.get(e.pointerId);
+    if (!dragged && Math.hypot(e.clientX - previous[0], e.clientY - previous[1]) <= 4) return;
+    dragged = true;
+    const old = pointers.size === 2 ? [...pointers.values()] : null;
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
     if (old) {
       const current = [...pointers.values()];
