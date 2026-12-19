@@ -141,8 +141,17 @@ class SimulationService:
 
 
 _DEFAULT_SIM_SERVICE = SimulationService(seed=1)
+_SIM_SERVICES: dict[str, SimulationService] = {
+    "J01": _DEFAULT_SIM_SERVICE,
+    "J02": SimulationService(seed=2),
+}
 
 
-def get_simulation_service() -> SimulationService:
-    """Return the shared in-process SimulationService."""
-    return _DEFAULT_SIM_SERVICE
+def get_simulation_service(junction_id: str = "J01") -> SimulationService:
+    """Return the SimulationService for the given junction ID (defaults to J01)."""
+    return _SIM_SERVICES.get(junction_id, _DEFAULT_SIM_SERVICE)
+
+
+def get_simulation_services() -> dict[str, SimulationService]:
+    """Return all registered headless SimulationService instances."""
+    return dict(_SIM_SERVICES)

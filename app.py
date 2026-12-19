@@ -23,22 +23,26 @@ def create_app(config: AppConfig | None = None) -> tuple[AppConfig, ModuleRegist
     registry.mount_pages()
 
     def _on_startup() -> None:
-        from mesh.sim_backend import get_simulation_service
+        from mesh.sim_backend import get_simulation_services
 
-        get_simulation_service().start()
+        services = get_simulation_services()
+        for svc in services.values():
+            svc.start()
         logger.info(
-            "M.E.S.H. Core starting on http://%s:%s (%d modules registered; headless simulation running)",
+            "M.E.S.H. Core starting on http://%s:%s (%d modules registered; %d headless simulations running)",
             cfg.host,
             cfg.port,
             len(registry.list_modules()),
+            len(services),
         )
 
     def _on_shutdown() -> None:
         from mesh.controller import get_controller_service
-        from mesh.sim_backend import get_simulation_service
+        from mesh.sim_backend import get_simulation_services
 
         get_controller_service().stop()
-        get_simulation_service().stop()
+        for svc in get_simulation_services().values():
+            svc.stop()
         logger.info("M.E.S.H. Core shutting down")
 
     app.on_startup(_on_startup)

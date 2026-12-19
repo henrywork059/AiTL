@@ -97,13 +97,17 @@ class ObservationProvider:
         self.mode: ProviderMode = mode
         self.endpoint = endpoint or EndpointConfig(host="127.0.0.1", port=8765, timeout_s=1.0)
 
-    def read_snapshot(self) -> ObservationSnapshot | None:
+    def read_snapshot(self, junction_id: str = "J01") -> ObservationSnapshot | None:
         if self.mode == "http":
             return fetch_simulator_snapshot(self.endpoint)
-        return get_simulation_service().snapshot()
+        return get_simulation_service(junction_id).snapshot()
 
-    def read_summary(self, max_age_s: float = 2.0) -> tuple[ObservationSnapshot | None, ObservationSummary]:
-        snap = self.read_snapshot()
+    def read_summary(
+        self,
+        max_age_s: float = 2.0,
+        junction_id: str = "J01",
+    ) -> tuple[ObservationSnapshot | None, ObservationSummary]:
+        snap = self.read_snapshot(junction_id=junction_id)
         return snap, summarize_observation(snap, max_age_s=max_age_s)
 
 

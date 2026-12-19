@@ -66,8 +66,17 @@ DEFAULT_CITY_LAYOUT = CityLayoutConfig(
     junctions=(
         JunctionSpec(
             junction_id="J01",
-            label="Midblock Crossing",
-            x=0.0,
+            label="West Midblock Crossing",
+            x=-22.0,
+            y=0.0,
+            orientation_deg=0.0,
+            operational=True,
+            source_kind="simulation",
+        ),
+        JunctionSpec(
+            junction_id="J02",
+            label="East Midblock Crossing",
+            x=28.0,
             y=0.0,
             orientation_deg=0.0,
             operational=True,
