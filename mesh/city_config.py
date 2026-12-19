@@ -112,6 +112,50 @@ def _poly(pts: list[tuple[float, float]]) -> str:
     return " ".join(f"{x},{y}" for x, y in pts)
 
 
+def _building_projected_bounds(b: BuildingSpec) -> tuple[float, float, float, float]:
+    """Return projected SVG (min_x, min_y, max_x, max_y) for all 8 corners of a building."""
+    hw, hd = b.w / 2.0, b.d / 2.0
+    corners = [
+        _iso(b.x - hw, b.y - hd, 0),
+        _iso(b.x + hw, b.y - hd, 0),
+        _iso(b.x + hw, b.y + hd, 0),
+        _iso(b.x - hw, b.y + hd, 0),
+        _iso(b.x - hw, b.y - hd, b.h),
+        _iso(b.x + hw, b.y - hd, b.h),
+        _iso(b.x + hw, b.y + hd, b.h),
+        _iso(b.x - hw, b.y + hd, b.h),
+    ]
+    xs = [p[0] for p in corners]
+    ys = [p[1] for p in corners]
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
+def _junction_projected_bounds(j: JunctionSpec, pad: float = 8.0) -> tuple[float, float, float, float]:
+    """Return projected SVG (min_x, min_y, max_x, max_y) for an operational junction crossing and marker."""
+    pts = [
+        _iso(j.x - 2.2, j.y - 3.6),
+        _iso(j.x + 2.2, j.y - 3.6),
+        _iso(j.x + 2.2, j.y + 3.6),
+        _iso(j.x - 2.2, j.y + 3.6),
+        _iso(j.x, j.y, 0.5),
+    ]
+    xs = [p[0] for p in pts]
+    ys = [p[1] for p in pts]
+    return (min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad)
+
+
+def is_building_occluding_junction(b: BuildingSpec, j: JunctionSpec) -> bool:
+    """Return True when building b is in front of j in isometric depth and overlaps j's projection."""
+    if not j.operational:
+        return False
+    # Depth order matches painter's sort: larger (x + y) is closer to the viewer.
+    if (b.x + b.y) <= (j.x + j.y):
+        return False
+    bmin_x, bmin_y, bmax_x, bmax_y = _building_projected_bounds(b)
+    jmin_x, jmin_y, jmax_x, jmax_y = _junction_projected_bounds(j)
+    return not (bmax_x < jmin_x or bmin_x > jmax_x or bmax_y < jmin_y or bmin_y > jmax_y)
+
+
 def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
     """Build static isometric miniature city SVG from CityLayoutConfig."""
     parts: list[str] = [
@@ -144,22 +188,16 @@ def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
             'stroke="#f8fafc" stroke-width="1.2" stroke-dasharray="8 8" opacity="0.7"/>'
         )
 
-    # Operational junction crossing highlight (J01)
-    for j in layout.junctions:
-        if j.operational:
-            xp = [
-                _iso(j.x - 2.2, j.y - 3.6),
-                _iso(j.x + 2.2, j.y - 3.6),
-                _iso(j.x + 2.2, j.y + 3.6),
-                _iso(j.x - 2.2, j.y + 3.6),
-            ]
-            parts.append(f'<polygon points="{_poly(xp)}" fill="#f8fafc" stroke="#0284c7" stroke-width="2"/>')
-            mx, my = _iso(j.x, j.y, 0.5)
-            parts.append(f'<circle cx="{mx}" cy="{my}" r="7" fill="#0284c7" stroke="#ffffff" stroke-width="2"/>')
+    operational_junctions = tuple(j for j in layout.junctions if j.operational)
 
-    # Painter's sort buildings back-to-front by (x + y)
-    for b in sorted(layout.buildings, key=lambda item: item.x + item.y):
+    # Painter's sort buildings back-to-front by (x + y).
+    # Occluding buildings are hidden in place (never repositioned, resized, or deleted).
+    for idx, b in enumerate(sorted(layout.buildings, key=lambda item: item.x + item.y)):
         hw, hd = b.w / 2.0, b.d / 2.0
+        occluded = any(is_building_occluding_junction(b, j) for j in operational_junctions)
+        vis_style = "visibility:hidden;" if occluded else "visibility:visible;"
+        parts.append(f'<g data-building-idx="{idx}" data-occluded="{str(occluded).lower()}" style="{vis_style}">')
+
         # Subtle shadow
         sh = [
             _iso(b.x - hw + 2.5, b.y - hd + 2.5),
@@ -180,6 +218,19 @@ def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
         parts.append(f'<polygon points="{_poly([b0, b1, t1, t0])}" fill="{b.left}" stroke="#94a3b8" stroke-width="0.6"/>')
         parts.append(f'<polygon points="{_poly([b1, b2, t2, t1])}" fill="{b.right}" stroke="#94a3b8" stroke-width="0.6"/>')
         parts.append(f'<polygon points="{_poly([t0, t1, t2, t3])}" fill="{b.roof}" stroke="#cbd5e1" stroke-width="0.6"/>')
+        parts.append("</g>")
+
+    # Operational junction crossing highlight and marker always rendered on top
+    for j in operational_junctions:
+        xp = [
+            _iso(j.x - 2.2, j.y - 3.6),
+            _iso(j.x + 2.2, j.y - 3.6),
+            _iso(j.x + 2.2, j.y + 3.6),
+            _iso(j.x - 2.2, j.y + 3.6),
+        ]
+        parts.append(f'<polygon points="{_poly(xp)}" fill="#f8fafc" stroke="#0284c7" stroke-width="2"/>')
+        mx, my = _iso(j.x, j.y, 0.5)
+        parts.append(f'<circle cx="{mx}" cy="{my}" r="7" fill="#0284c7" stroke="#ffffff" stroke-width="2"/>')
 
     parts.append("</svg>")
     return "".join(parts)
