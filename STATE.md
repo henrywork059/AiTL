@@ -9,5 +9,6 @@ C01–C08, RM01–RM07 and HP01–HP12 implemented in source. Two independent he
 
 ## Next action and validation
 Owner PC validation; no PASS. Correct reported defects in the same candidate. See AGENTS for AI validation policy.
-Pending checks: C01–C08/Windows/standalone POST /command, leases/interlocks/occupancy; RM01–RM07 road, local model loading, orientation, dimensions, signal aspects; headless startup and 3D lifecycle, source switching and stale clearing, map depth/traffic continuity, gesture zoom/pan/LOD/reset, card scheduling and UI snapshot reuse, J01/J02 navigation and responsive cards, legacy redirect, independent settings/seed reset.
+Stop-line comparison now uses footprint-adjusted center coordinates with numerical tolerance; regression added, not executed.
+Pending checks: red/green stop-line compliance in both directions; C01–C08/Windows/standalone POST /command, leases/interlocks/occupancy; RM01–RM07 road, local model loading, orientation, dimensions, signal aspects; headless startup and 3D lifecycle, source switching and stale clearing, map depth/traffic continuity, gesture zoom/pan/LOD/reset, card scheduling and UI snapshot reuse, J01/J02 navigation and responsive cards, legacy redirect, independent settings/seed reset.
 No physical actuation without separate safety validation and explicit authorization; no public-road actuation.

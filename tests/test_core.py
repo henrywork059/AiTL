@@ -23,6 +23,26 @@ class CoreTests(unittest.TestCase):
                           if world.STOP < e.position < world.EXIT}
                 self.assertLessEqual(len(groups), 1)
 
+    def test_stop_line_holds_until_permission(self):
+        for lane in range(4):
+            world = World()
+            g = world.geometry
+            ped = lane >= 2
+            length = g.ped_length if ped else g.vehicle_length
+            limit = (g.ped_stop_progress if ped else g.vehicle_stop_progress) - length / 2
+            x, y, heading = g.pose_for(lane, limit)
+            entity = Entity(1, "pedestrian" if ped else "vehicle", lane, limit,
+                            x, y, heading, length, g.ped_width if ped else g.vehicle_width)
+            world.entities = [entity]
+            world.tick = 1
+            world.set_external_phase("all_red_occupancy", float("inf"))
+            for _ in range(10):
+                world.step()
+                self.assertEqual(entity.position, limit)
+            world.set_external_phase("walk" if ped else "vehicle_green", float("inf"))
+            world.step()
+            self.assertGreater(entity.position, limit)
+
     def test_reproducible(self):
         a, b = World(7), World(7)
         for _ in range(2400):

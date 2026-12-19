@@ -118,9 +118,10 @@ class World:
                 reverse=True,
             ):
                 target = min(e.position + max_speed * self.DT, front - spacing)
-                bumper_pos = e.position + (e.length / 2.0 if not is_ped else 0.0)
-                if not allowed and bumper_pos <= stop_line:
-                    max_center = stop_line - (e.length / 2.0 if not is_ped else 0.0)
+                # Compare in center coordinates, including pedestrian footprint.
+                # A road user already beyond the line must be allowed to clear.
+                max_center = stop_line - e.length / 2.0
+                if not allowed and e.position <= max_center + 1e-9:
                     target = min(target, max_center)
                 new_pos = max(e.position, target)
                 e.speed = (new_pos - e.position) / self.DT
