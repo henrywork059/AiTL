@@ -5,7 +5,7 @@ Previous: 0_0_0
 Accepted baseline: none
 
 ## Current status
-C01–C08, RM01–RM07 and HP01–HP12 implemented with two independent headless worlds. Home handles city gestures locally and opens the nearest junction on wheel/pinch zoom or double-click. Settings controls each local simulation. Observation, Control, HTTP selection and safe recovery target J01. Physical camera AI remains deferred.
+C01–C08, RM01–RM07 and HP01–HP12 implemented with two independent headless worlds. Home displays marked midblock crossings instead of dots and handles city gestures locally and opens the nearest junction on wheel/pinch zoom or double-click. Settings controls each local simulation. Observation, Control, HTTP selection and safe recovery target J01. Physical camera AI remains deferred.
 
 ## Next action and validation
 Owner PC validation; correct reported defects in the same candidate. No owner PASS. Implementation-first: AI tests, builds, browser runs and routine test authoring deferred unless explicitly requested.
