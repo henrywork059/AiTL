@@ -297,9 +297,11 @@ def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
         x1, x2, y1, y2 = b.x - hw, b.x + hw, b.y - hd, b.y + hd
         occluded = any(is_building_occluding_junction(b, j) for j in operational_junctions)
         if not occluded:
-            sh = [_iso(x + 2.5, y + 2.5) for x, y in
-                  ((x1, y1), (x2, y1), (x2, y2), (x1, y2))]
-            parts.append(f'<polygon points="{_poly(sh)}" fill="#94a3b8" opacity="0.22"/>')
+            # Contact shadow overlaps the footprint instead of floating beside it.
+            sh = [_iso(x, y) for x, y in
+                  ((x1 - .25, y1 - .25), (x2 + .55, y1 - .25),
+                   (x2 + .55, y2 + .55), (x1 - .25, y2 + .55))]
+            parts.append(f'<polygon points="{_poly(sh)}" fill="#64748b" opacity="0.14"/>')
         attrs = f'data-building-idx="{idx}" data-occluded="{str(occluded).lower()}"'
         if occluded:
             attrs += ' visibility="hidden"'

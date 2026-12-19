@@ -5,7 +5,7 @@ Previous: 0_0_0
 Accepted baseline: none
 
 ## Current status
-C01–C08, RM01–RM07 and HP01–HP12 implemented in source; five independent headless worlds. Home/Observation share sources and status; Settings controls J01–J05; Control, HTTP selection and safe recovery target J01. Camera AI deferred. Home uses cached static SVG, batched changed-frame updates, per-object depth ordering, ground-only shadows and on-demand 3D. Reused TL-01-R1, three approved passenger and three commercial designs, legacy pedestrian (gait deferred), procedural fallback, six body-only paint variants with bounded glTF cache and mixed-length spacing. Efficiency cleanup: hoisted `DEFAULT_GEOMETRY` import and reused `_LOCAL_OBS_PROVIDER` in `mesh/obs_provider.py`. Completed details: PROJECT and Git history.
+C01–C08, RM01–RM07 and HP01–HP12 implemented in source; five independent headless worlds. Home/Observation share sources and status; Settings controls J01–J05; Control, HTTP selection and safe recovery target J01. Camera AI deferred. Home uses cached static SVG, batched changed-frame updates, per-object depth ordering, footprint-attached ground shadows and on-demand 3D. Reused TL-01-R1, three approved passenger and three commercial designs, legacy pedestrian (gait deferred), procedural fallback, six body-only paint variants with bounded glTF cache and mixed-length spacing. Efficiency cleanup: hoisted `DEFAULT_GEOMETRY` import and reused `_LOCAL_OBS_PROVIDER` in `mesh/obs_provider.py`. Completed details: PROJECT and Git history.
 
 ## Next action and validation
 Owner PC validation; no PASS. Correct reported defects in the same candidate. See AGENTS for AI validation policy.
@@ -14,5 +14,5 @@ Pending PC checks:
 - C01–C08/Windows, standalone POST /command, leases, interlocks, occupancy; both-direction red/green stop-line compliance.
 - RM01–RM07 road, model loading, commercial fleet orientation/livery, mixed-length queues, dimensions, signal aspects and paint/trim.
 - Headless startup, 3D lifecycle and source switching/stale clearing; J01–J05 independence, navigation, settings/seed reset and legacy redirect.
-- City framing, scenery, labels, markings, per-object occlusion/traffic continuity, selection outline, wheel/pan/LOD/reset and responsive cards; batched updates, unchanged suppression and UI snapshot reuse.
+- City framing, grounded building shadows, scenery, labels, markings, per-object occlusion/traffic continuity, selection outline, wheel/pan/LOD/reset and responsive cards; batched updates, unchanged suppression and UI snapshot reuse.
 No physical actuation without separate safety validation and explicit authorization; no public-road actuation.
