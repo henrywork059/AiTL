@@ -8,7 +8,7 @@ from typing import Any
 
 from nicegui import ui
 
-from mesh.city_config import DEFAULT_CITY_LAYOUT, build_city_svg
+from mesh.city_config import DEFAULT_CITY_LAYOUT, build_city_svg, build_vehicle_svg
 from mesh.controller import get_controller_service
 from mesh.controls import status_badge
 from mesh.obs_provider import ObservationProvider, get_observation_provider
@@ -65,6 +65,9 @@ def render_home_page() -> None:
         ).props('data-mesh-svg-wrapper="1"')
         with svg_wrapper:
             ui.html(build_city_svg(layout)).classes("w-full h-full pointer-events-none")
+            vehicle_layers = {
+                jid: ui.html("").classes("absolute inset-0 pointer-events-none") for jid in junctions
+            }
 
         # On-demand 3D scene layer
         scene_layer = ui.element("div").classes("absolute inset-0 bg-slate-200").props('data-mesh-live-scene="1"')
@@ -216,6 +219,11 @@ def render_home_page() -> None:
     def _refresh_card(jid: str) -> str | None:
         refs = card_refs[jid]
         snap, summary = providers[jid].read_summary(max_age_s=2.0, junction_id=jid)
+        if state["scene"] is None:
+            vehicle_layers[jid].set_content(
+                build_vehicle_svg(layout, junctions[jid], snap)
+                if snap is not None and summary.validity == "valid" else ""
+            )
         h_label, h_tone = _health_from_validity(summary.validity, ctrl.last_command_status if jid == 'J01' else '')
         refs["health_badge"].set_text(h_label)
         refs["health_badge"].props(f"color={h_tone}")
@@ -270,6 +278,7 @@ def render_home_page() -> None:
         if args.get("overview"):
             if state["scene"] is not None:
                 _dispose_3d()
+                _refresh_all()
         elif args.get("focus") is True:
             _focus_junction(state["selected_id"])
         elif isinstance(args.get("jid"), str):

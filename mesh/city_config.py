@@ -5,6 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 import math
 
+from core.geometry import DEFAULT_GEOMETRY
+from mesh.contracts import ObservationSnapshot
+
 
 @dataclass(frozen=True)
 class JunctionSpec:
@@ -46,7 +49,7 @@ class BuildingSpec:
 
 @dataclass(frozen=True)
 class CityLayoutConfig:
-    """City overview configuration; single operational crossing in current 0_0_1 scope."""
+    """City overview configuration."""
 
     city_width: float = 160.0
     city_height: float = 120.0
@@ -84,7 +87,7 @@ DEFAULT_CITY_LAYOUT = CityLayoutConfig(
         ),
     ),
     roads=(
-        # Main E-W road hosting the single operational crossing J01
+        # Main E-W road hosting both independent crossings
         RoadSegmentSpec(-65.0, 0.0, 65.0, 0.0, width=7.0),
         # Decorative non-operational surrounding perimeter streets
         RoadSegmentSpec(-65.0, -34.0, 65.0, -34.0, width=5.0),
@@ -164,6 +167,35 @@ def is_building_occluding_junction(b: BuildingSpec, j: JunctionSpec) -> bool:
     bmin_x, bmin_y, bmax_x, bmax_y = _building_projected_bounds(b)
     jmin_x, jmin_y, jmax_x, jmax_y = _junction_projected_bounds(j)
     return not (bmax_x < jmin_x or bmin_x > jmax_x or bmax_y < jmin_y or bmin_y > jmax_y)
+
+
+def build_vehicle_svg(layout: CityLayoutConfig, j: JunctionSpec, snap: ObservationSnapshot) -> str:
+    """Keep each independent world on its side of the midpoint between crossings."""
+    left, right = -DEFAULT_GEOMETRY.road_half, DEFAULT_GEOMETRY.road_half
+    for other in layout.junctions:
+        if other.operational and other.y == j.y:
+            midpoint = (other.x - j.x) / 2
+            if midpoint < 0:
+                left = max(left, midpoint)
+            elif midpoint > 0:
+                right = min(right, midpoint)
+
+    parts = ['<svg viewBox="0 0 960 520" style="display:block;width:100%;height:100%" aria-hidden="true" '
+             'stroke="#334155" stroke-width="0.7" stroke-linejoin="round">']
+    half = DEFAULT_GEOMETRY.vehicle_length / 2
+    w = DEFAULT_GEOMETRY.vehicle_width / 2
+    for vehicle in snap.entities:
+        x, y = vehicle.x, vehicle.y
+        if vehicle.kind != "vehicle" or x is None or y is None:
+            continue
+        if not left + half <= x <= right - half or not math.isfinite(y):
+            continue
+        points = _poly([_iso(j.x + x + dx, j.y + y + dy) for dx, dy in
+                        ((-half, -w), (half, -w), (half, w), (-half, w))])
+        colour = "#7dd3fc" if vehicle.lane == 0 else "#fdba74"
+        parts.append(f'<polygon points="{points}" fill="{colour}"/>')
+    parts.append("</svg>")
+    return "".join(parts)
 
 
 def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
