@@ -61,7 +61,7 @@ Proposed configurable simulation defaults (not statutory standards or surveyed d
 Implement as one coordinated correction, not seven separate sessions. Preserve existing contracts where practical, standalone simulator separation, direct simulated observations without AI, virtual-only actuation, and mandatory safety restrictions. Owner PC validation pending. Candidate 0_0_1 remains unaccepted; documentation alone does not change version or establish PASS.
 
 ## Homepage city overview (HP01–HP12)
-Home is the competition presentation workspace. Navigation includes Home, Observation, Control and Settings. Both simulated and future physical junctions share observation and display contracts with explicit source labels. Camera AI is reserved for physical sources.
+Home is the competition presentation workspace. Judges can follow either junction from its map card to Observation and back. Show the same source, phase, counts and crossing occupancy on both views. Missing or stale data must never appear as zero traffic or a clear crossing. Navigation includes Home, Observation, Control and Settings. Both simulated and future physical junctions share observation and display contracts with explicit source labels. Camera AI is reserved for physical sources.
 
 | ID | Approved decision |
 |---|---|

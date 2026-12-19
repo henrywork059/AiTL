@@ -21,7 +21,8 @@ def render_shell(
     """Render the shared NiceGUI application shell for any registered page."""
     apply_theme()
 
-    drawer = ui.left_drawer(value=True, bordered=True).classes("bg-slate-50 p-3 gap-2")
+    home = active_spec.key == "home"
+    drawer = ui.left_drawer(value=not home, bordered=True).classes("bg-slate-50 p-3 gap-2")
     with drawer:
         ui.label("Navigation").classes("text-xs font-semibold uppercase tracking-wider text-slate-500 px-2 py-1")
         with ui.column().classes("w-full gap-1"):
@@ -37,9 +38,9 @@ def render_shell(
     with ui.header(elevated=False).classes("bg-white text-slate-900 border-b border-slate-200 px-4 py-2 items-center justify-between"):
         with ui.row().classes("items-center gap-3"):
             ui.button(icon="menu", on_click=drawer.toggle).props("flat round dense color=dark")
-            ui.label("M.E.S.H. Core").classes("text-base font-semibold tracking-tight")
+            ui.label("M.E.S.H.").classes("text-base font-semibold tracking-tight")
         with ui.row().classes("items-center gap-2"):
-            status_badge(active_spec.label, tone="info")
+            status_badge("City overview" if home else active_spec.label, tone="info")
 
-    with ui.column().classes(WORKSPACE_CLASSES):
+    with ui.column().classes("w-full gap-2" if home else WORKSPACE_CLASSES):
         content_fn()

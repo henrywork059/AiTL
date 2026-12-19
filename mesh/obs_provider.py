@@ -117,3 +117,28 @@ _DEFAULT_OBS_PROVIDER = ObservationProvider()
 def get_observation_provider() -> ObservationProvider:
     """Return the shared ObservationProvider instance."""
     return _DEFAULT_OBS_PROVIDER
+
+
+def presentation_provider(junction_id: str) -> ObservationProvider:
+    """Only J01 follows the shared local/HTTP selection."""
+    return get_observation_provider() if junction_id == "J01" else ObservationProvider()
+
+
+def source_label(provider: ObservationProvider, summary: ObservationSummary) -> str:
+    if summary.source == "physical_camera":
+        return "Physical camera"
+    if summary.source != "simulation":
+        return "Source unavailable"
+    return "Simulation · HTTP" if provider.mode == "http" else "Simulation · Local"
+
+
+def phase_label(phase: str) -> str:
+    return {
+        "vehicle_green": "Vehicle green",
+        "vehicle_amber": "Vehicle amber",
+        "walk": "Pedestrian green",
+        "pedestrian_clearance": "Pedestrian clearance",
+        "all_red_before_walk": "All red · Before walk",
+        "all_red_before_drive": "All red · Before drive",
+        "all_red_occupancy": "All red · Occupancy hold",
+    }.get(phase, "Phase unknown")

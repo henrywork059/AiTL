@@ -8,16 +8,17 @@ from typing import Any
 
 from nicegui import ui
 
-from mesh.city_config import DEFAULT_CITY_LAYOUT, build_city_svg, build_vehicle_svg
+from mesh.city_config import DEFAULT_CITY_LAYOUT, build_city_svg, build_traffic_svg
 from mesh.controller import get_controller_service
 from mesh.controls import status_badge
-from mesh.obs_provider import ObservationProvider, get_observation_provider
+from mesh.contracts import is_fresh
+from mesh.obs_provider import phase_label, presentation_provider, source_label
 from mesh.sim_page import DEFAULT_CAMERA_POSITION, _build_signals, _build_static_road, reset_scene_camera, sync_scene_entities
 
 
 def _health_from_validity(validity: str, ctrl_status: str) -> tuple[str, str]:
     """Return (label, tone) for junction health using colors distinct from signal phase."""
-    if validity == "unavailable":
+    if validity in ("unavailable", "invalid"):
         return ("Offline", "negative")
     if validity == "stale":
         return ("Stale", "warning")
@@ -30,13 +31,12 @@ def render_home_page() -> None:
     """Render the / immersive city overview workspace for J01 and J02."""
     layout = DEFAULT_CITY_LAYOUT
     junctions = {j.junction_id: j for j in layout.junctions if j.operational}
-    # The standalone endpoint and virtual controller currently serve J01 only.
-    providers = {jid: get_observation_provider() if jid == "J01" else ObservationProvider()
-                 for jid in junctions}
+    providers = {jid: presentation_provider(jid) for jid in junctions}
+    requested = ui.context.client.request.query_params.get("junction")
     ctrl = get_controller_service()
 
     state: dict[str, Any] = {
-        "selected_id": "J01",
+        "selected_id": requested if requested in junctions else next(iter(junctions)),
         "expanded_id": None,
         "active_3d_id": None,
         "scene": None,
@@ -57,17 +57,26 @@ def render_home_page() -> None:
 
     # Immersive city viewport container
     with ui.element("div").classes(
-        "relative w-full h-[540px] overflow-hidden rounded-lg border border-slate-200 bg-slate-100 touch-none"
-    ).props('data-mesh-city-viewport="1"') as viewport:
+        "relative w-full overflow-hidden rounded-2xl border border-slate-200"
+    ).style("height: max(550px, calc(100dvh - 110px)); background: radial-gradient(ellipse at 40% 45%, #fff, #dbe7ee)").props('data-mesh-city-viewport="1"') as viewport:
         # Static isometric SVG city layer (with built-in view-dependent occlusion)
         svg_wrapper = ui.element("div").classes(
-            "absolute inset-0 flex items-center justify-center origin-center cursor-grab active:cursor-grabbing"
+            "absolute inset-0 flex items-center justify-center origin-center touch-none cursor-grab active:cursor-grabbing"
         ).props('data-mesh-svg-wrapper="1"')
+        ui.add_css("""
+            [data-mesh-svg-wrapper] {padding-right: 19rem;}
+            .mesh-cards {top: 1rem; right: 1rem; width: 17.5rem; max-height: calc(100% - 2rem);}
+            @media (max-width: 850px) {
+                [data-mesh-svg-wrapper] {padding: 2rem 0 13rem;}
+                .mesh-cards {top: auto; bottom: .5rem; right: .5rem; left: .5rem;
+                             width: auto; max-height: 14rem; flex-wrap: nowrap;}
+            }
+        """)
         with svg_wrapper:
             ui.html(build_city_svg(layout)).classes("w-full h-full pointer-events-none")
 
         # On-demand 3D scene layer
-        scene_layer = ui.element("div").classes("absolute inset-0 bg-slate-200").props('data-mesh-live-scene="1"')
+        scene_layer = ui.element("div").classes("absolute inset-0 bg-slate-200 touch-none").props('data-mesh-live-scene="1"')
         scene_layer.set_visibility(False)
         with scene_layer:
             scene_container = ui.column().classes("w-full h-full")
@@ -84,8 +93,6 @@ def render_home_page() -> None:
 
             zoom_in = tool("add", "Zoom in", "in")
             zoom_out = tool("remove", "Zoom out", "out")
-            for jid in junctions:
-                ui.button(jid, on_click=lambda j=jid: _focus_junction(j)).props("flat dense").tooltip(f"Focus {jid}")
             camera = ui.button(icon="center_focus_strong", on_click=lambda: reset_scene_camera(state["scene"])
                                if state["scene"] is not None else None).props('flat dense round aria-label="Reset camera"')
             camera.tooltip("Reset camera")
@@ -96,23 +103,30 @@ def render_home_page() -> None:
 
         # Floating junction information cards (right stack)
         card_refs: dict[str, dict[str, Any]] = {}
-        with ui.column().classes("absolute top-16 md:top-3 right-3 z-20 gap-2 w-72 max-h-[85%] overflow-y-auto"):
+        with ui.column().classes("mesh-cards absolute z-20 gap-3 overflow-y-auto p-1 touch-pan-y"):
             for jid, jspec in junctions.items():
                 with ui.card().classes(
-                    "w-full p-3 bg-white/95 backdrop-blur border border-slate-200 shadow-sm gap-1.5 cursor-pointer"
+                    "w-full shrink-0 p-4 bg-white/95 backdrop-blur border border-slate-200 shadow-md rounded-xl gap-2 cursor-pointer"
                 ) as card:
+                    with ui.row().classes("w-full items-center justify-between gap-1"):
+                        ui.button(jid, on_click=lambda j=jid: _focus_junction(j)).props(
+                            "dense flat no-caps icon-right=zoom_in"
+                        ).tooltip(jspec.label)
+                        h_badge = status_badge("Waiting")
+                    src_badge = status_badge("Waiting", tone="info")
+                    with ui.row().classes("w-full items-center gap-4 text-2xl font-semibold text-slate-900"):
+                        with ui.row().classes("items-center gap-1"):
+                            ui.icon("directions_car").classes("text-sky-700").tooltip("Vehicles")
+                            v_label = ui.label("—").props('aria-label="Vehicles"')
+                        with ui.row().classes("items-center gap-1"):
+                            ui.icon("directions_walk").classes("text-teal-700").tooltip("Pedestrians")
+                            p_label = ui.label("—").props('aria-label="Pedestrians"')
+
+                    ph_label = ui.label("—").classes("text-sm font-semibold text-slate-800")
+                    crossing_label = ui.label("—").classes("text-xs text-slate-600")
                     with ui.row().classes("w-full items-center justify-between"):
-                        with ui.column().classes("gap-0"):
-                            ui.label(f"{jid} — {jspec.label}").classes("text-sm font-semibold text-slate-900")
-                            src_badge = status_badge("SIMULATION", tone="info")
-                        h_badge = status_badge("Healthy", tone="positive")
-
-                    with ui.row().classes("w-full justify-between text-xs text-slate-700"):
-                        v_label = ui.label("Vehicles: -")
-                        p_label = ui.label("Pedestrians: -")
-
-                    ph_label = ui.label("Phase: -").classes("text-xs font-medium text-slate-800")
-                    exp_btn = ui.button("Details", icon="expand_more").props("flat dense size=sm color=primary")
+                        ui.link("Observation", f"/observation?junction={jid}").classes("text-sm text-sky-800")
+                        exp_btn = ui.button("Details", icon="expand_more").props("flat dense no-caps size=sm color=primary")
 
                     details_box = ui.column().classes("w-full gap-1 pt-1 border-t border-slate-200 text-xs text-slate-600")
                     details_box.set_visibility(False)
@@ -123,7 +137,6 @@ def render_home_page() -> None:
                         l_label = ui.label("Lease: -")
                         with ui.row().classes("w-full gap-2 pt-1 flex-wrap"):
                             if jid == "J01":
-                                ui.link("Observation", "/observation").classes("text-blue-700 underline text-xs")
                                 ui.link("Control", "/control").classes("text-blue-700 underline text-xs")
                             ui.link("Settings", "/settings").classes("text-blue-700 underline text-xs")
 
@@ -170,8 +183,12 @@ def render_home_page() -> None:
         if scene is None or jid is None:
             return
         snap = providers[jid].read_snapshot(junction_id=jid)
-        if snap is None:
+        fresh = snap is not None and is_fresh(snap.observed_at_monotonic, 2.0)
+        scene_container.set_visibility(fresh)
+        if not fresh:
+            mode_badge.set_text(f"{jid} · No current data")
             return
+        mode_badge.set_text(f"{jid} · 3D")
         sync_scene_entities(scene, snap, state["veh_lamps"], state["ped_lamps"], state["entity_nodes"])
 
     def _activate_3d(jid: str) -> None:
@@ -196,11 +213,15 @@ def render_home_page() -> None:
 
     def _focus_junction(jid: str) -> None:
         if jid in junctions:
-            state["selected_id"] = jid
-            _activate_3d(jid)
+            _select_junction(jid)
+            if state["scene"] is None:
+                _activate_3d(jid)
 
     def _select_junction(jid: str) -> None:
         state["selected_id"] = jid
+        for key, refs in card_refs.items():
+            colour = "#0284c7" if key == jid else "transparent"
+            refs["card"].style(f"border-left: 4px solid {colour}")
         if state["scene"] is not None:
             _activate_3d(jid)
 
@@ -217,40 +238,35 @@ def render_home_page() -> None:
         refs = card_refs[jid]
         snap, summary = providers[jid].read_summary(max_age_s=2.0, junction_id=jid)
         if state["scene"] is None:
-            content = (build_vehicle_svg(layout, junctions[jid], snap)
+            content = (build_traffic_svg(layout, junctions[jid], snap)
                        if snap is not None and summary.validity == "valid" else "")
-            # Update only the shared SVG's vehicle group, keeping map geometry and gestures intact.
+            phase = summary.phase if summary.validity == "valid" else "unknown"
+            lamp = {"vehicle_green": "#4ade80", "vehicle_amber": "#fbbf24"}.get(phase)
+            if lamp is None:
+                lamp = "#94a3b8" if phase_label(phase) == "Phase unknown" else "#f87171"
             ui.run_javascript(
-                "(() => { const [jid, content] = " + json.dumps([jid, content]) + ";"
-                "const groups = document.querySelectorAll('[data-mesh-svg-wrapper] [data-vehicle-junction]');"
-                "for (const group of groups) if (group.dataset.vehicleJunction === jid"
-                " && group.innerHTML !== content) group.innerHTML = content; })()"
+                "(() => { const [jid, content, lamp] = " + json.dumps([jid, content, lamp]) + ";"
+                "const map = document.querySelector('[data-mesh-svg-wrapper]');"
+                "if (!map) return;"
+                "for (const group of map.querySelectorAll('[data-vehicle-junction]'))"
+                " if (group.dataset.vehicleJunction === jid) group.innerHTML = content;"
+                "for (const light of map.querySelectorAll('[data-signal]'))"
+                " if (light.dataset.signal === jid) light.setAttribute('fill', lamp); })()"
             )
         h_label, h_tone = _health_from_validity(summary.validity, ctrl.last_command_status if jid == 'J01' else '')
         refs["health_badge"].set_text(h_label)
         refs["health_badge"].props(f"color={h_tone}")
 
-        warning: str | None = None
-        if snap is None or summary.validity == "unavailable":
-            refs["source_badge"].set_text("UNAVAILABLE")
-            refs["vehicles_label"].set_text("Vehicles: N/A")
-            refs["peds_label"].set_text("Pedestrians: N/A")
-            refs["phase_label"].set_text("Phase: unavailable")
-            refs["freshness_label"].set_text("Freshness: unavailable")
-            warning = f"{jid} observation source is unavailable."
-        else:
-            src_text = summary.source.upper()
-            if summary.source == "simulation":
-                src_text += " · HTTP" if providers[jid].mode == "http" else " · LOCAL"
-            if summary.validity == "stale":
-                src_text = f"{src_text} (STALE)"
-                warning = f"{jid} observation data is stale ({summary.age_s:.1f}s old)."
-            refs["source_badge"].set_text(src_text)
-            refs["vehicles_label"].set_text(f"Vehicles: {summary.vehicles}")
-            refs["peds_label"].set_text(f"Pedestrians: {summary.pedestrians}")
-            refs["phase_label"].set_text(f"Phase: {summary.phase}")
-            age_txt = f"{summary.age_s:.2f}s" if summary.age_s is not None else "N/A"
-            refs["freshness_label"].set_text(f"Freshness: {summary.validity} ({age_txt})")
+        live = snap is not None and summary.validity == "valid"
+        refs["source_badge"].set_text(source_label(providers[jid], summary))
+        refs["vehicles_label"].set_text(str(summary.vehicles) if live else "—")
+        refs["peds_label"].set_text(str(summary.pedestrians) if live else "—")
+        refs["phase_label"].set_text(phase_label(summary.phase) if live else "Phase unknown")
+        occupancy = "Occupied" if summary.crossing_occupied else "Clear"
+        refs["crossing"].set_text(f"Crossing · {occupancy}" if live else "Crossing unknown")
+        age = f" · {summary.age_s:.2f} s old" if summary.age_s is not None else ""
+        refs["freshness_label"].set_text(f"{summary.validity.capitalize()}{age}")
+        warning = None if live else f"{jid} · Observation {summary.validity}{age}"
 
         if jid != "J01":
             refs["ctrl_label"].set_text("Controller: local fixed-time cycle")
@@ -261,7 +277,7 @@ def render_home_page() -> None:
         ctrl_state = "running" if ctrl.is_running else "stopped"
         refs["ctrl_label"].set_text(f"Controller: {ctrl_state} ({ctrl.last_command_status})")
         dec = ctrl.last_decision
-        refs["decision_label"].set_text(f"Decision: {dec.requested_phase} — {dec.reason}" if dec else "Decision: none")
+        refs["decision_label"].set_text(f"Last decision: {phase_label(dec.requested_phase)} — {dec.reason}" if dec else "Decision: none")
         lease = ctrl.active_lease
         refs["lease_label"].set_text(f"Lease: {lease.lease_id}" if lease else "Lease: none")
         return warning
@@ -339,7 +355,9 @@ def render_home_page() -> None:
       emit({overview: true});
     } else if (!active()) {
       const r = vp.getBoundingClientRect();
-      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const pad = getComputedStyle(wrap);
+      const cx = r.left + (r.width - parseFloat(pad.paddingRight)) / 2;
+      const cy = r.top + (r.height + parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom)) / 2;
       zoomAt(action === 'in' ? 1.25 : 0.8, cx, cy, cx, cy, true);
     }
   });
@@ -417,6 +435,7 @@ def render_home_page() -> None:
         }))
     )
 
+    _select_junction(state["selected_id"])
     overview_timer = ui.timer(layout.overview_interval_s, _refresh_all)
     selected_timer = ui.timer(layout.selected_interval_s, lambda: _refresh_card(state["selected_id"]))
     _refresh_all()

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
+from html import escape
 
 from core.geometry import DEFAULT_GEOMETRY
 from mesh.contracts import ObservationSnapshot
@@ -169,8 +170,8 @@ def is_building_occluding_junction(b: BuildingSpec, j: JunctionSpec) -> bool:
     return not (bmax_x < jmin_x or bmin_x > jmax_x or bmax_y < jmin_y or bmin_y > jmax_y)
 
 
-def build_vehicle_svg(layout: CityLayoutConfig, j: JunctionSpec, snap: ObservationSnapshot) -> str:
-    """Project live vehicle prisms into the junction's schematic road stretch."""
+def build_traffic_svg(layout: CityLayoutConfig, j: JunctionSpec, snap: ObservationSnapshot) -> str:
+    """Project vehicles and pedestrians into the junction's schematic road stretch."""
     g = DEFAULT_GEOMETRY
     road = next((r for r in layout.roads if r.y1 == r.y2 == j.y
                  and min(r.x1, r.x2) < j.x < max(r.x1, r.x2)), None)
@@ -199,9 +200,17 @@ def build_vehicle_svg(layout: CityLayoutConfig, j: JunctionSpec, snap: Observati
         return j.x + x
 
     vehicles = []
+    walkers = []
     for vehicle in snap.entities:
         x, y = vehicle.x, vehicle.y
-        if vehicle.kind != "vehicle" or x is None or y is None:
+        if x is None or y is None or not math.isfinite(x) or not math.isfinite(y):
+            continue
+        if vehicle.kind == "pedestrian":
+            if abs(x) <= g.crossing_half and abs(y) <= g.total_width / 2:
+                px, py = _iso(j.x + x, j.y + y, 0.7)
+                walkers.append(f'<circle cx="{px}" cy="{py}" r="1.7" fill="#0f766e" stroke="white" stroke-width=".6"/>')
+            continue
+        if vehicle.kind != "vehicle":
             continue
         length = vehicle.length if vehicle.length is not None else g.vehicle_length
         width = vehicle.width if vehicle.width is not None else g.vehicle_width
@@ -226,6 +235,7 @@ def build_vehicle_svg(layout: CityLayoutConfig, j: JunctionSpec, snap: Observati
             else ("#fed7aa", "#fb923c", "#c2410c")
         )
         parts.append(_prism(x1, x2, y1, y2, height, roof, left_face, right_face))
+    parts.extend(walkers)
     return "".join(parts)
 
 
@@ -244,7 +254,7 @@ def _prism(x1: float, x2: float, y1: float, y2: float, height: float,
 def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
     """Build static isometric miniature city SVG from CityLayoutConfig."""
     parts: list[str] = [
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" '
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="162 64 636 392" '
         'style="width:100%;height:100%;display:block;user-select:none;" '
         'aria-label="M.E.S.H. isometric miniature city">'
     ]
@@ -305,7 +315,8 @@ def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
             return _poly([_iso(j.x + x, j.y + y) for x, y in
                           ((x1, y1), (x2, y1), (x2, y2), (x1, y2))])
 
-        parts.append(f'<g data-junction-id="{j.junction_id}">')
+        jid = escape(j.junction_id, quote=True)
+        parts.append(f'<g data-junction-id="{jid}">')
         parts.append(f'<polygon points="{rect(-4.5, -3.5, 4.5, 3.5)}" fill="#64748b"/>')
         for y in (-3, -2, -1, 0, 1, 2):
             parts.append(f'<polygon points="{rect(-2, y, 2, y + 0.55)}" fill="#f8fafc"/>')
@@ -316,10 +327,17 @@ def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
             signal_layer = near_signals if y > 0 else parts
             signal_layer.append(f'<line x1="{base[0]}" y1="{base[1]}" x2="{top[0]}" y2="{top[1]}" stroke="#475569" stroke-width="1.5"/>')
             signal_layer.append(f'<rect x="{top[0]-2}" y="{top[1]-4}" width="4" height="7" rx="1" fill="#334155"/>')
+            signal_layer.append(f'<circle data-signal="{jid}" cx="{top[0]}" cy="{top[1]-0.5}" r="1.6" fill="#94a3b8"/>')
         parts.append("</g>")
+        cx, cy = _iso(j.x, j.y)
+        near_signals.append(
+            f'<g transform="translate({cx} {cy-27})" pointer-events="none">'
+            '<rect x="-14" y="-8" width="28" height="15" rx="4" fill="#163451"/>'
+            f'<text y="3" text-anchor="middle" fill="white" font-size="9" font-weight="600">{jid}</text></g>'
+        )
 
     for j in operational_junctions:
-        parts.append(f'<g data-vehicle-junction="{j.junction_id}"></g>')
+        parts.append(f'<g data-vehicle-junction="{escape(j.junction_id, quote=True)}"></g>')
     parts.extend(near_signals)
     parts.extend(foreground)
     parts.append("</svg>")
