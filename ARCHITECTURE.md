@@ -13,5 +13,6 @@ Separate world state, rendering and control. Simulator independently validates c
 - core/signals.py: fixed-time phase and permission primitives.
 - core/world.py: deterministic movement and observation snapshots.
 - simulator.py: standalone local HTTP read-only observation process.
+- mesh/sim_page.py: shared 3D road/signal/entity rendering; homepage and simulation reuse `sync_scene_entities`.
 - tests/test_core.py: focused core tests.
 These are partial source implementations, not complete safety/control contracts.

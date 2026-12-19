@@ -5,7 +5,7 @@ Previous: 0_0_0
 Accepted baseline: none
 
 ## Current status
-Implemented C01–C08, RM01–RM07, headless auto-start/on-demand 3D, HP01–HP12 and decorative building occlusion (fixed isometric projection/depth; unchanged building geometry; junction markers on top). See PROJECT.md and Git history for scope and details.
+Implemented C01–C08, RM01–RM07, headless auto-start/on-demand 3D, HP01–HP12 and decorative building occlusion (fixed isometric projection/depth; unchanged building geometry; junction markers on top). Shared 3D entity synchronization reused by both pages. See PROJECT.md and Git history for scope and details.
 
 ## Next action and validation
 Owner PC validation; correct reported defects in the same candidate. No owner PASS. Implementation-first: AI tests, builds, browser runs and routine test authoring deferred unless explicitly requested.
