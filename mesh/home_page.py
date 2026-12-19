@@ -65,9 +65,6 @@ def render_home_page() -> None:
         ).props('data-mesh-svg-wrapper="1"')
         with svg_wrapper:
             ui.html(build_city_svg(layout)).classes("w-full h-full pointer-events-none")
-            vehicle_layers = {
-                jid: ui.html("").classes("absolute inset-0 pointer-events-none") for jid in junctions
-            }
 
         # On-demand 3D scene layer
         scene_layer = ui.element("div").classes("absolute inset-0 bg-slate-200").props('data-mesh-live-scene="1"')
@@ -220,9 +217,14 @@ def render_home_page() -> None:
         refs = card_refs[jid]
         snap, summary = providers[jid].read_summary(max_age_s=2.0, junction_id=jid)
         if state["scene"] is None:
-            vehicle_layers[jid].set_content(
-                build_vehicle_svg(layout, junctions[jid], snap)
-                if snap is not None and summary.validity == "valid" else ""
+            content = (build_vehicle_svg(layout, junctions[jid], snap)
+                       if snap is not None and summary.validity == "valid" else "")
+            # Update only the shared SVG's vehicle group, keeping map geometry and gestures intact.
+            ui.run_javascript(
+                "(() => { const [jid, content] = " + json.dumps([jid, content]) + ";"
+                "const groups = document.querySelectorAll('[data-mesh-svg-wrapper] [data-vehicle-junction]');"
+                "for (const group of groups) if (group.dataset.vehicleJunction === jid"
+                " && group.innerHTML !== content) group.innerHTML = content; })()"
             )
         h_label, h_tone = _health_from_validity(summary.validity, ctrl.last_command_status if jid == 'J01' else '')
         refs["health_badge"].set_text(h_label)
@@ -298,7 +300,7 @@ def render_home_page() -> None:
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const active = () => Boolean(live.dataset.sceneId);
   const overMap = (e) => !active() && (e.target === vp || wrap.contains(e.target));
-  const {ids, min, max, enterZoom, exitZoom, exitDistance} = MAP_CONFIG;
+  const {min, max, enterZoom, exitZoom, exitDistance} = MAP_CONFIG;
   const emit = detail => vp.dispatchEvent(new CustomEvent('mesh-view', { detail }));
   let zoom = 1, x = 0, y = 0;
   function draw() {
@@ -308,10 +310,10 @@ def render_home_page() -> None:
   }
   function focus(px, py) {
     let best = Infinity, jid;
-    wrap.querySelectorAll('svg [data-junction-id], svg circle').forEach((marker, i) => {
+    wrap.querySelectorAll('svg [data-junction-id]').forEach(marker => {
       const r = marker.getBoundingClientRect();
       const d = Math.hypot(px - r.left - r.width / 2, py - r.top - r.height / 2);
-      if (d < best) { best = d; jid = marker.dataset.junctionId || ids[i]; }
+      if (d < best) { best = d; jid = marker.dataset.junctionId; }
     });
     emit(jid ? {jid} : {focus: true});
   }
@@ -409,7 +411,7 @@ def render_home_page() -> None:
   vp.addEventListener('lostpointercapture', release);
 })();
 """.replace("MAP_CONFIG", json.dumps({
-            "ids": list(junctions), "min": layout.zoom_min, "max": layout.zoom_max,
+            "min": layout.zoom_min, "max": layout.zoom_max,
             "enterZoom": layout.zoom_in_threshold, "exitZoom": layout.zoom_out_threshold,
             "exitDistance": exit_distance,
         }))

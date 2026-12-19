@@ -161,8 +161,8 @@ def is_building_occluding_junction(b: BuildingSpec, j: JunctionSpec) -> bool:
     """Return True when building b is in front of j in isometric depth and overlaps j's projection."""
     if not j.operational:
         return False
-    # Depth order matches painter's sort: larger (x + y) is closer to the viewer.
-    if (b.x + b.y) <= (j.x + j.y):
+    # The fixed camera sees the road from positive y; only buildings on that side can hide it.
+    if b.y <= j.y:
         return False
     bmin_x, bmin_y, bmax_x, bmax_y = _building_projected_bounds(b)
     jmin_x, jmin_y, jmax_x, jmax_y = _junction_projected_bounds(j)
@@ -170,32 +170,75 @@ def is_building_occluding_junction(b: BuildingSpec, j: JunctionSpec) -> bool:
 
 
 def build_vehicle_svg(layout: CityLayoutConfig, j: JunctionSpec, snap: ObservationSnapshot) -> str:
-    """Keep each independent world on its side of the midpoint between crossings."""
-    left, right = -DEFAULT_GEOMETRY.road_half, DEFAULT_GEOMETRY.road_half
+    """Project live vehicle prisms into the junction's schematic road stretch."""
+    g = DEFAULT_GEOMETRY
+    road = next((r for r in layout.roads if r.y1 == r.y2 == j.y
+                 and min(r.x1, r.x2) < j.x < max(r.x1, r.x2)), None)
+    if road is None:
+        return ""
+    left, right = min(road.x1, road.x2), max(road.x1, road.x2)
     for other in layout.junctions:
         if other.operational and other.y == j.y:
-            midpoint = (other.x - j.x) / 2
-            if midpoint < 0:
+            midpoint = (other.x + j.x) / 2
+            if other.x < j.x:
                 left = max(left, midpoint)
-            elif midpoint > 0:
+            elif other.x > j.x:
                 right = min(right, midpoint)
 
-    parts = ['<svg viewBox="0 0 960 520" style="display:block;width:100%;height:100%" aria-hidden="true" '
-             'stroke="#334155" stroke-width="0.7" stroke-linejoin="round">']
-    half = DEFAULT_GEOMETRY.vehicle_length / 2
-    w = DEFAULT_GEOMETRY.vehicle_width / 2
+    # Preserve metric geometry around the crossing; compress only the approaches.
+    extent = g.road_half + g.vehicle_length / 2
+    core = g.crossing_half + g.stop_line_setback + g.vehicle_length
+    if min(j.x - left, right - j.x) <= core:
+        return ""
+
+    def map_x(x: float) -> float:
+        if x < -core:
+            return j.x - core + (x + core) * (j.x - left - core) / (extent - core)
+        if x > core:
+            return j.x + core + (x - core) * (right - j.x - core) / (extent - core)
+        return j.x + x
+
+    vehicles = []
     for vehicle in snap.entities:
         x, y = vehicle.x, vehicle.y
         if vehicle.kind != "vehicle" or x is None or y is None:
             continue
-        if not left + half <= x <= right - half or not math.isfinite(y):
+        length = vehicle.length if vehicle.length is not None else g.vehicle_length
+        width = vehicle.width if vehicle.width is not None else g.vehicle_width
+        height = vehicle.height if vehicle.height is not None else g.vehicle_height
+        if not all(math.isfinite(v) for v in (x, y, length, width, height)):
             continue
-        points = _poly([_iso(j.x + x + dx, j.y + y + dy) for dx, dy in
-                        ((-half, -w), (half, -w), (half, w), (-half, w))])
-        colour = "#7dd3fc" if vehicle.lane == 0 else "#fdba74"
-        parts.append(f'<polygon points="{points}" fill="{colour}"/>')
-    parts.append("</svg>")
+        if min(length, width, height) <= 0 or abs(x) > g.road_half:
+            continue
+        if abs(y) + width / 2 > road.width / 2:
+            continue
+        x1 = max(left, map_x(x - length / 2))
+        x2 = min(right, map_x(x + length / 2))
+        y1, y2 = j.y + y - width / 2, j.y + y + width / 2
+        if x1 >= x2:
+            continue
+        vehicles.append((x1, x2, y1, y2, height, vehicle.lane))
+
+    parts = []
+    for x1, x2, y1, y2, height, lane in sorted(vehicles, key=lambda v: sum(v[:4])):
+        roof, left_face, right_face = (
+            ("#bae6fd", "#38bdf8", "#0284c7") if lane == 0
+            else ("#fed7aa", "#fb923c", "#c2410c")
+        )
+        parts.append(_prism(x1, x2, y1, y2, height, roof, left_face, right_face))
     return "".join(parts)
+
+
+def _prism(x1: float, x2: float, y1: float, y2: float, height: float,
+           roof: str, left: str, right: str) -> str:
+    b0, b1, b2 = _iso(x1, y2), _iso(x2, y2), _iso(x2, y1)
+    t0, t1, t2, t3 = (_iso(x1, y2, height), _iso(x2, y2, height),
+                      _iso(x2, y1, height), _iso(x1, y1, height))
+    return "".join(
+        f'<polygon points="{_poly(points)}" fill="{colour}" stroke="#64748b" stroke-width="0.5"/>'
+        for points, colour in (([b0, b1, t1, t0], left), ([b1, b2, t2, t1], right),
+                               ([t0, t1, t2, t3], roof))
+    )
 
 
 def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
@@ -232,13 +275,15 @@ def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
 
     operational_junctions = tuple(j for j in layout.junctions if j.operational)
 
-    # Painter's sort buildings back-to-front by (x + y).
-    # Occluding buildings are hidden in place (never repositioned, resized, or deleted).
+    # Keep buildings behind and in front of the central road in separate painter layers.
+    # Buildings obscuring crossings remain hidden in place.
+    foreground = []
     for idx, b in enumerate(sorted(layout.buildings, key=lambda item: item.x + item.y)):
         hw, hd = b.w / 2.0, b.d / 2.0
         occluded = any(is_building_occluding_junction(b, j) for j in operational_junctions)
         vis_style = "visibility:hidden;" if occluded else "visibility:visible;"
-        parts.append(f'<g data-building-idx="{idx}" data-occluded="{str(occluded).lower()}" style="{vis_style}">')
+        layer = foreground if b.y > 0 else parts
+        layer.append(f'<g data-building-idx="{idx}" data-occluded="{str(occluded).lower()}" style="{vis_style}">')
 
         # Subtle shadow
         sh = [
@@ -247,22 +292,14 @@ def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
             _iso(b.x + hw + 2.5, b.y + hd + 2.5),
             _iso(b.x - hw + 2.5, b.y + hd + 2.5),
         ]
-        parts.append(f'<polygon points="{_poly(sh)}" fill="#94a3b8" opacity="0.22"/>')
+        layer.append(f'<polygon points="{_poly(sh)}" fill="#94a3b8" opacity="0.22"/>')
 
-        b0 = _iso(b.x - hw, b.y + hd, 0)
-        b1 = _iso(b.x + hw, b.y + hd, 0)
-        b2 = _iso(b.x + hw, b.y - hd, 0)
-        t0 = _iso(b.x - hw, b.y + hd, b.h)
-        t1 = _iso(b.x + hw, b.y + hd, b.h)
-        t2 = _iso(b.x + hw, b.y - hd, b.h)
-        t3 = _iso(b.x - hw, b.y - hd, b.h)
-
-        parts.append(f'<polygon points="{_poly([b0, b1, t1, t0])}" fill="{b.left}" stroke="#94a3b8" stroke-width="0.6"/>')
-        parts.append(f'<polygon points="{_poly([b1, b2, t2, t1])}" fill="{b.right}" stroke="#94a3b8" stroke-width="0.6"/>')
-        parts.append(f'<polygon points="{_poly([t0, t1, t2, t3])}" fill="{b.roof}" stroke="#cbd5e1" stroke-width="0.6"/>')
-        parts.append("</g>")
+        layer.append(_prism(b.x - hw, b.x + hw, b.y - hd, b.y + hd,
+                            b.h, b.roof, b.left, b.right))
+        layer.append("</g>")
 
     # Miniature signal-controlled midblock crossings, without map pins.
+    near_signals = []
     for j in operational_junctions:
         def rect(x1: float, y1: float, x2: float, y2: float) -> str:
             return _poly([_iso(j.x + x, j.y + y) for x, y in
@@ -276,9 +313,14 @@ def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
             parts.append(f'<polygon points="{rect(x - 0.15, y1, x + 0.15, y2)}" fill="#f8fafc"/>')
         for x, y in ((-4.2, 4.0), (4.2, -4.0)):
             base, top = _iso(j.x + x, j.y + y), _iso(j.x + x, j.y + y, 3.2)
-            parts.append(f'<line x1="{base[0]}" y1="{base[1]}" x2="{top[0]}" y2="{top[1]}" stroke="#475569" stroke-width="1.5"/>')
-            parts.append(f'<rect x="{top[0]-2}" y="{top[1]-4}" width="4" height="7" rx="1" fill="#334155"/>')
+            signal_layer = near_signals if y > 0 else parts
+            signal_layer.append(f'<line x1="{base[0]}" y1="{base[1]}" x2="{top[0]}" y2="{top[1]}" stroke="#475569" stroke-width="1.5"/>')
+            signal_layer.append(f'<rect x="{top[0]-2}" y="{top[1]-4}" width="4" height="7" rx="1" fill="#334155"/>')
         parts.append("</g>")
 
+    for j in operational_junctions:
+        parts.append(f'<g data-vehicle-junction="{j.junction_id}"></g>')
+    parts.extend(near_signals)
+    parts.extend(foreground)
     parts.append("</svg>")
     return "".join(parts)
