@@ -46,6 +46,11 @@ class ModuleRegistry:
         for spec in self._modules.values():
             self._bind_page(spec)
 
+        @ui.page("/simulation")
+        def _legacy_simulation():
+            from fastapi.responses import RedirectResponse
+            return RedirectResponse("/")
+
     def _bind_page(self, spec: ModuleSpec) -> None:
         @ui.page(spec.route)
         def _page() -> None:
@@ -82,17 +87,6 @@ def register_default_modules(registry: ModuleRegistry) -> None:
             render=render_home_page,
         )
     )
-    from mesh.sim_page import render_simulation_page
-
-    registry.register(
-        ModuleSpec(
-            key="simulation",
-            label="Simulation",
-            route="/simulation",
-            description="Headless virtual crossing with on-demand 3D rendering.",
-            render=render_simulation_page,
-        )
-    )
     from mesh.obs_page import render_observation_page
 
     registry.register(
@@ -122,7 +116,7 @@ def register_default_modules(registry: ModuleRegistry) -> None:
             key="settings",
             label="Settings",
             route="/settings",
-            description="Connection management, module health, and safe recovery.",
+            description="Local simulations, connections, health and recovery.",
             render=render_settings_page,
         )
     )

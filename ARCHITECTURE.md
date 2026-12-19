@@ -12,7 +12,9 @@ Separate world state, rendering and control. Simulator independently validates c
 ## Source owners
 - core/signals.py: fixed-time phase and permission primitives.
 - core/world.py: deterministic movement and observation snapshots.
-- simulator.py: standalone local HTTP read-only observation process.
-- mesh/sim_page.py: shared 3D road/signal/entity rendering; homepage and simulation reuse `sync_scene_entities`.
+- simulator.py: standalone local HTTP observations and virtual command validation.
+- mesh/sim_page.py: shared 3D road/signal/entity rendering; Home uses `sync_scene_entities` on demand.
+- mesh/home_page.py: competition view for J01 (configured source) and J02 (independent local simulation). Observation and Control currently target J01.
+- mesh/settings_page.py: local controls for each headless world. Legacy /simulation redirects to Home.
 - tests/test_core.py: focused core tests.
 These are partial source implementations, not complete safety/control contracts.

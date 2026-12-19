@@ -1,4 +1,4 @@
-"""On-demand 3D simulation page synchronized with shared metric road geometry (RM01–RM07).
+"""Reusable junction renderer synchronized with shared metric road geometry (RM01–RM07).
 
 Asset note (RM05/RM06): No external 3D asset files (TL-01-R1, vehicle, or human meshes)
 are present in this repository branch; procedural NiceGUI scene primitives are used as
@@ -13,8 +13,6 @@ from nicegui import ui
 
 from core.geometry import DEFAULT_GEOMETRY
 from mesh.contracts import ObservationSnapshot
-from mesh.controls import action_button, notify, page_header, section_card, status_badge
-from mesh.sim_backend import get_simulation_service
 
 _OFF = "#1e293b"
 _RED = "#ef4444"
@@ -153,126 +151,3 @@ def sync_scene_entities(
             entity_nodes[ent.id] = node
         node.move(x, y, z)
         node.rotate(0, 0, heading)
-
-
-def render_simulation_page() -> None:
-    """Render the /simulation workspace with on-demand 3D scene and controls."""
-    sim = get_simulation_service()
-
-    page_header(
-        "Simulation",
-        "Single HK-style midblock crossing (left-hand traffic) with on-demand 3D rendering.",
-    )
-
-    with section_card("Controls"):
-        with ui.row().classes("w-full items-center justify-between flex-wrap gap-3"):
-            with ui.row().classes("items-center gap-2 flex-wrap"):
-                def _start() -> None:
-                    sim.start()
-                    notify("Simulation started", "positive")
-
-                def _pause() -> None:
-                    sim.stop()
-                    notify("Simulation paused", "info")
-
-                def _step() -> None:
-                    sim.step_once()
-
-                seed_input = ui.number("Seed", value=1, min=0, step=1).classes("w-24")
-
-                def _reset() -> None:
-                    sim.reset(seed=int(seed_input.value or 1))
-                    notify("Simulation reset", "info")
-
-                action_button("Start", on_click=_start, icon="play_arrow", color="positive")
-                action_button("Pause", on_click=_pause, icon="pause", color="secondary")
-                action_button("Step", on_click=_step, icon="skip_next", color="primary")
-                action_button("Reset", on_click=_reset, icon="restart_alt", color="warning")
-
-            with ui.row().classes("items-center gap-2"):
-                run_badge = status_badge("Paused", tone="neutral")
-                phase_badge = status_badge("phase: -", tone="info")
-                tick_label = ui.label("Tick: 0").classes("text-sm text-slate-700")
-                counts_label = ui.label("V: 0 | P: 0").classes("text-sm text-slate-700")
-
-    with section_card("3D Scene (On-Demand — Procedural Fallback Models)"):
-        state: dict[str, Any] = {
-            "visible": False,
-            "scene": None,
-            "veh_lamps": [],
-            "ped_lamps": [],
-            "entity_nodes": {},
-            "render_timer": None,
-        }
-
-        with ui.row().classes("w-full items-center justify-between flex-wrap gap-2"):
-            toggle_btn = action_button("Show 3D", icon="view_in_ar", color="primary")
-            render_badge = status_badge("3D: Off", tone="neutral")
-            reset_view_btn = action_button("Reset view", on_click=lambda: reset_scene_camera(state["scene"]) if state["scene"] is not None else None, color="secondary")
-            reset_view_btn.set_visibility(False)
-            ui.label("Wheel: zoom · Right drag: pan · Left drag: rotate").classes("text-xs text-slate-600")
-
-        scene_container = ui.column().classes("w-full")
-
-        def _sync_status() -> None:
-            snap = sim.snapshot()
-            run_badge.set_text("Running" if sim.is_running else "Paused")
-            phase_badge.set_text(f"phase: {snap.phase}")
-            tick_label.set_text(f"Tick: {snap.tick}")
-            counts_label.set_text(f"V: {snap.vehicles} | P: {snap.pedestrians}")
-
-        def _sync_scene() -> None:
-            scene = state["scene"]
-            if scene is None:
-                return
-            snap = sim.snapshot()
-            sync_scene_entities(scene, snap, state["veh_lamps"], state["ped_lamps"], state["entity_nodes"])
-
-        def _dispose_scene() -> None:
-            timer = state["render_timer"]
-            if timer is not None:
-                timer.cancel()
-                state["render_timer"] = None
-            state["entity_nodes"].clear()
-            state["veh_lamps"] = []
-            state["ped_lamps"] = []
-            state["scene"] = None
-            scene_container.clear()
-            state["visible"] = False
-            toggle_btn.set_text("Show 3D")
-            render_badge.set_text("3D: Off")
-            reset_view_btn.set_visibility(False)
-
-        def _create_scene() -> None:
-            _dispose_scene()
-            with scene_container:
-                with ui.scene(width=780, height=400).classes("w-full rounded border border-slate-200") as scene:
-                    reset_scene_camera(scene)
-                    _build_static_road(scene)
-                    veh_lamps, ped_lamps = _build_signals(scene)
-            state["scene"] = scene
-            state["veh_lamps"] = veh_lamps
-            state["ped_lamps"] = ped_lamps
-            state["visible"] = True
-            toggle_btn.set_text("Hide 3D")
-            render_badge.set_text("3D: On")
-            reset_view_btn.set_visibility(True)
-            _sync_scene()
-            state["render_timer"] = ui.timer(0.1, _sync_scene)
-
-        def _toggle_3d() -> None:
-            if state["visible"]:
-                _dispose_scene()
-            else:
-                _create_scene()
-
-        toggle_btn.on_click(_toggle_3d)
-
-    status_timer = ui.timer(0.25, _sync_status)
-    _sync_status()
-
-    def _on_disconnect() -> None:
-        status_timer.cancel()
-        _dispose_scene()
-
-    ui.context.client.on_disconnect(_on_disconnect)

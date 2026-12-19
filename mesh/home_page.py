@@ -10,7 +10,7 @@ from nicegui import ui
 from mesh.city_config import DEFAULT_CITY_LAYOUT, build_city_svg
 from mesh.controller import get_controller_service
 from mesh.controls import action_button, status_badge
-from mesh.obs_provider import get_observation_provider
+from mesh.obs_provider import ObservationProvider, get_observation_provider
 from mesh.sim_page import DEFAULT_CAMERA_POSITION, _build_signals, _build_static_road, reset_scene_camera, sync_scene_entities
 
 
@@ -29,7 +29,9 @@ def render_home_page() -> None:
     """Render the / immersive city overview workspace for J01 and J02."""
     layout = DEFAULT_CITY_LAYOUT
     junctions = {j.junction_id: j for j in layout.junctions if j.operational}
-    obs = get_observation_provider()
+    # The standalone endpoint and virtual controller currently serve J01 only.
+    providers = {jid: get_observation_provider() if jid == "J01" else ObservationProvider()
+                 for jid in junctions}
     ctrl = get_controller_service()
 
     state: dict[str, Any] = {
@@ -82,6 +84,9 @@ def render_home_page() -> None:
             zoom_label = ui.label("1.0x").classes("text-xs font-medium text-slate-700 px-1")
             zoom_in_btn = action_button("+", on_click=lambda: _set_zoom(state["zoom"] + 0.4), color="secondary").props("dense size=sm")
             zoom_out_btn = action_button("-", on_click=lambda: _set_zoom(state["zoom"] - 0.4), color="secondary").props("dense size=sm")
+            reset_camera_btn = action_button("Reset camera", on_click=lambda: reset_scene_camera(state["scene"])
+                                             if state["scene"] is not None else None, color="secondary")
+            reset_camera_btn.set_visibility(False)
             ui.label("Wheel: zoom · Right drag: pan").classes("text-xs text-slate-600")
             for jid in junctions:
                 action_button(f"Focus {jid}", on_click=lambda j=jid: _focus_junction(j), color="primary").props("dense size=sm")
@@ -115,10 +120,10 @@ def render_home_page() -> None:
                         d_label = ui.label("Decision: -")
                         l_label = ui.label("Lease: -")
                         with ui.row().classes("w-full gap-2 pt-1 flex-wrap"):
-                            ui.link("Observation", "/observation").classes("text-blue-700 underline text-xs")
-                            ui.link("Control", "/control").classes("text-blue-700 underline text-xs")
+                            if jid == "J01":
+                                ui.link("Observation", "/observation").classes("text-blue-700 underline text-xs")
+                                ui.link("Control", "/control").classes("text-blue-700 underline text-xs")
                             ui.link("Settings", "/settings").classes("text-blue-700 underline text-xs")
-                            ui.link("Simulation", "/simulation").classes("text-blue-700 underline text-xs")
 
                 card.on("click", lambda j=jid: _select_junction(j))
                 exp_btn.on("click", lambda j=jid: _toggle_expand(j))
@@ -164,6 +169,7 @@ def render_home_page() -> None:
         for element in (zoom_label, zoom_in_btn, zoom_out_btn):
             element.set_visibility(True)
         state["in_3d"] = False
+        reset_camera_btn.set_visibility(False)
         mode_badge.set_text("City Overview")
 
     def _sync_3d() -> None:
@@ -171,7 +177,7 @@ def render_home_page() -> None:
         jid = state["active_3d_id"]
         if scene is None or jid is None:
             return
-        snap = obs.read_snapshot(junction_id=jid)
+        snap = providers[jid].read_snapshot(junction_id=jid)
         if snap is None:
             return
         sync_scene_entities(scene, snap, state["veh_lamps"], state["ped_lamps"], state["entity_nodes"])
@@ -197,6 +203,7 @@ def render_home_page() -> None:
         state["ped_lamps"] = ped_lamps
         state["in_3d"] = True
         state["active_3d_id"] = jid
+        reset_camera_btn.set_visibility(True)
         mode_badge.set_text(f"Live 3D ({jid})")
         _sync_3d()
         state["render_timer"] = ui.timer(layout.scene_interval_s, _sync_3d)
@@ -242,8 +249,8 @@ def render_home_page() -> None:
 
     def _refresh_card(jid: str) -> str | None:
         refs = card_refs[jid]
-        snap, summary = obs.read_summary(max_age_s=2.0, junction_id=jid)
-        h_label, h_tone = _health_from_validity(summary.validity, ctrl.last_command_status)
+        snap, summary = providers[jid].read_summary(max_age_s=2.0, junction_id=jid)
+        h_label, h_tone = _health_from_validity(summary.validity, ctrl.last_command_status if jid == 'J01' else '')
         refs["health_badge"].set_text(h_label)
         refs["health_badge"].props(f"color={h_tone}")
 
@@ -256,7 +263,9 @@ def render_home_page() -> None:
             refs["freshness_label"].set_text("Freshness: unavailable")
             warning = f"{jid} observation source is unavailable."
         else:
-            src_text = "SIMULATION" if summary.source == "simulation" else summary.source.upper()
+            src_text = summary.source.upper()
+            if summary.source == "simulation":
+                src_text += " · HTTP" if providers[jid].mode == "http" else " · LOCAL"
             if summary.validity == "stale":
                 src_text = f"{src_text} (STALE)"
                 warning = f"{jid} observation data is stale ({summary.age_s:.1f}s old)."
@@ -266,6 +275,12 @@ def render_home_page() -> None:
             refs["phase_label"].set_text(f"Effective phase: {summary.phase}")
             age_txt = f"{summary.age_s:.2f}s" if summary.age_s is not None else "N/A"
             refs["freshness_label"].set_text(f"Freshness: {summary.validity} ({age_txt})")
+
+        if jid != "J01":
+            refs["ctrl_label"].set_text("Controller: local fixed-time cycle")
+            refs["decision_label"].set_text("Decision: no external controller")
+            refs["lease_label"].set_text("Lease: none")
+            return warning
 
         ctrl_state = "running" if ctrl.is_running else "stopped"
         refs["ctrl_label"].set_text(f"Controller: {ctrl_state} ({ctrl.last_command_status})")

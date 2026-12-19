@@ -25,8 +25,8 @@ Continuous virtual movement independent of viewer; on-demand 3D scene; direct si
 | C03.03 | Configuration, status, timestamps and validity |
 | C04.01 | Headless world, geometry, movement and scenarios |
 | C04.02 | Signal safety, occupancy and communication |
-| C04.03 | Simulation page, compatible 3D assets and on-demand rendering |
-| C04.04 | Simulation controls and synchronization |
+| C04.03 | Home junction view, compatible 3D assets and on-demand rendering |
+| C04.04 | Per-junction simulation controls in Settings and synchronized Home status |
 | C05.01 | Observation provider, normalization and summaries |
 | C05.02 | Observation interface and live updates |
 | C06.01 | Controller lifecycle and fixed-time policy |
@@ -39,12 +39,12 @@ Continuous virtual movement independent of viewer; on-demand 3D scene; direct si
 | C08.01 | Module integration and resource lifecycle |
 | C08.02 | Windows launch and PC acceptance preparation |
 
-Deferred: physical camera AI, ESP32, multiple intersections, adaptive/emergency control, historical analytics, SQLite/CSV, advanced 3D effects, user accounts, remote access and dynamic plugins. Preserve mandatory safety restrictions. Checkpoint grouping is not evidence of source completion.
+Deferred: physical camera AI, ESP32, cooperative junction control, adaptive/emergency control, historical analytics, SQLite/CSV, advanced 3D effects, user accounts, remote access and dynamic plugins. Preserve mandatory safety restrictions. Checkpoint grouping is not evidence of source completion.
 
 ## Road model correction (RM01–RM07)
 Source review at f67390f: current world uses a 60-unit longitudinal path for all entities, including pedestrians; both vehicle lanes move in the same direction. Renderer uses a 62-by-8 road box, grey crossing rectangle and box entities; no visible stop lines, kerbs, pavements or signals. Occupancy uses longitudinal point positions. These are source findings, not runtime measurements.
 
-Target: one Hong Kong-style midblock signal-controlled pedestrian crossing, two opposing vehicle lanes with left-hand traffic, bidirectional perpendicular pedestrian paths, no junction or additional crossing. Use one shared metric geometry for headless simulation, observation, safety and on-demand rendering. Render actual world coordinates, headings and effective signal states.
+Each simulated world models one Hong Kong-style midblock signal-controlled pedestrian crossing, two opposing vehicle lanes with left-hand traffic, bidirectional perpendicular pedestrian paths, no junction or additional crossing. Use one shared metric geometry for headless simulation, observation, safety and on-demand rendering. Render actual world coordinates, headings and effective signal states.
 
 Proposed configurable simulation defaults (not statutory standards or surveyed dimensions): road length 80 m; lane width 3.5 m; carriageway 7 m; pavement 2.5 m each side; total width 12 m; crossing width 4 m; stop-line setback 2 m; vehicle speed 30 km/h; walking speed 1.2 m/s. Verify geometry consistency and adjust as needed; no physical deployment authorization.
 
@@ -58,10 +58,10 @@ Proposed configurable simulation defaults (not statutory standards or surveyed d
 | RM06 | Reuse approved compatible vehicle and human assets; verify availability and disclose any fallback |
 | RM07 | Synchronize rendering with authoritative simulation positions, headings, geometry and signals; preserve headless lifecycle |
 
-Implement as one coordinated correction, not seven separate sessions. Preserve existing contracts where practical, standalone simulator separation, direct simulated observations without AI, virtual-only actuation, and mandatory safety restrictions. All RM checkpoints pending implementation and owner PC validation. Candidate 0_0_1 remains unaccepted; documentation alone does not change version or establish PASS.
+Implement as one coordinated correction, not seven separate sessions. Preserve existing contracts where practical, standalone simulator separation, direct simulated observations without AI, virtual-only actuation, and mandatory safety restrictions. Owner PC validation pending. Candidate 0_0_1 remains unaccepted; documentation alone does not change version or establish PASS.
 
 ## Homepage city overview (HP01–HP12)
-Approved design; implementation pending. Deliver as one milestone on mesh-core, retaining unaccepted candidate 0_0_1. Replace the home workspace, not the application shell or existing module pages.
+Home is the competition presentation workspace. Navigation includes Home, Observation, Control and Settings. Both simulated and future physical junctions share observation and display contracts with explicit source labels. Camera AI is reserved for physical sources.
 
 | ID | Approved decision |
 |---|---|
@@ -80,4 +80,4 @@ Approved design; implementation pending. Deliver as one milestone on mesh-core, 
 
 Acceptance: default home displays the lightweight city, floating cards with junction identity, health, vehicle/pedestrian counts, current effective phase and source; unavailable/stale values explicitly marked, never fabricated. Expand selected card for freshness and available controller/decision details; link to existing module pages without duplicating controls. Health colours distinct from signal indications. Zoom automatically activates detailed 3D only for a supported operational junction, matching fixed camera orientation and location as closely as practical; use hysteresis to avoid repeated creation/disposal. Zoom out or leave page releases scene and rendering timers without resetting or stopping headless simulation. Keep critical warnings accessible irrespective of selection. Reuse existing geometry, observation contracts, configuration and rendering lifecycle; no new engine, dependencies, GIS, data transport or scheduling framework. Static city geometry changes only with layout configuration. Frequencies are proposed defaults, not benchmarks; controller and simulation timing independent of UI.
 
-Current scope: two independent simulated midblock crossings (`J01` west, `J02` east) running continuously in headless mode without cooperative signal control; other decorative roads/buildings are not independently simulated junctions. Homepage supports cursor-centred wheel zoom, drag-to-pan, touch pinch/pan, reset view, hysteresis LOD transitions, and view-dependent decorative building occlusion. Do not invent physical feeds, counts or cooperative multi-intersection control. Physical integration remains deferred. Preserve existing simulation page and manual Show/Hide 3D behavior there, standalone simulator separation and safety restrictions. Owner PC validation required; no routine test execution under AGENTS.md.
+Current scope: two independent simulated midblock crossings (`J01` west, `J02` east) running continuously in headless mode without cooperative signal control; other decorative roads/buildings are not independently simulated junctions. Homepage supports cursor-centred wheel zoom, drag-to-pan, touch pinch/pan, reset view, hysteresis LOD transitions, and view-dependent decorative building occlusion. Do not invent physical feeds, counts or cooperative multi-intersection control. Physical integration remains deferred. Focus or zoom to show 3D on Home. Reset or zoom out to hide it. Settings owns local start, pause, step and seeded reset. Preserve standalone simulator separation and safety restrictions. Owner PC validation required; no routine test execution under AGENTS.md.
