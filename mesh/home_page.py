@@ -82,8 +82,7 @@ def render_home_page() -> None:
             zoom_label = ui.label("1.0x").classes("text-xs font-medium text-slate-700 px-1")
             zoom_in_btn = action_button("+", on_click=lambda: _set_zoom(state["zoom"] + 0.4), color="secondary").props("dense size=sm")
             zoom_out_btn = action_button("-", on_click=lambda: _set_zoom(state["zoom"] - 0.4), color="secondary").props("dense size=sm")
-            camera_hint = ui.label("Wheel: zoom · Right drag: pan").classes("text-xs text-slate-600")
-            camera_hint.set_visibility(False)
+            ui.label("Wheel: zoom · Right drag: pan").classes("text-xs text-slate-600")
             for jid in junctions:
                 action_button(f"Focus {jid}", on_click=lambda j=jid: _focus_junction(j), color="primary").props("dense size=sm")
             action_button("Reset", on_click=lambda: _reset_view(), color="secondary").props("dense size=sm")
@@ -164,7 +163,6 @@ def render_home_page() -> None:
         svg_wrapper.set_visibility(True)
         for element in (zoom_label, zoom_in_btn, zoom_out_btn):
             element.set_visibility(True)
-        camera_hint.set_visibility(False)
         state["in_3d"] = False
         mode_badge.set_text("City Overview")
 
@@ -194,7 +192,6 @@ def render_home_page() -> None:
         scene_layer.props(f'data-scene-id="{scene.id}"')
         for element in (zoom_label, zoom_in_btn, zoom_out_btn):
             element.set_visibility(False)
-        camera_hint.set_visibility(True)
         state["scene"] = scene
         state["veh_lamps"] = veh_lamps
         state["ped_lamps"] = ped_lamps
@@ -351,8 +348,11 @@ def render_home_page() -> None:
     zoomAt(Math.pow(1.15, -Math.sign(e.deltaY)), e.clientX, e.clientY);
   }, { passive: false, capture: true });
 
+  vp.addEventListener('contextmenu', (e) => {
+    if (overMap(e)) e.preventDefault();
+  });
   vp.addEventListener('pointerdown', (e) => {
-    if (!overMap(e) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (!overMap(e) || (e.pointerType === 'mouse' && e.button !== 2)) return;
     if (pointers.size >= 2) return;
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
     vp.setPointerCapture(e.pointerId);
