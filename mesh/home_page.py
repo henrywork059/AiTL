@@ -299,10 +299,10 @@ def render_home_page() -> None:
   }
   function focus(px, py) {
     let best = Infinity, jid;
-    wrap.querySelectorAll('svg circle').forEach((marker, i) => {
+    wrap.querySelectorAll('svg [data-junction-id], svg circle').forEach((marker, i) => {
       const r = marker.getBoundingClientRect();
       const d = Math.hypot(px - r.left - r.width / 2, py - r.top - r.height / 2);
-      if (d < best) { best = d; jid = ids[i]; }
+      if (d < best) { best = d; jid = marker.dataset.junctionId || ids[i]; }
     });
     emit(jid ? {jid} : {focus: true});
   }
