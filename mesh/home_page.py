@@ -1,4 +1,4 @@
-"""Homepage isometric miniature city overview with J01/J02, interactive zoom/pan, and zoom-driven 3D."""
+"""Homepage isometric miniature city overview with five junctions, interactive zoom/pan, and zoom-driven 3D."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ def _health_from_validity(validity: str, ctrl_status: str) -> tuple[str, str]:
 
 
 def render_home_page() -> None:
-    """Render the / immersive city overview workspace for J01 and J02."""
+    """Render the / immersive city overview workspace for all operational junctions."""
     layout = DEFAULT_CITY_LAYOUT
     junctions = {j.junction_id: j for j in layout.junctions if j.operational}
     providers = {jid: presentation_provider(jid) for jid in junctions}

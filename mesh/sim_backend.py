@@ -144,6 +144,9 @@ _DEFAULT_SIM_SERVICE = SimulationService(seed=1)
 _SIM_SERVICES: dict[str, SimulationService] = {
     "J01": _DEFAULT_SIM_SERVICE,
     "J02": SimulationService(seed=2),
+    "J03": SimulationService(seed=3),
+    "J04": SimulationService(seed=4),
+    "J05": SimulationService(seed=5),
 }
 
 

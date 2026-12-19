@@ -86,13 +86,16 @@ DEFAULT_CITY_LAYOUT = CityLayoutConfig(
             operational=True,
             source_kind="simulation",
         ),
+        JunctionSpec("J03", "Northwest Midblock Crossing", -30.0, 34.0, operational=True),
+        JunctionSpec("J04", "Northeast Midblock Crossing", 25.0, 34.0, operational=True),
+        JunctionSpec("J05", "South Midblock Crossing", 0.0, -34.0, operational=True),
     ),
     roads=(
-        # Main E-W road hosting both independent crossings
+        # Main E-W road hosting two independent crossings
         RoadSegmentSpec(-65.0, 0.0, 65.0, 0.0, width=7.0),
-        # Decorative non-operational surrounding perimeter streets
-        RoadSegmentSpec(-65.0, -34.0, 65.0, -34.0, width=5.0),
-        RoadSegmentSpec(-65.0, 34.0, 65.0, 34.0, width=5.0),
+        # Perimeter streets with three additional crossings
+        RoadSegmentSpec(-65.0, -34.0, 65.0, -34.0, width=7.0),
+        RoadSegmentSpec(-65.0, 34.0, 65.0, 34.0, width=7.0),
         RoadSegmentSpec(-58.0, -38.0, -58.0, 38.0, width=5.0),
         RoadSegmentSpec(58.0, -38.0, 58.0, 38.0, width=5.0),
     ),
