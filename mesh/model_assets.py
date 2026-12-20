@@ -65,6 +65,32 @@ def model_url(name: str) -> str | None:
     return None
 
 
+def passenger_paint(entity_id: int) -> str:
+    return tuple(PAINT_COLORS)[(entity_id // len(PASSENGER_MODELS)) % len(PAINT_COLORS)]
+
+
+@lru_cache(maxsize=9)
+def _paint_faces(rgb: tuple[int, int, int]) -> tuple[str, str, str]:
+    # Convert linear glTF vertex colours to display sRGB, with isometric shading.
+    def face(light: float) -> str:
+        def channel(v: int) -> int:
+            x = min(1.0, v / 255 * light)
+            return round(255 * (12.92 * x if x <= .0031308 else 1.055 * x ** (1 / 2.4) - .055))
+        return "#" + "".join(f"{channel(v):02x}" for v in rgb)
+    return face(1.0), face(.75), face(.48)
+
+
+def vehicle_faces(entity_id: int) -> tuple[str, str, str]:
+    commercial = commercial_vehicle(entity_id)
+    if commercial:
+        # Representative schematic colours; original multicolour liveries remain in 3D.
+        rgb = {"LP-DB01-R1": (180, 150, 85), "LP-V01-R1": (35, 100, 45),
+               "LP-LG01-R1": (210, 210, 210)}[commercial[0]]
+    else:
+        rgb = PAINT_COLORS[passenger_paint(entity_id)]
+    return _paint_faces(rgb)
+
+
 def road_user_model(kind: str, entity_id: int) -> str | None:
     """Stable visual variants within the existing nominal footprint."""
     if kind == "pedestrian":
@@ -73,7 +99,7 @@ def road_user_model(kind: str, entity_id: int) -> str | None:
     if commercial:
         return model_url(commercial[0])
     name = PASSENGER_MODELS[entity_id % len(PASSENGER_MODELS)]
-    paint = tuple(PAINT_COLORS)[(entity_id // len(PASSENGER_MODELS)) % len(PAINT_COLORS)]
+    paint = passenger_paint(entity_id)
     return f"/mesh-vehicle/{name}/{paint}.gltf" if model_url(name) else None
 
 

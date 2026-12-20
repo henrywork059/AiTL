@@ -9,7 +9,7 @@ from nicegui import ui
 
 from core.geometry import DEFAULT_GEOMETRY
 from mesh.contracts import ObservationSnapshot
-from mesh.model_assets import build_signal, road_user_model
+from mesh.model_assets import build_signal, road_user_model, vehicle_faces
 
 _OFF = "#1e293b"
 _RED = "#ef4444"
@@ -150,7 +150,7 @@ def sync_scene_entities(
                 # glTF is normalized X forward/Y up; scale to the authoritative dimensions.
                 node = scene.gltf(url).scale(length, height, width)
             else:
-                color = "#0284c7" if ent.kind == "vehicle" else "#16a34a"
+                color = vehicle_faces(ent.id)[0] if ent.kind == "vehicle" else "#16a34a"
                 node = scene.box(width=length, height=width, depth=height).material(color)
             entity_nodes[ent.id] = node
         node.move(x, y, z)

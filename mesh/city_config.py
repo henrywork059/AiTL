@@ -9,6 +9,7 @@ from html import escape
 
 from core.geometry import DEFAULT_GEOMETRY
 from mesh.contracts import ObservationSnapshot
+from mesh.model_assets import vehicle_faces
 
 
 @dataclass(frozen=True)
@@ -241,10 +242,7 @@ def build_traffic_svg(layout: CityLayoutConfig, j: JunctionSpec, snap: Observati
         y1, y2 = j.y + y - width / 2, j.y + y + width / 2
         if x1 >= x2:
             continue
-        roof, left_face, right_face = (
-            ("#bae6fd", "#38bdf8", "#0284c7") if vehicle.lane == 0
-            else ("#fed7aa", "#fb923c", "#c2410c")
-        )
+        roof, left_face, right_face = vehicle_faces(vehicle.id)
         parts.append(_depth_item(x1, x2, y1, y2, height,
                                  _prism(x1, x2, y1, y2, height, roof, left_face, right_face), attrs))
     return "".join(parts)
