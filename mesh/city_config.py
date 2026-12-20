@@ -381,7 +381,7 @@ def build_city_svg(layout: CityLayoutConfig = DEFAULT_CITY_LAYOUT) -> str:
         parts.append("</g>")
         cx, cy = _iso(j.x, j.y)
         labels.append(
-            f'<g transform="translate({cx} {cy-27})" pointer-events="none">'
+            f'<g data-junction-label="{jid}" transform="translate({cx} {cy-27})" pointer-events="none">'
             '<rect x="-14" y="-8" width="28" height="15" rx="4" fill="#163451"/>'
             f'<text y="3" text-anchor="middle" fill="white" font-size="9" font-weight="600">{jid}</text></g>'
         )

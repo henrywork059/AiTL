@@ -132,11 +132,11 @@
     const action = e.target.closest('[data-map-action]')?.dataset.mapAction;
     if (!action) {
       if (!overMap(e) || dragged) return;
-      for (const marker of wrap.querySelectorAll('[data-junction-id]')) {
+      for (const marker of wrap.querySelectorAll('[data-junction-id], [data-junction-label]')) {
         const r = marker.getBoundingClientRect();
         if (e.clientX >= r.left && e.clientX <= r.right &&
             e.clientY >= r.top && e.clientY <= r.bottom) {
-          emit({select: marker.dataset.junctionId});
+          emit({select: marker.dataset.junctionId || marker.dataset.junctionLabel});
           break;
         }
       }
