@@ -46,7 +46,7 @@
   }
 
   // Batch all junction updates arriving in the same animation frame.
-  const trafficFrames = new WeakMap(), queuedLayers = new WeakSet();
+  const queuedLayers = new WeakSet();
   function queueDepthSort(layer) {
     if (!layer || queuedLayers.has(layer)) return;
     queuedLayers.add(layer);
@@ -58,23 +58,59 @@
   wrap.meshUpdateTraffic = updates => {
     const layer = wrap.querySelector('[data-city-depth-layer]');
     if (!layer) return;
-    let frames = trafficFrames.get(layer);
-    if (!frames) trafficFrames.set(layer, frames = new Map());
-    const changed = new Map(), lamps = new Map();
-    for (const [jid, content, lamp] of updates) {
+    const nodes = new Map();
+    for (const node of layer.querySelectorAll('[data-traffic-junction]')) {
+      const jid = node.dataset.trafficJunction;
+      if (!nodes.has(jid)) nodes.set(jid, new Map());
+      nodes.get(jid).set(node.dataset.entityKey, node);
+    }
+    const lamps = new Map();
+    let dirty = false;
+    // Parse only changed entities; retain existing SVG nodes and their children.
+    const staging = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    for (const [jid, changes, lamp, reset] of updates) {
       lamps.set(jid, lamp);
-      if (content !== null && frames.get(jid) !== content) {
-        changed.set(jid, content);
-        frames.set(jid, content);
+      const existing = nodes.get(jid) || new Map();
+      if (reset) {
+        for (const node of existing.values()) node.remove();
+        dirty ||= existing.size > 0;
+        existing.clear();
+      }
+      for (const [key, markup] of Object.entries(changes || {})) {
+        const node = existing.get(key);
+        if (markup === null) {
+          if (node) { node.remove(); dirty = true; }
+          continue;
+        }
+        staging.innerHTML = markup;
+        const next = staging.firstElementChild;
+        if (!next) continue;
+        if (!node) {
+          layer.appendChild(next);
+          dirty = true;
+          continue;
+        }
+        if (node.dataset.cityBounds !== next.dataset.cityBounds) {
+          node.dataset.cityBounds = next.dataset.cityBounds;
+          dirty = true;
+        }
+        if (node.children.length !== next.children.length ||
+            Array.from(node.children).some((child, i) => child.localName !== next.children[i].localName)) {
+          node.replaceChildren(...Array.from(next.children));
+        } else {
+          Array.from(node.children).forEach((child, i) => {
+            const fresh = next.children[i];
+            for (const attr of Array.from(child.attributes)) {
+              if (!fresh.hasAttribute(attr.name)) child.removeAttribute(attr.name);
+            }
+            for (const attr of fresh.attributes) {
+              if (child.getAttribute(attr.name) !== attr.value) child.setAttribute(attr.name, attr.value);
+            }
+          });
+        }
       }
     }
-    if (changed.size) {
-      for (const node of layer.querySelectorAll('[data-traffic-junction]')) {
-        if (changed.has(node.dataset.trafficJunction)) node.remove();
-      }
-      layer.insertAdjacentHTML('beforeend', [...changed.values()].join(''));
-      queueDepthSort(layer);
-    }
+    if (dirty) queueDepthSort(layer);
     for (const light of layer.querySelectorAll('[data-signal]')) {
       const lamp = lamps.get(light.dataset.signal);
       if (lamp && light.getAttribute('fill') !== lamp) light.setAttribute('fill', lamp);

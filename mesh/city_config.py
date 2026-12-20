@@ -218,15 +218,21 @@ def _traffic_projection(layout: CityLayoutConfig, j: JunctionSpec):
 
 
 def build_traffic_svg(layout: CityLayoutConfig, j: JunctionSpec, snap: ObservationSnapshot) -> str:
+    return "".join(build_traffic_items(layout, j, snap).values())
+
+
+def build_traffic_items(layout: CityLayoutConfig, j: JunctionSpec, snap: ObservationSnapshot) -> dict[str, str]:
     """Project vehicles and pedestrians into the junction's schematic road stretch."""
     projection = _traffic_projection(layout, j)
     if projection is None:
-        return ""
+        return {}
     road, left, right, map_x = projection
     g = DEFAULT_GEOMETRY
-    parts = []
-    attrs = f'data-traffic-junction="{escape(j.junction_id, quote=True)}"'
+    parts = {}
+    junction_attr = f'data-traffic-junction="{escape(j.junction_id, quote=True)}"'
     for vehicle in snap.entities:
+        key = f"{vehicle.kind}:{vehicle.id}"
+        attrs = f'{junction_attr} data-entity-key="{escape(key, quote=True)}"'
         x, y = vehicle.x, vehicle.y
         if x is None or y is None or not math.isfinite(x) or not math.isfinite(y):
             continue
@@ -234,8 +240,8 @@ def build_traffic_svg(layout: CityLayoutConfig, j: JunctionSpec, snap: Observati
             if abs(x) <= g.crossing_half and abs(y) <= g.total_width / 2:
                 wx, wy = j.x + x, j.y + y
                 px, py = _iso(wx, wy, 0.7)
-                parts.append(_depth_item(wx - 0.4, wx + 0.4, wy - 0.4, wy + 0.4, 1.3,
-                    f'<circle cx="{px}" cy="{py}" r="1.7" fill="#0f766e" stroke="white" stroke-width=".6"/>', attrs))
+                parts[key] = _depth_item(wx - 0.4, wx + 0.4, wy - 0.4, wy + 0.4, 1.3,
+                    f'<circle cx="{px}" cy="{py}" r="1.7" fill="#0f766e" stroke="white" stroke-width=".6"/>', attrs)
             continue
         if vehicle.kind != "vehicle":
             continue
@@ -253,9 +259,9 @@ def build_traffic_svg(layout: CityLayoutConfig, j: JunctionSpec, snap: Observati
         y1, y2 = j.y + y - width / 2, j.y + y + width / 2
         if x1 >= x2:
             continue
-        parts.append(_depth_item(x1, x2, y1, y2, height,
-                                 _vehicle_silhouette(vehicle.id, vehicle.lane, x1, x2, y1, y2, height), attrs))
-    return "".join(parts)
+        parts[key] = _depth_item(x1, x2, y1, y2, height,
+                                 _vehicle_silhouette(vehicle.id, vehicle.lane, x1, x2, y1, y2, height), attrs)
+    return parts
 
 
 def _depth_item(x1: float, x2: float, y1: float, y2: float, h: float,

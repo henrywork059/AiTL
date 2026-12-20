@@ -9,7 +9,7 @@ from typing import Any
 
 from nicegui import ui
 
-from mesh.city_config import DEFAULT_CITY_LAYOUT, build_city_svg, build_traffic_svg
+from mesh.city_config import DEFAULT_CITY_LAYOUT, build_city_svg, build_traffic_items
 from mesh.controller import get_controller_service
 from mesh.controls import status_badge
 from mesh.contracts import EntityState, ObservationSnapshot, is_fresh, monotonic_now
@@ -55,7 +55,9 @@ def render_home_page() -> None:
     # Cache only UI reads, never controller observations. Source changes invalidate cached frames.
     frames: dict[str, tuple[Any, float, ObservationSnapshot | None]] = {}
     map_frames: dict[str, tuple[tuple[EntityState, ...] | None, str]] = {}
-    map_updates: list[tuple[str, str | None, str]] = []
+    map_items: dict[str, dict[str, str]] = {}
+    map_sources: dict[str, tuple[Any, ...] | None] = {}
+    map_updates: list[tuple[str, dict[str, str | None] | None, str, bool]] = []
 
     def _flush_map() -> None:
         if map_updates:
@@ -291,13 +293,20 @@ def render_home_page() -> None:
         lamp = {"vehicle_green": "#4ade80", "vehicle_amber": "#fbbf24"}.get(phase)
         if lamp is None:
             lamp = "#94a3b8" if phase_label(phase) == "Phase unknown" else "#f87171"
+        source = (providers[jid].mode, providers[jid].endpoint, snap.source, snap.source_id) if entities is not None else None
         previous = map_frames.get(jid)
-        if previous != (entities, lamp):
-            content = None  # Lamp-only update keeps existing geometry.
-            if previous is None or previous[0] != entities:
-                content = build_traffic_svg(layout, junctions[jid], snap) if entities is not None else ""
-            map_updates.append((jid, content, lamp))
+        reset = previous is None or map_sources.get(jid) != source
+        if reset or previous != (entities, lamp):
+            changes = None
+            if reset or previous[0] != entities:
+                old = {} if reset else map_items.get(jid, {})
+                current = build_traffic_items(layout, junctions[jid], snap) if entities is not None else {}
+                changes = {key: None for key in old.keys() - current.keys()}
+                changes.update({key: markup for key, markup in current.items() if old.get(key) != markup})
+                map_items[jid] = current
+            map_updates.append((jid, changes, lamp, reset))
             map_frames[jid] = (entities, lamp)
+            map_sources[jid] = source
 
     def _refresh_card(jid: str, summary: ObservationSummary) -> str | None:
         refs = card_refs[jid]
