@@ -91,14 +91,18 @@ def vehicle_faces(entity_id: int) -> tuple[str, str, str]:
     return _paint_faces(rgb)
 
 
+def vehicle_model_name(entity_id: int) -> str:
+    commercial = commercial_vehicle(entity_id)
+    return commercial[0] if commercial else PASSENGER_MODELS[entity_id % len(PASSENGER_MODELS)]
+
+
 def road_user_model(kind: str, entity_id: int) -> str | None:
     """Stable visual variants within the existing nominal footprint."""
     if kind == "pedestrian":
         return model_url("pedestrian")
-    commercial = commercial_vehicle(entity_id)
-    if commercial:
-        return model_url(commercial[0])
-    name = PASSENGER_MODELS[entity_id % len(PASSENGER_MODELS)]
+    name = vehicle_model_name(entity_id)
+    if name not in PASSENGER_MODELS:
+        return model_url(name)
     paint = passenger_paint(entity_id)
     return f"/mesh-vehicle/{name}/{paint}.gltf" if model_url(name) else None
 

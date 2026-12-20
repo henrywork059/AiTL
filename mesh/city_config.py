@@ -9,7 +9,7 @@ from html import escape
 
 from core.geometry import DEFAULT_GEOMETRY
 from mesh.contracts import ObservationSnapshot
-from mesh.model_assets import vehicle_faces
+from mesh.model_assets import vehicle_faces, vehicle_model_name
 
 
 @dataclass(frozen=True)
@@ -242,10 +242,8 @@ def build_traffic_svg(layout: CityLayoutConfig, j: JunctionSpec, snap: Observati
         y1, y2 = j.y + y - width / 2, j.y + y + width / 2
         if x1 >= x2:
             continue
-        roof, left_face, right_face = vehicle_faces(vehicle.id)
         parts.append(_depth_item(x1, x2, y1, y2, height,
-                                 _prism(x1, x2, y1, y2, height, roof, left_face, right_face,
-                                        contact_shadow=True), attrs))
+                                 _vehicle_silhouette(vehicle.id, vehicle.lane, x1, x2, y1, y2, height), attrs))
     return "".join(parts)
 
 
@@ -271,6 +269,50 @@ def _prism(x1: float, x2: float, y1: float, y2: float, height: float,
         for points, colour in (([b0, b1, t1, t0], left), ([b1, b2, t2, t1], right),
                                ([t0, t1, t2, t3], roof))
     )
+
+
+# Normalized cabin start/end (rear to front), body height and cabin inset.
+_VEHICLE_PROFILES = {
+    "LP-H01-R3": (.08, .72, .52, .09),
+    "LP-S01-R1": (.23, .69, .48, .10),
+    "LP-U01-R1": (.06, .79, .55, .07),
+    "LP-LG01-R1": (.03, .68, .64, .025),
+    "LP-V01-R1": (.03, .96, .30, .025),
+    "LP-DB01-R1": (.02, .98, .18, .015),
+}
+
+
+def _vehicle_silhouette(entity_id: int, lane: int, x1: float, x2: float,
+                        y1: float, y2: float, height: float) -> str:
+    name = vehicle_model_name(entity_id)
+    start, end, base, inset = _VEHICLE_PROFILES[name]
+    roof, left, right = vehicle_faces(entity_id)
+    length, width = x2 - x1, y2 - y1
+    def longitudinal(t: float) -> float:
+        return x1 + length * (t if lane == 0 else 1 - t)
+
+    a, b = sorted((longitudinal(start), longitudinal(end)))
+    c, d = y1 + width * inset, y2 - width * inset
+    z = height * base
+    body = _prism(x1, x2, y1, y2, z, roof, left, right, contact_shadow=True)
+
+    # The upper cabin sits on the lower body, entirely within the same depth bounds.
+    p = lambda x, y, h: _iso(x, y, h)
+    def polygon(points, colour):
+        return f'<polygon points="{_poly(points)}" fill="{colour}" stroke="#64748b" stroke-width=".35"/>'
+
+    cabin = polygon([p(a,d,z), p(b,d,z), p(b,d,height), p(a,d,height)], left)
+    cabin += polygon([p(b,d,z), p(b,c,z), p(b,c,height), p(b,d,height)], right)
+    cabin += polygon([p(a,d,height), p(b,d,height), p(b,c,height), p(a,c,height)], roof)
+
+    # Window bands are inset on the visible cabin side; no separate depth objects.
+    if name != "LP-LG01-R1":
+        bands = ((.12,.40),(.56,.84)) if name == "LP-DB01-R1" else ((.30,.82),)
+        wa, wb = a + (b-a)*.08, b - (b-a)*.08
+        for low, high in bands:
+            lo, hi = z + (height-z)*low, z + (height-z)*high
+            cabin += polygon([p(wa,d,lo), p(wb,d,lo), p(wb,d,hi), p(wa,d,hi)], "#334155")
+    return body + cabin
 
 
 @lru_cache(maxsize=4)
