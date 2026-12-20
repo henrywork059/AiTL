@@ -244,7 +244,8 @@ def build_traffic_svg(layout: CityLayoutConfig, j: JunctionSpec, snap: Observati
             continue
         roof, left_face, right_face = vehicle_faces(vehicle.id)
         parts.append(_depth_item(x1, x2, y1, y2, height,
-                                 _prism(x1, x2, y1, y2, height, roof, left_face, right_face), attrs))
+                                 _prism(x1, x2, y1, y2, height, roof, left_face, right_face,
+                                        contact_shadow=True), attrs))
     return "".join(parts)
 
 
@@ -256,11 +257,16 @@ def _depth_item(x1: float, x2: float, y1: float, y2: float, h: float,
 
 
 def _prism(x1: float, x2: float, y1: float, y2: float, height: float,
-           roof: str, left: str, right: str) -> str:
+           roof: str, left: str, right: str, *, contact_shadow: bool = False) -> str:
     b0, b1, b2 = _iso(x1, y2), _iso(x2, y2), _iso(x2, y1)
     t0, t1, t2, t3 = (_iso(x1, y2, height), _iso(x2, y2, height),
                       _iso(x2, y1, height), _iso(x1, y1, height))
-    return "".join(
+    shadow = ""
+    if contact_shadow:
+        footprint = _poly([b0, b1, b2, _iso(x1, y1)])
+        shadow = (f'<polygon points="{footprint}" fill="#0f172a" stroke="#0f172a" '
+                  'stroke-width="1.6" stroke-linejoin="round" opacity=".24"/>')
+    return shadow + "".join(
         f'<polygon points="{_poly(points)}" fill="{colour}" stroke="#64748b" stroke-width="0.5"/>'
         for points, colour in (([b0, b1, t1, t0], left), ([b1, b2, t2, t1], right),
                                ([t0, t1, t2, t3], roof))
