@@ -285,24 +285,24 @@ def render_home_page() -> None:
         card_warnings[jid] = _refresh_card(jid)
         _flush_map()
 
+    def _refresh_map(jid: str, snap: ObservationSnapshot | None, summary: Any) -> None:
+        entities = snap.entities if snap is not None and summary.live else None
+        phase = summary.phase if summary.live else "unknown"
+        lamp = {"vehicle_green": "#4ade80", "vehicle_amber": "#fbbf24"}.get(phase)
+        if lamp is None:
+            lamp = "#94a3b8" if phase_label(phase) == "Phase unknown" else "#f87171"
+        previous = map_frames.get(jid)
+        if previous != (entities, lamp):
+            content = None  # Lamp-only update keeps existing geometry.
+            if previous is None or previous[0] != entities:
+                content = build_traffic_svg(layout, junctions[jid], snap) if entities is not None else ""
+            map_updates.append((jid, content, lamp))
+            map_frames[jid] = (entities, lamp)
+
     def _refresh_card(jid: str) -> str | None:
         refs = card_refs[jid]
-        snap = _read_frame(jid, layout.selected_interval_s if providers[jid].mode == "http"
-                           or state["active_3d_id"] == jid else 0.0)
+        snap = _read_frame(jid, layout.selected_interval_s)
         summary = summarize_observation(snap)
-        if state["scene"] is None:
-            entities = snap.entities if snap is not None and summary.live else None
-            phase = summary.phase if summary.live else "unknown"
-            lamp = {"vehicle_green": "#4ade80", "vehicle_amber": "#fbbf24"}.get(phase)
-            if lamp is None:
-                lamp = "#94a3b8" if phase_label(phase) == "Phase unknown" else "#f87171"
-            previous = map_frames.get(jid)
-            if previous != (entities, lamp):
-                content = None  # Lamp-only update keeps existing geometry.
-                if previous is None or previous[0] != entities:
-                    content = build_traffic_svg(layout, junctions[jid], snap) if entities is not None else ""
-                map_updates.append((jid, content, lamp))
-                map_frames[jid] = (entities, lamp)
         h_label, h_tone = _health_from_validity(summary.validity, ctrl.last_command_status if jid == 'J01' else '')
         refs["health_badge"].set_text(h_label)
         refs["health_badge"].props(f"color={h_tone}")
@@ -341,6 +341,10 @@ def render_home_page() -> None:
             if force or now - last_card_refresh.get(jid, -math.inf) >= interval - 0.01:
                 card_warnings[jid] = _refresh_card(jid)
                 last_card_refresh[jid] = now
+        if state["scene"] is None:
+            for jid in junctions:
+                snap = _read_frame(jid, layout.selected_interval_s)
+                _refresh_map(jid, snap, summarize_observation(snap))
         _flush_map()
         warnings = [warning for warning in card_warnings.values() if warning]
         warning_label.set_text(" | ".join(warnings))
