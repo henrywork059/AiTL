@@ -184,13 +184,14 @@ def is_building_occluding_junction(b: BuildingSpec, j: JunctionSpec) -> bool:
     return not (bmax_x < jmin_x or bmin_x > jmax_x or bmax_y < jmin_y or bmin_y > jmax_y)
 
 
-def build_traffic_svg(layout: CityLayoutConfig, j: JunctionSpec, snap: ObservationSnapshot) -> str:
-    """Project vehicles and pedestrians into the junction's schematic road stretch."""
+@lru_cache(maxsize=32)
+def _traffic_projection(layout: CityLayoutConfig, j: JunctionSpec):
+    """Cache static approach geometry for immutable layout/junction pairs."""
     g = DEFAULT_GEOMETRY
     road = next((r for r in layout.roads if r.y1 == r.y2 == j.y
                  and min(r.x1, r.x2) < j.x < max(r.x1, r.x2)), None)
     if road is None:
-        return ""
+        return None
     left, right = min(road.x1, road.x2), max(road.x1, road.x2)
     for other in layout.junctions:
         if other.operational and other.y == j.y:
@@ -204,7 +205,7 @@ def build_traffic_svg(layout: CityLayoutConfig, j: JunctionSpec, snap: Observati
     extent = g.road_half + g.vehicle_length / 2
     core = g.crossing_half + g.stop_line_setback + g.vehicle_length
     if min(j.x - left, right - j.x) <= core:
-        return ""
+        return None
 
     def map_x(x: float) -> float:
         if x < -core:
@@ -213,6 +214,16 @@ def build_traffic_svg(layout: CityLayoutConfig, j: JunctionSpec, snap: Observati
             return j.x + core + (x - core) * (right - j.x - core) / (extent - core)
         return j.x + x
 
+    return road, left, right, map_x
+
+
+def build_traffic_svg(layout: CityLayoutConfig, j: JunctionSpec, snap: ObservationSnapshot) -> str:
+    """Project vehicles and pedestrians into the junction's schematic road stretch."""
+    projection = _traffic_projection(layout, j)
+    if projection is None:
+        return ""
+    road, left, right, map_x = projection
+    g = DEFAULT_GEOMETRY
     parts = []
     attrs = f'data-traffic-junction="{escape(j.junction_id, quote=True)}"'
     for vehicle in snap.entities:
