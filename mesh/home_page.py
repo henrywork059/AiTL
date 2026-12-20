@@ -13,7 +13,7 @@ from mesh.city_config import DEFAULT_CITY_LAYOUT, build_city_svg, build_traffic_
 from mesh.controller import get_controller_service
 from mesh.controls import status_badge
 from mesh.contracts import EntityState, ObservationSnapshot, is_fresh, monotonic_now
-from mesh.obs_provider import phase_label, presentation_provider, source_label, summarize_observation
+from mesh.obs_provider import ObservationSummary, phase_label, presentation_provider, source_label, summarize_observation
 from mesh.sim_page import DEFAULT_CAMERA_POSITION, _build_signals, _build_static_road, reset_scene_camera, sync_scene_entities
 
 
@@ -282,10 +282,10 @@ def render_home_page() -> None:
             is_open = key == state["expanded_id"]
             refs["details_box"].set_visibility(is_open)
             refs["expand_btn"].props(f'icon={"expand_less" if is_open else "expand_more"}')
-        card_warnings[jid] = _refresh_card(jid)
-        _flush_map()
+        snap = _read_frame(jid, layout.selected_interval_s)
+        card_warnings[jid] = _refresh_card(jid, summarize_observation(snap))
 
-    def _refresh_map(jid: str, snap: ObservationSnapshot | None, summary: Any) -> None:
+    def _refresh_map(jid: str, snap: ObservationSnapshot | None, summary: ObservationSummary) -> None:
         entities = snap.entities if snap is not None and summary.live else None
         phase = summary.phase if summary.live else "unknown"
         lamp = {"vehicle_green": "#4ade80", "vehicle_amber": "#fbbf24"}.get(phase)
@@ -299,10 +299,8 @@ def render_home_page() -> None:
             map_updates.append((jid, content, lamp))
             map_frames[jid] = (entities, lamp)
 
-    def _refresh_card(jid: str) -> str | None:
+    def _refresh_card(jid: str, summary: ObservationSummary) -> str | None:
         refs = card_refs[jid]
-        snap = _read_frame(jid, layout.selected_interval_s)
-        summary = summarize_observation(snap)
         h_label, h_tone = _health_from_validity(summary.validity, ctrl.last_command_status if jid == 'J01' else '')
         refs["health_badge"].set_text(h_label)
         refs["health_badge"].props(f"color={h_tone}")
@@ -336,15 +334,19 @@ def render_home_page() -> None:
         if force:
             map_frames.clear()
         now = monotonic_now()
+        show_map = state["scene"] is None
         for jid in junctions:
             interval = layout.selected_interval_s if jid == state["selected_id"] else layout.overview_interval_s
-            if force or now - last_card_refresh.get(jid, -math.inf) >= interval - 0.01:
-                card_warnings[jid] = _refresh_card(jid)
+            card_due = force or now - last_card_refresh.get(jid, -math.inf) >= interval - 0.01
+            if not (card_due or show_map):
+                continue
+            snap = _read_frame(jid, layout.selected_interval_s)
+            summary = summarize_observation(snap)
+            if card_due:
+                card_warnings[jid] = _refresh_card(jid, summary)
                 last_card_refresh[jid] = now
-        if state["scene"] is None:
-            for jid in junctions:
-                snap = _read_frame(jid, layout.selected_interval_s)
-                _refresh_map(jid, snap, summarize_observation(snap))
+            if show_map:
+                _refresh_map(jid, snap, summary)
         _flush_map()
         warnings = [warning for warning in card_warnings.values() if warning]
         warning_label.set_text(" | ".join(warnings))
