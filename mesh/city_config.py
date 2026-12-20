@@ -222,14 +222,9 @@ def build_traffic_svg(layout: CityLayoutConfig, j: JunctionSpec, snap: Observati
         if vehicle.kind == "pedestrian":
             if abs(x) <= g.crossing_half and abs(y) <= g.total_width / 2:
                 wx, wy = j.x + x, j.y + y
-                length = vehicle.length if vehicle.length is not None else g.ped_length
-                width = vehicle.width if vehicle.width is not None else g.ped_width
-                height = vehicle.height if vehicle.height is not None else g.ped_height
-                if not all(math.isfinite(v) and v > 0 for v in (length, width, height)):
-                    continue
-                parts.append(_depth_item(wx - length / 2, wx + length / 2,
-                    wy - width / 2, wy + width / 2, height,
-                    _pedestrian_silhouette(wx, wy, height), attrs))
+                px, py = _iso(wx, wy, 0.7)
+                parts.append(_depth_item(wx - 0.4, wx + 0.4, wy - 0.4, wy + 0.4, 1.3,
+                    f'<circle cx="{px}" cy="{py}" r="1.7" fill="#0f766e" stroke="white" stroke-width=".6"/>', attrs))
             continue
         if vehicle.kind != "vehicle":
             continue
@@ -250,23 +245,6 @@ def build_traffic_svg(layout: CityLayoutConfig, j: JunctionSpec, snap: Observati
         parts.append(_depth_item(x1, x2, y1, y2, height,
                                  _vehicle_silhouette(vehicle.id, vehicle.lane, x1, x2, y1, y2, height), attrs))
     return "".join(parts)
-
-
-def _pedestrian_silhouette(x: float, y: float, height: float) -> str:
-    """Compact upright schematic, anchored at the observed ground position."""
-    px, py = _iso(x, y)
-    scale = height / DEFAULT_GEOMETRY.ped_height
-    return (
-        f'<g transform="translate({px} {py}) scale({scale})">'
-        '<ellipse cx="0" cy="0" rx="1.25" ry=".55" fill="#0f172a" opacity=".24"/>'
-        '<path d="M-.45 -2.4 L-.65 -.2 M.45 -2.4 L.65 -.2" '
-        'stroke="#334155" stroke-width=".65" stroke-linecap="round" fill="none"/>'
-        '<path d="M-1.05 -2.2 L-.65 -3.6 L.65 -3.6 L1.05 -2.2" '
-        'stroke="#0f766e" stroke-width=".55" stroke-linecap="round" fill="none"/>'
-        '<rect x="-.65" y="-3.8" width="1.3" height="1.65" rx=".35" fill="#0f766e"/>'
-        '<circle cx="0" cy="-4.45" r=".65" fill="#d6b394" stroke="#475569" stroke-width=".15"/>'
-        '</g>'
-    )
 
 
 def _depth_item(x1: float, x2: float, y1: float, y2: float, h: float,
