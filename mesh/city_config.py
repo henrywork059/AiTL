@@ -320,7 +320,8 @@ def _vehicle_silhouette(entity_id: int, lane: int, x1: float, x2: float,
 
     cabin = polygon([p(a,d,z), p(b,d,z), p(b,d,height), p(a,d,height)], left)
     cabin += polygon([p(b,d,z), p(b,c,z), p(b,c,height), p(b,d,height)], right)
-    cabin += polygon([p(a,d,height), p(b,d,height), p(b,c,height), p(a,c,height)], roof)
+    cabin_roof = "#008447" if name == "LP-V01-R1" else roof
+    cabin += polygon([p(a,d,height), p(b,d,height), p(b,c,height), p(a,c,height)], cabin_roof)
 
     # Window bands are inset on the visible cabin side; no separate depth objects.
     if name != "LP-LG01-R1":
