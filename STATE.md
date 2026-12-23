@@ -6,6 +6,7 @@ Five independent headless worlds; Home/Observation share sources/status; Setting
 Completed implementation details: PROJECT and Git history. T01/T02/T06–T12 workflow in AGENTS and ARCHITECTURE; structural refactoring T03–T05 deferred until PC acceptance.
 
 ## Pending PC acceptance
+- Verify Hong Kong green minibus cream body and green roof in city and 3D; geometry unchanged.
 - Windows/C01–C08; standalone POST /command, leases, interlocks, occupancy, both-direction red/green stop-line compliance (footprint-adjusted center tolerance regression added, not run).
 - RM01–RM07 road/model loading; TL-01-R1, three passenger and three commercial models, legacy pedestrian (gait deferred), procedural fallback; commercial orientation/livery, mixed-length spacing/dimensions, signal aspects, six body-only passenger paints/bounded glTF cache, shared city/3D paint, representative commercial colours and six schematic silhouettes.
 - Headless startup, on-demand 3D lifecycle, source switching/stale clearing; J01–J05 independence, navigation, settings/seed reset, legacy redirect.
