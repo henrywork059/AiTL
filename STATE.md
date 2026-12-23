@@ -3,7 +3,7 @@ Branch: mesh-core | Candidate: 0_0_1 | Previous: 0_0_0 | Accepted baseline: none
 Status: C01–C08, RM01–RM07, HP01–HP12, E01–E07 implemented in source; PC validation pending.
 Next: owner PC validation; correct reported defects in same candidate. No PASS.
 Five independent headless worlds; Home/Observation share sources/status; Settings J01–J05; Control, HTTP selection and safe recovery J01 only. Camera AI deferred. No physical actuation without separate safety validation and explicit authorization; no public-road actuation.
-Completed implementation details: PROJECT and Git history. T01/T02/T06/T07 workflow in AGENTS; structural refactoring T03–T05 deferred until PC acceptance.
+Completed implementation details: PROJECT and Git history. T01/T02/T06–T12 workflow in AGENTS and ARCHITECTURE; structural refactoring T03–T05 deferred until PC acceptance.
 
 ## Pending PC acceptance
 - Windows/C01–C08; standalone POST /command, leases, interlocks, occupancy, both-direction red/green stop-line compliance (footprint-adjusted center tolerance regression added, not run).

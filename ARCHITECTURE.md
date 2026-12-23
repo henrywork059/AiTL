@@ -10,6 +10,8 @@
 Separate world state, rendering and control. Simulator independently validates commands, rejects stale commands and preserves safe transitions, clearance and fallback. See AGENTS for safety rules.
 
 ## Source owners
+- app.py, mesh/shell.py, mesh/theme.py, mesh/controls.py: app lifecycle/routes, shell/theme, shared controls and display-update suppression.
+- core/geometry.py, core/fleet.py: shared metric road geometry and commercial vehicle dimensions/selection.
 - core/signals.py: fixed-time phase and permission primitives.
 - core/world.py: deterministic movement and observation snapshots.
 - simulator.py: standalone local HTTP observations and virtual command validation.
@@ -17,8 +19,11 @@ Separate world state, rendering and control. Simulator independently validates c
 - mesh/sim_page.py: shared 3D road/signal/entity rendering; Home uses `sync_scene_entities` on demand.
 - mesh/home_page.py: competition view for J01 (configured source) and J02–J05 (independent local simulations). Control targets J01. Owns UI-only frame reuse and card scheduling.
 - mesh/city_config.py: static city layout, projection and per-object SVG footprints.
-- mesh/city_gestures.js: client-side Home pan, zoom, scene transitions and shared SVG depth ordering.
-- mesh/obs_provider.py: shared source selection, freshness summaries and presentation labels for Home and Observation. Only J01 follows the configured HTTP/local mode.
+- mesh/city_gestures.js: Home pan/zoom, scene transitions, visibility events, incremental SVG reconciliation and depth ordering.
+- mesh/contracts.py: shared data contracts and freshness primitives.
+- mesh/sim_backend.py: headless services, HTTP adapter and virtual command validation.
+- mesh/obs_provider.py: source selection, summaries, labels and background presentation HTTP polling; only J01 follows HTTP/local mode.
+- mesh/controller.py, mesh/control_page.py: virtual controller decisions, leases and control UI.
 - mesh/obs_page.py: per-junction summaries and entities with links back to Home.
 - mesh/settings_page.py: local controls for each headless world. Legacy /simulation redirects to Home.
 - tests/test_core.py: focused core tests.
