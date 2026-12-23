@@ -128,3 +128,11 @@ Combined HP13–HP14 presentation milestone. HP13 is already reported implemente
 - HP14.05 Implementation: inspect current HP13 changes, mesh/home_page.py, mesh/city_gestures.js and relevant observation/presentation helpers. Extend the existing card and focus lifecycle; no duplicate dashboard, new polling, dependencies, controller or simulation changes. Preserve stale-data safeguards and accurate signal semantics.
 
 Combined acceptance (owner PC): verify five compact cards in overview; exactly one expanded card in focused 3D for each J01–J05; immediate content replacement on switching; restore all cards on zoom out/reset; no flicker at LOD threshold, no stale cross-junction values, no fabricated detail, consistent signal aspects/counts, persistent critical warnings, background worlds continuing and responsive layout. Retain all HP13 acceptance checks. Antigravity implements HP14 and integrates HP13 as one milestone, updates STATE, commits/pushes to mesh-core and stops for owner PC validation. No routine AI tests/builds/browser runs; candidate 0_0_1 remains unaccepted.
+
+
+## HP15 — Seven-junction city expansion (implemented in source)
+Expanded the city from five to seven independent operational simulated crossings (`J01–J07`):
+- Added `J06` (`West Outer Crossing`, `x=-84.0, y=0.0`, `seed=6`) and `J07` (`East Outer Crossing`, `x=84.0, y=0.0`, `seed=7`) in `mesh/sim_backend.py` and `mesh/city_config.py`, preserving `J01–J05` configurations and J01-only external controller scope.
+- Expanded `CityLayoutConfig` footprint by ~30% (`312 × 234`, `zoom_min=0.55`) and extended outer perimeter roads and deterministic low/mid-rise decorative buildings.
+- Home, Observation, and Settings derive junction lists dynamically from `DEFAULT_CITY_LAYOUT` and `get_simulation_services()`, so all seven junctions have independent headless simulations, observations, controls, and HP13–HP14 card behavior (seven compact cards in overview; one expanded focused card in 3D view).
+- No adaptive control, cooperative control, or new dependencies added. Candidate `0_0_1` remains unaccepted pending owner PC validation.

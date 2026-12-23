@@ -147,6 +147,8 @@ _SIM_SERVICES: dict[str, SimulationService] = {
     "J03": SimulationService(seed=3),
     "J04": SimulationService(seed=4),
     "J05": SimulationService(seed=5),
+    "J06": SimulationService(seed=6),
+    "J07": SimulationService(seed=7),
 }
 
 

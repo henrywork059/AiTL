@@ -54,9 +54,9 @@ class BuildingSpec:
 class CityLayoutConfig:
     """City overview configuration."""
 
-    city_width: float = 240.0
-    city_height: float = 180.0
-    zoom_min: float = 0.7
+    city_width: float = 312.0
+    city_height: float = 234.0
+    zoom_min: float = 0.55
     zoom_max: float = 3.5
     zoom_in_threshold: float = 2.2
     zoom_out_threshold: float = 1.8
@@ -91,20 +91,22 @@ DEFAULT_CITY_LAYOUT = CityLayoutConfig(
         JunctionSpec("J03", "Northwest Midblock Crossing", -30.0, 34.0, operational=True),
         JunctionSpec("J04", "Northeast Midblock Crossing", 25.0, 34.0, operational=True),
         JunctionSpec("J05", "South Midblock Crossing", 0.0, -34.0, operational=True),
+        JunctionSpec("J06", "West Outer Crossing", -84.0, 0.0, operational=True),
+        JunctionSpec("J07", "East Outer Crossing", 84.0, 0.0, operational=True),
     ),
     roads=(
-        # Main E-W road hosting two independent crossings
+        # Main E-W road hosting four independent crossings (J06, J01, J02, J07)
         RoadSegmentSpec(-65.0, 0.0, 65.0, 0.0, width=7.0),
-        # Perimeter streets with three additional crossings
+        # Perimeter streets with three additional crossings (J03, J04, J05)
         RoadSegmentSpec(-65.0, -34.0, 65.0, -34.0, width=7.0),
         RoadSegmentSpec(-65.0, 34.0, 65.0, 34.0, width=7.0),
-        RoadSegmentSpec(-58.0, -76.0, -58.0, 76.0, width=5.0),
-        RoadSegmentSpec(58.0, -76.0, 58.0, 76.0, width=5.0),
-        # Outer decorative network; keep operational approach extents unchanged.
-        *(RoadSegmentSpec(-108.0, y, 108.0, y, width=6.0) for y in (-76.0, 76.0)),
-        *(RoadSegmentSpec(x, -76.0, x, 76.0, width=6.0) for x in (-108.0, 108.0)),
+        RoadSegmentSpec(-58.0, -98.0, -58.0, 98.0, width=5.0),
+        RoadSegmentSpec(58.0, -98.0, 58.0, 98.0, width=5.0),
+        # Expanded outer decorative network (~30% larger footprint)
+        *(RoadSegmentSpec(-140.0, y, 140.0, y, width=6.0) for y in (-98.0, -76.0, 76.0, 98.0)),
+        *(RoadSegmentSpec(x, -98.0, x, 98.0, width=6.0) for x in (-140.0, -108.0, 108.0, 140.0)),
         *(RoadSegmentSpec(a, y, b, y, width=7.0)
-          for y in (-34.0, 0.0, 34.0) for a, b in ((-108.0, -65.0), (65.0, 108.0))),
+          for y in (-34.0, 0.0, 34.0) for a, b in ((-140.0, -65.0), (65.0, 140.0))),
     ),
     buildings=(
         # Soft-colour procedural blocks north of main road
@@ -119,14 +121,14 @@ DEFAULT_CITY_LAYOUT = CityLayoutConfig(
         BuildingSpec(2.0, -18.0, 12.0, 10.0, 20.0, "#f3f0ec", "#ddd6cc", "#c5bcb0"),
         BuildingSpec(20.0, -19.0, 14.0, 9.0, 13.0, "#ebf1f5", "#cfdde6", "#b3c7d4"),
         BuildingSpec(38.0, -18.0, 12.0, 10.0, 17.0, "#eff3f0", "#d3dfd6", "#b8c8bc"),
-        # Outer neighbourhoods: deterministic low-rise and mid-rise blocks.
+        # Outer neighbourhoods: deterministic low-rise and mid-rise blocks
         *(BuildingSpec(x, y, 15.0, 12.0, 10.0 + ((i * 7) % 17))
           for i, (x, y) in enumerate(
-              ( (x, y) for y in (-55.0, 55.0) for x in (-90.0, -70.0, -42.0, -20.0, 2.0, 24.0, 44.0, 72.0, 92.0) )
+              ( (x, y) for y in (-55.0, 55.0) for x in (-124.0, -90.0, -70.0, -42.0, -20.0, 2.0, 24.0, 44.0, 72.0, 92.0, 124.0) )
           )),
         *(BuildingSpec(x, y, 14.0, 12.0, 12.0 + ((i * 5) % 13))
           for i, (x, y) in enumerate(
-              ( (x, y) for x in (-91.0, -72.0, 72.0, 91.0) for y in (-18.0, 18.0) )
+              ( (x, y) for x in (-124.0, -91.0, -72.0, 72.0, 91.0, 124.0) for y in (-18.0, 18.0) )
           )),
     ),
 )
