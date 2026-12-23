@@ -84,7 +84,7 @@ def vehicle_faces(entity_id: int) -> tuple[str, str, str]:
     commercial = commercial_vehicle(entity_id)
     if commercial:
         # Representative schematic colours; original multicolour liveries remain in 3D.
-        rgb = {"LP-DB01-R1": (180, 150, 85), "LP-V01-R1": (35, 100, 45),
+        rgb = {"LP-DB01-R1": (180, 150, 85), "LP-V01-R1": (209, 188, 134),
                "LP-LG01-R1": (210, 210, 210)}[commercial[0]]
     else:
         rgb = PAINT_COLORS[passenger_paint(entity_id)]
