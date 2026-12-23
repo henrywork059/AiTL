@@ -288,6 +288,9 @@ def render_home_page() -> None:
             refs["expand_btn"].props(f'icon={"expand_less" if is_open else "expand_more"}')
         snap = _read_frame(jid, layout.selected_interval_s)
         card_warnings[jid] = _refresh_card(jid, summarize_observation(snap))
+        warnings = [warning for warning in card_warnings.values() if warning]
+        display.text(warning_label, " | ".join(warnings))
+        display.visible(warning_bar, bool(warnings))
 
     def _refresh_map(jid: str, snap: ObservationSnapshot | None, summary: ObservationSummary) -> None:
         entities = snap.entities if snap is not None and summary.live else None

@@ -59,7 +59,13 @@ def render_observation_page() -> None:
         display.text(occupancy, summary.crossing_text)
         display.text(vehicles, f"Vehicles  {summary.vehicle_text}")
         display.text(pedestrians, f"Pedestrians  {summary.pedestrian_text}")
-        display.text(tick, f"{summary.source_id} · Tick {summary.tick} · {summary.age_s:.2f} s old" if live else "No current observation")
+        if live:
+            tick_text = f"{summary.source_id} · Tick {summary.tick} · {summary.freshness_text}"
+        elif summary.validity == "stale":
+            tick_text = f"{summary.source_id} · {summary.freshness_text}"
+        else:
+            tick_text = "No current observation"
+        display.text(tick, tick_text)
         rows = [
             {"id": ent.id, "kind": ent.kind.capitalize(), "lane": ent.lane, "position": f"{ent.position:.2f}"}
             for ent in snap.entities
