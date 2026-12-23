@@ -86,9 +86,10 @@ def _build_signals(scene: ui.scene) -> tuple[list[tuple[Any, Any, Any]], list[tu
     url = model_url("MD-01-pole")
     if url:
         for side in (-1, 1):
-            x, y = side * (stop + .8), -side * (ch + 1.0)
-            # Aim at the near-side crossing interior, not through the adjacent signal.
-            # Local +Z maps to world -Y before yaw; keep the existing pole position.
+            # Approach-relative left: outward along the pavement from the signal.
+            x, y = side * stop, -side * (ch + 1.6)
+            # Aim at the near-side crossing interior, clear of the adjacent signal.
+            # Local +Z maps to world -Y before yaw.
             target_y = -side * (ch - 1.0)
             yaw = math.atan2(-x, y - target_y)
             with scene.group().move(x, y, .11).rotate(0, 0, yaw):
