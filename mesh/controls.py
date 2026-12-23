@@ -80,3 +80,25 @@ def confirm_dialog(
 
             ui.button(confirm_label, on_click=_confirm, color="primary").props("unelevated")
     return dialog
+
+
+class DisplayUpdates:
+    """Page-local suppression of repeated presentation setters."""
+
+    def __init__(self) -> None:
+        self._values: dict[tuple[int, str], object] = {}
+
+    def _apply(self, element, field: str, value, setter) -> None:
+        key = (element.id, field)
+        if key not in self._values or self._values[key] != value:
+            setter(value)
+            self._values[key] = value
+
+    def text(self, element, value: str) -> None:
+        self._apply(element, "text", value, element.set_text)
+
+    def prop(self, element, name: str, value: str) -> None:
+        self._apply(element, name, value, lambda v: element.props(f'{name}="{v}"'))
+
+    def visible(self, element, value: bool) -> None:
+        self._apply(element, "visible", value, element.set_visibility)

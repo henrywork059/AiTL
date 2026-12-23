@@ -3,12 +3,13 @@
 from nicegui import ui
 
 from mesh.city_config import DEFAULT_CITY_LAYOUT
-from mesh.controls import section_card, status_badge
+from mesh.controls import DisplayUpdates, section_card, status_badge
 from mesh.obs_provider import presentation_provider, read_presentation_snapshot, source_label, summarize_observation
 
 
 def render_observation_page() -> None:
     layout = DEFAULT_CITY_LAYOUT
+    display = DisplayUpdates()
     options = {j.junction_id: f"{j.junction_id} · {j.label}" for j in layout.junctions if j.operational}
     providers = {jid: presentation_provider(jid) for jid in options}
     requested = ui.context.client.request.query_params.get("junction")
@@ -49,21 +50,21 @@ def render_observation_page() -> None:
         snap = read_presentation_snapshot(provider, jid)
         summary = summarize_observation(snap)
         live = summary.live
-        validity.set_text(summary.validity.capitalize())
+        display.text(validity, summary.validity.capitalize())
         tone = {"valid": "positive", "stale": "warning"}.get(summary.validity, "negative")
-        validity.props(f"color={tone}")
-        source.set_text(source_label(provider, summary))
-        source.props(f'aria-label="{jid} observation source"')
-        phase.set_text(summary.phase_text)
-        occupancy.set_text(summary.crossing_text)
-        vehicles.set_text(f"Vehicles  {summary.vehicle_text}")
-        pedestrians.set_text(f"Pedestrians  {summary.pedestrian_text}")
-        tick.set_text(f"{summary.source_id} · Tick {summary.tick} · {summary.age_s:.2f} s old" if live else "No current observation")
+        display.prop(validity, "color", tone)
+        display.text(source, source_label(provider, summary))
+        display.prop(source, "aria-label", f"{jid} observation source")
+        display.text(phase, summary.phase_text)
+        display.text(occupancy, summary.crossing_text)
+        display.text(vehicles, f"Vehicles  {summary.vehicle_text}")
+        display.text(pedestrians, f"Pedestrians  {summary.pedestrian_text}")
+        display.text(tick, f"{summary.source_id} · Tick {summary.tick} · {summary.age_s:.2f} s old" if live else "No current observation")
         rows = [
             {"id": ent.id, "kind": ent.kind.capitalize(), "lane": ent.lane, "position": f"{ent.position:.2f}"}
             for ent in snap.entities
         ] if live and snap is not None else []
-        table.props('no-data-label="No road users"' if live else 'no-data-label="No current observation"')
+        display.prop(table, "no-data-label", "No road users" if live else "No current observation")
         if table.rows != rows:
             table.rows = rows
             table.update()

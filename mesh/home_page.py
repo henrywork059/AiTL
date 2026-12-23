@@ -11,7 +11,7 @@ from nicegui import ui
 
 from mesh.city_config import DEFAULT_CITY_LAYOUT, build_city_svg, build_traffic_items
 from mesh.controller import get_controller_service
-from mesh.controls import status_badge
+from mesh.controls import DisplayUpdates, status_badge
 from mesh.contracts import EntityState, ObservationSnapshot, is_fresh, monotonic_now
 from mesh.obs_provider import ObservationSummary, phase_label, presentation_provider, read_presentation_snapshot, source_label, summarize_observation
 from mesh.sim_page import DEFAULT_CAMERA_POSITION, _build_signals, _build_static_road, reset_scene_camera, sync_scene_entities
@@ -38,6 +38,7 @@ def render_home_page() -> None:
     providers = {jid: presentation_provider(jid) for jid in junctions}
     requested = ui.context.client.request.query_params.get("junction")
     ctrl = get_controller_service()
+    display = DisplayUpdates()
 
     state: dict[str, Any] = {
         "page_visible": True,
@@ -221,11 +222,11 @@ def render_home_page() -> None:
         interval = layout.selected_interval_s if providers[jid].mode == "http" else 0.0
         snap = _read_frame(jid, interval)
         fresh = snap is not None and is_fresh(snap.observed_at_monotonic, 2.0)
-        scene_container.set_visibility(fresh)
+        display.visible(scene_container, fresh)
         if not fresh:
-            mode_badge.set_text(f"{jid} · No current data")
+            display.text(mode_badge, f"{jid} · No current data")
             return
-        mode_badge.set_text(f"{jid} · 3D")
+        display.text(mode_badge, f"{jid} · 3D")
         source = (frames[jid][0], snap.source_id)
         if source != state["scene_source"]:
             for node in state["entity_nodes"].values():
@@ -255,7 +256,7 @@ def render_home_page() -> None:
         state["veh_lamps"] = veh_lamps
         state["ped_lamps"] = ped_lamps
         state["active_3d_id"] = jid
-        mode_badge.set_text(f"{jid} · 3D")
+        display.text(mode_badge, f"{jid} · 3D")
         _sync_3d()
         state["render_timer"] = ui.timer(layout.scene_interval_s, _sync_3d, active=state["page_visible"])
 
@@ -312,29 +313,29 @@ def render_home_page() -> None:
     def _refresh_card(jid: str, summary: ObservationSummary) -> str | None:
         refs = card_refs[jid]
         h_label, h_tone = _health_from_validity(summary.validity, ctrl.last_command_status if jid == 'J01' else '')
-        refs["health_badge"].set_text(h_label)
-        refs["health_badge"].props(f"color={h_tone}")
+        display.text(refs["health_badge"], h_label)
+        display.prop(refs["health_badge"], "color", h_tone)
 
-        refs["source_badge"].set_text(source_label(providers[jid], summary))
-        refs["vehicles_label"].set_text(summary.vehicle_text)
-        refs["peds_label"].set_text(summary.pedestrian_text)
-        refs["phase_label"].set_text(summary.phase_text)
-        refs["crossing"].set_text(summary.crossing_text)
-        refs["freshness_label"].set_text(summary.freshness_text)
+        display.text(refs["source_badge"], source_label(providers[jid], summary))
+        display.text(refs["vehicles_label"], summary.vehicle_text)
+        display.text(refs["peds_label"], summary.pedestrian_text)
+        display.text(refs["phase_label"], summary.phase_text)
+        display.text(refs["crossing"], summary.crossing_text)
+        display.text(refs["freshness_label"], summary.freshness_text)
         warning = None if summary.live else f"{jid} · {summary.freshness_text}"
 
         if jid != "J01":
-            refs["ctrl_label"].set_text("Controller: local fixed-time cycle")
-            refs["decision_label"].set_text("Decision: no external controller")
-            refs["lease_label"].set_text("Lease: none")
+            display.text(refs["ctrl_label"], "Controller: local fixed-time cycle")
+            display.text(refs["decision_label"], "Decision: no external controller")
+            display.text(refs["lease_label"], "Lease: none")
             return warning
 
         ctrl_state = "running" if ctrl.is_running else "stopped"
-        refs["ctrl_label"].set_text(f"Controller: {ctrl_state} ({ctrl.last_command_status})")
+        display.text(refs["ctrl_label"], f"Controller: {ctrl_state} ({ctrl.last_command_status})")
         dec = ctrl.last_decision
-        refs["decision_label"].set_text(f"Last decision: {phase_label(dec.requested_phase)} — {dec.reason}" if dec else "Decision: none")
+        display.text(refs["decision_label"], f"Last decision: {phase_label(dec.requested_phase)} — {dec.reason}" if dec else "Decision: none")
         lease = ctrl.active_lease
-        refs["lease_label"].set_text(f"Lease: {lease.lease_id}" if lease else "Lease: none")
+        display.text(refs["lease_label"], f"Lease: {lease.lease_id}" if lease else "Lease: none")
         return warning
 
     last_card_refresh: dict[str, float] = {}
@@ -361,8 +362,8 @@ def render_home_page() -> None:
                 _refresh_map(jid, snap, summary)
         _flush_map()
         warnings = [warning for warning in card_warnings.values() if warning]
-        warning_label.set_text(" | ".join(warnings))
-        warning_bar.set_visibility(bool(warnings))
+        display.text(warning_label, " | ".join(warnings))
+        display.visible(warning_bar, bool(warnings))
 
     # The city owns map gestures; a live canvas owns its native camera gestures.
     def _on_view_event(e: Any) -> None:
