@@ -31,6 +31,52 @@ def _health_from_validity(validity: str, ctrl_status: str) -> tuple[str, str]:
     return ("Healthy", "positive")
 
 
+def _signal_svg(phase: str, live: bool) -> str:
+    """Compact side-by-side vehicle (R/A/G) and pedestrian (stand/walk) SVG signals.
+
+    Reuses sim_page._update_signal_colors phase semantics. Non-live observations dim
+    all lenses so stale/unavailable data never shows a false green or clear state.
+    """
+    off_r, off_a, off_g = "#421d22", "#4c3519", "#163d2e"
+    if live:
+        vr = "#ef4444" if phase not in ("vehicle_green", "vehicle_amber") else off_r
+        va = "#f59e0b" if phase == "vehicle_amber" else off_a
+        vg = "#22c55e" if phase == "vehicle_green" else off_g
+        pr = "#ef4444" if phase not in ("walk", "pedestrian_clearance") else off_r
+        pg = "#22c55e" if phase == "walk" else ("#f59e0b" if phase == "pedestrian_clearance" else off_g)
+        v_txt = "GO" if phase == "vehicle_green" else ("WAIT" if phase == "vehicle_amber" else "STOP")
+        p_txt = "WALK" if phase == "walk" else ("CLEAR" if phase == "pedestrian_clearance" else "STOP")
+    else:
+        vr, va, vg, pr, pg = off_r, off_a, off_g, off_r, off_g
+        v_txt, p_txt = "—", "—"
+
+    return (
+        '<div style="display:flex;align-items:center;gap:10px;padding:4px 0;">'
+        '<div style="display:flex;align-items:center;gap:6px;" aria-label="Vehicle signal">'
+        '<svg width="26" height="58" viewBox="0 0 26 58" style="flex-shrink:0;">'
+        '<rect x="1" y="1" width="24" height="56" rx="5" fill="#1e293b" stroke="#334155" stroke-width="1"/>'
+        f'<circle cx="13" cy="12" r="6.5" fill="{vr}"/>'
+        f'<circle cx="13" cy="29" r="6.5" fill="{va}"/>'
+        f'<circle cx="13" cy="46" r="6.5" fill="{vg}"/>'
+        '</svg>'
+        f'<span style="font-size:11px;font-weight:600;color:#334155;">Veh<br/>{v_txt}</span>'
+        '</div>'
+        '<div style="display:flex;align-items:center;gap:6px;" aria-label="Pedestrian signal">'
+        '<svg width="26" height="44" viewBox="0 0 26 44" style="flex-shrink:0;">'
+        '<rect x="1" y="1" width="24" height="42" rx="5" fill="#1e293b" stroke="#334155" stroke-width="1"/>'
+        # Standing figure (red)
+        f'<circle cx="13" cy="8.5" r="2.1" fill="{pr}"/>'
+        f'<path d="M13 11 L13 16.5 M10 13.5 L16 13.5 M13 16.5 L10.5 21 M13 16.5 L15.5 21" stroke="{pr}" stroke-width="1.6" stroke-linecap="round" fill="none"/>'
+        # Walking figure (green/amber)
+        f'<circle cx="13" cy="27.5" r="2.1" fill="{pg}"/>'
+        f'<path d="M13 30 L12 35 M10 32.5 L16 32 M12 35 L9.5 39.5 M12 35 L15.5 39" stroke="{pg}" stroke-width="1.6" stroke-linecap="round" fill="none"/>'
+        '</svg>'
+        f'<span style="font-size:11px;font-weight:600;color:#334155;">Ped<br/>{p_txt}</span>'
+        '</div>'
+        '</div>'
+    )
+
+
 def render_home_page() -> None:
     """Render the / immersive city overview workspace for all operational junctions."""
     layout = DEFAULT_CITY_LAYOUT
@@ -148,6 +194,8 @@ def render_home_page() -> None:
                         ).tooltip(jspec.label)
                         h_badge = status_badge("Waiting")
                     src_badge = status_badge("Waiting", tone="info")
+                    signal_view = ui.html(_signal_svg("unknown", False)).classes("w-full")
+                    ph_label = ui.label("—").classes("text-sm font-semibold text-slate-800")
                     with ui.row().classes("w-full items-center gap-4 text-2xl font-semibold text-slate-900"):
                         with ui.row().classes("items-center gap-1"):
                             ui.icon("directions_car").classes("text-sky-700").tooltip("Vehicles")
@@ -156,7 +204,6 @@ def render_home_page() -> None:
                             ui.icon("directions_walk").classes("text-teal-700").tooltip("Pedestrians")
                             p_label = ui.label("—").props('aria-label="Pedestrians"')
 
-                    ph_label = ui.label("—").classes("text-sm font-semibold text-slate-800")
                     crossing_label = ui.label("—").classes("text-xs text-slate-600")
                     with ui.row().classes("w-full items-center justify-between"):
                         ui.link("Observation", f"/observation?junction={jid}").classes("text-sm text-sky-800")
@@ -180,6 +227,8 @@ def render_home_page() -> None:
                     "card": card,
                     "source_badge": src_badge,
                     "health_badge": h_badge,
+                    "signal_view": signal_view,
+                    "signal_key": None,
                     "vehicles_label": v_label,
                     "peds_label": p_label,
                     "phase_label": ph_label,
@@ -320,6 +369,10 @@ def render_home_page() -> None:
         display.prop(refs["health_badge"], "color", h_tone)
 
         display.text(refs["source_badge"], source_label(providers[jid], summary))
+        sig_key = (summary.live, summary.phase if summary.live else "unknown")
+        if refs["signal_key"] != sig_key:
+            refs["signal_view"].set_content(_signal_svg(sig_key[1], sig_key[0]))
+            refs["signal_key"] = sig_key
         display.text(refs["vehicles_label"], summary.vehicle_text)
         display.text(refs["peds_label"], summary.pedestrian_text)
         display.text(refs["phase_label"], summary.phase_text)
