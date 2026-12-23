@@ -102,7 +102,9 @@ def road_user_model(kind: str, entity_id: int) -> str | None:
         return model_url("pedestrian")
     name = vehicle_model_name(entity_id)
     if name not in PASSENGER_MODELS:
-        return model_url(name)
+        url = model_url(name)
+        # Invalidate browser/loader caches for the corrected Hong Kong minibus asset.
+        return f"{url}?livery=hk-green-r2" if url and name == "LP-V01-R1" else url
     paint = passenger_paint(entity_id)
     return f"/mesh-vehicle/{name}/{paint}.gltf" if model_url(name) else None
 
