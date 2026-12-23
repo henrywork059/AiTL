@@ -1,9 +1,10 @@
 # Core state
 Branch: mesh-core | Candidate: 0_0_1 | Previous: 0_0_0 | Accepted baseline: none
-Status: C01–C08, RM01–RM07, HP01–HP15, E01–E07, U01–U03 implemented/reviewed in source; PC validation pending.
-Next: Owner PC validation of combined HP13–HP15 seven-junction city and cards (candidate 0_0_1); U04–U09 remain deferred pending approval. No PASS.
-Seven independent headless worlds (`J01–J07`); Home/Observation share sources/status; Settings J01–J07; Control, HTTP selection and safe recovery J01 only. Camera AI deferred. No physical actuation without separate safety validation and explicit authorization; no public-road actuation.
-Completed implementation details: PROJECT and Git history. T01/T02/T06–T12 workflow in AGENTS and ARCHITECTURE; structural refactoring T03–T05 deferred until PC acceptance.
+Status (implemented in source, not owner-validated): C01–C08, RM01–RM07, HP01–HP15, E01–E07, U01–U03.
+Inspected: `mesh/settings_page.py` dynamically binds all `get_simulation_services()` worlds (`J01–J07`).
+Next: Owner PC validation of candidate `0_0_1` (combined HP13–HP15 seven-junction city and cards); U04–U09 deferred pending approval. No PASS.
+Seven independent headless worlds (`J01–J07`); Home/Observation share sources/status; Settings `J01–J07`; Control, HTTP selection and safe recovery `J01` only. Camera AI deferred. No physical actuation without separate safety validation and explicit authorization; no public-road actuation.
+Completed details: `PROJECT.md` and Git history. Workflow T01–T20 consolidated in `AGENTS.md`, `PROJECT.md`, `ARCHITECTURE.md` and `STATE.md`; structural refactoring T03–T05 deferred until PC acceptance.
 
 ## Pending PC acceptance
 - Verify Hong Kong green minibus cream body and green roof in city and 3D; geometry unchanged.

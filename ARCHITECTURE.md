@@ -17,14 +17,14 @@ Separate world state, rendering and control. Simulator independently validates c
 - simulator.py: standalone local HTTP observations and virtual command validation.
 - mesh/model_assets.py and mesh/models/: local presentation asset selection, TL-01-R1 live aspects and converted legacy model geometry.
 - mesh/sim_page.py: shared 3D road/signal/entity rendering; Home uses `sync_scene_entities` on demand.
-- mesh/home_page.py: competition view for J01 (configured source) and J02–J05 (independent local simulations). Control targets J01. Owns UI-only frame reuse and card scheduling.
-- mesh/city_config.py: static city layout, projection and per-object SVG footprints.
+- mesh/home_page.py: competition view for J01 (configured source) and J02–J07 (independent local simulations). Control targets J01. Owns HP13–HP14 card lifecycle, UI-only frame reuse and card scheduling.
+- mesh/city_config.py: static expanded city layout (`J01–J07`), projection and per-object SVG footprints.
 - mesh/city_gestures.js: Home pan/zoom, scene transitions, visibility events, incremental SVG reconciliation and depth ordering.
 - mesh/contracts.py: shared data contracts and freshness primitives.
-- mesh/sim_backend.py: headless services, HTTP adapter and virtual command validation.
+- mesh/sim_backend.py: headless services (`J01–J07`), HTTP adapter and virtual command validation.
 - mesh/obs_provider.py: source selection, summaries, labels and background presentation HTTP polling; only J01 follows HTTP/local mode.
 - mesh/controller.py, mesh/control_page.py: virtual controller decisions, leases and control UI.
-- mesh/obs_page.py: per-junction summaries and entities with links back to Home.
-- mesh/settings_page.py: local controls for each headless world. Legacy /simulation redirects to Home.
+- mesh/obs_page.py: per-junction summaries and entities (`J01–J07`) with links back to Home.
+- mesh/settings_page.py: local controls for each headless world (`J01–J07`). Legacy /simulation redirects to Home.
 - tests/test_core.py: focused core tests.
 These are partial source implementations, not complete safety/control contracts.
