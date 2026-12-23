@@ -26,6 +26,14 @@ Continuous virtual movement independent of viewer; on-demand 3D scene; direct si
 - Enlarged city footprint ~30% (`312 × 234`, `zoom_min=0.55`) with extended outer roads and deterministic decorative buildings.
 - Home, Observation and Settings expose all seven junctions dynamically; Control, HTTP source selection and safe recovery remain `J01`-only.
 
+### HP16 — Roadside device presentation (implemented in source)
+- Shared focused 3D renderer loads original MD-01-pole glTF beside both vehicle signals at J01–J07, facing the crossing; verify placement, orientation and scene disposal on PC. No sensing or control changes.
+
+## Deferred efficiency work (after owner PASS)
+- E08: Cache unchanged observation summaries using source/world identity, snapshot revision and validity; preserve freshness, reset and warning handling.
+- E09: Share phase-to-aspect mapping between SVG and 3D, preserving non-live dimming and clearance semantics.
+- T21: Extract HP13/HP14 card presentation only if responsibility boundaries remain clear; preserve refresh ownership and interaction behavior.
+
 ## Deferred scope (owner approval required)
 - **U04**: Bounded demand-responsive policy alongside fixed-time baseline (min/max greens, pedestrian service, fairness, safe transitions).
 - **U05**: Independent controller state, leases, policy config and recovery per `J01–J07`.
