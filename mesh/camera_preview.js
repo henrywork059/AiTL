@@ -1,7 +1,28 @@
 (() => {
-  // HP18 bounded shared-scene optical camera preview adapter.
-  // Reuses the active NiceGUI ui.scene WebGLRenderer/Scene without duplicate contexts.
+  // HP18 / HP18-F01 bounded shared-scene optical camera preview adapter.
+  // Resolves THREE from NiceGUI's registered "nicegui-scene" ESM module (three ^0.187.0)
+  // and reuses the active ui.scene WebGLRenderer/Scene without duplicate contexts.
   if (window.meshCameraPreviews) return;
+
+  let cachedThree = null;
+  let pendingThree = null;
+
+  function loadThree() {
+    if (cachedThree) return Promise.resolve(cachedThree);
+    if (!pendingThree) {
+      pendingThree = import('nicegui-scene')
+        .then((mod) => {
+          const ns = mod && mod.THREE ? mod.THREE : null;
+          if (ns) cachedThree = ns;
+          return ns;
+        })
+        .catch((err) => {
+          pendingThree = null;
+          throw err;
+        });
+    }
+    return pendingThree;
+  }
 
   const active = {
     sceneId: null,
@@ -16,6 +37,9 @@
     contexts: [],
     specs: [],
     lastFrameMs: [],
+    tmpViewport: null,
+    tmpScissor: null,
+    tmpColor: null,
     renderer: null,
     scene: null,
     failed: false,
@@ -28,6 +52,12 @@
     el.dataset.tone = tone || 'neutral';
     el.style.background =
       tone === 'positive' ? '#15803d' : tone === 'warning' ? '#b45309' : tone === 'negative' ? '#b91c1c' : '#475569';
+  }
+
+  function setAllBadges(count, text, tone) {
+    for (let i = 0; i < count; i += 1) {
+      setBadge(i, text, tone);
+    }
   }
 
   function clearCanvas(ctx, w, h) {
@@ -60,6 +90,9 @@
     active.contexts = [];
     active.specs = [];
     active.lastFrameMs = [];
+    active.tmpViewport = null;
+    active.tmpScissor = null;
+    active.tmpColor = null;
     active.renderer = null;
     active.scene = null;
     active.sceneId = null;
@@ -76,6 +109,34 @@
     return dom && dom.__vueParentComponent ? dom.__vueParentComponent.proxy : null;
   }
 
+  function checkCapabilities(THREE, renderer, mainCamera) {
+    if (!THREE) return 'Missing THREE export';
+    for (const ctor of ['WebGLRenderTarget', 'Vector4', 'Color']) {
+      if (typeof THREE[ctor] !== 'function') return `Missing THREE.${ctor}`;
+    }
+    if (!renderer) return 'Missing renderer';
+    for (const fn of [
+      'getRenderTarget',
+      'setRenderTarget',
+      'readRenderTargetPixels',
+      'getViewport',
+      'setViewport',
+      'getScissor',
+      'setScissor',
+      'getScissorTest',
+      'setScissorTest',
+      'getClearColor',
+      'getClearAlpha',
+      'setClearColor',
+      'clear',
+      'render',
+    ]) {
+      if (typeof renderer[fn] !== 'function') return `Missing renderer.${fn}`;
+    }
+    if (!mainCamera || typeof mainCamera.clone !== 'function') return 'Missing camera.clone';
+    return null;
+  }
+
   function renderOne(i) {
     const renderer = active.renderer;
     const scene = active.scene;
@@ -83,25 +144,39 @@
     const rt = active.targets[i];
     const ctx = active.contexts[i];
     const spec = active.specs[i];
-    if (!renderer || !scene || !cam || !rt || !ctx || !spec) return false;
+    const img = active.imageDatas[i];
+    if (!renderer || !scene || !cam || !rt || !ctx || !spec || !img) {
+      return { ok: false, reason: 'Preview state incomplete' };
+    }
 
     const w = spec.width;
     const h = spec.height;
-    const prevTarget = renderer.getRenderTarget();
-    const prevAutoClear = renderer.autoClear;
-    const prevScissorTest = renderer.getScissorTest();
-    const prevViewport = renderer.getViewport ? renderer.getViewport(cam._tmpVp || (cam._tmpVp = { x: 0, y: 0, z: 0, w: 0 })) : null;
-    const prevScissor = renderer.getScissor ? renderer.getScissor(cam._tmpSc || (cam._tmpSc = { x: 0, y: 0, z: 0, w: 0 })) : null;
-    const prevAlpha = renderer.getClearAlpha ? renderer.getClearAlpha() : 1;
-    let prevColor = null;
-    if (renderer.getClearColor && cam._tmpCol) {
-      prevColor = renderer.getClearColor(cam._tmpCol);
-    } else if (renderer.getClearColor && window.THREE && window.THREE.Color) {
-      cam._tmpCol = new window.THREE.Color();
-      prevColor = renderer.getClearColor(cam._tmpCol);
-    }
+    let prevTarget = null;
+    let prevAutoClear = true;
+    let prevScissorTest = false;
+    let prevAlpha = 1;
+    let capturedTarget = false;
+    let capturedAutoClear = false;
+    let capturedScissorTest = false;
+    let capturedViewport = false;
+    let capturedScissor = false;
+    let capturedClear = false;
 
     try {
+      prevTarget = renderer.getRenderTarget();
+      capturedTarget = true;
+      prevAutoClear = renderer.autoClear;
+      capturedAutoClear = true;
+      prevScissorTest = renderer.getScissorTest();
+      capturedScissorTest = true;
+      renderer.getViewport(active.tmpViewport);
+      capturedViewport = true;
+      renderer.getScissor(active.tmpScissor);
+      capturedScissor = true;
+      renderer.getClearColor(active.tmpColor);
+      prevAlpha = renderer.getClearAlpha();
+      capturedClear = true;
+
       renderer.autoClear = true;
       renderer.setScissorTest(false);
       renderer.setRenderTarget(rt);
@@ -113,31 +188,37 @@
 
       // Flip Y into reusable ImageData buffer.
       const src = active.buffers[i];
-      const dst = active.imageDatas[i].data;
+      const dst = img.data;
       const rowBytes = w * 4;
       for (let y = 0; y < h; y += 1) {
         const srcOff = (h - 1 - y) * rowBytes;
         const dstOff = y * rowBytes;
         dst.set(src.subarray(srcOff, srcOff + rowBytes), dstOff);
       }
-      ctx.putImageData(active.imageDatas[i], 0, 0);
-      return true;
+      ctx.putImageData(img, 0, 0);
+      return { ok: true, reason: null };
     } catch (err) {
       console.warn('MD-01 preview render failed:', err);
-      return false;
+      return { ok: false, reason: 'Render pass failed' };
     } finally {
-      renderer.setRenderTarget(prevTarget);
-      if (prevViewport && renderer.setViewport) {
-        renderer.setViewport(prevViewport.x, prevViewport.y, prevViewport.z, prevViewport.w);
+      if (capturedTarget) {
+        try { renderer.setRenderTarget(prevTarget); } catch (_) {}
       }
-      if (prevScissor && renderer.setScissor) {
-        renderer.setScissor(prevScissor.x, prevScissor.y, prevScissor.z, prevScissor.w);
+      if (capturedViewport) {
+        try { renderer.setViewport(active.tmpViewport); } catch (_) {}
       }
-      renderer.setScissorTest(prevScissorTest);
-      if (prevColor && renderer.setClearColor) {
-        renderer.setClearColor(prevColor, prevAlpha);
+      if (capturedScissor) {
+        try { renderer.setScissor(active.tmpScissor); } catch (_) {}
       }
-      renderer.autoClear = prevAutoClear;
+      if (capturedScissorTest) {
+        try { renderer.setScissorTest(prevScissorTest); } catch (_) {}
+      }
+      if (capturedClear) {
+        try { renderer.setClearColor(active.tmpColor, prevAlpha); } catch (_) {}
+      }
+      if (capturedAutoClear) {
+        try { renderer.autoClear = prevAutoClear; } catch (_) {}
+      }
     }
   }
 
@@ -148,12 +229,12 @@
         const minDt = 1000 / Math.max(1, active.specs[i].maxFps || 15);
         if (ts - (active.lastFrameMs[i] || 0) >= minDt) {
           active.lastFrameMs[i] = ts;
-          const ok = renderOne(i);
-          if (ok) {
+          const res = renderOne(i);
+          if (res.ok) {
             setBadge(i, 'SIM LIVE', 'positive');
           } else {
             active.failed = true;
-            setBadge(i, 'Preview unavailable', 'negative');
+            setBadge(i, res.reason || 'Preview unavailable', 'negative');
             return;
           }
         }
@@ -162,10 +243,11 @@
     active.raf = requestAnimationFrame((nextTs) => tick(gen, nextTs));
   }
 
-  function start(cfg, attempt = 0) {
-    stop();
+  async function start(cfg, attempt = 0) {
+    if (attempt === 0) stop();
     if (!cfg || !cfg.sceneId || !Array.isArray(cfg.specs)) return;
     const gen = active.generation;
+    const count = cfg.specs.length;
 
     const comp = resolveSceneElement(cfg.sceneId);
     const scene = comp && comp.scene;
@@ -179,70 +261,88 @@
         }, 100);
         return;
       }
-      for (let i = 0; i < cfg.specs.length; i += 1) {
-        setBadge(i, 'Renderer unavailable', 'warning');
-      }
+      const missing = !comp
+        ? 'Missing scene element'
+        : !scene
+          ? 'Missing scene'
+          : !mainCamera
+            ? 'Missing camera'
+            : 'Missing renderer';
+      setAllBadges(count, missing, 'warning');
       return;
     }
 
-    const THREE_REF = window.THREE;
-    const hasApis =
-      typeof renderer.getRenderTarget === 'function' &&
-      typeof renderer.setRenderTarget === 'function' &&
-      typeof renderer.readRenderTargetPixels === 'function' &&
-      typeof renderer.setViewport === 'function' &&
-      typeof renderer.getScissorTest === 'function' &&
-      typeof renderer.setScissorTest === 'function' &&
-      typeof mainCamera.clone === 'function' &&
-      THREE_REF &&
-      typeof THREE_REF.WebGLRenderTarget === 'function';
+    let THREE;
+    try {
+      THREE = await loadThree();
+    } catch (err) {
+      if (gen !== active.generation) return;
+      console.warn('Failed to import nicegui-scene:', err);
+      setAllBadges(count, 'THREE import failed', 'warning');
+      return;
+    }
+    if (gen !== active.generation) return;
 
-    if (!hasApis) {
-      for (let i = 0; i < cfg.specs.length; i += 1) {
-        setBadge(i, 'Unsupported renderer', 'warning');
-      }
+    // Re-check element after async import to avoid binding to a disposed/replaced scene.
+    const liveComp = resolveSceneElement(cfg.sceneId);
+    if (!liveComp || liveComp.scene !== scene || liveComp.renderer !== renderer) {
       return;
     }
 
-    active.sceneId = cfg.sceneId;
-    active.renderer = renderer;
-    active.scene = scene;
-    active.specs = cfg.specs;
-    active.live = Boolean(cfg.live);
-
-    for (let i = 0; i < cfg.specs.length; i += 1) {
-      const s = cfg.specs[i];
-      const canvas = document.querySelector(`[data-md01-canvas="${i}"]`);
-      const ctx = canvas ? canvas.getContext('2d') : null;
-      if (canvas) {
-        canvas.width = s.width;
-        canvas.height = s.height;
-      }
-      const cam = mainCamera.clone();
-      cam.fov = s.vfovDeg;
-      cam.aspect = s.width / s.height;
-      cam.near = 0.05;
-      cam.far = 200;
-      cam.up.set(0, 0, 1);
-      cam.position.set(s.pos[0], s.pos[1], s.pos[2]);
-      cam.lookAt(s.target[0], s.target[1], s.target[2]);
-      cam.updateProjectionMatrix();
-
-      const rt = new THREE_REF.WebGLRenderTarget(s.width, s.height);
-      const buf = new Uint8Array(s.width * s.height * 4);
-      const img = ctx ? ctx.createImageData(s.width, s.height) : null;
-
-      active.canvases.push(canvas);
-      active.contexts.push(ctx);
-      active.cameras.push(cam);
-      active.targets.push(rt);
-      active.buffers.push(buf);
-      active.imageDatas.push(img);
-      active.lastFrameMs.push(0);
-      setBadge(i, active.live ? 'Starting…' : 'Waiting', active.live ? 'info' : 'neutral');
+    const capError = checkCapabilities(THREE, renderer, mainCamera);
+    if (capError) {
+      setAllBadges(count, capError, 'warning');
+      return;
     }
 
-    active.raf = requestAnimationFrame((ts) => tick(gen, ts));
+    try {
+      active.sceneId = cfg.sceneId;
+      active.renderer = renderer;
+      active.scene = scene;
+      active.specs = cfg.specs;
+      active.live = Boolean(cfg.live);
+      active.tmpViewport = new THREE.Vector4();
+      active.tmpScissor = new THREE.Vector4();
+      active.tmpColor = new THREE.Color();
+
+      for (let i = 0; i < count; i += 1) {
+        const s = cfg.specs[i];
+        const canvas = document.querySelector(`[data-md01-canvas="${i}"]`);
+        const ctx = canvas ? canvas.getContext('2d') : null;
+        if (canvas) {
+          canvas.width = s.width;
+          canvas.height = s.height;
+        }
+        const cam = mainCamera.clone();
+        cam.fov = s.vfovDeg;
+        cam.aspect = s.width / s.height;
+        cam.near = 0.05;
+        cam.far = 200;
+        cam.up.set(0, 0, 1);
+        cam.position.set(s.pos[0], s.pos[1], s.pos[2]);
+        cam.lookAt(s.target[0], s.target[1], s.target[2]);
+        cam.updateProjectionMatrix();
+
+        const rt = new THREE.WebGLRenderTarget(s.width, s.height);
+        active.targets.push(rt);
+        const buf = new Uint8Array(s.width * s.height * 4);
+        const img = ctx ? ctx.createImageData(s.width, s.height) : null;
+
+        active.canvases.push(canvas);
+        active.contexts.push(ctx);
+        active.cameras.push(cam);
+        active.buffers.push(buf);
+        active.imageDatas.push(img);
+        active.lastFrameMs.push(0);
+        setBadge(i, active.live ? 'Starting…' : 'Waiting', active.live ? 'info' : 'neutral');
+      }
+
+      active.raf = requestAnimationFrame((ts) => tick(gen, ts));
+    } catch (err) {
+      console.warn('MD-01 preview init failed:', err);
+      stop(cfg.sceneId);
+      setAllBadges(count, 'Preview init failed', 'negative');
+    }
   }
 
   function setLive(sceneId, live, statusText) {
