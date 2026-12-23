@@ -9,7 +9,7 @@ from nicegui import ui
 
 from core.geometry import DEFAULT_GEOMETRY
 from mesh.contracts import ObservationSnapshot
-from mesh.model_assets import build_signal, road_user_model, vehicle_faces
+from mesh.model_assets import build_signal, model_url, road_user_model, vehicle_faces
 
 _OFF = "#1e293b"
 _RED = "#ef4444"
@@ -82,6 +82,15 @@ def _build_signals(scene: ui.scene) -> tuple[list[tuple[Any, Any, Any]], list[tu
         build_signal(scene, "pedestrian", g.crossing_half + .35, ch + .45, 0),
         build_signal(scene, "pedestrian", -g.crossing_half - .35, -ch - .45, math.pi),
     ]
+    # Static presentation devices: one beside each vehicle signal, facing the crossing.
+    url = model_url("MD-01-pole")
+    if url:
+        for side in (-1, 1):
+            x, y = side * (stop + .8), -side * (ch + 1.0)
+            yaw = math.atan2(-x, y)
+            with scene.group().move(x, y, .11).rotate(0, 0, yaw):
+                with scene.group().rotate(math.pi / 2, 0, 0):
+                    scene.gltf(url)
     _update_signal_colors("all_red", veh_lamps, ped_lamps)
     return veh_lamps, ped_lamps
 
