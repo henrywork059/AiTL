@@ -13,7 +13,7 @@ from mesh.city_config import DEFAULT_CITY_LAYOUT, build_city_svg, build_traffic_
 from mesh.controller import get_controller_service
 from mesh.controls import status_badge
 from mesh.contracts import EntityState, ObservationSnapshot, is_fresh, monotonic_now
-from mesh.obs_provider import ObservationSummary, phase_label, presentation_provider, source_label, summarize_observation
+from mesh.obs_provider import ObservationSummary, phase_label, presentation_provider, read_presentation_snapshot, source_label, summarize_observation
 from mesh.sim_page import DEFAULT_CAMERA_POSITION, _build_signals, _build_static_road, reset_scene_camera, sync_scene_entities
 
 
@@ -75,7 +75,7 @@ def render_home_page() -> None:
         cached = frames.get(jid)
         if cached is not None and cached[0] == key and now - cached[1] < interval:
             return cached[2]
-        snap = provider.read_snapshot(junction_id=jid)
+        snap = read_presentation_snapshot(provider, jid)
         frames[jid] = (key, monotonic_now(), snap)
         return snap
 

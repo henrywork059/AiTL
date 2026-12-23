@@ -4,7 +4,7 @@ from nicegui import ui
 
 from mesh.city_config import DEFAULT_CITY_LAYOUT
 from mesh.controls import section_card, status_badge
-from mesh.obs_provider import presentation_provider, source_label
+from mesh.obs_provider import presentation_provider, read_presentation_snapshot, source_label, summarize_observation
 
 
 def render_observation_page() -> None:
@@ -46,7 +46,8 @@ def render_observation_page() -> None:
     def refresh() -> None:
         jid = junction.value
         provider = providers[jid]
-        snap, summary = provider.read_summary(junction_id=jid)
+        snap = read_presentation_snapshot(provider, jid)
+        summary = summarize_observation(snap)
         live = summary.live
         validity.set_text(summary.validity.capitalize())
         tone = {"valid": "positive", "stale": "warning"}.get(summary.validity, "negative")

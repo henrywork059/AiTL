@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import threading
+import logging
 from typing import Literal
 
 from core.geometry import DEFAULT_GEOMETRY
@@ -135,6 +137,64 @@ class ObservationProvider:
     ) -> tuple[ObservationSnapshot | None, ObservationSummary]:
         snap = self.read_snapshot(junction_id=junction_id)
         return snap, summarize_observation(snap, max_age_s=max_age_s)
+
+
+class PresentationPoller:
+    """Demand-driven HTTP polling, independent of controller reads."""
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._key: tuple[str, EndpointConfig] | None = None
+        self._generation = 0
+        self._busy = False
+        self._next_poll = 0.0
+        self._snapshot: ObservationSnapshot | None = None
+
+    def read(self, provider: ObservationProvider, junction_id: str) -> ObservationSnapshot | None:
+        # Only J01 supports HTTP. Other worlds never touch the shared poller.
+        if junction_id != "J01":
+            return provider.read_snapshot(junction_id=junction_id)
+        mode, endpoint = provider.mode, provider.endpoint
+        key = (mode, endpoint)
+        with self._lock:
+            if key != self._key:
+                self._key = key
+                self._generation += 1
+                self._snapshot = None
+                self._next_poll = 0.0
+            if mode == "http":
+                now = monotonic_now()
+                if not self._busy and now >= self._next_poll:
+                    self._busy = True
+                    self._next_poll = now + 0.2
+                    worker = threading.Thread(
+                        target=self._fetch, args=(provider, endpoint, self._generation), daemon=True
+                    )
+                    try:
+                        worker.start()
+                    except RuntimeError:
+                        self._busy = False
+                        self._snapshot = None
+                return self._snapshot
+        return provider.read_snapshot(junction_id=junction_id)
+
+    def _fetch(self, provider: ObservationProvider, endpoint: EndpointConfig, generation: int) -> None:
+        snapshot = None
+        try:
+            snapshot = fetch_simulator_snapshot(endpoint)
+        except Exception:
+            logging.getLogger(__name__).exception("Presentation HTTP observation failed")
+        finally:
+            with self._lock:
+                if generation == self._generation and (provider.mode, provider.endpoint) == self._key:
+                    self._snapshot = snapshot
+                self._busy = False
+
+
+_PRESENTATION_POLLER = PresentationPoller()
+
+
+def read_presentation_snapshot(provider: ObservationProvider, junction_id: str) -> ObservationSnapshot | None:
+    return _PRESENTATION_POLLER.read(provider, junction_id)
 
 
 _DEFAULT_OBS_PROVIDER = ObservationProvider()
