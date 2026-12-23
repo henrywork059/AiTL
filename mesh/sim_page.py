@@ -87,7 +87,10 @@ def _build_signals(scene: ui.scene) -> tuple[list[tuple[Any, Any, Any]], list[tu
     if url:
         for side in (-1, 1):
             x, y = side * (stop + .8), -side * (ch + 1.0)
-            yaw = math.atan2(-x, y)
+            # Aim at the near-side crossing interior, not through the adjacent signal.
+            # Local +Z maps to world -Y before yaw; keep the existing pole position.
+            target_y = -side * (ch - 1.0)
+            yaw = math.atan2(-x, y - target_y)
             with scene.group().move(x, y, .11).rotate(0, 0, yaw):
                 with scene.group().rotate(math.pi / 2, 0, 0):
                     scene.gltf(url)
