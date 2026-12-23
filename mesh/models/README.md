@@ -7,3 +7,5 @@ Derived from owner-approved legacy designs in `main` commit `1fbbe8f12f8e88781e5
 - Pedestrian: port of `pedestrianMeshes.ts` neutral-pose box/sphere figure, normalized to observation dimensions. Walking gait is deferred.
 
 These are presentation assets, not collision, measurement or installation geometry. glTF embedded buffers contain flat triangle positions, normals and linear vertex colors. Source commit and original bounds are embedded in asset metadata. Missing files fall back to procedural primitives. PC load/orientation/phase/lifecycle checks remain pending.
+
+- MD-01-pole: owner-supplied pole-mounted M.E.S.H. device concept, 52 meshes; matching self-contained `MD-01-pole.gltf` (Core renderer format) and `MD-01-pole.glb` (interchange), with `MD-01-pole-preview.html` for interactive inspection. Metric Y-up, +Z road-facing. Asset publication only; junction placement and owner visual acceptance are pending. Not installation or sensing evidence.
