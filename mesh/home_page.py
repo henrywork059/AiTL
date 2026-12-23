@@ -40,6 +40,7 @@ def render_home_page() -> None:
     ctrl = get_controller_service()
 
     state: dict[str, Any] = {
+        "page_visible": True,
         "selected_id": requested if requested in junctions else next(iter(junctions)),
         "expanded_id": None,
         "active_3d_id": None,
@@ -214,7 +215,7 @@ def render_home_page() -> None:
     def _sync_3d() -> None:
         scene = state["scene"]
         jid = state["active_3d_id"]
-        if scene is None or jid is None:
+        if not state["page_visible"] or scene is None or jid is None:
             return
         # HTTP polling is bounded to the selected-card rate, local 3D remains at 20 Hz.
         interval = layout.selected_interval_s if providers[jid].mode == "http" else 0.0
@@ -256,7 +257,7 @@ def render_home_page() -> None:
         state["active_3d_id"] = jid
         mode_badge.set_text(f"{jid} · 3D")
         _sync_3d()
-        state["render_timer"] = ui.timer(layout.scene_interval_s, _sync_3d)
+        state["render_timer"] = ui.timer(layout.scene_interval_s, _sync_3d, active=state["page_visible"])
 
     def _focus_junction(jid: str) -> None:
         if jid in junctions:
@@ -340,6 +341,8 @@ def render_home_page() -> None:
     card_warnings: dict[str, str | None] = {}
 
     def _refresh_all(force: bool = False) -> None:
+        if not state["page_visible"]:
+            return
         if force:
             map_frames.clear()
         now = monotonic_now()
@@ -364,7 +367,25 @@ def render_home_page() -> None:
     # The city owns map gestures; a live canvas owns its native camera gestures.
     def _on_view_event(e: Any) -> None:
         args = e.args if isinstance(e.args, dict) else {}
-        if args.get("overview"):
+        if isinstance(args.get("visible"), bool):
+            visible = args["visible"]
+            if visible == state["page_visible"]:
+                return
+            state["page_visible"] = visible
+            timer = state["render_timer"]
+            if not visible:
+                card_timer.deactivate()
+                if timer is not None:
+                    timer.deactivate()
+                return
+            # Discard UI read cache; validate freshness before displaying again.
+            frames.clear()
+            _refresh_all(force=True)
+            _sync_3d()
+            card_timer.activate()
+            if timer is not None:
+                timer.activate()
+        elif args.get("overview"):
             if state["scene"] is not None:
                 _dispose_3d()
                 _refresh_all(force=True)
@@ -377,6 +398,7 @@ def render_home_page() -> None:
 
     viewport.on("mesh-view", _on_view_event, js_handler="(event) => emit(event.detail)")
     exit_distance = math.hypot(*DEFAULT_CAMERA_POSITION) * layout.zoom_in_threshold / layout.zoom_out_threshold
+    card_timer = ui.timer(layout.selected_interval_s, lambda: _refresh_all())
     ui.run_javascript(
         _MAP_GESTURES.replace("MAP_CONFIG", json.dumps({
             "min": layout.zoom_min, "max": layout.zoom_max,
@@ -387,7 +409,6 @@ def render_home_page() -> None:
 
     _select_junction(state["selected_id"])
     _refresh_all(force=True)
-    card_timer = ui.timer(layout.selected_interval_s, lambda: _refresh_all())
 
     def _on_disconnect() -> None:
         card_timer.cancel()

@@ -174,6 +174,16 @@
   const overMap = (e) => !active() && (e.target === vp || wrap.contains(e.target));
   const {min, max, enterZoom, exitZoom, exitDistance} = MAP_CONFIG;
   const emit = detail => vp.dispatchEvent(new CustomEvent('mesh-view', { detail }));
+  // Visibility belongs to this browser client, not the shared simulation.
+  const visibility = () => {
+    if (!vp.isConnected) {
+      document.removeEventListener('visibilitychange', visibility);
+      return;
+    }
+    emit({visible: !document.hidden});
+  };
+  document.addEventListener('visibilitychange', visibility);
+  visibility();
   let zoom = 1, x = 0, y = 0;
   function draw() {
     x = clamp(x, -vp.clientWidth * zoom / 2, vp.clientWidth * zoom / 2);
