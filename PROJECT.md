@@ -27,7 +27,7 @@ Continuous virtual movement independent of viewer; on-demand 3D scene; direct si
 - Home, Observation and Settings expose all seven junctions dynamically; Control, HTTP source selection and safe recovery remain `J01`-only.
 
 ### HP16 — Roadside device presentation (implemented in source)
-- Shared focused 3D renderer loads original MD-01-pole glTF beside both vehicle signals at J01–J07, aimed at the near-side crossing interior to avoid the adjacent signal on the central sightline (HP17); place poles 1.2 m to the approach-relative left of vehicle signals and verify actual sightline, coverage, orientation and scene disposal on PC. No sensing or control changes.
+- Shared focused 3D renderer loads original MD-01-pole glTF beside both vehicle signals at J01–J07, aimed at the near-side crossing interior to avoid the adjacent signal on the central sightline (HP17); place poles between vehicle signals and crossing (Position B, x=±3.0 m, y=∓4.5 m) and verify actual sightline, coverage, orientation and scene disposal on PC. No sensing or control changes.
 
 ## Deferred efficiency work (after owner PASS)
 - E08: Cache unchanged observation summaries using source/world identity, snapshot revision and validity; preserve freshness, reset and warning handling.

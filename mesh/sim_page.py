@@ -86,8 +86,8 @@ def _build_signals(scene: ui.scene) -> tuple[list[tuple[Any, Any, Any]], list[tu
     url = model_url("MD-01-pole")
     if url:
         for side in (-1, 1):
-            # Approach-relative left: outward along the pavement from the signal.
-            x, y = side * stop, -side * (ch + 1.6)
+            # Position B: between vehicle signal and crossing, outside pedestrian paths.
+            x, y = side * (g.crossing_half + 1.0), -side * (ch + 1.0)
             # Aim at the near-side crossing interior, clear of the adjacent signal.
             # Local +Z maps to world -Y before yaw.
             target_y = -side * (ch - 1.0)
