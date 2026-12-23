@@ -16,8 +16,9 @@ Separate world state, rendering and control. Simulator independently validates c
 - core/world.py: deterministic movement and observation snapshots.
 - simulator.py: standalone local HTTP observations and virtual command validation.
 - mesh/model_assets.py and mesh/models/: local presentation asset selection, TL-01-R1 live aspects and converted legacy model geometry.
-- mesh/sim_page.py: shared 3D road/signal/entity rendering; Home uses `sync_scene_entities` on demand.
-- mesh/home_page.py: competition view for J01 (configured source) and J02–J07 (independent local simulations). Control targets J01. Owns HP13–HP14 card lifecycle, UI-only frame reuse and card scheduling.
+- mesh/sim_page.py: shared 3D road/signal/entity rendering and MD-01 Position B placement/optics contract; Home uses `sync_scene_entities` on demand.
+- mesh/camera_preview.js: version-guarded shared-scene MD-01 A/B optical camera preview adapter (bounded `WebGLRenderTarget`, state restore, disposal).
+- mesh/home_page.py: competition view for J01 (configured source) and J02–J07 (independent local simulations). Control targets J01. Owns HP13–HP14 card lifecycle, HP18 left camera card lifecycle, UI-only frame reuse and card scheduling.
 - mesh/city_config.py: static expanded city layout (`J01–J07`), projection and per-object SVG footprints.
 - mesh/city_gestures.js: Home pan/zoom, scene transitions, visibility events, incremental SVG reconciliation and depth ordering.
 - mesh/contracts.py: shared data contracts and freshness primitives.

@@ -1,13 +1,13 @@
 # Core state
 Branch: mesh-core | Candidate: 0_0_1 | Previous: 0_0_0 | Accepted baseline: none
-Status (implemented in source, not owner-validated): C01–C08, RM01–RM07, HP01–HP16, E01–E07, U01–U03.
-Inspected: `mesh/settings_page.py` dynamically binds all `get_simulation_services()` worlds (`J01–J07`).
-Next: Antigravity implement approved HP18 per PROJECT.md, starting with installed renderer compatibility gate; then owner PC validation of candidate `0_0_1` including HP13–HP18. HP18 not implemented. U04–U09 deferred pending approval. No PASS.
+Status (implemented in source, not owner-validated): C01–C08, RM01–RM07, HP01–HP18, E01–E07, U01–U03.
+Inspected: `mesh/settings_page.py` dynamically binds `J01–J07`; `MD-01-pole.gltf` `camera_optic` center `(-0.068, 2.7337, 0.2222)`, downward tilt `6.29°`. NiceGUI not installed in VM (`HP18.02` runtime API check guarded client-side).
+Next: Owner PC validation of candidate `0_0_1` including `HP13–HP18` (`HP18.02` Three.js API compatibility and `HP18.09` dual MD-01 optical previews); `U04–U09` deferred pending approval. No PASS.
 Seven independent headless worlds (`J01–J07`); Home/Observation share sources/status; Settings `J01–J07`; Control, HTTP selection and safe recovery `J01` only. Camera AI deferred. No physical actuation without separate safety validation and explicit authorization; no public-road actuation.
 Completed details: `PROJECT.md` and Git history. Workflow T01–T20 consolidated in `AGENTS.md`, `PROJECT.md`, `ARCHITECTURE.md` and `STATE.md`; T22–T24 active in AGENTS; E08–E09, T21 and structural refactoring T03–T05 deferred until PC acceptance.
 
 ## Pending PC acceptance
-- HP18.09 after implementation: optical alignment, synchronized dual previews, source/freshness isolation, seven-junction focus lifecycle, responsive cards, bounded rendering and resource disposal. Compatibility gate pending; installed NiceGUI/Three.js versions not verified.
+- HP18.09: verify `HP18.02` runtime compatibility gate (installed NiceGUI/Three.js `WebGLRenderTarget`/renderer APIs), optical alignment, synchronized dual previews, source/freshness isolation, seven-junction focus lifecycle, responsive left/right cards, bounded rendering and resource disposal.
 - Verify Hong Kong green minibus cream body and green roof in city and 3D; geometry unchanged.
 - Windows/C01–C08; standalone POST /command, leases, interlocks, occupancy, both-direction red/green stop-line compliance (footprint-adjusted center tolerance regression added, not run).
 - RM01–RM07 road/model loading; TL-01-R1, three passenger and three commercial models, legacy pedestrian (gait deferred), procedural fallback; commercial orientation/livery, mixed-length spacing/dimensions, signal aspects, six body-only passenger paints/bounded glTF cache, shared city/3D paint, representative commercial colours and six schematic silhouettes.

@@ -69,6 +69,66 @@ def _build_static_road(scene: ui.scene) -> None:
         scene.box(width=g.crossing_width, height=0.6, depth=0.02).move(0, side * (ch + 0.55), 0.12).material("#eab308")
 
 
+# Derived from mesh/models/MD-01-pole.gltf camera_optic node (matrix y=+2.8):
+# local aperture center (-0.068, 2.7337, 0.2222); downward pitch ~6.29 deg below +Z.
+MD01_APERTURE_LOCAL = (-0.068, 2.7337, 0.2222)
+MD01_PITCH_RAD = math.radians(6.29)
+MD01_LENS_CLEARANCE_M = 0.06  # clears camera_glass (z=0.2272) and rain_lip (z=0.2504)
+MD01_PREVIEW_DEFAULTS = {
+    "width": 480,
+    "height": 270,
+    "maxFps": 15,
+    "hfovDeg": 90.0,
+}
+
+
+def md01_placements() -> tuple[tuple[str, float, float, float], ...]:
+    """Return Position B (label, x, y, yaw) for MD-01 A/B using shared geometry."""
+    g = DEFAULT_GEOMETRY
+    ch = g.carriageway_half
+    out: list[tuple[str, float, float, float]] = []
+    for label, side in (("MD-01 A", -1), ("MD-01 B", 1)):
+        x, y = side * (g.crossing_half + 1.0), -side * (ch + 1.0)
+        target_y = -side * (ch - 1.0)
+        yaw = math.atan2(-x, y - target_y)
+        out.append((label, x, y, yaw))
+    return tuple(out)
+
+
+def md01_camera_specs(
+    *,
+    width: int = MD01_PREVIEW_DEFAULTS["width"],
+    height: int = MD01_PREVIEW_DEFAULTS["height"],
+    max_fps: int = MD01_PREVIEW_DEFAULTS["maxFps"],
+    hfov_deg: float = MD01_PREVIEW_DEFAULTS["hfovDeg"],
+) -> list[dict[str, Any]]:
+    """Derive world-space optical camera poses from the MD-01 mounting transforms."""
+    aspect = width / height
+    vfov_deg = math.degrees(2.0 * math.atan(math.tan(math.radians(hfov_deg) / 2.0) / aspect))
+    lx, ly, lz = MD01_APERTURE_LOCAL
+    cos_p, sin_p = math.cos(MD01_PITCH_RAD), math.sin(MD01_PITCH_RAD)
+    specs: list[dict[str, Any]] = []
+    for label, x, y, yaw in md01_placements():
+        cos_y, sin_y = math.cos(yaw), math.sin(yaw)
+        # Transform local glTF (Y-up, +Z forward) through Rx(+pi/2) then Rz(yaw) + (x, y, 0.11).
+        dx = cos_p * sin_y
+        dy = -cos_p * cos_y
+        dz = -sin_p
+        ox = x + lx * cos_y + lz * sin_y + dx * MD01_LENS_CLEARANCE_M
+        oy = y + lx * sin_y - lz * cos_y + dy * MD01_LENS_CLEARANCE_M
+        oz = 0.11 + ly + dz * MD01_LENS_CLEARANCE_M
+        specs.append({
+            "label": label,
+            "pos": [round(ox, 4), round(oy, 4), round(oz, 4)],
+            "target": [round(ox + dx * 10.0, 4), round(oy + dy * 10.0, 4), round(oz + dz * 10.0, 4)],
+            "vfovDeg": round(vfov_deg, 3),
+            "width": width,
+            "height": height,
+            "maxFps": max_fps,
+        })
+    return specs
+
+
 def _build_signals(scene: ui.scene) -> tuple[list[tuple[Any, Any, Any]], list[tuple[Any, Any]]]:
     """Place approved signal models facing their respective approaches."""
     g = DEFAULT_GEOMETRY
@@ -85,13 +145,7 @@ def _build_signals(scene: ui.scene) -> tuple[list[tuple[Any, Any, Any]], list[tu
     # Static presentation devices: one beside each vehicle signal, facing the crossing.
     url = model_url("MD-01-pole")
     if url:
-        for side in (-1, 1):
-            # Position B: between vehicle signal and crossing, outside pedestrian paths.
-            x, y = side * (g.crossing_half + 1.0), -side * (ch + 1.0)
-            # Aim at the near-side crossing interior, clear of the adjacent signal.
-            # Local +Z maps to world -Y before yaw.
-            target_y = -side * (ch - 1.0)
-            yaw = math.atan2(-x, y - target_y)
+        for _, x, y, yaw in md01_placements():
             with scene.group().move(x, y, .11).rotate(0, 0, yaw):
                 with scene.group().rotate(math.pi / 2, 0, 0):
                     scene.gltf(url)

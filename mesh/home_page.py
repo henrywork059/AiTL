@@ -14,10 +14,11 @@ from mesh.controller import get_controller_service
 from mesh.controls import DisplayUpdates, status_badge
 from mesh.contracts import EntityState, ObservationSnapshot, is_fresh, monotonic_now
 from mesh.obs_provider import ObservationSummary, phase_label, presentation_provider, read_presentation_snapshot, source_label, summarize_observation
-from mesh.sim_page import DEFAULT_CAMERA_POSITION, _build_signals, _build_static_road, reset_scene_camera, sync_scene_entities
+from mesh.sim_page import DEFAULT_CAMERA_POSITION, _build_signals, _build_static_road, md01_camera_specs, reset_scene_camera, sync_scene_entities
 
 
 _MAP_GESTURES = Path(__file__).with_name("city_gestures.js").read_text(encoding="utf-8")
+_CAMERA_PREVIEW_JS = Path(__file__).with_name("camera_preview.js").read_text(encoding="utf-8")
 
 
 def _health_from_validity(validity: str, ctrl_status: str) -> tuple[str, str]:
@@ -146,10 +147,13 @@ def render_home_page() -> None:
         ui.add_css("""
             [data-mesh-svg-wrapper] {padding-right: 19rem;}
             .mesh-cards {top: 1rem; right: 1rem; width: 17.5rem; max-height: calc(100% - 2rem);}
+            .mesh-cam-card {top: 3.75rem; left: .75rem; width: 16rem; max-height: calc(100% - 4.75rem);}
+            .mesh-cam-canvas {width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: .375rem; background: #0f172a;}
             @media (max-width: 850px) {
                 [data-mesh-svg-wrapper] {padding: 2rem 0 13rem;}
                 .mesh-cards {top: auto; bottom: .5rem; right: .5rem; left: .5rem;
                              width: auto; max-height: 14rem; flex-wrap: nowrap;}
+                .mesh-cam-card {top: 3.5rem; left: .5rem; width: 11.5rem; max-height: 15rem;}
             }
         """)
         with svg_wrapper:
@@ -180,6 +184,27 @@ def render_home_page() -> None:
             tool("map", "Reset city view", "reset")
             mode_badge = status_badge("", tone="info")
             mode_badge.set_visibility(False)
+
+        # Left floating card: MD-01 A/B simulated optical camera previews (HP18, focused 3D only)
+        cam_specs = md01_camera_specs()
+        cam_card = ui.card().classes(
+            "mesh-cam-card absolute z-20 p-2.5 bg-white/95 backdrop-blur border border-slate-200 shadow-md rounded-xl gap-2 overflow-y-auto"
+        ).props('data-mesh-cam-card="1"')
+        cam_card.set_visibility(False)
+        cam_labels: list[Any] = []
+        with cam_card:
+            ui.label("Simulated Cameras").classes("text-xs font-semibold uppercase tracking-wide text-slate-600")
+            for idx, spec in enumerate(cam_specs):
+                with ui.column().classes("w-full gap-1"):
+                    with ui.row().classes("w-full items-center justify-between gap-1"):
+                        lbl = ui.label(spec["label"]).classes("text-xs font-semibold text-slate-800")
+                        cam_labels.append(lbl)
+                        ui.html(
+                            f'<span data-md01-status="{idx}" style="font-size:10px;font-weight:600;color:#fff;'
+                            'background:#475569;padding:1px 6px;border-radius:999px;">Waiting</span>'
+                        )
+                    ui.html(f'<canvas data-md01-canvas="{idx}" class="mesh-cam-canvas" aria-label="{spec["label"]} preview"></canvas>').classes("w-full")
+            ui.label("Rendered simulation imagery · no AI").classes("text-[10px] text-slate-500")
 
         # Floating junction information cards (right stack)
         card_refs: dict[str, dict[str, Any]] = {}
@@ -242,7 +267,7 @@ def render_home_page() -> None:
                 }
 
     def _show_scene(visible: bool) -> None:
-        for element in (scene_layer, camera, mode_badge):
+        for element in (scene_layer, camera, mode_badge, cam_card):
             element.set_visibility(visible)
         for element in (svg_wrapper, zoom_in, zoom_out):
             element.set_visibility(not visible)
@@ -266,6 +291,10 @@ def render_home_page() -> None:
         if timer is not None:
             timer.cancel()
             state["render_timer"] = None
+        old_scene = state["scene"]
+        if old_scene is not None:
+            ui.run_javascript(f"window.meshCameraPreviews?.stop({json.dumps(old_scene.id)})")
+        state["preview_live"] = None
         state["entity_nodes"].clear()
         state["scene_frame"] = state["scene_source"] = None
         state["veh_lamps"] = []
@@ -287,6 +316,12 @@ def render_home_page() -> None:
         snap = _read_frame(jid, interval)
         fresh = snap is not None and is_fresh(snap.observed_at_monotonic, 2.0)
         display.visible(scene_container, fresh)
+        if state.get("preview_live") != fresh:
+            state["preview_live"] = fresh
+            ui.run_javascript(
+                f"window.meshCameraPreviews?.setLive({json.dumps(scene.id)}, "
+                f"{'true' if fresh else 'false'}, {json.dumps('No current data')})"
+            )
         if not fresh:
             display.text(mode_badge, f"{jid} · No current data")
             return
@@ -310,6 +345,8 @@ def render_home_page() -> None:
         if state["scene"] is not None:
             _dispose_3d()
         _show_scene(True)
+        for lbl, spec in zip(cam_labels, cam_specs):
+            lbl.set_text(f"{jid} · {spec['label']}")
         with scene_container:
             with ui.scene(width=920, height=540).classes("w-full h-full") as scene:
                 reset_scene_camera(scene)
@@ -320,10 +357,20 @@ def render_home_page() -> None:
         state["veh_lamps"] = veh_lamps
         state["ped_lamps"] = ped_lamps
         state["active_3d_id"] = jid
+        state["preview_live"] = None
         display.text(mode_badge, f"{jid} · 3D")
         _apply_card_mode()
         card_warnings[jid] = _refresh_card(jid, summarize_observation(_read_frame(jid, layout.selected_interval_s)))
         _sync_3d()
+        ui.run_javascript(
+            "window.meshCameraPreviews?.start("
+            + json.dumps({
+                "sceneId": scene.id,
+                "live": bool(state.get("preview_live")),
+                "specs": cam_specs,
+            })
+            + ")"
+        )
         state["render_timer"] = ui.timer(layout.scene_interval_s, _sync_3d, active=state["page_visible"])
 
     def _focus_junction(jid: str) -> None:
@@ -455,6 +502,11 @@ def render_home_page() -> None:
                 card_timer.deactivate()
                 if timer is not None:
                     timer.deactivate()
+                if state["scene"] is not None:
+                    state["preview_live"] = False
+                    ui.run_javascript(
+                        f"window.meshCameraPreviews?.setLive({json.dumps(state['scene'].id)}, false, 'Paused')"
+                    )
                 return
             # Discard UI read cache; validate freshness before displaying again.
             frames.clear()
@@ -477,6 +529,7 @@ def render_home_page() -> None:
     viewport.on("mesh-view", _on_view_event, js_handler="(event) => emit(event.detail)")
     exit_distance = math.hypot(*DEFAULT_CAMERA_POSITION) * layout.zoom_in_threshold / layout.zoom_out_threshold
     card_timer = ui.timer(layout.selected_interval_s, lambda: _refresh_all())
+    ui.run_javascript(_CAMERA_PREVIEW_JS)
     ui.run_javascript(
         _MAP_GESTURES.replace("MAP_CONFIG", json.dumps({
             "min": layout.zoom_min, "max": layout.zoom_max,
