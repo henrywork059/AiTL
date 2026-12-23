@@ -6,16 +6,21 @@
   vp.dataset.meshBound = '1';
   // All city volumes share one SVG layer. For overlapping projections, a
   // disjoint footprint on either horizontal axis determines which is behind.
+  const projectedBounds = new WeakMap();
   function sortDepth(layer) {
     const items = Array.from(layer.children, node => {
-      const [x1, x2, y1, y2, h] = node.dataset.cityBounds.split(' ').map(Number);
-      return {
-        node, x1, x2, y1, y2, depth: x1 + x2 + y1 + y2,
-        // Projected bounds, in unscaled isometric coordinates (include stroke).
-        u1: x1 - y2 - .4, u2: x2 - y1 + .4,
-        v1: x1 + y1 - 2 * h - .5, v2: x2 + y2 + .5,
-        hidden: node.dataset.occluded === 'true', incoming: 0, after: [],
-      };
+      const raw = node.dataset.cityBounds;
+      let bounds = projectedBounds.get(node);
+      if (!bounds || bounds.raw !== raw) {
+        const [x1, x2, y1, y2, h] = raw.split(' ').map(Number);
+        bounds = {
+          raw, x1, x2, y1, y2, depth: x1 + x2 + y1 + y2,
+          u1: x1 - y2 - .4, u2: x2 - y1 + .4,
+          v1: x1 + y1 - 2 * h - .5, v2: x2 + y2 + .5,
+        };
+        projectedBounds.set(node, bounds);
+      }
+      return { ...bounds, node, hidden: node.dataset.occluded === 'true', incoming: 0, after: [] };
     }).sort((a, b) => a.depth - b.depth);
     const behind = (a, b) => a.x2 <= b.x1 || a.y2 <= b.y1;
     const sweep = items.filter(item => !item.hidden).sort((a, b) => a.u1 - b.u1);
@@ -33,12 +38,46 @@
       }
     }
     // Stable back-to-front order; center depth breaks ambiguous/cyclic cases.
-    const pending = new Set(items);
-    for (let i = 0; pending.size; i++) {
-      const item = items.find(n => pending.has(n) && n.incoming === 0)
-                || items.find(n => pending.has(n));
-      pending.delete(item);
-      for (const front of item.after) front.incoming--;
+    // Min-heap of ready indices preserves the original stable depth priority.
+    const ready = [], done = new Set();
+    items.forEach((item, i) => { item.rank = i; });
+    function push(rank) {
+      let i = ready.length;
+      ready.push(rank);
+      while (i > 0) {
+        const parent = (i - 1) >> 1;
+        if (ready[parent] <= rank) break;
+        ready[i] = ready[parent];
+        i = parent;
+      }
+      ready[i] = rank;
+    }
+    function pop() {
+      const first = ready[0], last = ready.pop();
+      if (ready.length) {
+        let i = 0;
+        while (2 * i + 1 < ready.length) {
+          let child = 2 * i + 1;
+          if (child + 1 < ready.length && ready[child + 1] < ready[child]) child++;
+          if (ready[child] >= last) break;
+          ready[i] = ready[child];
+          i = child;
+        }
+        ready[i] = last;
+      }
+      return first;
+    }
+    for (const item of items) if (!item.incoming) push(item.rank);
+    let fallback = 0;
+    for (let i = 0; i < items.length; i++) {
+      while (ready.length && done.has(ready[0])) pop();
+      while (done.has(fallback)) fallback++;
+      const rank = ready.length ? pop() : fallback;
+      const item = items[rank];
+      done.add(rank);
+      for (const front of item.after) {
+        if (--front.incoming === 0 && !done.has(front.rank)) push(front.rank);
+      }
       if (layer.children[i] !== item.node) {
         layer.insertBefore(item.node, layer.children[i] || null);
       }
