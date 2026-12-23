@@ -1,7 +1,7 @@
 # Core state
 Branch: mesh-core | Candidate: 0_0_1 | Previous: 0_0_0 | Accepted baseline: none
-Status: C01–C08, RM01–RM07, HP01–HP13, E01–E07, U01–U03 implemented/reviewed in source; PC validation pending.
-Next: Implement HP14 and integrate existing HP13 as one presentation milestone per PROJECT.md. HP13 source implementation reported; HP14 pending. U04–U09 deferred. Owner PC validation after combined milestone. No PASS.
+Status: C01–C08, RM01–RM07, HP01–HP14, E01–E07, U01–U03 implemented/reviewed in source; PC validation pending.
+Next: Owner PC validation of combined HP13–HP14 junction cards and candidate 0_0_1; U04–U09 remain deferred pending approval. No PASS.
 Five independent headless worlds; Home/Observation share sources/status; Settings J01–J05; Control, HTTP selection and safe recovery J01 only. Camera AI deferred. No physical actuation without separate safety validation and explicit authorization; no public-road actuation.
 Completed implementation details: PROJECT and Git history. T01/T02/T06–T12 workflow in AGENTS and ARCHITECTURE; structural refactoring T03–T05 deferred until PC acceptance.
 

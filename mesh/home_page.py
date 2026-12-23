@@ -247,6 +247,20 @@ def render_home_page() -> None:
         for element in (svg_wrapper, zoom_in, zoom_out):
             element.set_visibility(not visible)
 
+    def _apply_card_mode() -> None:
+        focused = state["active_3d_id"]
+        for key, refs in card_refs.items():
+            if focused is not None:
+                is_focused = key == focused
+                display.visible(refs["card"], is_focused)
+                display.visible(refs["details_box"], is_focused)
+                display.prop(refs["expand_btn"], "icon", "expand_less" if is_focused else "expand_more")
+            else:
+                display.visible(refs["card"], True)
+                is_open = key == state["expanded_id"]
+                display.visible(refs["details_box"], is_open)
+                display.prop(refs["expand_btn"], "icon", "expand_less" if is_open else "expand_more")
+
     def _dispose_3d() -> None:
         timer = state["render_timer"]
         if timer is not None:
@@ -261,6 +275,7 @@ def render_home_page() -> None:
         scene_container.clear()
         scene_layer.props(remove="data-scene-id")
         _show_scene(False)
+        _apply_card_mode()
 
     def _sync_3d() -> None:
         scene = state["scene"]
@@ -306,6 +321,8 @@ def render_home_page() -> None:
         state["ped_lamps"] = ped_lamps
         state["active_3d_id"] = jid
         display.text(mode_badge, f"{jid} · 3D")
+        _apply_card_mode()
+        card_warnings[jid] = _refresh_card(jid, summarize_observation(_read_frame(jid, layout.selected_interval_s)))
         _sync_3d()
         state["render_timer"] = ui.timer(layout.scene_interval_s, _sync_3d, active=state["page_visible"])
 
@@ -404,6 +421,7 @@ def render_home_page() -> None:
             map_frames.clear()
         now = monotonic_now()
         show_map = state["scene"] is None
+        focused = state["active_3d_id"]
         for jid in junctions:
             interval = layout.selected_interval_s if jid == state["selected_id"] else layout.overview_interval_s
             card_due = force or now - last_card_refresh.get(jid, -math.inf) >= interval - 0.01
@@ -412,7 +430,10 @@ def render_home_page() -> None:
             snap = _read_frame(jid, layout.selected_interval_s)
             summary = summarize_observation(snap)
             if card_due:
-                card_warnings[jid] = _refresh_card(jid, summary)
+                if focused is None or jid == focused:
+                    card_warnings[jid] = _refresh_card(jid, summary)
+                else:
+                    card_warnings[jid] = None if summary.live else f"{jid} · {summary.freshness_text}"
                 last_card_refresh[jid] = now
             if show_map:
                 _refresh_map(jid, snap, summary)
