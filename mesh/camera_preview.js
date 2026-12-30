@@ -1,7 +1,11 @@
 (() => {
-  // HP18 / HP18-F01 bounded shared-scene optical camera preview adapter.
+  // HP18 / HP18-F01 / HP19 bounded shared-scene optical camera preview + detection overlay adapter.
   // Resolves THREE from NiceGUI's registered "nicegui-scene" ESM module (three ^0.187.0)
   // and reuses the active ui.scene WebGLRenderer/Scene without duplicate contexts.
+  //
+  // HP19.03 occlusion note: inter-object occlusion uses a bounded front-to-back 9-point
+  // sample test against strictly closer entities' projected boxes (O(N^2) over <=60 entities,
+  // zero extra render passes). Static mesh silhouettes/cutouts are not per-pixel segmented.
   if (window.meshCameraPreviews) return;
 
   let cachedThree = null;
@@ -24,6 +28,18 @@
     return pendingThree;
   }
 
+  // Oriented 3D box edge index pairs (8 corners: x sign bit 0, y sign bit 1, z sign bit 2).
+  const BOX_EDGES = [
+    [0, 1], [2, 3], [4, 5], [6, 7],
+    [0, 2], [1, 3], [4, 6], [5, 7],
+    [0, 4], [1, 5], [2, 6], [3, 7],
+  ];
+  const SAMPLE_UV = [
+    [0.5, 0.5],
+    [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8],
+    [0.5, 0.2], [0.5, 0.8], [0.2, 0.5], [0.8, 0.5],
+  ];
+
   const active = {
     sceneId: null,
     generation: 0,
@@ -40,6 +56,13 @@
     tmpViewport: null,
     tmpScissor: null,
     tmpColor: null,
+    // Preallocated scratch buffers for HP19 projection (zero per-frame unbounded allocation).
+    cornersX: new Float64Array(8),
+    cornersY: new Float64Array(8),
+    cornersZ: new Float64Array(8),
+    projectedPool: [],
+    detectionSource: 'sim_tracking',
+    detections: [],
     renderer: null,
     scene: null,
     failed: false,
@@ -93,6 +116,8 @@
     active.tmpViewport = null;
     active.tmpScissor = null;
     active.tmpColor = null;
+    active.detections = [];
+    active.projectedPool.length = 0;
     active.renderer = null;
     active.scene = null;
     active.sceneId = null;
@@ -135,6 +160,200 @@
     }
     if (!mainCamera || typeof mainCamera.clone !== 'function') return 'Missing camera.clone';
     return null;
+  }
+
+  // Project a view-space point (vx, vy, vz <= -near) into pixel coordinates using projMatrix elements.
+  function projectViewPoint(vx, vy, vz, p, w, h, out) {
+    const cx = p[0] * vx + p[4] * vy + p[8] * vz + p[12];
+    const cy = p[1] * vx + p[5] * vy + p[9] * vz + p[13];
+    const cw = p[3] * vx + p[7] * vy + p[11] * vz + p[15];
+    if (cw <= 1e-6) return false;
+    const nx = cx / cw;
+    const ny = cy / cw;
+    const px = (nx * 0.5 + 0.5) * w;
+    const py = (0.5 - ny * 0.5) * h;
+    if (px < out.minX) out.minX = px;
+    if (px > out.maxX) out.maxX = px;
+    if (py < out.minY) out.minY = py;
+    if (py > out.maxY) out.maxY = py;
+    return true;
+  }
+
+  // HP19.01–HP19.04: project oriented 3D boxes, clip near plane & viewport, filter occluded entities, draw labels.
+  function drawOverlay(i) {
+    const cam = active.cameras[i];
+    const ctx = active.contexts[i];
+    const spec = active.specs[i];
+    const items = active.detections;
+    if (!cam || !ctx || !spec || !items || items.length === 0) return;
+
+    const w = spec.width;
+    const h = spec.height;
+    const source = active.detectionSource;
+
+    // Modular boundary (HP19.07): future physical AI 2D detections can render directly without 3D projection.
+    if (source === 'ai_camera') {
+      drawBoxList(ctx, items, w, h);
+      return;
+    }
+
+    cam.updateMatrixWorld();
+    const vm = cam.matrixWorldInverse.elements;
+    const pm = cam.projectionMatrix.elements;
+    const near = cam.near || 0.05;
+    const cxArr = active.cornersX;
+    const cyArr = active.cornersY;
+    const czArr = active.cornersZ;
+
+    const boxes = active.projectedPool;
+    let count = 0;
+
+    for (let idx = 0; idx < items.length; idx += 1) {
+      const it = items[idx];
+      const hl = (it.length || 1) * 0.5;
+      const hw = (it.width || 1) * 0.5;
+      const hh = (it.height || 1) * 0.5;
+      const cosH = Math.cos(it.heading || 0);
+      const sinH = Math.sin(it.heading || 0);
+
+      let anyInFront = false;
+      let depthSum = 0;
+      for (let c = 0; c < 8; c += 1) {
+        const lx = (c & 1) ? hl : -hl;
+        const ly = (c & 2) ? hw : -hw;
+        const lz = (c & 4) ? hh : -hh;
+        const wx = it.x + lx * cosH - ly * sinH;
+        const wy = it.y + lx * sinH + ly * cosH;
+        const wz = it.z + lz;
+        const vx = vm[0] * wx + vm[4] * wy + vm[8] * wz + vm[12];
+        const vy = vm[1] * wx + vm[5] * wy + vm[9] * wz + vm[13];
+        const vz = vm[2] * wx + vm[6] * wy + vm[10] * wz + vm[14];
+        cxArr[c] = vx;
+        cyArr[c] = vy;
+        czArr[c] = vz;
+        if (vz <= -near) anyInFront = true;
+        depthSum += -vz;
+      }
+      if (!anyInFront) continue;
+
+      let rec = boxes[count];
+      if (!rec) {
+        rec = { minX: 0, minY: 0, maxX: 0, maxY: 0, depth: 0, label: '', color: '', textColor: '' };
+        boxes[count] = rec;
+      }
+      rec.minX = Infinity;
+      rec.minY = Infinity;
+      rec.maxX = -Infinity;
+      rec.maxY = -Infinity;
+
+      let anyProjected = false;
+      // Project corners in front of the near plane.
+      for (let c = 0; c < 8; c += 1) {
+        if (czArr[c] <= -near) {
+          if (projectViewPoint(cxArr[c], cyArr[c], czArr[c], pm, w, h, rec)) anyProjected = true;
+        }
+      }
+      // Clip any edge intersecting the near plane vz = -near.
+      for (let e = 0; e < 12; e += 1) {
+        const a = BOX_EDGES[e][0];
+        const b = BOX_EDGES[e][1];
+        const za = czArr[a];
+        const zb = czArr[b];
+        const inA = za <= -near;
+        const inB = zb <= -near;
+        if (inA === inB) continue;
+        const t = (-near - za) / (zb - za);
+        const vx = cxArr[a] + (cxArr[b] - cxArr[a]) * t;
+        const vy = cyArr[a] + (cyArr[b] - cyArr[a]) * t;
+        if (projectViewPoint(vx, vy, -near, pm, w, h, rec)) anyProjected = true;
+      }
+      if (!anyProjected) continue;
+
+      // Clip to preview image boundaries.
+      const x1 = Math.max(0, rec.minX);
+      const y1 = Math.max(0, rec.minY);
+      const x2 = Math.min(w, rec.maxX);
+      const y2 = Math.min(h, rec.maxY);
+      if (x2 - x1 < 3 || y2 - y1 < 3) continue;
+
+      rec.minX = x1;
+      rec.minY = y1;
+      rec.maxX = x2;
+      rec.maxY = y2;
+      rec.depth = depthSum * 0.125;
+      rec.label = it.label;
+      rec.color = it.color;
+      rec.textColor = it.textColor || '#ffffff';
+      count += 1;
+    }
+
+    if (count === 0) return;
+
+    // Trim slice view and sort front-to-back by average view-space depth for occlusion check.
+    const visible = boxes.slice(0, count);
+    visible.sort((a, b) => a.depth - b.depth);
+
+    const drawList = [];
+    for (let a = 0; a < visible.length; a += 1) {
+      const box = visible[a];
+      const bw = box.maxX - box.minX;
+      const bh = box.maxY - box.minY;
+      let occluded = true;
+      for (let s = 0; s < SAMPLE_UV.length; s += 1) {
+        const px = box.minX + bw * SAMPLE_UV[s][0];
+        const py = box.minY + bh * SAMPLE_UV[s][1];
+        let covered = false;
+        for (let b = 0; b < a; b += 1) {
+          const occ = visible[b];
+          if (px >= occ.minX && px <= occ.maxX && py >= occ.minY && py <= occ.maxY) {
+            covered = true;
+            break;
+          }
+        }
+        if (!covered) {
+          occluded = false;
+          break;
+        }
+      }
+      if (!occluded) drawList.push(box);
+    }
+
+    // Draw farthest-to-nearest so closer labels sit cleanly on top.
+    drawList.reverse();
+    drawBoxList(ctx, drawList, w, h);
+  }
+
+  function drawBoxList(ctx, list, w, h) {
+    ctx.save();
+    ctx.font = '600 10px system-ui, -apple-system, sans-serif';
+    ctx.textBaseline = 'middle';
+    const labelH = 14;
+    const padX = 4;
+
+    for (let i = 0; i < list.length; i += 1) {
+      const b = list[i];
+      const x = Math.round(b.minX) + 0.5;
+      const y = Math.round(b.minY) + 0.5;
+      const bw = Math.max(1, Math.round(b.maxX - b.minX));
+      const bh = Math.max(1, Math.round(b.maxY - b.minY));
+
+      ctx.strokeStyle = b.color;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x, y, bw, bh);
+
+      if (!b.label) continue;
+      const textW = Math.ceil(ctx.measureText(b.label).width);
+      const tagW = Math.min(w, textW + padX * 2);
+      const tagX = Math.max(0, Math.min(w - tagW, Math.floor(b.minX)));
+      // Place label above box when space permits; otherwise tuck inside top edge.
+      const tagY = b.minY >= labelH + 1 ? Math.floor(b.minY - labelH - 1) : Math.max(0, Math.min(h - labelH, Math.floor(b.minY)));
+
+      ctx.fillStyle = b.color;
+      ctx.fillRect(tagX, tagY, tagW, labelH);
+      ctx.fillStyle = b.textColor || '#ffffff';
+      ctx.fillText(b.label, tagX + padX, tagY + labelH * 0.5 + 0.5, tagW - padX * 2);
+    }
+    ctx.restore();
   }
 
   function renderOne(i) {
@@ -196,6 +415,13 @@
         dst.set(src.subarray(srcOff, srcOff + rowBytes), dstOff);
       }
       ctx.putImageData(img, 0, 0);
+
+      // Isolate overlay errors so preview image & main 3D stay intact (HP19.06).
+      try {
+        drawOverlay(i);
+      } catch (ovErr) {
+        console.warn('MD-01 overlay draw failed:', ovErr);
+      }
       return { ok: true, reason: null };
     } catch (err) {
       console.warn('MD-01 preview render failed:', err);
@@ -283,7 +509,6 @@
     }
     if (gen !== active.generation) return;
 
-    // Re-check element after async import to avoid binding to a disposed/replaced scene.
     const liveComp = resolveSceneElement(cfg.sceneId);
     if (!liveComp || liveComp.scene !== scene || liveComp.renderer !== renderer) {
       return;
@@ -301,6 +526,8 @@
       active.scene = scene;
       active.specs = cfg.specs;
       active.live = Boolean(cfg.live);
+      active.detectionSource = cfg.detectionSource || 'sim_tracking';
+      active.detections = Array.isArray(cfg.detections) ? cfg.detections : [];
       active.tmpViewport = new THREE.Vector4();
       active.tmpScissor = new THREE.Vector4();
       active.tmpColor = new THREE.Color();
@@ -345,10 +572,17 @@
     }
   }
 
+  function setDetections(sceneId, source, items) {
+    if (String(active.sceneId) !== String(sceneId)) return;
+    active.detectionSource = source || 'sim_tracking';
+    active.detections = Array.isArray(items) ? items : [];
+  }
+
   function setLive(sceneId, live, statusText) {
     if (String(active.sceneId) !== String(sceneId)) return;
     active.live = Boolean(live);
     if (!active.live) {
+      active.detections = [];
       for (let i = 0; i < active.contexts.length; i += 1) {
         const c = active.canvases[i];
         if (c) clearCanvas(active.contexts[i], c.width, c.height);
@@ -357,5 +591,5 @@
     }
   }
 
-  window.meshCameraPreviews = { start, setLive, stop };
+  window.meshCameraPreviews = { start, setDetections, setLive, stop };
 })();

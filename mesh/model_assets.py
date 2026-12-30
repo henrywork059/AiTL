@@ -109,6 +109,38 @@ def road_user_model(kind: str, entity_id: int) -> str | None:
     return f"/mesh-vehicle/{name}/{paint}.gltf" if model_url(name) else None
 
 
+# HP19.02 class labels and contrasting badge colours for existing simulation assets.
+# Emergency slot is reserved for future support without inventing simulation entities.
+DETECTION_STYLES: dict[str, tuple[str, str]] = {
+    "Car": ("#16a34a", "#ffffff"),
+    "SUV": ("#16a34a", "#ffffff"),
+    "Bus": ("#ea580c", "#ffffff"),
+    "Minibus": ("#ea580c", "#ffffff"),
+    "Truck": ("#eab308", "#0f172a"),
+    "Pedestrian": ("#2563eb", "#ffffff"),
+    "Emergency": ("#dc2626", "#ffffff"),
+}
+
+_MODEL_DETECTION_CLASS: dict[str, str] = {
+    "LP-H01-R3": "Car",
+    "LP-S01-R1": "Car",
+    "LP-U01-R1": "SUV",
+    "LP-DB01-R1": "Bus",
+    "LP-V01-R1": "Minibus",
+    "LP-LG01-R1": "Truck",
+}
+
+
+def detection_class(kind: str, entity_id: int) -> tuple[str, str, str]:
+    """Return (class_name, outline_color, text_color) for an existing entity."""
+    if kind == "pedestrian":
+        cls = "Pedestrian"
+    else:
+        cls = _MODEL_DETECTION_CLASS.get(vehicle_model_name(entity_id), "Car")
+    color, text_color = DETECTION_STYLES[cls]
+    return cls, color, text_color
+
+
 class Aspect:
     """One independently coloured lens or group of pedestrian-symbol parts."""
 

@@ -9,7 +9,7 @@ from nicegui import ui
 
 from core.geometry import DEFAULT_GEOMETRY
 from mesh.contracts import ObservationSnapshot
-from mesh.model_assets import build_signal, model_url, road_user_model, vehicle_faces
+from mesh.model_assets import build_signal, detection_class, model_url, road_user_model, vehicle_faces
 
 _OFF = "#1e293b"
 _RED = "#ef4444"
@@ -222,3 +222,36 @@ def sync_scene_entities(
             entity_nodes[ent.id] = node
         node.move(x, y, z)
         node.rotate(math.pi / 2 if url else 0, 0, heading)
+
+
+def build_detection_items(snap: ObservationSnapshot) -> list[dict[str, Any]]:
+    """Build source-tagged simulated tracking box records from an authoritative snapshot.
+
+    No confidence scores or invented classes are emitted (HP19.02).
+    """
+    g = DEFAULT_GEOMETRY
+    items: list[dict[str, Any]] = []
+    for ent in snap.entities:
+        x = ent.x if ent.x is not None else ent.position - g.road_half
+        y = ent.y if ent.y is not None else 0.0
+        heading = ent.heading if ent.heading is not None else 0.0
+        length = ent.length if ent.length is not None else (g.ped_length if ent.kind == "pedestrian" else g.vehicle_length)
+        width = ent.width if ent.width is not None else (g.ped_width if ent.kind == "pedestrian" else g.vehicle_width)
+        height = ent.height if ent.height is not None else (g.ped_height if ent.kind == "pedestrian" else g.vehicle_height)
+        ground = .11 if ent.kind == "pedestrian" and abs(y) > g.carriageway_half else .025
+        cls, color, text_color = detection_class(ent.kind, ent.id)
+        items.append({
+            "id": ent.id,
+            "cls": cls,
+            "label": f"{cls} · ID {ent.id:03d}",
+            "color": color,
+            "textColor": text_color,
+            "x": x,
+            "y": y,
+            "z": ground + height / 2.0,
+            "length": length,
+            "width": width,
+            "height": height,
+            "heading": heading,
+        })
+    return items

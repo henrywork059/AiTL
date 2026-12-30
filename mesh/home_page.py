@@ -14,7 +14,7 @@ from mesh.controller import get_controller_service
 from mesh.controls import DisplayUpdates, status_badge
 from mesh.contracts import EntityState, ObservationSnapshot, is_fresh, monotonic_now
 from mesh.obs_provider import ObservationSummary, phase_label, presentation_provider, read_presentation_snapshot, source_label, summarize_observation
-from mesh.sim_page import DEFAULT_CAMERA_POSITION, _build_signals, _build_static_road, md01_camera_specs, reset_scene_camera, sync_scene_entities
+from mesh.sim_page import DEFAULT_CAMERA_POSITION, _build_signals, _build_static_road, build_detection_items, md01_camera_specs, reset_scene_camera, sync_scene_entities
 
 
 _MAP_GESTURES = Path(__file__).with_name("city_gestures.js").read_text(encoding="utf-8")
@@ -204,7 +204,7 @@ def render_home_page() -> None:
                             'background:#475569;padding:1px 6px;border-radius:999px;">Waiting</span>'
                         )
                     ui.html(f'<canvas data-md01-canvas="{idx}" class="mesh-cam-canvas" aria-label="{spec["label"]} preview"></canvas>').classes("w-full")
-            ui.label("Rendered simulation imagery · no AI").classes("text-[10px] text-slate-500")
+            ui.label("Simulated tracking · not AI inference").classes("text-[10px] text-slate-500")
 
         # Floating junction information cards (right stack)
         card_refs: dict[str, dict[str, Any]] = {}
@@ -338,6 +338,11 @@ def render_home_page() -> None:
             sync_scene_entities(scene, snap, state["veh_lamps"], state["ped_lamps"],
                                 state["entity_nodes"], previous=previous)
             state["scene_frame"] = snap
+            ui.run_javascript(
+                f"window.meshCameraPreviews?.setDetections({json.dumps(scene.id)}, 'sim_tracking', "
+                + json.dumps(build_detection_items(snap))
+                + ")"
+            )
 
     def _activate_3d(jid: str) -> None:
         if state["active_3d_id"] == jid or jid not in junctions:
@@ -362,12 +367,15 @@ def render_home_page() -> None:
         _apply_card_mode()
         card_warnings[jid] = _refresh_card(jid, summarize_observation(_read_frame(jid, layout.selected_interval_s)))
         _sync_3d()
+        init_frame = state["scene_frame"]
         ui.run_javascript(
             "window.meshCameraPreviews?.start("
             + json.dumps({
                 "sceneId": scene.id,
                 "live": bool(state.get("preview_live")),
                 "specs": cam_specs,
+                "detectionSource": "sim_tracking",
+                "detections": build_detection_items(init_frame) if init_frame is not None else [],
             })
             + ")"
         )
