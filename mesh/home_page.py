@@ -362,10 +362,14 @@ def render_home_page() -> None:
         parts.append("</svg>")
         return "".join(parts)
 
+    phys_slot_keys: dict[int, tuple[Any, ...]] = {}
+    phys_slot_owned: dict[int, bool] = {}
+
     def _sync_physical_cameras(jid: str) -> None:
         from mesh.physical_camera import get_physical_camera_manager
 
         mgr = get_physical_camera_manager()
+        scene = state["scene"]
         any_phys = False
         now = monotonic_now()
         last_phys = state.get("last_phys_sync", 0.0)
@@ -377,15 +381,53 @@ def render_home_page() -> None:
             pos = spec["label"]
             worker = mgr.get_for_slot(jid, pos)
             if worker is None:
-                cam_sim_canvases[idx].set_visibility(True)
-                cam_phys_views[idx].set_visibility(False)
-                cam_phys_overlays[idx].set_visibility(False)
+                if phys_slot_owned.get(idx, False):
+                    # U07-F02: release physical badge ownership and restore simulated badge immediately.
+                    phys_slot_owned[idx] = False
+                    phys_slot_keys.pop(idx, None)
+                    sim_live = bool(state.get("preview_live"))
+                    sim_text = "SIM LIVE" if sim_live else "Waiting"
+                    sim_bg = "#15803d" if sim_live else "#475569"
+                    cam_phys_badges[idx].set_content(
+                        f'<span data-md01-status="{idx}" style="font-size:10px;font-weight:600;color:#fff;'
+                        f'background:{sim_bg};padding:1px 6px;border-radius:999px;">{sim_text}</span>'
+                    )
+                    cam_sim_canvases[idx].set_visibility(True)
+                    cam_phys_views[idx].set_visibility(False)
+                    cam_phys_overlays[idx].set_visibility(False)
+                    # U07-F03: resume simulated offscreen rendering for this slot.
+                    if scene is not None:
+                        ui.run_javascript(
+                            f"window.meshCameraPreviews?.setSlotEnabled({json.dumps(scene.id)}, {idx}, true)"
+                        )
                 continue
+
             any_phys = True
-            cam_sim_canvases[idx].set_visibility(False)
+            if not phys_slot_owned.get(idx, False):
+                phys_slot_owned[idx] = True
+                cam_sim_canvases[idx].set_visibility(False)
+                # U07-F03: suspend simulated offscreen rendering for this physical-owned slot.
+                if scene is not None:
+                    ui.run_javascript(
+                        f"window.meshCameraPreviews?.setSlotEnabled({json.dumps(scene.id)}, {idx}, false)"
+                    )
+
             feed_state, _ = worker.feed_state()
             pkt = worker.latest_frame()
             obs = worker.observation()
+            # U07-F04: suppress unchanged DOM updates while preserving freshness, delayed AI, and reconnects.
+            slot_key = (
+                worker.config.camera_id,
+                feed_state,
+                pkt.seq if pkt is not None else None,
+                obs.frame_seq,
+                obs.validity,
+                len(obs.detections),
+            )
+            if phys_slot_keys.get(idx) == slot_key:
+                continue
+            phys_slot_keys[idx] = slot_key
+
             bg = "#15803d" if feed_state in ("AI LIVE", "CAMERA LIVE") else ("#b45309" if feed_state == "STALE" else "#b91c1c")
             cam_phys_badges[idx].set_content(
                 f'<span data-md01-status="{idx}" data-phys-owner="1" style="font-size:10px;font-weight:600;color:#fff;'
@@ -394,7 +436,6 @@ def render_home_page() -> None:
             if pkt is not None and feed_state in ("AI LIVE", "CAMERA LIVE"):
                 cam_phys_views[idx].set_visibility(True)
                 cam_phys_views[idx].props(f'src="/mesh-camera/{worker.config.camera_id}.jpg?seq={pkt.seq}"')
-                # Only overlay detections that match the current fresh frame sequence (U07.05).
                 if feed_state == "AI LIVE" and obs.frame_seq == pkt.seq and obs.detections:
                     cam_phys_overlays[idx].set_content(_physical_overlay_svg(obs))
                     cam_phys_overlays[idx].set_visibility(True)

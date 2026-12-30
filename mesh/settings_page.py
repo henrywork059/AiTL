@@ -95,7 +95,8 @@ def render_settings_page() -> None:
                             status_badge(status.state, tone=tone)
 
         _refresh_health()
-        ui.timer(1.0, _refresh_health)
+        health_timer = ui.timer(1.0, _refresh_health)
+        ui.context.client.on_disconnect(lambda: health_timer.cancel())
 
     with section_card("Physical Cameras (Observation-Only)"):
         from mesh.physical_camera import PhysicalCameraConfig, get_physical_camera_manager

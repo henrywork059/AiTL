@@ -53,6 +53,7 @@
     contexts: [],
     specs: [],
     lastFrameMs: [],
+    slotEnabled: [],
     tmpViewport: null,
     tmpScissor: null,
     tmpColor: null,
@@ -113,6 +114,7 @@
     active.contexts = [];
     active.specs = [];
     active.lastFrameMs = [];
+    active.slotEnabled = [];
     active.tmpViewport = null;
     active.tmpScissor = null;
     active.tmpColor = null;
@@ -452,6 +454,7 @@
     if (gen !== active.generation || active.failed) return;
     if (active.live && !document.hidden) {
       for (let i = 0; i < active.specs.length; i += 1) {
+        if (active.slotEnabled[i] === false) continue;
         const minDt = 1000 / Math.max(1, active.specs[i].maxFps || 15);
         if (ts - (active.lastFrameMs[i] || 0) >= minDt) {
           active.lastFrameMs[i] = ts;
@@ -561,6 +564,7 @@
         active.buffers.push(buf);
         active.imageDatas.push(img);
         active.lastFrameMs.push(0);
+        active.slotEnabled.push(true);
         setBadge(i, active.live ? 'Starting…' : 'Waiting', active.live ? 'info' : 'neutral');
       }
 
@@ -578,6 +582,20 @@
     active.detections = Array.isArray(items) ? items : [];
   }
 
+  function setSlotEnabled(sceneId, index, enabled) {
+    if (String(active.sceneId) !== String(sceneId)) return;
+    if (index < 0 || index >= active.specs.length) return;
+    const next = Boolean(enabled);
+    if (active.slotEnabled[index] === next) return;
+    active.slotEnabled[index] = next;
+    if (next) {
+      active.lastFrameMs[index] = 0;
+    } else {
+      const c = active.canvases[index];
+      if (c) clearCanvas(active.contexts[index], c.width, c.height);
+    }
+  }
+
   function setLive(sceneId, live, statusText) {
     if (String(active.sceneId) !== String(sceneId)) return;
     active.live = Boolean(live);
@@ -591,5 +609,5 @@
     }
   }
 
-  window.meshCameraPreviews = { start, setDetections, setLive, stop };
+  window.meshCameraPreviews = { start, setDetections, setSlotEnabled, setLive, stop };
 })();
