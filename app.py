@@ -10,6 +10,7 @@ from nicegui import app, ui
 from mesh.config import AppConfig, load_config
 from mesh.logging_setup import configure_logging, install_error_handlers
 from mesh.model_assets import MODEL_DIR, MODEL_ROUTE, mount_vehicle_variants
+from mesh.physical_camera import get_physical_camera_manager, mount_physical_camera_routes
 from mesh.registry import ModuleRegistry, register_default_modules
 
 
@@ -23,6 +24,7 @@ def create_app(config: AppConfig | None = None) -> tuple[AppConfig, ModuleRegist
         app.add_static_files(MODEL_ROUTE, MODEL_DIR)
 
     mount_vehicle_variants(app)
+    mount_physical_camera_routes(app)
     registry = ModuleRegistry()
     register_default_modules(registry)
     registry.mount_pages()
@@ -45,6 +47,7 @@ def create_app(config: AppConfig | None = None) -> tuple[AppConfig, ModuleRegist
         from mesh.controller import get_controller_service
         from mesh.sim_backend import get_simulation_services
 
+        get_physical_camera_manager().stop_all()
         get_controller_service().stop()
         for svc in get_simulation_services().values():
             svc.stop()

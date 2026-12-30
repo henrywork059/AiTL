@@ -192,19 +192,37 @@ def render_home_page() -> None:
         ).props('data-mesh-cam-card="1"')
         cam_card.set_visibility(False)
         cam_labels: list[Any] = []
+        cam_sim_canvases: list[Any] = []
+        cam_phys_views: list[Any] = []
+        cam_phys_overlays: list[Any] = []
+        cam_phys_badges: list[Any] = []
+        cam_footer = None
         with cam_card:
-            ui.label("Simulated Cameras").classes("text-xs font-semibold uppercase tracking-wide text-slate-600")
+            ui.label("Cameras").classes("text-xs font-semibold uppercase tracking-wide text-slate-600")
             for idx, spec in enumerate(cam_specs):
                 with ui.column().classes("w-full gap-1"):
                     with ui.row().classes("w-full items-center justify-between gap-1"):
                         lbl = ui.label(spec["label"]).classes("text-xs font-semibold text-slate-800")
                         cam_labels.append(lbl)
-                        ui.html(
+                        p_badge = ui.html(
                             f'<span data-md01-status="{idx}" style="font-size:10px;font-weight:600;color:#fff;'
                             'background:#475569;padding:1px 6px;border-radius:999px;">Waiting</span>'
                         )
-                    ui.html(f'<canvas data-md01-canvas="{idx}" class="mesh-cam-canvas" aria-label="{spec["label"]} preview"></canvas>').classes("w-full")
-            ui.label("Simulated tracking · not AI inference").classes("text-[10px] text-slate-500")
+                        cam_phys_badges.append(p_badge)
+                    with ui.element("div").classes("relative w-full"):
+                        sim_c = ui.html(
+                            f'<canvas data-md01-canvas="{idx}" class="mesh-cam-canvas" aria-label="{spec["label"]} preview"></canvas>'
+                        ).classes("w-full")
+                        cam_sim_canvases.append(sim_c)
+                        phys_img = ui.element("img").classes(
+                            "mesh-cam-canvas object-contain bg-slate-950"
+                        ).props(f'alt="{spec["label"]} physical feed" data-phys-cam="{idx}"')
+                        phys_img.set_visibility(False)
+                        cam_phys_views.append(phys_img)
+                        phys_ov = ui.html("").classes("absolute inset-0 pointer-events-none")
+                        phys_ov.set_visibility(False)
+                        cam_phys_overlays.append(phys_ov)
+            cam_footer = ui.label("SIM TRACKING · simulated imagery, not AI inference").classes("text-[10px] text-slate-500")
 
         # Floating junction information cards (right stack)
         card_refs: dict[str, dict[str, Any]] = {}
@@ -306,11 +324,96 @@ def render_home_page() -> None:
         _show_scene(False)
         _apply_card_mode()
 
+    def _physical_overlay_svg(obs: Any) -> str:
+        if obs is None or not obs.detections or not obs.image_width or not obs.image_height:
+            return ""
+        from mesh.physical_camera import DETECTION_CLASS_COLORS
+
+        w, h = obs.image_width, obs.image_height
+        parts = [
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" '
+            'style="width:100%;height:100%;display:block;">'
+        ]
+        for det in obs.detections:
+            color, txt_color = DETECTION_CLASS_COLORS.get(det.class_name, ("#16a34a", "#ffffff"))
+            x1 = max(0.0, min(float(w), det.bbox.x1))
+            y1 = max(0.0, min(float(h), det.bbox.y1))
+            x2 = max(0.0, min(float(w), det.bbox.x2))
+            y2 = max(0.0, min(float(h), det.bbox.y2))
+            bw, bh = x2 - x1, y2 - y1
+            if bw < 2 or bh < 2:
+                continue
+            conf_txt = f" {det.confidence * 100:.0f}%" if det.confidence is not None else ""
+            label = f"{det.class_name} · ID {det.track_id:03d}{conf_txt}"
+            tag_h = max(14, int(h * 0.045))
+            tag_y = y1 - tag_h if y1 >= tag_h else y1
+            parts.append(
+                f'<rect x="{x1:.1f}" y="{y1:.1f}" width="{bw:.1f}" height="{bh:.1f}" '
+                f'fill="none" stroke="{color}" stroke-width="2"/>'
+            )
+            parts.append(
+                f'<rect x="{x1:.1f}" y="{tag_y:.1f}" width="{min(w - x1, len(label) * 7.2 + 8):.1f}" '
+                f'height="{tag_h}" fill="{color}"/>'
+            )
+            parts.append(
+                f'<text x="{x1 + 4:.1f}" y="{tag_y + tag_h * 0.72:.1f}" fill="{txt_color}" '
+                f'font-size="{max(10, int(tag_h * 0.68))}" font-weight="600" font-family="system-ui,sans-serif">{label}</text>'
+            )
+        parts.append("</svg>")
+        return "".join(parts)
+
+    def _sync_physical_cameras(jid: str) -> None:
+        from mesh.physical_camera import get_physical_camera_manager
+
+        mgr = get_physical_camera_manager()
+        any_phys = False
+        now = monotonic_now()
+        last_phys = state.get("last_phys_sync", 0.0)
+        if now - last_phys < 0.2:
+            return
+        state["last_phys_sync"] = now
+
+        for idx, spec in enumerate(cam_specs):
+            pos = spec["label"]
+            worker = mgr.get_for_slot(jid, pos)
+            if worker is None:
+                cam_sim_canvases[idx].set_visibility(True)
+                cam_phys_views[idx].set_visibility(False)
+                cam_phys_overlays[idx].set_visibility(False)
+                continue
+            any_phys = True
+            cam_sim_canvases[idx].set_visibility(False)
+            feed_state, _ = worker.feed_state()
+            pkt = worker.latest_frame()
+            obs = worker.observation()
+            bg = "#15803d" if feed_state in ("AI LIVE", "CAMERA LIVE") else ("#b45309" if feed_state == "STALE" else "#b91c1c")
+            cam_phys_badges[idx].set_content(
+                f'<span data-md01-status="{idx}" data-phys-owner="1" style="font-size:10px;font-weight:600;color:#fff;'
+                f'background:{bg};padding:1px 6px;border-radius:999px;">{feed_state}</span>'
+            )
+            if pkt is not None and feed_state in ("AI LIVE", "CAMERA LIVE"):
+                cam_phys_views[idx].set_visibility(True)
+                cam_phys_views[idx].props(f'src="/mesh-camera/{worker.config.camera_id}.jpg?seq={pkt.seq}"')
+                # Only overlay detections that match the current fresh frame sequence (U07.05).
+                if feed_state == "AI LIVE" and obs.frame_seq == pkt.seq and obs.detections:
+                    cam_phys_overlays[idx].set_content(_physical_overlay_svg(obs))
+                    cam_phys_overlays[idx].set_visibility(True)
+                else:
+                    cam_phys_overlays[idx].set_visibility(False)
+            else:
+                cam_phys_views[idx].set_visibility(False)
+                cam_phys_overlays[idx].set_visibility(False)
+        if any_phys:
+            display.text(cam_footer, "Physical ESP32-CAM · observation-only (uncalibrated)")
+        else:
+            display.text(cam_footer, "SIM TRACKING · simulated imagery, not AI inference")
+
     def _sync_3d() -> None:
         scene = state["scene"]
         jid = state["active_3d_id"]
         if not state["page_visible"] or scene is None or jid is None:
             return
+        _sync_physical_cameras(jid)
         # HTTP polling is bounded to the selected-card rate, local 3D remains at 20 Hz.
         interval = layout.selected_interval_s if providers[jid].mode == "http" else 0.0
         snap = _read_frame(jid, interval)

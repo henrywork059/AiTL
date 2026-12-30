@@ -51,14 +51,17 @@ Continuous virtual movement independent of viewer; on-demand 3D scene; direct si
 - E09: Share phase-to-aspect mapping between SVG and 3D, preserving non-live dimming and clearance semantics.
 - T21: Extract HP13/HP14 card presentation only if responsibility boundaries remain clear; preserve refresh ownership and interaction behavior.
 
+### U07 — Physical camera integration and AI detection (implemented in source; hardware/PC validation pending)
+- Observation-only pipeline: ESP32-CAM HTTP MJPEG (`firmware/esp32_cam_mesh/esp32_cam_mesh.ino`, placeholder credentials, board pinout must be verified before flashing) → bounded latest-frame buffer + backoff reconnect (`mesh/physical_camera.py`) → optional lazy local YOLO detector (`MESH_YOLO_WEIGHTS`; no silent installs/downloads; `ultralytics` AGPL-3.0 / `opencv-python` Apache-2.0 **not** added to `requirements.txt`) → camera-local `IoUTracker` → `PhysicalCameraObservation` (`mesh/contracts.py`, uncalibrated metric fields explicitly unavailable) → Settings config (`mesh/settings_page.py`) + Home left camera card (`AI LIVE` / `CAMERA LIVE` / `STALE` / `DISCONNECTED` alongside `SIM TRACKING`).
+- Zero AI inference on simulation feeds, zero physical actuation, zero cloud/recording, zero cross-camera matching, zero fabricated metrics/classes. Calibration (`CameraCalibration`) is placeholder-only pending physical miniature demonstration.
+
 ## Deferred scope (owner approval required)
 - **U04**: Bounded demand-responsive policy alongside fixed-time baseline (min/max greens, pedestrian service, fairness, safe transitions).
 - **U05**: Independent controller state, leases, policy config and recovery per `J01–J07`.
 - **U06**: Topology-based multi-intersection coordination with local safety priority and stale-neighbour fallback.
-- **U07**: Physical camera AI ingestion, calibration, tracking and observation adapter (no AI on simulation feeds).
 - **U08**: Bounded durable history and comparable baseline/adaptive metrics (SQLite/CSV).
 - **U09**: Competition presentation and scenario management.
-- Platform deferrals: ESP32/hardware, advanced 3D effects, user accounts, remote access, dynamic plugins.
+- Platform deferrals: ESP32 traffic-light actuation, hardware integration, advanced 3D effects, user accounts, remote access, dynamic plugins.
 
 ## Completed history (compact; source implemented, PC validation pending)
 | Group | Scope | Key owners / notes |

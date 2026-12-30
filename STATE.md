@@ -1,12 +1,13 @@
 # Core state
 Branch: mesh-core | Candidate: 0_0_1 | Previous: 0_0_0 | Accepted baseline: none
-Status (implemented in source, not owner-validated): C01–C08, RM01–RM07, HP01–HP19, E01–E07, U01–U03.
+Status (implemented in source, not owner-validated): C01–C08, RM01–RM07, HP01–HP19, E01–E07, U01–U03, U07 (observation-only).
 Inspected: `mesh/settings_page.py` binds `J01–J07`; `MD-01-pole.gltf` `camera_optic` `(-0.068, 2.7337, 0.2222)`, tilt `6.29°`; owner-supplied NiceGUI scene source confirms `esm={'nicegui-scene': 'dist'}`, `THREE` export (`three ^0.187.0`), `getElement(sceneId)?.scene`.
-Next: Owner PC browser validation of candidate `0_0_1` (`HP13–HP19`, including `HP18-F01` previews and `HP19` detection overlays); `U04–U09` deferred pending approval. No PASS.
-Seven independent headless worlds (`J01–J07`); Home/Observation share sources/status; Settings `J01–J07`; Control, HTTP selection and safe recovery `J01` only. Camera AI deferred. No physical actuation without separate safety validation and explicit authorization; no public-road actuation.
+Next: Owner PC & ESP32-CAM validation of candidate `0_0_1` (`HP13–HP19`, `U07`); optional AI dependencies (`ultralytics`, `opencv-python`) require owner approval before adding to `requirements.txt`. `U04–U06`, `U08–U09` deferred. No PASS.
+Seven independent headless worlds (`J01–J07`); Home/Observation share sources/status; Settings `J01–J07` + physical cameras; Control, HTTP selection and safe recovery `J01` only. No physical actuation without separate safety validation and explicit authorization; no public-road actuation.
 Completed details: `PROJECT.md` and Git history. Workflow T01–T20 consolidated in `AGENTS.md`, `PROJECT.md`, `ARCHITECTURE.md` and `STATE.md`; T22–T24 active in AGENTS; E08–E09, T21 and structural refactoring T03–T05 deferred until PC acceptance.
 
 ## Pending PC acceptance
+- U07: verify ESP32-CAM board pinout and local Wi-Fi flash (`firmware/esp32_cam_mesh/esp32_cam_mesh.ino`), `/stream` + `/status`, Settings add/connect/disconnect/remove, `CAMERA LIVE` / `AI LIVE` / `STALE` / `DISCONNECTED` badges alongside `SIM TRACKING`, optional local YOLO weights (`MESH_YOLO_WEIGHTS`), stable camera-local IDs, reconnect without restart, shutdown cleanup, and zero physical actuation.
 - HP19: verify both MD-01 previews draw aligned near-plane-clipped bounding boxes/labels (`Car/SUV`, `Bus/Minibus`, `Truck`, `Pedestrian`, stable IDs, no confidence scores), independent per-camera 9-point inter-object occlusion, main-camera orbit independence, stale/pause/junction-switch clearing, `J01–J07` support and bounded performance.
 - HP18.09: browser execution of `HP18-F01` (`import('nicegui-scene')`, `Vector4`/`Color` state restore, specific capability badges), optical alignment, synchronized dual previews, source/freshness isolation, seven-junction focus lifecycle, responsive left/right cards, bounded rendering and resource disposal.
 - Verify Hong Kong green minibus cream body and green roof in city and 3D; geometry unchanged.

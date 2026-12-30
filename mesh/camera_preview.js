@@ -70,7 +70,7 @@
 
   function setBadge(index, text, tone) {
     const el = document.querySelector(`[data-md01-status="${index}"]`);
-    if (!el) return;
+    if (!el || el.dataset.physOwner === '1') return;
     el.textContent = text;
     el.dataset.tone = tone || 'neutral';
     el.style.background =

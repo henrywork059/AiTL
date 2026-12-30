@@ -142,3 +142,60 @@ class ControlLease:
         """Return True if the lease is currently valid."""
         current = monotonic_now() if now_s is None else now_s
         return self.acquired_at_monotonic <= current <= self.expires_at_monotonic
+
+
+# --- U07.06 / U07.07: Physical camera observation and calibration contracts ---
+
+CameraPosition = Literal["MD-01 A", "MD-01 B"]
+CameraFeedState = Literal["SIM TRACKING", "AI LIVE", "CAMERA LIVE", "STALE", "DISCONNECTED"]
+
+
+@dataclass(frozen=True)
+class ImageBox:
+    """Axis-aligned bounding box in image pixel coordinates (NOT calibrated road space)."""
+
+    x1: float
+    y1: float
+    x2: float
+    y2: float
+
+
+@dataclass(frozen=True)
+class CameraDetection:
+    """Single camera-local AI detection/track with actual model confidence."""
+
+    track_id: int
+    class_name: str
+    bbox: ImageBox
+    confidence: float | None = None
+
+
+@dataclass(frozen=True)
+class CameraCalibration:
+    """Placeholder contract for future physical road-plane homography and regions (U07.07)."""
+
+    calibrated: bool = False
+    homography: tuple[float, ...] | None = None
+    approach_region: tuple[tuple[float, float], ...] | None = None
+    crossing_region: tuple[tuple[float, float], ...] | None = None
+    stop_line: tuple[tuple[float, float], tuple[float, float]] | None = None
+
+
+@dataclass(frozen=True)
+class PhysicalCameraObservation:
+    """Observation-only physical camera packet; uncalibrated feeds mark metric fields unavailable."""
+
+    camera_id: str
+    junction_id: str
+    position: CameraPosition
+    source: SourceKind
+    frame_seq: int
+    frame_at_monotonic: float
+    observed_at_monotonic: float
+    validity: ValidityStatus
+    image_width: int | None
+    image_height: int | None
+    detections: tuple[CameraDetection, ...]
+    calibration: CameraCalibration = field(default_factory=CameraCalibration)
+    metric_positions_available: bool = False
+    model_name: str | None = None
