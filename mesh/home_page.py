@@ -239,7 +239,7 @@ def render_home_page() -> None:
                     src_badge = status_badge("Waiting", tone="info")
                     signal_view = ui.html(_signal_svg("unknown", False)).classes("w-full")
                     ph_label = ui.label("—").classes("text-sm font-semibold text-slate-800")
-                    with ui.row().classes("w-full items-center gap-4 text-2xl font-semibold text-slate-900"):
+                    with ui.row().classes("w-full items-center gap-4 text-2xl font-semibold text-zinc-900 tabular-nums"):
                         with ui.row().classes("items-center gap-1"):
                             ui.icon("directions_car").classes("text-sky-700").tooltip("Vehicles")
                             v_label = ui.label("—").props('aria-label="Vehicles"')
@@ -539,8 +539,8 @@ def render_home_page() -> None:
             f"el.dataset.junctionHighlight === {json.dumps(jid)} ? 'visible' : 'hidden'))"
         )
         for key, refs in card_refs.items():
-            colour = "#0284c7" if key == jid else "transparent"
-            refs["card"].style(f"border-left: 4px solid {colour}")
+            colour = "#ea580c" if key == jid else "transparent"
+            refs["card"].style(f"border-left: 3px solid {colour}")
         if state["scene"] is not None:
             _activate_3d(jid)
 

@@ -35,10 +35,11 @@ def render_shell(
                 )
                 ui.link(mod.label, mod.route).classes(link_classes)
 
-    with ui.header(elevated=False).classes("bg-white text-slate-900 border-b border-slate-200 px-4 py-2 items-center justify-between"):
-        with ui.row().classes("items-center gap-3"):
-            ui.button(icon="menu", on_click=drawer.toggle).props("flat round dense color=dark")
-            ui.label("M.E.S.H.").classes("text-base font-semibold tracking-tight")
+    with ui.header(elevated=False).classes("bg-white text-zinc-900 border-b border-zinc-200 px-4 py-2 items-center justify-between"):
+        with ui.row().classes("items-center gap-2.5"):
+            ui.button(icon="menu", on_click=drawer.toggle).props("flat round dense size=sm color=dark")
+            ui.element("span").classes("inline-block w-2 h-2 rounded-full bg-orange-600")
+            ui.label("M.E.S.H.").classes("text-base font-semibold tracking-tight text-zinc-900")
         with ui.row().classes("items-center gap-2"):
             status_badge("City overview" if home else active_spec.label, tone="info")
             if active_spec.key != "settings":
@@ -47,7 +48,7 @@ def render_shell(
                     on_click=lambda: ui.run_javascript(
                         "window.open('/settings', 'mesh-settings', 'width=1024,height=760')"
                     ),
-                ).props('flat round dense color=dark aria-label="Open Settings (Ctrl+Shift+S)"')
+                ).props('flat round dense size=sm color=dark aria-label="Open Settings (Ctrl+Shift+S)"')
                 gear.tooltip("Settings (Ctrl+Shift+S)")
 
     ui.add_body_html(
