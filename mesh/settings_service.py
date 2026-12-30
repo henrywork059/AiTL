@@ -1,15 +1,32 @@
-"""Service, connection, configuration, and health monitoring for M.E.S.H. Core."""
+"""Service, persistent configuration, connection, and health monitoring for M.E.S.H. Core."""
 
 from __future__ import annotations
+
+from dataclasses import asdict
+import json
+import logging
+from pathlib import Path
+from typing import Any
 
 from mesh.contracts import EndpointConfig, ModuleStatus
 from mesh.controller import get_controller_service
 from mesh.obs_provider import ProviderMode, get_observation_provider
+from mesh.physical_camera import PhysicalCameraConfig, get_physical_camera_manager
 from mesh.sim_backend import fetch_simulator_snapshot, get_simulation_service
+
+LOGGER = logging.getLogger(__name__)
+DEFAULT_SETTINGS_PATH = Path("config/mesh_settings.json")
 
 
 class SettingsService:
-    """Manages local endpoint configuration, health checks, and recovery actions."""
+    """Authoritative runtime configuration, JSON persistence, health checks, and recovery."""
+
+    def __init__(self, path: Path = DEFAULT_SETTINGS_PATH) -> None:
+        self._path = path
+        self.display_settings: dict[str, bool] = {
+            "show_overview_cards": True,
+            "show_camera_card": True,
+        }
 
     def get_endpoint(self) -> EndpointConfig:
         return get_observation_provider().endpoint
@@ -24,6 +41,7 @@ class SettingsService:
         port: int,
         timeout_s: float,
         mode: ProviderMode,
+        persist: bool = True,
     ) -> EndpointConfig:
         endpoint = EndpointConfig(
             host=host.strip() or "127.0.0.1",
@@ -33,7 +51,101 @@ class SettingsService:
         provider = get_observation_provider()
         provider.endpoint = endpoint
         provider.mode = mode
+        if persist:
+            self.save_persisted()
         return endpoint
+
+    def update_display(self, key: str, value: bool) -> None:
+        if key in self.display_settings:
+            self.display_settings[key] = bool(value)
+            self.save_persisted()
+
+    def load_persisted(self) -> bool:
+        """Restore validated settings from JSON; ignore missing or invalid data safely."""
+        if not self._path.is_file():
+            return False
+        try:
+            raw = json.loads(self._path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            LOGGER.warning("Ignoring invalid settings file %s: %s", self._path, exc)
+            return False
+        if not isinstance(raw, dict):
+            return False
+
+        conn = raw.get("j01_source")
+        if isinstance(conn, dict):
+            mode = conn.get("mode")
+            if mode in ("in_process", "http"):
+                try:
+                    self.update_connection(
+                        host=str(conn.get("host", "127.0.0.1")),
+                        port=int(conn.get("port", 8765)),
+                        timeout_s=float(conn.get("timeout_s", 1.0)),
+                        mode=mode,
+                        persist=False,
+                    )
+                except (TypeError, ValueError):
+                    LOGGER.warning("Ignoring invalid j01_source section in %s", self._path)
+
+        disp = raw.get("display")
+        if isinstance(disp, dict):
+            for key in tuple(self.display_settings.keys()):
+                if isinstance(disp.get(key), bool):
+                    self.display_settings[key] = disp[key]
+
+        cams = raw.get("cameras")
+        if isinstance(cams, list):
+            mgr = get_physical_camera_manager()
+            for item in cams:
+                if not isinstance(item, dict):
+                    continue
+                try:
+                    pos = item.get("position", "MD-01 A")
+                    if pos not in ("MD-01 A", "MD-01 B"):
+                        continue
+                    mgr.configure(
+                        PhysicalCameraConfig(
+                            camera_id=str(item["camera_id"]),
+                            junction_id=str(item["junction_id"]),
+                            position=pos,
+                            stream_url=str(item["stream_url"]),
+                            enabled=bool(item.get("enabled", True)),
+                        )
+                    )
+                except (KeyError, TypeError, ValueError) as exc:
+                    LOGGER.warning("Skipping invalid camera entry in %s: %s", self._path, exc)
+        return True
+
+    def save_persisted(self) -> bool:
+        """Persist current validated configuration locally (UI-D04, UI-D05)."""
+        obs = get_observation_provider()
+        mgr = get_physical_camera_manager()
+        payload: dict[str, Any] = {
+            "j01_source": {
+                "mode": obs.mode,
+                "host": obs.endpoint.host,
+                "port": obs.endpoint.port,
+                "timeout_s": obs.endpoint.timeout_s,
+            },
+            "display": dict(self.display_settings),
+            "cameras": [
+                {
+                    "camera_id": w.config.camera_id,
+                    "junction_id": w.config.junction_id,
+                    "position": w.config.position,
+                    "stream_url": w.config.stream_url,
+                    "enabled": w.config.enabled,
+                }
+                for w in mgr.list_cameras()
+            ],
+        }
+        try:
+            self._path.parent.mkdir(parents=True, exist_ok=True)
+            self._path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+            return True
+        except OSError as exc:
+            LOGGER.warning("Failed to save settings to %s: %s", self._path, exc)
+            return False
 
     def test_http_connection(self) -> tuple[bool, str]:
         endpoint = self.get_endpoint()
@@ -46,6 +158,8 @@ class SettingsService:
         sim = get_simulation_service()
         obs = get_observation_provider()
         ctrl = get_controller_service()
+        cam_mgr = get_physical_camera_manager()
+        cams = cam_mgr.list_cameras()
 
         sim_status = ModuleStatus(
             module="simulation",
@@ -62,10 +176,15 @@ class SettingsService:
             state="running" if ctrl.is_running else "ready",
             message=f"Last cmd: {ctrl.last_command_status}",
         )
-        return (sim_status, obs_status, ctrl_status)
+        cam_status = ModuleStatus(
+            module="cameras",
+            state="running" if any(w.is_running for w in cams) else "ready",
+            message=f"{len(cams)} configured · {cam_mgr.detector.status_reason}",
+        )
+        return (sim_status, obs_status, ctrl_status, cam_status)
 
     def recover_safe_state(self) -> None:
-        """Stop controller, release lease, and pause simulation."""
+        """Stop controller, release lease, and pause local J01 simulation."""
         ctrl = get_controller_service()
         ctrl.stop()
         ctrl.release_lease()

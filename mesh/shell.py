@@ -41,6 +41,25 @@ def render_shell(
             ui.label("M.E.S.H.").classes("text-base font-semibold tracking-tight")
         with ui.row().classes("items-center gap-2"):
             status_badge("City overview" if home else active_spec.label, tone="info")
+            if active_spec.key != "settings":
+                gear = ui.button(
+                    icon="settings",
+                    on_click=lambda: ui.run_javascript(
+                        "window.open('/settings', 'mesh-settings', 'width=1024,height=760')"
+                    ),
+                ).props('flat round dense color=dark aria-label="Open Settings (Ctrl+Shift+S)"')
+                gear.tooltip("Settings (Ctrl+Shift+S)")
+
+    ui.add_body_html(
+        "<script>"
+        "if(!window._meshSettingsKeyBound){"
+        "window._meshSettingsKeyBound=1;"
+        "document.addEventListener('keydown',function(e){"
+        "if(e.ctrlKey&&e.shiftKey&&(e.key==='S'||e.key==='s')){"
+        "e.preventDefault();window.open('/settings','mesh-settings','width=1024,height=760');}"
+        "});}"
+        "</script>"
+    )
 
     with ui.column().classes("w-full gap-2" if home else WORKSPACE_CLASSES):
         content_fn()

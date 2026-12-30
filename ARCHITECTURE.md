@@ -28,6 +28,7 @@ Separate world state, rendering and control. Simulator independently validates c
 - mesh/obs_provider.py: source selection, summaries, labels and background presentation HTTP polling; only J01 follows HTTP/local mode.
 - mesh/controller.py, mesh/control_page.py: virtual controller decisions, leases and control UI.
 - mesh/obs_page.py: per-junction summaries and entities (`J01–J07`) with links back to Home.
-- mesh/settings_page.py: local controls for each headless world (`J01–J07`) and U07.01 physical camera configuration. Legacy /simulation redirects to Home.
+- mesh/settings_service.py: authoritative runtime config, local JSON persistence (`config/mesh_settings.json`), display toggles, health monitoring and J01 safe recovery.
+- mesh/settings_page.py: independent `/settings` operator window (`UI02`, `UI04`, `UI06`) organized into 8 tabs (`J01–J07` simulation, `U07.01` physical cameras, health/recovery). Legacy `/simulation` redirects to Home.
 - tests/test_core.py: focused core tests.
 These are partial source implementations, not complete safety/control contracts.

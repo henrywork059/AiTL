@@ -30,8 +30,10 @@ def create_app(config: AppConfig | None = None) -> tuple[AppConfig, ModuleRegist
     registry.mount_pages()
 
     def _on_startup() -> None:
+        from mesh.settings_service import get_settings_service
         from mesh.sim_backend import get_simulation_services
 
+        get_settings_service().load_persisted()
         services = get_simulation_services()
         for svc in services.values():
             svc.start()

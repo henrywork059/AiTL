@@ -55,6 +55,10 @@ Continuous virtual movement independent of viewer; on-demand 3D scene; direct si
 - Observation-only pipeline: ESP32-CAM HTTP MJPEG (`firmware/esp32_cam_mesh/esp32_cam_mesh.ino`, placeholder credentials, board pinout must be verified before flashing) → bounded latest-frame buffer + backoff reconnect (`mesh/physical_camera.py`) → optional lazy local YOLO detector (`MESH_YOLO_WEIGHTS`; no silent installs/downloads; `ultralytics` AGPL-3.0 / `opencv-python` Apache-2.0 **not** added to `requirements.txt`) → camera-local `IoUTracker` → `PhysicalCameraObservation` (`mesh/contracts.py`, uncalibrated metric fields explicitly unavailable) → Settings config (`mesh/settings_page.py`) + Home left camera card (`AI LIVE` / `CAMERA LIVE` / `STALE` / `DISCONNECTED` alongside `SIM TRACKING`).
 - Zero AI inference on simulation feeds, zero physical actuation, zero cloud/recording, zero cross-camera matching, zero fabricated metrics/classes. Calibration (`CameraCalibration`) is placeholder-only pending physical miniature demonstration.
 
+### UI01–UI07 — Separate local configuration window (implemented in source; PC validation pending)
+- Approved decisions: `UI-D01` separate browser window (`/settings`, named `mesh-settings`); `UI-D02` discreet settings gear icon on presentation header; `UI-D03` immediate display toggles + explicit Apply/Cancel for operational changes; `UI-D04` automatic local JSON persistence (`config/mesh_settings.json`); `UI-D05` local PC only (remote access deferred).
+- `UI01–UI07`: clean presentation workspace; `Ctrl+Shift+S`, gear icon and direct URL access; 8 tabs (`General`, `Intersections`, `Cameras`, `AI & Tracking`, `Controllers`, `Simulation`, `Display`, `Diagnostics`); shared runtime config restored safely on startup; no unimplemented controls or duplicate workers.
+
 ## Deferred scope (owner approval required)
 - **U04**: Bounded demand-responsive policy alongside fixed-time baseline (min/max greens, pedestrian service, fairness, safe transitions).
 - **U05**: Independent controller state, leases, policy config and recovery per `J01–J07`.
