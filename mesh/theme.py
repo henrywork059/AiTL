@@ -26,6 +26,13 @@ def apply_theme() -> None:
     ui.colors(**PALETTE)
     ui.add_head_html(
         "<style>"
-        "body{font-family:'Lato',system-ui,-apple-system,'Segoe UI',sans-serif;}"
+        "body{font-family:'Lato',system-ui,-apple-system,'Segoe UI',sans-serif;background:#fafafa;color:#18181b;}"
+        ".q-tab--active{color:#ea580c!important;}"
+        ".q-tab__indicator{background:#ea580c!important;}"
+        ":focus-visible{outline:2px solid #ea580c;outline-offset:2px;}"
+        "::-webkit-scrollbar{width:6px;height:6px;}"
+        "::-webkit-scrollbar-track{background:transparent;}"
+        "::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:999px;}"
+        "::-webkit-scrollbar-thumb:hover{background:#94a3b8;}"
         "</style>"
     )

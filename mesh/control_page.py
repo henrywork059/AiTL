@@ -58,8 +58,10 @@ def render_control_page() -> None:
 
     def _refresh() -> None:
         run_badge.set_text("Running" if ctrl.is_running else "Stopped")
+        run_badge.props(f'color="{"positive" if ctrl.is_running else "grey-7"}"')
         lease = ctrl.active_lease
         lease_badge.set_text(f"Lease: {lease.lease_id}" if lease else "Lease: None")
+        lease_badge.props(f'color="{"positive" if lease else "warning"}"')
         cmd_badge.set_text(f"Cmd: {ctrl.last_command_status}")
 
         dec = ctrl.last_decision
@@ -68,4 +70,6 @@ def render_control_page() -> None:
             reason_label.set_text(f"Reason: {dec.reason}")
             id_label.set_text(f"Decision ID: {dec.decision_id} (TTL {dec.ttl_s:.1f}s)")
 
-    ui.timer(0.5, _refresh)
+    _refresh()
+    timer = ui.timer(0.5, _refresh)
+    ui.context.client.on_disconnect(lambda: timer.cancel())

@@ -22,16 +22,16 @@ def render_shell(
     apply_theme()
 
     home = active_spec.key == "home"
-    drawer = ui.left_drawer(value=not home, bordered=True).classes("bg-slate-50 p-3 gap-2")
+    drawer = ui.left_drawer(value=not home, bordered=True).classes("bg-white p-3 gap-2")
     with drawer:
-        ui.label("Navigation").classes("text-xs font-semibold uppercase tracking-wider text-slate-500 px-2 py-1")
+        ui.label("Navigation").classes("text-xs font-semibold uppercase tracking-wider text-zinc-500 px-2 py-1")
         with ui.column().classes("w-full gap-1"):
             for mod in modules:
                 is_active = mod.route == active_spec.route
                 link_classes = (
-                    "w-full px-3 py-2 rounded text-sm font-medium bg-slate-200 text-slate-900 no-underline"
+                    "w-full px-3 py-2 rounded-r-md text-sm font-semibold bg-zinc-100 text-zinc-900 border-l-2 border-orange-600 no-underline"
                     if is_active
-                    else "w-full px-3 py-2 rounded text-sm text-slate-700 hover:bg-slate-100 no-underline"
+                    else "w-full px-3 py-2 rounded-md text-sm text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 no-underline transition-colors"
                 )
                 ui.link(mod.label, mod.route).classes(link_classes)
 

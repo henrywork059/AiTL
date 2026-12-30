@@ -30,100 +30,147 @@ from mesh.sim_backend import get_simulation_services
 def _crossing_svg(phase: str, elapsed_in_stage_s: float) -> str:
     """Lightweight animated SVG crossing synced to shared signal_aspects()."""
     asp = signal_aspects(phase, elapsed_in_stage_s=elapsed_in_stage_s, live=True)
-    vr = "#ef4444" if asp["vehicle_red"] else "#3f3f46"
-    va = "#f59e0b" if asp["vehicle_amber"] else "#3f3f46"
-    vg = "#22c55e" if asp["vehicle_green"] else "#3f3f46"
-    pr = "#ef4444" if asp["ped_red"] else "#3f3f46"
-    pg = "#22c55e" if asp["ped_green"] else "#3f3f46"
+    off = "#3f3f46"
+    vr = "#ef4444" if asp["vehicle_red"] else off
+    va = "#f59e0b" if asp["vehicle_amber"] else off
+    vg = "#22c55e" if asp["vehicle_green"] else off
+    pr = "#ef4444" if asp["ped_red"] else off
+    pg = "#22c55e" if asp["ped_green"] else off
+    flashing = phase == "pedestrian_flashing_green"
+    flash_tag = (
+        '<text x="296" y="27" font-size="9" font-weight="600" fill="#b45309">2 Hz FLASH</text>'
+        if flashing else ""
+    )
+
+    def _lens(cx: int, cy: int, fill: str, lit: bool) -> str:
+        ring = f'<circle cx="{cx}" cy="{cy}" r="7.5" fill="{fill}" opacity="0.28"/>' if lit else ""
+        return f'{ring}<circle cx="{cx}" cy="{cy}" r="5.5" fill="{fill}"/>'
+
+    v_lenses = (
+        _lens(14, 12, vr, bool(asp["vehicle_red"]))
+        + _lens(33, 12, va, bool(asp["vehicle_amber"]))
+        + _lens(52, 12, vg, bool(asp["vehicle_green"]))
+    )
+    p_lenses = (
+        _lens(16, 12, pr, bool(asp["ped_red"]))
+        + _lens(36, 12, pg, bool(asp["ped_green"]))
+    )
 
     return (
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 150" '
-        'style="width:100%;max-width:460px;height:auto;display:block;border-radius:10px;background:#f4f4f5;border:1px solid #e4e4e7;">'
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 154" '
+        'style="width:100%;max-width:480px;height:auto;display:block;border-radius:10px;background:#f4f4f5;border:1px solid #e4e4e7;">'
+        # Pavements & kerbs
+        '<rect x="0" y="34" width="360" height="10" fill="#e2e8f0"/>'
+        '<rect x="0" y="110" width="360" height="10" fill="#e2e8f0"/>'
         # Roadway & zebra crossing
-        '<rect x="0" y="42" width="360" height="66" fill="#3f3f46"/>'
-        '<line x1="0" y1="75" x2="145" y2="75" stroke="#fafafa" stroke-width="2" stroke-dasharray="12 10"/>'
-        '<line x1="215" y1="75" x2="360" y2="75" stroke="#fafafa" stroke-width="2" stroke-dasharray="12 10"/>'
-        '<rect x="155" y="46" width="50" height="6" fill="#e4e4e7"/>'
-        '<rect x="155" y="58" width="50" height="6" fill="#e4e4e7"/>'
-        '<rect x="155" y="70" width="50" height="6" fill="#e4e4e7"/>'
-        '<rect x="155" y="82" width="50" height="6" fill="#e4e4e7"/>'
-        '<rect x="155" y="94" width="50" height="6" fill="#e4e4e7"/>'
+        '<rect x="0" y="44" width="360" height="66" fill="#3f3f46"/>'
+        '<line x1="0" y1="77" x2="145" y2="77" stroke="#fafafa" stroke-width="2" stroke-dasharray="12 10"/>'
+        '<line x1="215" y1="77" x2="360" y2="77" stroke="#fafafa" stroke-width="2" stroke-dasharray="12 10"/>'
+        # Left-hand lane direction arrows
+        '<path d="M58 60 L74 60 M69 55 L74 60 L69 65" stroke="#a1a1aa" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+        '<path d="M302 94 L286 94 M291 89 L286 94 L291 99" stroke="#a1a1aa" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+        # Zebra stripes
+        '<rect x="155" y="48" width="50" height="6" rx="1" fill="#e4e4e7"/>'
+        '<rect x="155" y="60" width="50" height="6" rx="1" fill="#e4e4e7"/>'
+        '<rect x="155" y="72" width="50" height="6" rx="1" fill="#e4e4e7"/>'
+        '<rect x="155" y="84" width="50" height="6" rx="1" fill="#e4e4e7"/>'
+        '<rect x="155" y="96" width="50" height="6" rx="1" fill="#e4e4e7"/>'
         # Stop lines
-        '<rect x="136" y="44" width="4" height="29" fill="#fafafa"/>'
-        '<rect x="220" y="77" width="4" height="29" fill="#fafafa"/>'
+        '<rect x="136" y="46" width="4" height="29" fill="#fafafa"/>'
+        '<rect x="220" y="79" width="4" height="29" fill="#fafafa"/>'
         # Synchronized Vehicle Signals (V01)
-        '<g transform="translate(22,12)">'
+        '<g transform="translate(20,6)">'
         '<rect x="0" y="0" width="66" height="24" rx="5" fill="#18181b"/>'
-        f'<circle cx="14" cy="12" r="6" fill="{vr}"/>'
-        f'<circle cx="33" cy="12" r="6" fill="{va}"/>'
-        f'<circle cx="52" cy="12" r="6" fill="{vg}"/>'
-        '<text x="74" y="16" font-size="10" font-weight="600" fill="#27272a">V01</text>'
+        f'{v_lenses}'
+        '<text x="72" y="16" font-size="10" font-weight="600" fill="#27272a">V01</text>'
         '</g>'
-        '<g transform="translate(252,114)">'
+        '<g transform="translate(254,124)">'
         '<rect x="0" y="0" width="66" height="24" rx="5" fill="#18181b"/>'
-        f'<circle cx="14" cy="12" r="6" fill="{vr}"/>'
-        f'<circle cx="33" cy="12" r="6" fill="{va}"/>'
-        f'<circle cx="52" cy="12" r="6" fill="{vg}"/>'
-        '<text x="74" y="16" font-size="10" font-weight="600" fill="#27272a">V01</text>'
+        f'{v_lenses}'
+        '<text x="72" y="16" font-size="10" font-weight="600" fill="#27272a">V01</text>'
         '</g>'
         # Synchronized Pedestrian Signals (P01)
-        '<g transform="translate(154,12)">'
+        '<g transform="translate(154,6)">'
         '<rect x="0" y="0" width="52" height="24" rx="5" fill="#18181b"/>'
-        f'<circle cx="16" cy="12" r="6" fill="{pr}"/>'
-        f'<circle cx="36" cy="12" r="6" fill="{pg}"/>'
+        f'{p_lenses}'
         '<text x="58" y="16" font-size="10" font-weight="600" fill="#27272a">P01</text>'
         '</g>'
-        '<g transform="translate(154,114)">'
+        '<g transform="translate(154,124)">'
         '<rect x="0" y="0" width="52" height="24" rx="5" fill="#18181b"/>'
-        f'<circle cx="16" cy="12" r="6" fill="{pr}"/>'
-        f'<circle cx="36" cy="12" r="6" fill="{pg}"/>'
+        f'{p_lenses}'
         '<text x="58" y="16" font-size="10" font-weight="600" fill="#27272a">P01</text>'
         '</g>'
+        f'{flash_tag}'
         '</svg>'
     )
 
 
 def _timeline_svg(config: SignalTimingConfig, active_stage: int, selected_stage: int) -> str:
-    """Dual vehicle/pedestrian 7-stage proportional timeline SVG."""
+    """Dual vehicle/pedestrian 7-stage proportional timeline SVG without overflow."""
     total = max(1.0, config.cycle_duration)
-    w = 560.0
-    x = 0.0
-    parts = [
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 72" '
-        'style="width:100%;height:auto;display:block;">'
-        '<text x="0" y="12" font-size="10" fill="#52525b">Vehicle</text>'
-        '<text x="0" y="48" font-size="10" fill="#52525b">Pedestrian</text>'
-    ]
+    w = 556.0
+    x_offset = 2.0
+    # Guarantee a minimum visual width per stage while strictly fitting inside total width w.
+    min_w = 10.0
+    raw = [(dur / total) * w for dur in config.durations]
+    clamped = [max(min_w, r) for r in raw]
+    scale = w / sum(clamped)
+    widths = [c * scale for c in clamped]
+
     veh_colors = {
-        "red_amber": "#f97316",
-        "green": "#16a34a",
-        "amber": "#f59e0b",
-        "red": "#dc2626",
+        "red_amber": "#ea580c",
+        "green": "#15803d",
+        "amber": "#d97706",
+        "red": "#b91c1c",
     }
     ped_colors = {
-        "green": "#16a34a",
+        "green": "#15803d",
         "flashing_green": "#22c55e",
-        "red": "#dc2626",
+        "red": "#b91c1c",
     }
-    for spec, dur in zip(STAGE_SPECS, config.durations):
-        seg_w = max(8.0, (dur / total) * w)
-        stroke = "#ea580c" if spec.index == selected_stage else ("#18181b" if spec.index == active_stage else "#ffffff")
-        sw = 2.0 if spec.index in (selected_stage, active_stage) else 1.0
+    parts = [
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 78" '
+        'style="width:100%;height:auto;display:block;">'
+        '<defs>'
+        '<pattern id="meshFlashPat" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+        '<rect width="6" height="6" fill="#22c55e"/>'
+        '<rect width="2.5" height="6" fill="#15803d"/>'
+        '</pattern>'
+        '</defs>'
+        '<text x="2" y="12" font-size="10" font-weight="600" fill="#52525b">Vehicle</text>'
+        '<text x="2" y="49" font-size="10" font-weight="600" fill="#52525b">Pedestrian</text>'
+    ]
+    highlights: list[str] = []
+    x = x_offset
+    for spec, dur, seg_w in zip(STAGE_SPECS, config.durations, widths):
+        ped_fill = "url(#meshFlashPat)" if spec.ped_aspect == "flashing_green" else ped_colors[spec.ped_aspect]
+        title = f'<title>S{spec.index} {spec.label} ({dur:.0f} s)</title>'
         parts.append(
-            f'<rect x="{x:.1f}" y="16" width="{seg_w:.1f}" height="18" rx="2" '
-            f'fill="{veh_colors[spec.vehicle_aspect]}" stroke="{stroke}" stroke-width="{sw}"/>'
-        )
-        dash = ' stroke-dasharray="3 2"' if spec.ped_aspect == "flashing_green" else ""
-        parts.append(
-            f'<rect x="{x:.1f}" y="52" width="{seg_w:.1f}" height="18" rx="2" '
-            f'fill="{ped_colors[spec.ped_aspect]}" stroke="{stroke}" stroke-width="{sw}"{dash}/>'
+            f'<g>{title}'
+            f'<rect x="{x:.1f}" y="17" width="{seg_w:.1f}" height="19" rx="2" '
+            f'fill="{veh_colors[spec.vehicle_aspect]}" stroke="#ffffff" stroke-width="1"/>'
+            f'<rect x="{x:.1f}" y="54" width="{seg_w:.1f}" height="19" rx="2" '
+            f'fill="{ped_fill}" stroke="#ffffff" stroke-width="1"/>'
+            '</g>'
         )
         if seg_w >= 26:
+            lbl = f"S{spec.index} · {dur:.0f}s" if seg_w >= 54 else f"S{spec.index}"
             parts.append(
-                f'<text x="{x + seg_w / 2:.1f}" y="29" text-anchor="middle" font-size="9" '
-                f'font-weight="600" fill="#fff">S{spec.index}</text>'
+                f'<text x="{x + seg_w / 2:.1f}" y="30" text-anchor="middle" font-size="9" '
+                f'font-weight="600" fill="#ffffff" pointer-events="none">{lbl}</text>'
+            )
+        if spec.index == active_stage:
+            highlights.append(
+                f'<rect x="{x + 0.5:.1f}" y="16" width="{max(1.0, seg_w - 1.0):.1f}" height="58" rx="3" '
+                'fill="none" stroke="#18181b" stroke-width="2" pointer-events="none"/>'
+            )
+        if spec.index == selected_stage:
+            highlights.append(
+                f'<rect x="{x + 0.5:.1f}" y="16" width="{max(1.0, seg_w - 1.0):.1f}" height="58" rx="3" '
+                'fill="none" stroke="#ea580c" stroke-width="2.2" pointer-events="none"/>'
             )
         x += seg_w
+    parts.extend(highlights)
     parts.append("</svg>")
     return "".join(parts)
 
@@ -351,7 +398,13 @@ def render_signal_timing_tab() -> None:
 
         elapsed = float(sig.get("stage_elapsed_s", 0.0))
         asp = sig.get("aspects", {})
-        svg_key = (phase, bool(asp.get("ped_lit", False)))
+        svg_key = (
+            phase,
+            bool(asp.get("ped_lit", False)),
+            bool(asp.get("vehicle_red", False)),
+            bool(asp.get("vehicle_amber", False)),
+            bool(asp.get("vehicle_green", False)),
+        )
         if force or state["last_svg_key"] != svg_key:
             svg_view.set_content(_crossing_svg(phase, elapsed))
             state["last_svg_key"] = svg_key
@@ -366,6 +419,14 @@ def render_signal_timing_tab() -> None:
         tl_key = (tl_cfg.durations, stage_idx, state["selected_stage"])
         if force or state["last_tl_key"] != tl_key:
             tl_view.set_content(_timeline_svg(tl_cfg, stage_idx, state["selected_stage"]))
+            for idx, btn in stage_btns.items():
+                btn.props(remove="flat outline unelevated text-color")
+                if idx == state["selected_stage"]:
+                    btn.props("unelevated color=accent text-color=white")
+                elif idx == stage_idx:
+                    btn.props("outline color=primary")
+                else:
+                    btn.props("flat color=secondary")
             state["last_tl_key"] = tl_key
 
         _validate_and_summarize()

@@ -168,7 +168,7 @@ def render_home_page() -> None:
                 [data-mesh-svg-wrapper] {padding: 2rem 0 13rem;}
                 .mesh-cards {top: auto; bottom: .5rem; right: .5rem; left: .5rem;
                              width: auto; max-height: 14rem; flex-wrap: nowrap;}
-                .mesh-cam-card {top: 3.5rem; left: .5rem; width: 11.5rem; max-height: 15rem;}
+                .mesh-cam-card {top: 3.5rem; left: .5rem; width: 11.5rem; max-height: calc(100% - 18.5rem);}
             }
         """)
         with svg_wrapper:
@@ -181,7 +181,7 @@ def render_home_page() -> None:
             scene_container = ui.column().classes("w-full h-full")
 
         with ui.row().classes(
-            "absolute top-3 left-3 z-20 items-center gap-1 bg-white/95 p-1 rounded-md shadow-sm"
+            "absolute top-3 left-3 z-20 items-center gap-1 bg-white/95 backdrop-blur border border-zinc-200 p-1 rounded-lg shadow-sm"
         ):
             def tool(icon: str, label: str, command: str):
                 button = ui.button(icon=icon).props(
@@ -610,7 +610,14 @@ def render_home_page() -> None:
         elapsed = float(sig.get("stage_elapsed_s", 0.0)) if isinstance(sig.get("stage_elapsed_s"), (int, float)) else 0.0
         asp = sig.get("aspects") if isinstance(sig.get("aspects"), dict) else {}
         ped_lit = bool(asp.get("ped_lit", False))
-        sig_key = (summary.live, summary.phase if summary.live else "unknown", ped_lit)
+        sig_key = (
+            summary.live,
+            summary.phase if summary.live else "unknown",
+            ped_lit,
+            bool(asp.get("vehicle_red", False)),
+            bool(asp.get("vehicle_amber", False)),
+            bool(asp.get("vehicle_green", False)),
+        )
         if refs["signal_key"] != sig_key:
             refs["signal_view"].set_content(_signal_svg(sig_key[1], sig_key[0], elapsed_in_stage_s=elapsed))
             refs["signal_key"] = sig_key
@@ -621,6 +628,13 @@ def render_home_page() -> None:
             display.text(refs["phase_label"], f"{summary.phase_text} · {float(rem):.1f}s")
         else:
             display.text(refs["phase_label"], summary.phase_text)
+        is_fault = bool(sig.get("fault_lockout"))
+        if refs.get("fault_tint") != is_fault:
+            if is_fault:
+                refs["phase_label"].classes(add="text-red-700", remove="text-slate-800")
+            else:
+                refs["phase_label"].classes(add="text-slate-800", remove="text-red-700")
+            refs["fault_tint"] = is_fault
         display.text(refs["crossing"], summary.crossing_text)
         display.text(refs["freshness_label"], summary.freshness_text)
         warning = None if summary.live else f"{jid} · {summary.freshness_text}"
