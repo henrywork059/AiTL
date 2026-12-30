@@ -44,6 +44,9 @@ def snapshot_from_dict(data: dict[str, object], source_id: str = "sim-local") ->
     produced_at = data.get("produced_at_monotonic")
     observed_at = float(produced_at) if isinstance(produced_at, (int, float)) else monotonic_now()
 
+    raw_sig = data.get("signal_state")
+    signal_state = dict(raw_sig) if isinstance(raw_sig, dict) else None
+
     return ObservationSnapshot(
         source="simulation",
         source_id=source_id,
@@ -55,6 +58,7 @@ def snapshot_from_dict(data: dict[str, object], source_id: str = "sim-local") ->
         vehicles=int(data.get("vehicles", 0)),
         pedestrians=int(data.get("pedestrians", 0)),
         confidence=None,
+        signal_state=signal_state,
     )
 
 
@@ -81,6 +85,15 @@ class SimulationService:
         self._stop_event = threading.Event()
         self._worker: threading.Thread | None = None
         self._active_command: SignalCommand | None = None
+        self._on_timing_activated: Any = None
+
+    def set_timing_activated_callback(self, callback: Any) -> None:
+        self._on_timing_activated = callback
+
+    @property
+    def geometry(self) -> Any:
+        with self._lock:
+            return self._world.geometry
 
     @property
     def is_running(self) -> bool:
@@ -100,22 +113,49 @@ class SimulationService:
             self._worker = None
 
     def step_once(self) -> None:
+        activated = False
         with self._lock:
             self._world.step()
+            activated = self._world.controller.just_activated_pending
+        if activated and self._on_timing_activated is not None:
+            self._on_timing_activated()
 
     def reset(self, seed: int | None = None) -> None:
         with self._lock:
             if seed is not None:
                 self._seed = seed
-            self._world = World(seed=self._seed)
+            timing = self._world.controller.active_timing
+            geometry = self._world.geometry
+            self._world = World(seed=self._seed, geometry=geometry, timing=timing)
             self._active_command = None
+
+    def queue_timing(self, config: Any) -> tuple[bool, list[str]]:
+        with self._lock:
+            return self._world.controller.queue_timing(config)
+
+    def apply_restored_timing(self, config: Any) -> tuple[bool, list[str]]:
+        with self._lock:
+            return self._world.controller.manual_reset(config)
+
+    def manual_reset_controller(self) -> tuple[bool, list[str]]:
+        with self._lock:
+            self._active_command = None
+            self._world.external_phase = None
+            self._world.external_expires_at = None
+            return self._world.controller.manual_reset()
+
+    def signal_state(self) -> dict[str, object]:
+        with self._lock:
+            state = self._world.controller.state_dict()
+            state["effective_phase"] = self._world.phase
+            return state
 
     def apply_command(
         self,
         command: SignalCommand,
         lease: ControlLease | None,
     ) -> tuple[bool, str, SignalPhase | None]:
-        """Validate lease, expiry, and occupancy safety before accepting a command."""
+        """Validate lease, expiry, fault/startup interlock, and occupancy safety."""
         now = monotonic_now()
         if lease is None or not lease.is_active(now):
             return False, "inactive_or_missing_lease", None
@@ -125,6 +165,10 @@ class SimulationService:
             return False, "expired_command", None
 
         with self._lock:
+            if self._world.controller.fault_lockout:
+                return False, "fault_lockout", "fault_lockout"
+            if self._world.controller.startup_active:
+                return False, "startup_clearance", "startup_all_red"
             safe = self._world.set_external_phase(command.phase, command.expires_at_monotonic)
             self._active_command = command
             return True, "accepted", safe  # type: ignore[return-value]
@@ -136,8 +180,15 @@ class SimulationService:
 
     def _run_loop(self) -> None:
         while not self._stop_event.wait(self._world.DT):
+            activated = False
             with self._lock:
                 self._world.step()
+                activated = self._world.controller.just_activated_pending
+            if activated and self._on_timing_activated is not None:
+                try:
+                    self._on_timing_activated()
+                except Exception:
+                    pass
 
 
 _DEFAULT_SIM_SERVICE = SimulationService(seed=1)

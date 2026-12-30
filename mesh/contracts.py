@@ -87,18 +87,23 @@ class ObservationSnapshot:
     vehicles: int
     pedestrians: int
     confidence: float | None = None
+    signal_state: dict[str, object] | None = None
 
 
 # --- C03.02: Signal, decision, command, and lease contracts ---
 
 SignalPhase = Literal[
+    "startup_all_red",
+    "vehicle_red_amber",
     "vehicle_green",
     "vehicle_amber",
     "all_red_before_walk",
     "walk",
+    "pedestrian_flashing_green",
     "pedestrian_clearance",
     "all_red_before_drive",
     "all_red_occupancy",
+    "fault_lockout",
 ]
 
 

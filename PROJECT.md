@@ -6,10 +6,18 @@ Multi-intersection Ecosystem for Smart Harmony (路有靈犀): focused student c
 - **R02.10**: connect standalone simulator and M.E.S.H. through observations, decisions and virtual signals.
 - Legacy FE00–FE11 retired; reuse only approved compatible assets, not legacy engines or architecture.
 
-## Active requirements (candidate 0_0_1 — pending owner PC validation)
+## Active requirements (candidate 0_0_2 — pending owner PC validation)
 
-### 0_0_1 acceptance
+### 0_0_1 acceptance (carried forward)
 Continuous virtual movement independent of viewer; on-demand 3D scene; direct simulated observations; safe fixed-time cycle; independently validated simulator commands and safe disconnection fallback; focused behavioral tests in validation stage. `AGENTS.md` governs safety, evidence and release acceptance.
+
+### NT01–NT12 — Fixed-Time Controller V1 (`NT-I01–NT-I06`, `NT-I05-R1`; implemented in source, PC validation pending)
+- Sequential 7-stage fixed-time state machine (`V01` veh sync, `P01` ped sync), default 30 s cycle: `vehicle_red_amber` (2 s, 1–3 s, no entry), `vehicle_green` (10 s, 10–120 s), `vehicle_amber` (2 s, 2–5 s), `all_red_to_ped` (2 s, 1–5 s), `walk` (4 s, 3–30 s), `pedestrian_flashing_green` (8 s, 3–40 s, 2 Hz 50% duty, no new entry), `all_red_to_veh` (2 s, 1–5 s).
+- Startup/restart: 3.0 s `startup_all_red` clearance before stage 1; delayed ticks never skip mandatory stages; deterministic sim time for cycles, monotonic wall-clock for freshness; ped flashing validated against crossing distance & walking speed; occupancy/interlock/fault lockout (`fault_lockout` + manual reset) preserved; external commands cannot bypass startup or fault lockout.
+- Independent `J01–J07` runtime state and timing configs; validated changes apply atomically at next cycle boundary; only activated configs persist locally (`config/mesh_settings.json`). Fixed-time only (no adaptive/demand/emergency/coordination/physical actuation).
+- **NT-I01–NT-I04**: State machine & single aspect mapping in `core/signals.py`; `core/world.py` integration; `mesh/sim_backend.py`/`mesh/controller.py`/`mesh/contracts.py` authoritative `signal_state` (no competing modulo phase); 3D, Home cards, Observation & Control presentation sync with red+amber & 2 Hz flashing green.
+- **NT-I05-R1 (`NT-I05.01–15`)**: 9th Settings tab **Signal Timing** (`mesh/signal_timing_page.py`): `J01–J07` selector, animated SVG crossing, selectable 7-stage dual-track timeline, isolated Preview (`Play`/`Pause`/`Reset`, `1×`/`2×`/`4×`), Live mode with countdown/progress, Active/Draft/Pending summaries with cycle & green allocation, range + ped clearance validation, `Apply`/`Cancel`/`Restore defaults`, cycle-boundary activation/persistence, bounded updates & timer cleanup.
+- **NT-I06 acceptance**: verify 7-stage sequence & red+amber/2 Hz flashing in 3D/Home/Settings; 3 s startup clearance & fault lockout guard; `J01–J07` independence; Preview isolation & playback speeds; validation errors; Apply→pending→next-cycle activation & JSON restart persistence; Cancel/Restore defaults draft behavior; no timer leaks across tab/client disconnect.
 
 ### HP13 — Right-side junction signal cards (implemented in source)
 - **HP13.01**: Compact graphical vehicle (R/A/G) and pedestrian (standing/walking) SVG signals with readable labels, matching effective-phase aspect mapping; dim all lenses when non-live.

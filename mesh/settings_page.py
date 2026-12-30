@@ -61,6 +61,7 @@ def render_settings_page() -> None:
         t_controllers = ui.tab("Controllers")
         t_sim = ui.tab("Simulation")
         t_display = ui.tab("Display")
+        t_timing = ui.tab("Signal Timing")
         t_diag = ui.tab("Diagnostics")
 
     with ui.tab_panels(tabs, value=t_general).classes("w-full bg-transparent p-0"):
@@ -242,6 +243,12 @@ def render_settings_page() -> None:
                     value=svc.display_settings["show_camera_card"],
                     on_change=lambda e: svc.update_display("show_camera_card", bool(e.value)),
                 )
+
+        # --- Signal Timing (NT-I05-R1) ---
+        with ui.tab_panel(t_timing).classes("p-0 pt-2"):
+            from mesh.signal_timing_page import render_signal_timing_tab
+
+            render_signal_timing_tab()
 
         # --- Diagnostics ---
         with ui.tab_panel(t_diag).classes("p-0 pt-2"):

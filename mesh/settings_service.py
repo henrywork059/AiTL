@@ -113,12 +113,44 @@ class SettingsService:
                     )
                 except (KeyError, TypeError, ValueError) as exc:
                     LOGGER.warning("Skipping invalid camera entry in %s: %s", self._path, exc)
+
+        timings = raw.get("signal_timings")
+        if isinstance(timings, dict):
+            from core.signals import SignalTimingConfig
+            from mesh.sim_backend import get_simulation_services
+
+            services = get_simulation_services()
+            for jid, data in timings.items():
+                svc = services.get(str(jid))
+                if svc is None or not isinstance(data, dict):
+                    continue
+                try:
+                    cfg = SignalTimingConfig.from_dict(data)
+                    ok, errs = svc.apply_restored_timing(cfg)
+                    if not ok:
+                        LOGGER.warning("Ignoring invalid persisted timing for %s: %s", jid, "; ".join(errs))
+                except (TypeError, ValueError) as exc:
+                    LOGGER.warning("Ignoring malformed persisted timing for %s: %s", jid, exc)
+        self.bind_timing_persistence()
         return True
 
+    def bind_timing_persistence(self) -> None:
+        """Persist activated timing changes whenever any world crosses a cycle boundary."""
+        from mesh.sim_backend import get_simulation_services
+
+        for svc in get_simulation_services().values():
+            svc.set_timing_activated_callback(self.save_persisted)
+
     def save_persisted(self) -> bool:
-        """Persist current validated configuration locally (UI-D04, UI-D05)."""
+        """Persist current validated configuration locally (UI-D04, UI-D05, NT-I05.14)."""
+        from mesh.sim_backend import get_simulation_services
+
         obs = get_observation_provider()
         mgr = get_physical_camera_manager()
+        timings = {
+            jid: svc.signal_state().get("active_timing")
+            for jid, svc in get_simulation_services().items()
+        }
         payload: dict[str, Any] = {
             "j01_source": {
                 "mode": obs.mode,
@@ -127,6 +159,7 @@ class SettingsService:
                 "timeout_s": obs.endpoint.timeout_s,
             },
             "display": dict(self.display_settings),
+            "signal_timings": timings,
             "cameras": [
                 {
                     "camera_id": w.config.camera_id,

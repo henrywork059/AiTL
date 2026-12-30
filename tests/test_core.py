@@ -4,7 +4,7 @@ from core.world import World, Entity
 
 class CoreTests(unittest.TestCase):
     def test_no_conflicting_permissions(self):
-        for tick in range(CYCLE * 20):
+        for tick in range(int(CYCLE) * 20):
             self.assertFalse(all(permissions(phase_at(tick / 20))))
 
     def test_occupancy_blocks_conflicting_entry(self):
@@ -35,6 +35,7 @@ class CoreTests(unittest.TestCase):
                             x, y, heading, length, g.ped_width if ped else g.vehicle_width)
             world.entities = [entity]
             world.tick = 1
+            world.controller.startup_active = False
             world.set_external_phase("all_red_occupancy", float("inf"))
             for _ in range(10):
                 world.step()

@@ -8,7 +8,14 @@ import time
 
 from .fleet import commercial_vehicle
 from .geometry import DEFAULT_GEOMETRY, RoadGeometry
-from .signals import phase_at, permissions
+from .signals import (
+    DEFAULT_TIMING,
+    FAULT_PHASE,
+    FixedTimeStateMachine,
+    STARTUP_PHASE,
+    SignalTimingConfig,
+    permissions,
+)
 
 
 @dataclass
@@ -32,7 +39,12 @@ class World:
     STOP = DEFAULT_GEOMETRY.vehicle_stop_progress
     EXIT = DEFAULT_GEOMETRY.road_half + DEFAULT_GEOMETRY.crossing_half
 
-    def __init__(self, seed: int = 1, geometry: RoadGeometry = DEFAULT_GEOMETRY):
+    def __init__(
+        self,
+        seed: int = 1,
+        geometry: RoadGeometry = DEFAULT_GEOMETRY,
+        timing: SignalTimingConfig = DEFAULT_TIMING,
+    ):
         self.random = Random(seed)
         self.geometry = geometry
         self.tick = 0
@@ -40,17 +52,31 @@ class World:
         self.next_id = 1
         self.external_phase: str | None = None
         self.external_expires_at: float | None = None
+        self.controller = FixedTimeStateMachine(
+            timing=timing,
+            crossing_distance_m=geometry.carriageway_width,
+            walking_speed_mps=geometry.pedestrian_speed_mps,
+        )
 
     @property
     def phase(self) -> str:
+        # Fault lockout and startup clearance cannot be bypassed by external commands.
+        if self.controller.fault_lockout:
+            return FAULT_PHASE
+        if self.controller.startup_active:
+            return STARTUP_PHASE
         if self.external_phase is not None and self.external_expires_at is not None:
             if time.monotonic() <= self.external_expires_at:
                 return self.safe_phase(self.external_phase)
             self.external_phase = None
             self.external_expires_at = None
-        return self.safe_phase(phase_at(self.tick * self.DT))
+        return self.safe_phase(self.controller.current_phase)
 
     def set_external_phase(self, requested: str, expires_at_monotonic: float) -> str:
+        if self.controller.fault_lockout:
+            return FAULT_PHASE
+        if self.controller.startup_active:
+            return STARTUP_PHASE
         self.external_phase = requested
         self.external_expires_at = expires_at_monotonic
         return self.safe_phase(requested)
@@ -140,15 +166,23 @@ class World:
             for e in self.entities
             if e.position < (g.ped_path_length if e.lane >= 2 else g.road_length)
         ]
+        # Advance sequential state machine in deterministic simulation time.
+        # Hold progression only if conflict zone forces an all_red_occupancy safety hold.
+        if self.phase != "all_red_occupancy":
+            self.controller.advance(self.DT)
         self.tick += 1
 
     def snapshot(self) -> dict[str, object]:
+        state = self.controller.state_dict()
+        effective = self.phase
+        state["effective_phase"] = effective
         return {
             "source": "simulation",
             "tick": self.tick,
             "time": self.tick * self.DT,
             "produced_at_monotonic": time.monotonic(),
-            "phase": self.phase,
+            "phase": effective,
+            "signal_state": state,
             "vehicles": sum(e.kind == "vehicle" for e in self.entities),
             "pedestrians": sum(e.kind == "pedestrian" for e in self.entities),
             "geometry": self.geometry.to_dict(),

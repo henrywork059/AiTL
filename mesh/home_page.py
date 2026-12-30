@@ -32,21 +32,36 @@ def _health_from_validity(validity: str, ctrl_status: str) -> tuple[str, str]:
     return ("Healthy", "positive")
 
 
-def _signal_svg(phase: str, live: bool) -> str:
+def _signal_svg(phase: str, live: bool, *, elapsed_in_stage_s: float = 0.0) -> str:
     """Compact side-by-side vehicle (R/A/G) and pedestrian (stand/walk) SVG signals.
 
-    Reuses sim_page._update_signal_colors phase semantics. Non-live observations dim
-    all lenses so stale/unavailable data never shows a false green or clear state.
+    Reuses core.signals.signal_aspects() so Home cards match 3D and Timing preview
+    for red+amber and 2 Hz flashing green. Non-live observations dim all lenses.
     """
+    from core.signals import signal_aspects
+
     off_r, off_a, off_g = "#421d22", "#4c3519", "#163d2e"
+    asp = signal_aspects(phase, elapsed_in_stage_s=elapsed_in_stage_s, live=live)
     if live:
-        vr = "#ef4444" if phase not in ("vehicle_green", "vehicle_amber") else off_r
-        va = "#f59e0b" if phase == "vehicle_amber" else off_a
-        vg = "#22c55e" if phase == "vehicle_green" else off_g
-        pr = "#ef4444" if phase not in ("walk", "pedestrian_clearance") else off_r
-        pg = "#22c55e" if phase == "walk" else ("#f59e0b" if phase == "pedestrian_clearance" else off_g)
-        v_txt = "GO" if phase == "vehicle_green" else ("WAIT" if phase == "vehicle_amber" else "STOP")
-        p_txt = "WALK" if phase == "walk" else ("CLEAR" if phase == "pedestrian_clearance" else "STOP")
+        vr = "#ef4444" if asp["vehicle_red"] else off_r
+        va = "#f59e0b" if asp["vehicle_amber"] else off_a
+        vg = "#22c55e" if asp["vehicle_green"] else off_g
+        pr = "#ef4444" if asp["ped_red"] else off_r
+        pg = "#22c55e" if asp["ped_green"] else off_g
+        if phase == "vehicle_green":
+            v_txt = "GO"
+        elif phase == "vehicle_red_amber":
+            v_txt = "READY"
+        elif phase == "vehicle_amber":
+            v_txt = "WAIT"
+        else:
+            v_txt = "STOP"
+        if phase == "walk":
+            p_txt = "WALK"
+        elif phase in ("pedestrian_flashing_green", "pedestrian_clearance"):
+            p_txt = "CLEAR"
+        else:
+            p_txt = "STOP"
     else:
         vr, va, vg, pr, pg = off_r, off_a, off_g, off_r, off_g
         v_txt, p_txt = "—", "—"
@@ -560,7 +575,7 @@ def render_home_page() -> None:
     def _refresh_map(jid: str, snap: ObservationSnapshot | None, summary: ObservationSummary) -> None:
         entities = snap.entities if snap is not None and summary.live else None
         phase = summary.phase if summary.live else "unknown"
-        lamp = {"vehicle_green": "#4ade80", "vehicle_amber": "#fbbf24"}.get(phase)
+        lamp = {"vehicle_green": "#4ade80", "vehicle_amber": "#fbbf24", "vehicle_red_amber": "#fbbf24"}.get(phase)
         if lamp is None:
             lamp = "#94a3b8" if phase_label(phase) == "Phase unknown" else "#f87171"
         source = (providers[jid].mode, providers[jid].endpoint, snap.source, snap.source_id) if entities is not None else None
@@ -578,26 +593,44 @@ def render_home_page() -> None:
             map_frames[jid] = (entities, lamp)
             map_sources[jid] = source
 
-    def _refresh_card(jid: str, summary: ObservationSummary) -> str | None:
+    def _refresh_card(
+        jid: str,
+        summary: ObservationSummary,
+        signal_state: dict[str, object] | None = None,
+    ) -> str | None:
         refs = card_refs[jid]
+        sig = signal_state if isinstance(signal_state, dict) else {}
         h_label, h_tone = _health_from_validity(summary.validity, ctrl.last_command_status if jid == 'J01' else '')
+        if sig.get("fault_lockout") and summary.live:
+            h_label, h_tone = ("Fault", "negative")
         display.text(refs["health_badge"], h_label)
         display.prop(refs["health_badge"], "color", h_tone)
 
         display.text(refs["source_badge"], source_label(providers[jid], summary))
-        sig_key = (summary.live, summary.phase if summary.live else "unknown")
+        elapsed = float(sig.get("stage_elapsed_s", 0.0)) if isinstance(sig.get("stage_elapsed_s"), (int, float)) else 0.0
+        asp = sig.get("aspects") if isinstance(sig.get("aspects"), dict) else {}
+        ped_lit = bool(asp.get("ped_lit", False))
+        sig_key = (summary.live, summary.phase if summary.live else "unknown", ped_lit)
         if refs["signal_key"] != sig_key:
-            refs["signal_view"].set_content(_signal_svg(sig_key[1], sig_key[0]))
+            refs["signal_view"].set_content(_signal_svg(sig_key[1], sig_key[0], elapsed_in_stage_s=elapsed))
             refs["signal_key"] = sig_key
         display.text(refs["vehicles_label"], summary.vehicle_text)
         display.text(refs["peds_label"], summary.pedestrian_text)
-        display.text(refs["phase_label"], summary.phase_text)
+        rem = sig.get("remaining_s")
+        if summary.live and isinstance(rem, (int, float)):
+            display.text(refs["phase_label"], f"{summary.phase_text} · {float(rem):.1f}s")
+        else:
+            display.text(refs["phase_label"], summary.phase_text)
         display.text(refs["crossing"], summary.crossing_text)
         display.text(refs["freshness_label"], summary.freshness_text)
         warning = None if summary.live else f"{jid} · {summary.freshness_text}"
+        if sig.get("fault_lockout"):
+            warning = f"{jid} · Fault lockout: {sig.get('fault_reason', 'all-red hold')}"
 
         if jid != "J01":
-            display.text(refs["ctrl_label"], "Controller: local fixed-time cycle")
+            cyc = sig.get("cycle_duration_s")
+            cyc_txt = f" ({float(cyc):.0f}s cycle)" if isinstance(cyc, (int, float)) else ""
+            display.text(refs["ctrl_label"], f"Controller: local fixed-time{cyc_txt}")
             display.text(refs["decision_label"], "Decision: no external controller")
             display.text(refs["lease_label"], "Lease: none")
             return warning
@@ -630,7 +663,7 @@ def render_home_page() -> None:
             summary = summarize_observation(snap)
             if card_due:
                 if focused is None or jid == focused:
-                    card_warnings[jid] = _refresh_card(jid, summary)
+                    card_warnings[jid] = _refresh_card(jid, summary, snap.signal_state if snap else None)
                 else:
                     card_warnings[jid] = None if summary.live else f"{jid} · {summary.freshness_text}"
                 last_card_refresh[jid] = now

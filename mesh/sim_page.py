@@ -157,17 +157,22 @@ def _update_signal_colors(
     phase: str,
     veh_lamps: list[tuple[Any, Any, Any]],
     ped_lamps: list[tuple[Any, Any]],
+    *,
+    elapsed_in_stage_s: float = 0.0,
 ) -> None:
-    vr = _RED if phase not in ("vehicle_green", "vehicle_amber") else _OFF
-    va = _AMBER if phase == "vehicle_amber" else _OFF
-    vg = _GREEN if phase == "vehicle_green" else _OFF
+    from core.signals import signal_aspects
+
+    asp = signal_aspects(phase, elapsed_in_stage_s=elapsed_in_stage_s, live=True)
+    vr = _RED if asp["vehicle_red"] else _OFF
+    va = _AMBER if asp["vehicle_amber"] else _OFF
+    vg = _GREEN if asp["vehicle_green"] else _OFF
     for r_lamp, a_lamp, g_lamp in veh_lamps:
         r_lamp.material(vr)
         a_lamp.material(va)
         g_lamp.material(vg)
 
-    pr = _RED if phase not in ("walk", "pedestrian_clearance") else _OFF
-    pg = _GREEN if phase == "walk" else (_AMBER if phase == "pedestrian_clearance" else _OFF)
+    pr = _RED if asp["ped_red"] else _OFF
+    pg = _GREEN if asp["ped_green"] else _OFF
     for pr_lamp, pg_lamp in ped_lamps:
         pr_lamp.material(pr)
         pg_lamp.material(pg)
@@ -183,8 +188,18 @@ def sync_scene_entities(
     previous: ObservationSnapshot | None = None,
 ) -> None:
     """Synchronize live entities and skip unchanged signal/pose updates."""
-    if previous is None or previous.phase != snap.phase:
-        _update_signal_colors(snap.phase, veh_lamps, ped_lamps)
+    sig = snap.signal_state if isinstance(snap.signal_state, dict) else {}
+    old_sig = previous.signal_state if (previous is not None and isinstance(previous.signal_state, dict)) else {}
+    elapsed = float(sig.get("stage_elapsed_s", 0.0)) if isinstance(sig.get("stage_elapsed_s"), (int, float)) else 0.0
+    asp = sig.get("aspects") if isinstance(sig.get("aspects"), dict) else {}
+    old_asp = old_sig.get("aspects") if isinstance(old_sig.get("aspects"), dict) else {}
+    if (
+        previous is None
+        or previous.phase != snap.phase
+        or asp.get("ped_lit") != old_asp.get("ped_lit")
+        or asp.get("vehicle_amber") != old_asp.get("vehicle_amber")
+    ):
+        _update_signal_colors(snap.phase, veh_lamps, ped_lamps, elapsed_in_stage_s=elapsed)
     previous_entities = {e.id: e for e in previous.entities} if previous else {}
 
     active_ids = {e.id for e in snap.entities}

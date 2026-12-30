@@ -221,11 +221,15 @@ def source_label(provider: ObservationProvider, summary: ObservationSummary) -> 
 
 def phase_label(phase: str) -> str:
     return {
+        "startup_all_red": "All red · Startup clearance",
+        "vehicle_red_amber": "Vehicle red + amber",
         "vehicle_green": "Vehicle green",
         "vehicle_amber": "Vehicle amber",
         "walk": "Pedestrian green",
-        "pedestrian_clearance": "Pedestrian clearance",
+        "pedestrian_flashing_green": "Pedestrian flashing green",
+        "pedestrian_clearance": "Pedestrian flashing green",
         "all_red_before_walk": "All red · Before walk",
         "all_red_before_drive": "All red · Before drive",
         "all_red_occupancy": "All red · Occupancy hold",
+        "fault_lockout": "All red · Fault lockout",
     }.get(phase, "Phase unknown")

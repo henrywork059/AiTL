@@ -5,7 +5,7 @@ from __future__ import annotations
 import threading
 import uuid
 
-from core.signals import phase_at, permissions
+from core.signals import permissions
 from mesh.contracts import (
     ControlDecision,
     ControlLease,
@@ -91,7 +91,7 @@ class ControllerService:
             self._last_command_status = "lease_released"
 
     def evaluate_and_issue(self) -> ControlDecision:
-        """Evaluate fixed-time policy with safety interlocks and issue virtual command."""
+        """Follow the world's authoritative sequential state machine with safety interlocks."""
         now = monotonic_now()
         snap, summary = get_observation_provider().read_summary(max_age_s=2.0)
 
@@ -108,16 +108,26 @@ class ControllerService:
                 self._last_command_status = "fallback_invalid_observation"
             return decision
 
-        target_phase: SignalPhase = phase_at(snap.sim_time_s)  # type: ignore[assignment]
+        sig = snap.signal_state if isinstance(snap.signal_state, dict) else {}
+        auth_phase = str(sig.get("phase", snap.phase))
+        target_phase: SignalPhase = auth_phase  # type: ignore[assignment]
         drive, walk = permissions(target_phase)
-        if drive and walk:
+        if sig.get("fault_lockout"):
+            target_phase = "fault_lockout"
+            reason = f"fault_lockout: {sig.get('fault_reason', 'critical fault')}"
+        elif sig.get("startup_active"):
+            target_phase = "startup_all_red"
+            reason = "startup_clearance_hold"
+        elif drive and walk:
             target_phase = "all_red_occupancy"
             reason = "safety_interlock: conflicting_permissions_blocked"
         elif summary.crossing_occupied and (drive or walk):
             target_phase = "all_red_occupancy"
             reason = "safety_interlock: crossing_occupied_clearance_preserved"
         else:
-            reason = f"fixed_time_cycle: sim_time={snap.sim_time_s:.2f}s"
+            rem = sig.get("remaining_s")
+            rem_txt = f", rem={float(rem):.1f}s" if isinstance(rem, (int, float)) else ""
+            reason = f"sequential_state_machine: stage={sig.get('stage_index', '?')}{rem_txt}"
 
         decision = ControlDecision(
             decision_id=f"dec-{uuid.uuid4().hex[:8]}",
