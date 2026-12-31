@@ -1,4 +1,4 @@
-"""Homepage isometric miniature city overview with five junctions, interactive zoom/pan, and zoom-driven 3D."""
+"""Homepage isometric miniature city overview with J01–J07, interactive zoom/pan, 3D, and JM01–JM04-R1 dashboard."""
 
 from __future__ import annotations
 
@@ -9,16 +9,72 @@ from typing import Any
 
 from nicegui import ui
 
+from core.signals import DEFAULT_TIMING, SignalTimingConfig, signal_aspects, upcoming_stages
 from mesh.city_config import DEFAULT_CITY_LAYOUT, build_city_svg, build_traffic_items
 from mesh.controller import get_controller_service
 from mesh.controls import DisplayUpdates, status_badge
 from mesh.contracts import EntityState, ObservationSnapshot, is_fresh, monotonic_now
 from mesh.obs_provider import ObservationSummary, phase_label, presentation_provider, read_presentation_snapshot, source_label, summarize_observation
+from mesh.signal_timing_page import compact_timeline_svg, timeline_svg
 from mesh.sim_page import DEFAULT_CAMERA_POSITION, _build_signals, _build_static_road, build_detection_items, md01_camera_specs, reset_scene_camera, sync_scene_entities
 
 
 _MAP_GESTURES = Path(__file__).with_name("city_gestures.js").read_text(encoding="utf-8")
 _CAMERA_PREVIEW_JS = Path(__file__).with_name("camera_preview.js").read_text(encoding="utf-8")
+
+
+def _mini_signal_svg(phase: str, live: bool, *, elapsed_in_stage_s: float = 0.0) -> str:
+    """Ultra-compact horizontal V01 (R/A/G) + P01 (R/G) signal pill for JM03-R2 rows."""
+    off_r, off_a, off_g = "#421d22", "#4c3519", "#163d2e"
+    asp = signal_aspects(phase, elapsed_in_stage_s=elapsed_in_stage_s, live=live)
+    vr = "#ef4444" if (live and asp["vehicle_red"]) else off_r
+    va = "#f59e0b" if (live and asp["vehicle_amber"]) else off_a
+    vg = "#22c55e" if (live and asp["vehicle_green"]) else off_g
+    pr = "#ef4444" if (live and asp["ped_red"]) else off_r
+    pg = "#22c55e" if (live and asp["ped_green"]) else off_g
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="56" height="14" viewBox="0 0 56 14" style="display:block;flex-shrink:0;" aria-label="Vehicle and pedestrian signals">'
+        '<rect x="0.5" y="1" width="32" height="12" rx="3" fill="#18181b"/>'
+        f'<circle cx="7" cy="7" r="3.4" fill="{vr}"/>'
+        f'<circle cx="16.5" cy="7" r="3.4" fill="{va}"/>'
+        f'<circle cx="26" cy="7" r="3.4" fill="{vg}"/>'
+        '<rect x="35.5" y="1" width="20" height="12" rx="3" fill="#18181b"/>'
+        f'<circle cx="41.5" cy="7" r="3.4" fill="{pr}"/>'
+        f'<circle cx="49.5" cy="7" r="3.4" fill="{pg}"/>'
+        '</svg>'
+    )
+
+
+def _decision_and_safety(
+    summary: ObservationSummary,
+    sig: dict[str, object],
+) -> tuple[str, str, str, str]:
+    """Return (short_decision, basis_text, safety_label, safety_tone) from authoritative state."""
+    if not summary.live:
+        return ("No live data", f"Observation {summary.validity}; live timing unavailable", "Unavailable", "negative" if summary.validity in ("unavailable", "invalid") else "warning")
+    phase = str(sig.get("effective_phase", summary.phase))
+    stage_idx = int(sig.get("stage_index", 0)) if isinstance(sig.get("stage_index"), (int, float)) else 0
+    if sig.get("fault_lockout"):
+        reason = str(sig.get("fault_reason") or "all-red hold")
+        return ("Fault lockout", f"Critical fault: {reason}. Manual reset required.", "Lockout", "negative")
+    if sig.get("startup_active") or phase == "startup_all_red":
+        return ("Startup clear", "Mandatory 3.0 s startup all-red clearance before Stage 1.", "Startup hold", "warning")
+    if phase == "all_red_occupancy":
+        return ("Safety hold", "Occupancy interlock active — crossing occupied.", "Occupancy hold", "warning")
+    if phase == "pedestrian_flashing_green":
+        return ("Ped flashing", f"Fixed-time Stage {stage_idx}/7 · 2 Hz clearance, no new ped entry.", "Normal", "positive")
+    if phase == "vehicle_red_amber":
+        return ("Red + Amber", f"Fixed-time Stage {stage_idx}/7 · prepare only, no vehicle entry.", "Normal", "positive")
+    return (phase_label(phase), f"Fixed-time Stage {stage_idx}/7 (V01/P01 synchronized).", "Normal", "positive")
+
+
+def _parse_timing(raw: object) -> SignalTimingConfig:
+    if isinstance(raw, dict):
+        try:
+            return SignalTimingConfig.from_dict(raw)
+        except Exception:
+            return DEFAULT_TIMING
+    return DEFAULT_TIMING
 
 
 def _health_from_validity(validity: str, ctrl_status: str) -> tuple[str, str]:
@@ -160,14 +216,18 @@ def render_home_page() -> None:
             "absolute inset-0 flex items-center justify-center origin-center touch-none cursor-grab active:cursor-grabbing"
         ).props('data-mesh-svg-wrapper="1"')
         ui.add_css("""
-            [data-mesh-svg-wrapper] {padding-right: 19rem;}
-            .mesh-cards {top: 1rem; right: 1rem; width: 17.5rem; max-height: calc(100% - 2rem);}
+            [data-mesh-svg-wrapper] {padding-right: 22.75rem;}
+            .mesh-cards {top: .75rem; right: .75rem; bottom: .75rem; width: 21.5rem; display: flex; flex-direction: column; gap: .35rem;}
+            .mesh-cards.mesh-cards-focused {overflow-y: auto; bottom: auto; max-height: calc(100% - 1.5rem);}
+            .mesh-row-card {flex: 1 1 0; min-height: 0; padding: .35rem .55rem; gap: .2rem; justify-content: space-between;}
+            .mesh-row-card.mesh-card-focused {flex: 0 0 auto; padding: .75rem; gap: .45rem;}
             .mesh-cam-card {top: 3.75rem; left: .75rem; width: 16rem; max-height: calc(100% - 4.75rem);}
             .mesh-cam-canvas {width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: .375rem; background: #0f172a;}
             @media (max-width: 850px) {
                 [data-mesh-svg-wrapper] {padding: 2rem 0 13rem;}
                 .mesh-cards {top: auto; bottom: .5rem; right: .5rem; left: .5rem;
-                             width: auto; max-height: 14rem; flex-wrap: nowrap;}
+                             width: auto; max-height: 14rem; overflow-y: auto; flex-wrap: nowrap;}
+                .mesh-row-card {flex: 0 0 auto; padding: .4rem .55rem;}
                 .mesh-cam-card {top: 3.5rem; left: .5rem; width: 11.5rem; max-height: calc(100% - 18.5rem);}
             }
         """)
@@ -239,59 +299,109 @@ def render_home_page() -> None:
                         cam_phys_overlays.append(phys_ov)
             cam_footer = ui.label("SIM TRACKING · simulated imagery, not AI inference").classes("text-[10px] text-slate-500")
 
-        # Floating junction information cards (right stack)
+        # Floating junction dashboard (right stack: JM01–JM04-R1)
         card_refs: dict[str, dict[str, Any]] = {}
-        with ui.column().classes("mesh-cards absolute z-20 gap-3 overflow-y-auto p-1 touch-pan-y"):
+        with ui.column().classes("mesh-cards absolute z-20 p-0 touch-pan-y") as cards_stack:
             for jid, jspec in junctions.items():
                 with ui.card().classes(
-                    "w-full shrink-0 p-4 bg-white/95 backdrop-blur border border-slate-200 shadow-md rounded-xl gap-2 cursor-pointer"
+                    "mesh-row-card w-full bg-white/95 backdrop-blur border border-zinc-200 shadow-sm rounded-lg cursor-pointer overflow-hidden"
                 ) as card:
-                    with ui.row().classes("w-full items-center justify-between gap-1"):
-                        ui.button(jid, on_click=lambda j=jid: _focus_junction(j)).props(
-                            "dense flat no-caps icon-right=zoom_in"
-                        ).tooltip(jspec.label)
-                        h_badge = status_badge("Waiting")
-                    src_badge = status_badge("Waiting", tone="info")
-                    signal_view = ui.html(_signal_svg("unknown", False)).classes("w-full")
-                    ph_label = ui.label("—").classes("text-sm font-semibold text-slate-800")
-                    with ui.row().classes("w-full items-center gap-4 text-2xl font-semibold text-zinc-900 tabular-nums"):
-                        with ui.row().classes("items-center gap-1"):
-                            ui.icon("directions_car").classes("text-sky-700").tooltip("Vehicles")
-                            v_label = ui.label("—").props('aria-label="Vehicles"')
-                        with ui.row().classes("items-center gap-1"):
-                            ui.icon("directions_walk").classes("text-teal-700").tooltip("Pedestrians")
-                            p_label = ui.label("—").props('aria-label="Pedestrians"')
+                    # Compact overview header row (always visible)
+                    with ui.row().classes("w-full items-center justify-between gap-1.5 no-wrap"):
+                        with ui.row().classes("items-center gap-1.5 min-w-0 no-wrap"):
+                            ui.button(jid, on_click=lambda j=jid: _focus_junction(j)).props(
+                                "dense flat no-caps size=sm"
+                            ).classes("font-semibold text-zinc-900 px-1 min-w-0").tooltip(f"Focus {jspec.label}")
+                            mini_sig = ui.html(_mini_signal_svg("unknown", False)).classes("shrink-0")
+                            h_badge = status_badge("—")
+                        timing_num = ui.label("— / —").classes(
+                            "text-[11px] font-semibold text-zinc-800 tabular-nums whitespace-nowrap shrink-0"
+                        ).tooltip("Allocated / Remaining")
 
-                    crossing_label = ui.label("—").classes("text-xs text-slate-600")
-                    with ui.row().classes("w-full items-center justify-between"):
-                        ui.link("Observation", f"/observation?junction={jid}").classes("text-sm text-sky-800")
-                        exp_btn = ui.button("Details", icon="expand_more").props("flat dense no-caps size=sm color=primary")
+                    # Compact decision & status line (overview mode)
+                    with ui.row().classes("w-full items-center justify-between gap-1 no-wrap") as compact_meta:
+                        compact_decision = ui.label("—").classes(
+                            "text-[11px] font-medium text-zinc-700 truncate min-w-0"
+                        )
+                        compact_tag = ui.label("").classes(
+                            "text-[10px] font-medium text-zinc-500 whitespace-nowrap shrink-0"
+                        )
 
-                    details_box = ui.column().classes("w-full gap-1 pt-1 border-t border-slate-200 text-xs text-slate-600")
+                    # Full proportional 7-stage dual-track timing bar (overview mode)
+                    compact_bar = ui.html(
+                        compact_timeline_svg(DEFAULT_TIMING, live=False, scope=jid.lower())
+                    ).classes("w-full")
+
+                    # Focused JM04-R1 expanded dashboard (hidden in overview mode)
+                    details_box = ui.column().classes("w-full gap-2 pt-2 border-t border-zinc-200 text-xs text-zinc-600")
                     details_box.set_visibility(False)
                     with details_box:
-                        fresh_label = ui.label("Freshness: -")
-                        c_label = ui.label("Controller: -")
-                        d_label = ui.label("Decision: -")
-                        l_label = ui.label("Lease: -")
-                        with ui.row().classes("w-full gap-2 pt-1 flex-wrap"):
+                        with ui.row().classes("w-full items-center justify-between gap-1 flex-wrap"):
+                            ui.label(jspec.label).classes("text-xs font-medium text-zinc-500")
+                            src_badge = status_badge("Waiting", tone="info")
+                        signal_view = ui.html(_signal_svg("unknown", False)).classes("w-full")
+                        ph_label = ui.label("—").classes("text-sm font-semibold text-zinc-900 tabular-nums")
+                        detail_tl = ui.html(
+                            timeline_svg(DEFAULT_TIMING, 0, show_durations=True, live=False, scope=f"det-{jid.lower()}")
+                        ).classes("w-full")
+                        with ui.row().classes("w-full items-center justify-between gap-2"):
+                            ui.label("Safety").classes("text-[11px] font-semibold uppercase tracking-wide text-zinc-500")
+                            safety_badge = status_badge("Unknown", tone="neutral")
+                        basis_label = ui.label("Basis: —").classes("text-xs text-zinc-700")
+                        pending_label = ui.label("").classes("text-[11px] font-medium text-amber-700")
+                        pending_label.set_visibility(False)
+                        with ui.column().classes("w-full gap-0.5 pt-1 border-t border-zinc-100"):
+                            ui.label("Next 3 transitions").classes(
+                                "text-[11px] font-semibold uppercase tracking-wide text-zinc-500"
+                            )
+                            next_labels = [
+                                ui.label("—").classes("text-[11px] text-zinc-700 tabular-nums")
+                                for _ in range(3)
+                            ]
+                        with ui.row().classes("w-full items-center justify-between gap-2 pt-1 border-t border-zinc-100 text-sm font-semibold text-zinc-900 tabular-nums"):
+                            with ui.row().classes("items-center gap-3"):
+                                with ui.row().classes("items-center gap-1"):
+                                    ui.icon("directions_car").classes("text-sky-700 text-base").tooltip("Vehicles")
+                                    v_label = ui.label("—").props('aria-label="Vehicles"')
+                                with ui.row().classes("items-center gap-1"):
+                                    ui.icon("directions_walk").classes("text-teal-700 text-base").tooltip("Pedestrians")
+                                    p_label = ui.label("—").props('aria-label="Pedestrians"')
+                            crossing_label = ui.label("—").classes("text-[11px] font-normal text-zinc-600")
+                        fresh_label = ui.label("Freshness: -").classes("text-[11px] text-zinc-500")
+                        c_label = ui.label("Controller: -").classes("text-[11px]")
+                        d_label = ui.label("Decision: -").classes("text-[11px]")
+                        l_label = ui.label("Lease: -").classes("text-[11px]")
+                        with ui.row().classes("w-full gap-3 pt-1 flex-wrap"):
+                            ui.link("Observation", f"/observation?junction={jid}").classes("text-xs text-sky-800 underline")
                             if jid == "J01":
-                                ui.link("Control", "/control").classes("text-blue-700 underline text-xs")
-                            ui.link("Settings", "/settings").classes("text-blue-700 underline text-xs")
+                                ui.link("Control", "/control").classes("text-xs text-sky-800 underline")
+                            ui.link("Settings", "/settings").classes("text-xs text-sky-800 underline")
 
                 card.on("click", lambda j=jid: _select_junction(j))
-                exp_btn.on("click", lambda j=jid: _toggle_expand(j))
                 card_refs[jid] = {
                     "card": card,
+                    "mini_sig": mini_sig,
+                    "mini_sig_key": None,
+                    "timing_num": timing_num,
+                    "compact_meta": compact_meta,
+                    "compact_decision": compact_decision,
+                    "compact_tag": compact_tag,
+                    "compact_bar": compact_bar,
+                    "compact_bar_key": None,
                     "source_badge": src_badge,
                     "health_badge": h_badge,
                     "signal_view": signal_view,
                     "signal_key": None,
+                    "detail_tl": detail_tl,
+                    "detail_tl_key": None,
+                    "safety_badge": safety_badge,
+                    "basis_label": basis_label,
+                    "pending_label": pending_label,
+                    "next_labels": next_labels,
                     "vehicles_label": v_label,
                     "peds_label": p_label,
                     "phase_label": ph_label,
                     "crossing": crossing_label,
-                    "expand_btn": exp_btn,
                     "details_box": details_box,
                     "freshness_label": fresh_label,
                     "ctrl_label": c_label,
@@ -307,17 +417,27 @@ def render_home_page() -> None:
 
     def _apply_card_mode() -> None:
         focused = state["active_3d_id"]
+        if focused is not None:
+            cards_stack.classes(add="mesh-cards-focused")
+        else:
+            cards_stack.classes(remove="mesh-cards-focused")
         for key, refs in card_refs.items():
             if focused is not None:
                 is_focused = key == focused
                 display.visible(refs["card"], is_focused)
                 display.visible(refs["details_box"], is_focused)
-                display.prop(refs["expand_btn"], "icon", "expand_less" if is_focused else "expand_more")
+                display.visible(refs["compact_meta"], False)
+                display.visible(refs["compact_bar"], False)
+                if is_focused:
+                    refs["card"].classes(add="mesh-card-focused")
+                else:
+                    refs["card"].classes(remove="mesh-card-focused")
             else:
                 display.visible(refs["card"], True)
-                is_open = key == state["expanded_id"]
-                display.visible(refs["details_box"], is_open)
-                display.prop(refs["expand_btn"], "icon", "expand_less" if is_open else "expand_more")
+                display.visible(refs["details_box"], False)
+                display.visible(refs["compact_meta"], True)
+                display.visible(refs["compact_bar"], True)
+                refs["card"].classes(remove="mesh-card-focused")
 
     def _dispose_3d() -> None:
         timer = state["render_timer"]
@@ -524,7 +644,8 @@ def render_home_page() -> None:
         state["preview_live"] = None
         display.text(mode_badge, f"{jid} · 3D")
         _apply_card_mode()
-        card_warnings[jid] = _refresh_card(jid, summarize_observation(_read_frame(jid, layout.selected_interval_s)))
+        init_snap = _read_frame(jid, layout.selected_interval_s)
+        card_warnings[jid] = _refresh_card(jid, summarize_observation(init_snap), init_snap.signal_state if init_snap else None)
         _sync_3d()
         init_frame = state["scene_frame"]
         ui.run_javascript(
@@ -554,23 +675,12 @@ def render_home_page() -> None:
             f"el.dataset.junctionHighlight === {json.dumps(jid)} ? 'visible' : 'hidden'))"
         )
         for key, refs in card_refs.items():
-            colour = "#ea580c" if key == jid else "transparent"
-            refs["card"].style(f"border-left: 3px solid {colour}")
+            if key == jid:
+                refs["card"].style("border-left: 3px solid #ea580c")
+            else:
+                refs["card"].style("border-left: 1px solid #e4e4e7")
         if state["scene"] is not None:
             _activate_3d(jid)
-
-    def _toggle_expand(jid: str) -> None:
-        _select_junction(jid)
-        state["expanded_id"] = None if state["expanded_id"] == jid else jid
-        for key, refs in card_refs.items():
-            is_open = key == state["expanded_id"]
-            refs["details_box"].set_visibility(is_open)
-            refs["expand_btn"].props(f'icon={"expand_less" if is_open else "expand_more"}')
-        snap = _read_frame(jid, layout.selected_interval_s)
-        card_warnings[jid] = _refresh_card(jid, summarize_observation(snap))
-        warnings = [warning for warning in card_warnings.values() if warning]
-        display.text(warning_label, " | ".join(warnings))
-        display.visible(warning_bar, bool(warnings))
 
     def _refresh_map(jid: str, snap: ObservationSnapshot | None, summary: ObservationSummary) -> None:
         entities = snap.entities if snap is not None and summary.live else None
@@ -600,61 +710,168 @@ def render_home_page() -> None:
     ) -> str | None:
         refs = card_refs[jid]
         sig = signal_state if isinstance(signal_state, dict) else {}
-        h_label, h_tone = _health_from_validity(summary.validity, ctrl.last_command_status if jid == 'J01' else '')
-        if sig.get("fault_lockout") and summary.live:
+        live = summary.live
+        focused = state["active_3d_id"] == jid
+        phase = str(sig.get("effective_phase", summary.phase)) if live else "unknown"
+        is_fault = bool(sig.get("fault_lockout")) and live
+        is_startup = bool(sig.get("startup_active") or phase == "startup_all_red") and live
+        is_hold = (phase == "all_red_occupancy") and live
+        stage_idx = int(sig.get("stage_index", 0)) if isinstance(sig.get("stage_index"), (int, float)) else 0
+        elapsed = float(sig.get("stage_elapsed_s", 0.0)) if isinstance(sig.get("stage_elapsed_s"), (int, float)) else 0.0
+        alloc = float(sig.get("stage_duration_s", 0.0)) if isinstance(sig.get("stage_duration_s"), (int, float)) else 0.0
+        rem = float(sig.get("remaining_s", 0.0)) if isinstance(sig.get("remaining_s"), (int, float)) else 0.0
+        prog = float(sig.get("cycle_progress", 0.0)) if isinstance(sig.get("cycle_progress"), (int, float)) else 0.0
+        active_cfg = _parse_timing(sig.get("active_timing"))
+        has_pending = bool(sig.get("has_pending")) and isinstance(sig.get("pending_timing"), dict)
+        pending_cfg = _parse_timing(sig.get("pending_timing")) if has_pending else None
+        asp = sig.get("aspects") if isinstance(sig.get("aspects"), dict) else {}
+        ped_lit = bool(asp.get("ped_lit", False))
+
+        short_dec, basis_text, safety_label, safety_tone = _decision_and_safety(summary, sig)
+
+        h_label, h_tone = _health_from_validity(summary.validity, ctrl.last_command_status if jid == "J01" else "")
+        if is_fault:
             h_label, h_tone = ("Fault", "negative")
+        elif is_startup:
+            h_label, h_tone = ("Startup", "warning")
+        elif is_hold:
+            h_label, h_tone = ("Hold", "warning")
         display.text(refs["health_badge"], h_label)
         display.prop(refs["health_badge"], "color", h_tone)
 
-        display.text(refs["source_badge"], source_label(providers[jid], summary))
-        elapsed = float(sig.get("stage_elapsed_s", 0.0)) if isinstance(sig.get("stage_elapsed_s"), (int, float)) else 0.0
-        asp = sig.get("aspects") if isinstance(sig.get("aspects"), dict) else {}
-        ped_lit = bool(asp.get("ped_lit", False))
         sig_key = (
-            summary.live,
-            summary.phase if summary.live else "unknown",
+            live,
+            phase,
             ped_lit,
             bool(asp.get("vehicle_red", False)),
             bool(asp.get("vehicle_amber", False)),
             bool(asp.get("vehicle_green", False)),
         )
-        if refs["signal_key"] != sig_key:
-            refs["signal_view"].set_content(_signal_svg(sig_key[1], sig_key[0], elapsed_in_stage_s=elapsed))
-            refs["signal_key"] = sig_key
-        display.text(refs["vehicles_label"], summary.vehicle_text)
-        display.text(refs["peds_label"], summary.pedestrian_text)
-        rem = sig.get("remaining_s")
-        if summary.live and isinstance(rem, (int, float)):
-            display.text(refs["phase_label"], f"{summary.phase_text} · {float(rem):.1f}s")
+        if refs["mini_sig_key"] != sig_key:
+            refs["mini_sig"].set_content(_mini_signal_svg(phase, live, elapsed_in_stage_s=elapsed))
+            refs["mini_sig_key"] = sig_key
+
+        if live and is_fault:
+            timing_str = "LOCK"
+        elif live and isinstance(sig.get("remaining_s"), (int, float)) and alloc > 0:
+            timing_str = f"{alloc:.0f}s · {rem:.1f}s"
+        elif live and isinstance(sig.get("remaining_s"), (int, float)):
+            timing_str = f"{rem:.1f}s"
         else:
-            display.text(refs["phase_label"], summary.phase_text)
-        is_fault = bool(sig.get("fault_lockout"))
-        if refs.get("fault_tint") != is_fault:
-            if is_fault:
-                refs["phase_label"].classes(add="text-red-700", remove="text-slate-800")
+            timing_str = "— / —"
+        display.text(refs["timing_num"], timing_str)
+
+        if not focused:
+            display.text(refs["compact_decision"], short_dec)
+            tag = "PEND" if (live and has_pending) else (providers[jid].mode.upper() if jid == "J01" and providers[jid].mode == "http" else "SIM")
+            display.text(refs["compact_tag"], tag if live else summary.validity.upper())
+            # Quantize cursor to 0.5% to keep motion smooth while suppressing redundant DOM writes.
+            q_prog = None if (not live or is_fault or is_startup) else round(prog / 0.005) * 0.005
+            bar_key = (active_cfg.durations, stage_idx, q_prog, live, is_fault)
+            if refs["compact_bar_key"] != bar_key:
+                refs["compact_bar"].set_content(
+                    compact_timeline_svg(
+                        active_cfg,
+                        active_stage=stage_idx,
+                        cursor_progress=q_prog,
+                        live=live,
+                        fault_lockout=is_fault,
+                        scope=jid.lower(),
+                    )
+                )
+                refs["compact_bar_key"] = bar_key
+        else:
+            display.text(refs["source_badge"], source_label(providers[jid], summary))
+            if refs["signal_key"] != sig_key:
+                refs["signal_view"].set_content(_signal_svg(phase, live, elapsed_in_stage_s=elapsed))
+                refs["signal_key"] = sig_key
+            if live and is_fault:
+                display.text(refs["phase_label"], f"Fault lockout · all-red hold")
+            elif live and isinstance(sig.get("remaining_s"), (int, float)):
+                stage_txt = f"Stage {stage_idx}/7" if stage_idx > 0 else "Startup"
+                display.text(refs["phase_label"], f"{short_dec} · {stage_txt} · {rem:.1f}s / {alloc:.0f}s")
             else:
-                refs["phase_label"].classes(add="text-slate-800", remove="text-red-700")
-            refs["fault_tint"] = is_fault
-        display.text(refs["crossing"], summary.crossing_text)
-        display.text(refs["freshness_label"], summary.freshness_text)
-        warning = None if summary.live else f"{jid} · {summary.freshness_text}"
-        if sig.get("fault_lockout"):
+                display.text(refs["phase_label"], summary.phase_text)
+            if refs.get("fault_tint") != is_fault:
+                if is_fault:
+                    refs["phase_label"].classes(add="text-red-700", remove="text-zinc-900")
+                else:
+                    refs["phase_label"].classes(add="text-zinc-900", remove="text-red-700")
+                refs["fault_tint"] = is_fault
+
+            q_prog = None if (not live or is_fault or is_startup) else round(prog / 0.005) * 0.005
+            det_key = (active_cfg.durations, stage_idx, q_prog, live, is_fault)
+            if refs["detail_tl_key"] != det_key:
+                refs["detail_tl"].set_content(
+                    timeline_svg(
+                        active_cfg,
+                        stage_idx,
+                        selected_stage=0,
+                        cursor_progress=q_prog,
+                        show_durations=True,
+                        live=live,
+                        fault_lockout=is_fault,
+                        scope=f"det-{jid.lower()}",
+                    )
+                )
+                refs["detail_tl_key"] = det_key
+
+            display.text(refs["safety_badge"], safety_label)
+            display.prop(refs["safety_badge"], "color", safety_tone)
+            display.text(refs["basis_label"], f"Basis: {basis_text}")
+            if live and pending_cfg is not None:
+                cyc_rem = max(0.0, float(sig.get("cycle_duration_s", active_cfg.cycle_duration)) - float(sig.get("cycle_elapsed_s", 0.0)))
+                display.text(refs["pending_label"], f"Pending config: {pending_cfg.cycle_duration:.0f}s cycle activates in ~{cyc_rem:.1f}s")
+                display.visible(refs["pending_label"], True)
+            else:
+                display.visible(refs["pending_label"], False)
+
+            if live and not is_fault:
+                transitions = upcoming_stages(
+                    stage_idx,
+                    active_cfg,
+                    count=3,
+                    remaining_s=rem,
+                    startup_active=is_startup,
+                    fault_lockout=is_fault,
+                    pending_timing=pending_cfg,
+                )
+                for idx, lbl in enumerate(refs["next_labels"]):
+                    if idx < len(transitions):
+                        t = transitions[idx]
+                        display.text(lbl, f"{idx + 1}. S{t['stage_index']} {t['label']} ({t['duration_s']:.0f}s) · in {t['eta_s']:.1f}s")
+                    else:
+                        display.text(lbl, "—")
+            elif is_fault:
+                display.text(refs["next_labels"][0], "Held in all-red until manual reset")
+                display.text(refs["next_labels"][1], "—")
+                display.text(refs["next_labels"][2], "—")
+            else:
+                for lbl in refs["next_labels"]:
+                    display.text(lbl, "—")
+
+            display.text(refs["vehicles_label"], summary.vehicle_text)
+            display.text(refs["peds_label"], summary.pedestrian_text)
+            display.text(refs["crossing"], summary.crossing_text)
+            display.text(refs["freshness_label"], summary.freshness_text)
+
+            if jid != "J01":
+                cyc = sig.get("cycle_duration_s")
+                cyc_txt = f" ({float(cyc):.0f}s cycle)" if isinstance(cyc, (int, float)) else ""
+                display.text(refs["ctrl_label"], f"Controller: local fixed-time{cyc_txt}")
+                display.text(refs["decision_label"], "Decision: no external controller")
+                display.text(refs["lease_label"], "Lease: none")
+            else:
+                ctrl_state = "running" if ctrl.is_running else "stopped"
+                display.text(refs["ctrl_label"], f"Controller: {ctrl_state} ({ctrl.last_command_status})")
+                dec = ctrl.last_decision
+                display.text(refs["decision_label"], f"Last decision: {phase_label(dec.requested_phase)} — {dec.reason}" if dec else "Decision: none")
+                lease = ctrl.active_lease
+                display.text(refs["lease_label"], f"Lease: {lease.lease_id}" if lease else "Lease: none")
+
+        warning = None if live else f"{jid} · {summary.freshness_text}"
+        if is_fault:
             warning = f"{jid} · Fault lockout: {sig.get('fault_reason', 'all-red hold')}"
-
-        if jid != "J01":
-            cyc = sig.get("cycle_duration_s")
-            cyc_txt = f" ({float(cyc):.0f}s cycle)" if isinstance(cyc, (int, float)) else ""
-            display.text(refs["ctrl_label"], f"Controller: local fixed-time{cyc_txt}")
-            display.text(refs["decision_label"], "Decision: no external controller")
-            display.text(refs["lease_label"], "Lease: none")
-            return warning
-
-        ctrl_state = "running" if ctrl.is_running else "stopped"
-        display.text(refs["ctrl_label"], f"Controller: {ctrl_state} ({ctrl.last_command_status})")
-        dec = ctrl.last_decision
-        display.text(refs["decision_label"], f"Last decision: {phase_label(dec.requested_phase)} — {dec.reason}" if dec else "Decision: none")
-        lease = ctrl.active_lease
-        display.text(refs["lease_label"], f"Lease: {lease.lease_id}" if lease else "Lease: none")
         return warning
 
     last_card_refresh: dict[str, float] = {}

@@ -105,17 +105,101 @@ def _crossing_svg(phase: str, elapsed_in_stage_s: float) -> str:
     )
 
 
-def _timeline_svg(config: SignalTimingConfig, active_stage: int, selected_stage: int) -> str:
-    """Dual vehicle/pedestrian 7-stage proportional timeline SVG without overflow."""
+def _scaled_stage_widths(config: SignalTimingConfig, total_w: float, min_w: float) -> list[float]:
     total = max(1.0, config.cycle_duration)
+    clamped = [max(min_w, (dur / total) * total_w) for dur in config.durations]
+    scale = total_w / sum(clamped)
+    return [c * scale for c in clamped]
+
+
+def _cursor_x_for_progress(progress: float, total_w: float, x_offset: float) -> float:
+    return x_offset + max(0.0, min(1.0, float(progress))) * total_w
+
+
+def compact_timeline_svg(
+    config: SignalTimingConfig,
+    *,
+    active_stage: int = 0,
+    cursor_progress: float | None = None,
+    live: bool = True,
+    fault_lockout: bool = False,
+    scope: str = "cmp",
+) -> str:
+    """Compact proportional 7-stage dual-track timing bar for overview rows (JM03-R2 / JM04-R1)."""
+    w = 236.0
+    x_offset = 2.0
+    widths = _scaled_stage_widths(config, w, min_w=8.0)
+    pat_id = f"mfp-{scope}"
+    veh_colors = {
+        "red_amber": "#ea580c",
+        "green": "#15803d",
+        "amber": "#d97706",
+        "red": "#b91c1c",
+    }
+    ped_colors = {
+        "green": "#15803d",
+        "flashing_green": "#22c55e",
+        "red": "#b91c1c",
+    }
+    dim = "#cbd5e1"
+    parts = [
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 16" '
+        'preserveAspectRatio="none" style="width:100%;height:14px;display:block;border-radius:3px;overflow:hidden;">'
+        '<defs>'
+        f'<pattern id="{pat_id}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+        f'<rect width="5" height="5" fill="{"#22c55e" if live else dim}"/>'
+        f'<rect width="2" height="5" fill="{"#15803d" if live else "#94a3b8"}"/>'
+        '</pattern>'
+        '</defs>'
+    ]
+    x = x_offset
+    for spec, dur, seg_w in zip(STAGE_SPECS, config.durations, widths):
+        vf = veh_colors[spec.vehicle_aspect] if live else dim
+        pf = (f"url(#{pat_id})" if spec.ped_aspect == "flashing_green" else ped_colors[spec.ped_aspect]) if live else "#e2e8f0"
+        title = f'<title>S{spec.index} {spec.label} ({dur:.0f} s)</title>'
+        parts.append(
+            f'<g>{title}'
+            f'<rect x="{x:.1f}" y="1" width="{max(0.5, seg_w - 0.5):.1f}" height="6.5" fill="{vf}"/>'
+            f'<rect x="{x:.1f}" y="8.5" width="{max(0.5, seg_w - 0.5):.1f}" height="6.5" fill="{pf}"/>'
+            '</g>'
+        )
+        if live and spec.index == active_stage and not fault_lockout:
+            parts.append(
+                f'<rect x="{x:.1f}" y="0.5" width="{max(1.0, seg_w - 0.5):.1f}" height="15" '
+                'fill="none" stroke="#18181b" stroke-width="1.2" pointer-events="none"/>'
+            )
+        x += seg_w
+    if fault_lockout and live:
+        parts.append(
+            f'<rect x="{x_offset}" y="0.5" width="{w}" height="15" rx="2" '
+            'fill="none" stroke="#b91c1c" stroke-width="1.8" pointer-events="none"/>'
+        )
+    if live and not fault_lockout and cursor_progress is not None:
+        cx = _cursor_x_for_progress(cursor_progress, w, x_offset)
+        parts.append(
+            f'<line x1="{cx:.1f}" y1="0" x2="{cx:.1f}" y2="16" stroke="#ffffff" stroke-width="2.4" pointer-events="none"/>'
+            f'<line x1="{cx:.1f}" y1="0" x2="{cx:.1f}" y2="16" stroke="#18181b" stroke-width="1.2" pointer-events="none"/>'
+        )
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def timeline_svg(
+    config: SignalTimingConfig,
+    active_stage: int,
+    selected_stage: int = 0,
+    *,
+    cursor_progress: float | None = None,
+    show_durations: bool = False,
+    live: bool = True,
+    fault_lockout: bool = False,
+    scope: str = "editor",
+) -> str:
+    """Dual vehicle/pedestrian 7-stage proportional timeline SVG without overflow."""
     w = 556.0
     x_offset = 2.0
-    # Guarantee a minimum visual width per stage while strictly fitting inside total width w.
-    min_w = 10.0
-    raw = [(dur / total) * w for dur in config.durations]
-    clamped = [max(min_w, r) for r in raw]
-    scale = w / sum(clamped)
-    widths = [c * scale for c in clamped]
+    widths = _scaled_stage_widths(config, w, min_w=10.0)
+    pat_id = f"mfp-{scope}"
 
     veh_colors = {
         "red_amber": "#ea580c",
@@ -128,51 +212,77 @@ def _timeline_svg(config: SignalTimingConfig, active_stage: int, selected_stage:
         "flashing_green": "#22c55e",
         "red": "#b91c1c",
     }
+    dim = "#cbd5e1"
+    vh_h = 20 if show_durations else 19
+    view_h = 92 if show_durations else 78
+    ped_y = 56 if show_durations else 54
     parts = [
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 78" '
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 {view_h}" '
         'style="width:100%;height:auto;display:block;">'
         '<defs>'
-        '<pattern id="meshFlashPat" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
-        '<rect width="6" height="6" fill="#22c55e"/>'
-        '<rect width="2.5" height="6" fill="#15803d"/>'
+        f'<pattern id="{pat_id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+        f'<rect width="6" height="6" fill="{"#22c55e" if live else dim}"/>'
+        f'<rect width="2.5" height="6" fill="{"#15803d" if live else "#94a3b8"}"/>'
         '</pattern>'
         '</defs>'
-        '<text x="2" y="12" font-size="10" font-weight="600" fill="#52525b">Vehicle</text>'
-        '<text x="2" y="49" font-size="10" font-weight="600" fill="#52525b">Pedestrian</text>'
+        '<text x="2" y="12" font-size="10" font-weight="600" fill="#52525b">Vehicle (V01)</text>'
+        f'<text x="2" y="{ped_y - 5}" font-size="10" font-weight="600" fill="#52525b">Pedestrian (P01)</text>'
     ]
     highlights: list[str] = []
     x = x_offset
     for spec, dur, seg_w in zip(STAGE_SPECS, config.durations, widths):
-        ped_fill = "url(#meshFlashPat)" if spec.ped_aspect == "flashing_green" else ped_colors[spec.ped_aspect]
+        veh_fill = veh_colors[spec.vehicle_aspect] if live else dim
+        ped_fill = (f"url(#{pat_id})" if spec.ped_aspect == "flashing_green" else ped_colors[spec.ped_aspect]) if live else "#e2e8f0"
         title = f'<title>S{spec.index} {spec.label} ({dur:.0f} s)</title>'
         parts.append(
             f'<g>{title}'
-            f'<rect x="{x:.1f}" y="17" width="{seg_w:.1f}" height="19" rx="2" '
-            f'fill="{veh_colors[spec.vehicle_aspect]}" stroke="#ffffff" stroke-width="1"/>'
-            f'<rect x="{x:.1f}" y="54" width="{seg_w:.1f}" height="19" rx="2" '
+            f'<rect x="{x:.1f}" y="17" width="{seg_w:.1f}" height="{vh_h}" rx="2" '
+            f'fill="{veh_fill}" stroke="#ffffff" stroke-width="1"/>'
+            f'<rect x="{x:.1f}" y="{ped_y}" width="{seg_w:.1f}" height="{vh_h}" rx="2" '
             f'fill="{ped_fill}" stroke="#ffffff" stroke-width="1"/>'
             '</g>'
         )
         if seg_w >= 26:
-            lbl = f"S{spec.index} · {dur:.0f}s" if seg_w >= 54 else f"S{spec.index}"
+            lbl = f"S{spec.index} · {dur:.0f}s" if (seg_w >= 54 and not show_durations) else f"S{spec.index}"
             parts.append(
                 f'<text x="{x + seg_w / 2:.1f}" y="30" text-anchor="middle" font-size="9" '
                 f'font-weight="600" fill="#ffffff" pointer-events="none">{lbl}</text>'
             )
-        if spec.index == active_stage:
+        if show_durations and seg_w >= 20:
+            parts.append(
+                f'<text x="{x + seg_w / 2:.1f}" y="{ped_y + vh_h + 12}" text-anchor="middle" font-size="9" '
+                f'font-weight="500" fill="#52525b" pointer-events="none">{dur:.0f}s</text>'
+            )
+        if live and spec.index == active_stage and not fault_lockout:
             highlights.append(
-                f'<rect x="{x + 0.5:.1f}" y="16" width="{max(1.0, seg_w - 1.0):.1f}" height="58" rx="3" '
+                f'<rect x="{x + 0.5:.1f}" y="16" width="{max(1.0, seg_w - 1.0):.1f}" height="{ped_y + vh_h - 15}" rx="3" '
                 'fill="none" stroke="#18181b" stroke-width="2" pointer-events="none"/>'
             )
         if spec.index == selected_stage:
             highlights.append(
-                f'<rect x="{x + 0.5:.1f}" y="16" width="{max(1.0, seg_w - 1.0):.1f}" height="58" rx="3" '
+                f'<rect x="{x + 0.5:.1f}" y="16" width="{max(1.0, seg_w - 1.0):.1f}" height="{ped_y + vh_h - 15}" rx="3" '
                 'fill="none" stroke="#ea580c" stroke-width="2.2" pointer-events="none"/>'
             )
         x += seg_w
     parts.extend(highlights)
+    if fault_lockout and live:
+        parts.append(
+            f'<rect x="{x_offset}" y="16" width="{w}" height="{ped_y + vh_h - 15}" rx="3" '
+            'fill="none" stroke="#b91c1c" stroke-width="2.2" pointer-events="none"/>'
+        )
+    if live and not fault_lockout and cursor_progress is not None:
+        cx = _cursor_x_for_progress(cursor_progress, w, x_offset)
+        parts.append(
+            f'<polygon points="{cx - 4:.1f},11 {cx + 4:.1f},11 {cx:.1f},16" fill="#ea580c" pointer-events="none"/>'
+            f'<line x1="{cx:.1f}" y1="16" x2="{cx:.1f}" y2="{ped_y + vh_h + 1}" stroke="#ffffff" stroke-width="2.6" pointer-events="none"/>'
+            f'<line x1="{cx:.1f}" y1="16" x2="{cx:.1f}" y2="{ped_y + vh_h + 1}" stroke="#ea580c" stroke-width="1.4" pointer-events="none"/>'
+        )
     parts.append("</svg>")
     return "".join(parts)
+
+
+def _timeline_svg(config: SignalTimingConfig, active_stage: int, selected_stage: int) -> str:
+    return timeline_svg(config, active_stage, selected_stage, scope="editor")
 
 
 def render_signal_timing_tab() -> None:

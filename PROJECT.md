@@ -6,10 +6,17 @@ Multi-intersection Ecosystem for Smart Harmony (路有靈犀): focused student c
 - **R02.10**: connect standalone simulator and M.E.S.H. through observations, decisions and virtual signals.
 - Legacy FE00–FE11 retired; reuse only approved compatible assets, not legacy engines or architecture.
 
-## Active requirements (candidate 0_0_2 — pending owner PC validation)
+## Active requirements (candidate 0_0_3 — pending owner PC validation)
 
-### 0_0_1 acceptance (carried forward)
+### 0_0_1 / 0_0_2 acceptance (carried forward)
 Continuous virtual movement independent of viewer; on-demand 3D scene; direct simulated observations; safe fixed-time cycle; independently validated simulator commands and safe disconnection fallback; focused behavioral tests in validation stage. `AGENTS.md` governs safety, evidence and release acceptance.
+
+### JM01–JM04-R1 — Context-sensitive Junction Timing Dashboard (implemented in source; PC validation pending)
+- **JM01–JM02**: Context-sensitive right-side dashboard preserving existing city selection, zoom/pan, focused 3D, and HP18/HP19 camera card lifecycle.
+- **JM03-R2**: All seven junctions (`J01–J07`) visible simultaneously without scrolling on desktop (`flex: 1 1 0` compact rows; responsive mobile strip). Each row displays clickable junction ID, compact V01/P01 signal aspect pill, health/safety badge, current timing decision, allocated duration & remaining countdown (`tabular-nums`), and source/`PEND`/stale tag.
+- **JM04-R1**: Full proportional 7-stage dual-track timing bar with moving cycle cursor on every overview row. Focused 3D view hides the other six rows and shows the expanded panel with large V01/P01 SVG signals, detailed dual vehicle/pedestrian 7-stage timeline (stage durations, active outline, moving cursor), current decision, decision basis, actual safety status (`Normal`, `Startup hold`, `Occupancy hold`, `Lockout`, `Unavailable`), pending cycle-boundary config ETA, next three transitions (using pending config after cycle boundary), traffic counts, freshness, and J01-only controller summary.
+- Supersedes obsolete `HP13`/`HP14` presentation constraints (no-countdown omission and per-card manual expand toggle). `JM05` remains deferred; no adaptive control or physical actuation.
+- **Acceptance**: all 7 rows visible without scrolling on desktop; live V/P aspects & flashing green match 3D; proportional bars & moving cursor glide accurately per junction; startup/occupancy-hold/lockout/stale/pending states render faithfully; focused view shows durations, basis, safety badge, and accurate next 3 transitions; selection/zoom/3D/camera lifecycle preserved.
 
 ### NT01–NT12 — Fixed-Time Controller V1 (`NT-I01–NT-I06`, `NT-I05-R1`; implemented in source, PC validation pending)
 - Sequential 7-stage fixed-time state machine (`V01` veh sync, `P01` ped sync), default 30 s cycle: `vehicle_red_amber` (2 s, 1–3 s, no entry), `vehicle_green` (10 s, 10–120 s), `vehicle_amber` (2 s, 2–5 s), `all_red_to_ped` (2 s, 1–5 s), `walk` (4 s, 3–30 s), `pedestrian_flashing_green` (8 s, 3–40 s, 2 Hz 50% duty, no new entry), `all_red_to_veh` (2 s, 1–5 s).
@@ -19,15 +26,8 @@ Continuous virtual movement independent of viewer; on-demand 3D scene; direct si
 - **NT-I05-R1 (`NT-I05.01–15`)**: 9th Settings tab **Signal Timing** (`mesh/signal_timing_page.py`): `J01–J07` selector, animated SVG crossing, selectable 7-stage dual-track timeline, isolated Preview (`Play`/`Pause`/`Reset`, `1×`/`2×`/`4×`), Live mode with countdown/progress, Active/Draft/Pending summaries with cycle & green allocation, range + ped clearance validation, `Apply`/`Cancel`/`Restore defaults`, cycle-boundary activation/persistence, bounded updates & timer cleanup.
 - **NT-I06 acceptance**: verify 7-stage sequence & red+amber/2 Hz flashing in 3D/Home/Settings; 3 s startup clearance & fault lockout guard; `J01–J07` independence; Preview isolation & playback speeds; validation errors; Apply→pending→next-cycle activation & JSON restart persistence; Cancel/Restore defaults draft behavior; no timer leaks across tab/client disconnect.
 
-### HP13 — Right-side junction signal cards (implemented in source)
-- **HP13.01**: Compact graphical vehicle (R/A/G) and pedestrian (standing/walking) SVG signals with readable labels, matching effective-phase aspect mapping; dim all lenses when non-live.
-- **HP13.02**: Show ID, source, freshness, effective phase, counts, crossing occupancy and known control policy; omit countdown/progress (no authoritative phase timing exposed).
-- **HP13.03**: Bind to selected-junction snapshot/summary across `J01–J07`; invalidate live indications/counts/occupancy on stale/invalid/unavailable data; preserve warnings.
-- **HP13.04–05**: Presentation-only reuse of existing theme, refresh timers and unchanged-update suppression in `mesh/home_page.py`.
-
-### HP14 — Context-sensitive focused junction cards (implemented in source)
-- **HP14.01–02**: Show compact overview cards for all operational junctions; in focused 3D (existing LOD/hysteresis state), hide all other cards and show only the focused junction's expanded card.
-- **HP14.03–05**: Clear previous source values immediately on switch, restore all compact cards on zoom-out/reset, suppress hidden-card DOM updates while retaining warnings, and never fabricate unsupported fields or reuse J01 decisions for `J02–J07`.
+### HP13–HP14 — Right-side junction signal cards (superseded by JM01–JM04-R1)
+- Core SVG signal aspect mapping, non-live dimming, source/freshness invalidation, and overview-vs-focused card switching remain active via `JM01–JM04-R1`; countdown omission and manual per-card expand toggles are superseded.
 
 ### HP15 — Seven-junction city expansion (implemented in source)
 - Expand from five to seven independent operational headless worlds (`J01–J07`): added `J06` (`West Outer Crossing`, `x=-84, y=0`, `seed=6`) and `J07` (`East Outer Crossing`, `x=84, y=0`, `seed=7`) in `mesh/sim_backend.py` and `mesh/city_config.py`.

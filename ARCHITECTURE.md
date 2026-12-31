@@ -12,13 +12,13 @@ Separate world state, rendering and control. Simulator independently validates c
 ## Source owners
 - app.py, mesh/shell.py, mesh/theme.py, mesh/controls.py: app lifecycle/routes, shell/theme, shared controls and display-update suppression.
 - core/geometry.py, core/fleet.py: shared metric road geometry and commercial vehicle dimensions/selection.
-- core/signals.py: authoritative 7-stage `FixedTimeStateMachine`, `STAGE_SPECS`, `SignalTimingConfig`, `validate_timing_config()`, `signal_aspects()` (red+amber, 2 Hz flashing green), startup clearance and permissions.
+- core/signals.py: authoritative 7-stage `FixedTimeStateMachine`, `STAGE_SPECS`, `SignalTimingConfig`, `validate_timing_config()`, `signal_aspects()` (red+amber, 2 Hz flashing green), `upcoming_stages()`, startup clearance and permissions.
 - core/world.py: deterministic movement, per-world `FixedTimeStateMachine`, startup/fault guards and observation snapshots with authoritative `signal_state`.
 - simulator.py: standalone local HTTP observations and virtual command validation.
 - mesh/model_assets.py and mesh/models/: local presentation asset selection, TL-01-R1 live aspects, converted legacy model geometry, and HP19 `detection_class` style mapping.
 - mesh/sim_page.py: shared 3D road/signal/entity rendering (using `core.signals.signal_aspects()`), MD-01 Position B placement/optics contract, and HP19 `build_detection_items`; Home uses `sync_scene_entities` on demand.
 - mesh/camera_preview.js: version-guarded shared-scene MD-01 A/B optical camera preview + HP19 overlay adapter (`import('nicegui-scene')`, bounded `WebGLRenderTarget`, state restore, near-plane box clipping, 9-point inter-object occlusion check, modular `sim_tracking`/`ai_camera` boundary, disposal).
-- mesh/home_page.py: competition view for J01 (configured source) and J02–J07 (independent local simulations). Control targets J01. Owns HP13–HP14 card lifecycle (authoritative countdown & fault warnings), HP18–HP19 left camera card/overlay lifecycle, UI-only frame reuse and card scheduling.
+- mesh/home_page.py: competition view for J01 (configured source) and J02–J07 (independent local simulations). Control targets J01. Owns JM01–JM04-R1 right dashboard (7 non-scrolling compact rows with timing bars + focused detailed timeline/basis/safety/next-3), HP18–HP19 left camera card/overlay lifecycle, UI-only frame reuse and card scheduling.
 - mesh/city_config.py: static expanded city layout (`J01–J07`), projection and per-object SVG footprints.
 - mesh/city_gestures.js: Home pan/zoom, scene transitions, visibility events, incremental SVG reconciliation and depth ordering.
 - mesh/contracts.py: shared data contracts (incl. `signal_state` on `ObservationSnapshot`), freshness primitives, and U07 `PhysicalCameraObservation`/`CameraCalibration`.
@@ -30,6 +30,6 @@ Separate world state, rendering and control. Simulator independently validates c
 - mesh/obs_page.py: per-junction summaries and entities (`J01–J07`) with links back to Home.
 - mesh/settings_service.py: authoritative runtime config, local JSON persistence (`config/mesh_settings.json`, incl. activated `signal_timings`), display toggles, health monitoring and J01 safe recovery.
 - mesh/settings_page.py: independent `/settings` operator window (`UI02`, `UI04`, `UI06`) organized into 9 tabs (`J01–J07` simulation, `U07.01` physical cameras, health/recovery, **Signal Timing**). Legacy `/simulation` redirects to Home.
-- mesh/signal_timing_page.py: 9th Settings tab (`NT-I05-R1`) with isolated SVG crossing preview, 7-stage dual-track timeline, Live mode, Active/Draft/Pending editor and cycle-boundary Apply.
+- mesh/signal_timing_page.py: 9th Settings tab (`NT-I05-R1`) with isolated SVG crossing preview, shared `timeline_svg()`/`compact_timeline_svg()` helpers (scoped pattern IDs, moving cursor, durations), Live mode, Active/Draft/Pending editor and cycle-boundary Apply.
 - tests/test_core.py: focused core tests.
 These are partial source implementations, not complete safety/control contracts.

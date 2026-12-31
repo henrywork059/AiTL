@@ -256,6 +256,50 @@ def phase_at(elapsed: float, config: SignalTimingConfig = DEFAULT_TIMING) -> str
     return STAGE_SPECS[0].phase
 
 
+def upcoming_stages(
+    stage_index: int,
+    active_timing: SignalTimingConfig,
+    *,
+    count: int = 3,
+    remaining_s: float = 0.0,
+    startup_active: bool = False,
+    fault_lockout: bool = False,
+    pending_timing: SignalTimingConfig | None = None,
+) -> list[dict[str, Any]]:
+    """Return the next `count` scheduled stage transitions with ETA and allocated duration.
+
+    Uses `pending_timing` automatically once the sequence crosses the cycle boundary
+    (from stage 7 back to stage 1). Returns an empty list during fault lockout.
+    """
+    if fault_lockout or count <= 0:
+        return []
+    out: list[dict[str, Any]] = []
+    eta = max(0.0, float(remaining_s))
+    timing = active_timing
+    idx = 0 if (startup_active or stage_index <= 0) else int(stage_index)
+    for _ in range(count):
+        if idx == 0:
+            next_idx = 1
+        elif idx >= len(STAGE_SPECS):
+            if pending_timing is not None:
+                timing = pending_timing
+            next_idx = 1
+        else:
+            next_idx = idx + 1
+        spec = STAGE_SPECS[next_idx - 1]
+        dur = float(timing.durations[next_idx - 1])
+        out.append({
+            "stage_index": next_idx,
+            "phase": spec.phase,
+            "label": spec.label,
+            "duration_s": dur,
+            "eta_s": eta,
+        })
+        eta += dur
+        idx = next_idx
+    return out
+
+
 class FixedTimeStateMachine:
     """Sequential fixed-time controller state machine (NT01–NT12).
 
