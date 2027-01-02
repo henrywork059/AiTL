@@ -601,3 +601,195 @@ def evaluate_zones(
                 "status": f"Outbound {len(vehs)}",
             })
     return tuple(out)
+
+
+def aggregate_demand(
+    detections: tuple[CameraDetection, ...],
+    zones: tuple[CameraZone, ...],
+    *,
+    observed: bool,
+) -> dict[str, Any]:
+    """Compute authoritative TM02.03-B aggregate traffic demand (never substitutes 0 for unobserved)."""
+    has_zones = bool(zones)
+    has_crossing = any(z.zone_type == "ped_crossing" for z in zones)
+    if not observed:
+        return {
+            "observed": False,
+            "veh_waiting": None,
+            "veh_moving": None,
+            "veh_wait_mean_s": None,
+            "veh_wait_max_s": None,
+            "ped_waiting": None,
+            "ped_moving": None,
+            "ped_wait_mean_s": None,
+            "ped_wait_max_s": None,
+            "crossing_observed": False,
+            "crossing_occupied": None,
+            "retained_count": 0,
+        }
+
+    vehs = [d for d in detections if d.class_name in VEHICLE_CLASSES]
+    peds = [d for d in detections if d.class_name in PEDESTRIAN_CLASSES]
+    v_wait = [d for d in vehs if d.behavior_state == "waiting"]
+    v_move = [d for d in vehs if d.behavior_state == "moving"]
+    p_wait = [d for d in peds if d.behavior_state == "waiting"]
+    p_move = [d for d in peds if d.behavior_state in ("moving", "slow_ped")]
+
+    crossing_zone_ids = {z.zone_id for z in zones if z.zone_type == "ped_crossing"}
+    crossing_peds = [d for d in peds if any(zid in crossing_zone_ids for zid in d.zone_ids)] if has_crossing else []
+    retained = sum(1 for d in detections if d.retained)
+
+    def _stats(items: list[CameraDetection]) -> tuple[float | None, float | None]:
+        if not items:
+            return None, None
+        waits = [float(d.waiting_s) for d in items]
+        return (sum(waits) / len(waits), max(waits))
+
+    v_mean, v_max = _stats(v_wait)
+    p_mean, p_max = _stats(p_wait)
+    return {
+        "observed": True,
+        "has_zones": has_zones,
+        "veh_waiting": len(v_wait),
+        "veh_moving": len(v_move),
+        "veh_wait_mean_s": round(v_mean, 1) if v_mean is not None else None,
+        "veh_wait_max_s": round(v_max, 1) if v_max is not None else None,
+        "ped_waiting": len(p_wait),
+        "ped_moving": len(p_move),
+        "ped_wait_mean_s": round(p_mean, 1) if p_mean is not None else None,
+        "ped_wait_max_s": round(p_max, 1) if p_max is not None else None,
+        "crossing_observed": has_crossing,
+        "crossing_occupied": (len(crossing_peds) > 0) if has_crossing else None,
+        "retained_count": retained,
+    }
+
+
+def render_camera_overlay_svg(
+    detections: tuple[CameraDetection, ...],
+    zones: tuple[CameraZone, ...],
+    img_w: int,
+    img_h: int,
+    *,
+    class_colors: dict[str, tuple[str, str]],
+    zone_states: tuple[dict[str, object], ...] = (),
+    show_zones: bool = False,
+    zone_filter: str = "all",
+    zone_opacity: float = 0.18,
+    selected_track_id: int | None = None,
+    defaults: CameraIntelligenceDefaults = DEFAULTS,
+) -> str:
+    """Shared TM02.01-R2 / TM02.02-R2 / TM02.05-B SVG overlay renderer.
+
+    Draws normalized zone polygons (hidden by default) beneath detection boxes,
+    behavioural motion vectors from box geometric centres (clipped to viewport,
+    constant arrow thickness), and labels with ID + class + orange waiting time
+    only when waiting (never numerical speed or acceleration).
+    """
+    if img_w <= 0 or img_h <= 0:
+        return ""
+    w, h = float(img_w), float(img_h)
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {img_w} {img_h}" '
+        'style="width:100%;height:100%;display:block;">'
+    ]
+
+    # 1. Zone polygons beneath boxes/vectors/labels (TM02.05-B)
+    if show_zones and zones:
+        z_status = {str(z.get("zone_id")): z for z in zone_states}
+        op = max(0.0, min(0.6, float(zone_opacity)))
+        for z in zones:
+            if zone_filter != "all" and z.zone_id != zone_filter:
+                continue
+            col = ZONE_TYPE_COLORS.get(z.zone_type, "#ea580c")
+            zs = z_status.get(z.zone_id, {})
+            observed = bool(zs.get("observed", False))
+            pts_str = " ".join(f"{px * w:.1f},{py * h:.1f}" for px, py in z.points)
+            parts.append(
+                f'<polygon points="{pts_str}" fill="{col}" fill-opacity="{op:.2f}" '
+                f'stroke="{col}" stroke-width="1.6" stroke-dasharray="6 4"/>'
+            )
+            if z.points:
+                cx = sum(p[0] for p in z.points) / len(z.points) * w
+                cy = sum(p[1] for p in z.points) / len(z.points) * h
+                lbl_txt = str(zs.get("status", z.name if observed else f"{z.name} (unobserved)"))
+                parts.append(
+                    f'<text x="{cx:.1f}" y="{cy:.1f}" text-anchor="middle" fill="#fff" '
+                    f'font-size="{max(9, int(h * 0.032))}" font-weight="600" '
+                    f'paint-order="stroke" stroke="#18181b" stroke-width="2.5">{lbl_txt}</text>'
+                )
+
+    # 2. Detection boxes, behavioural centre dots/motion vectors, and labels
+    for det in detections:
+        box_col, txt_col = class_colors.get(det.class_name, ("#16a34a", "#ffffff"))
+        x1 = max(0.0, min(w, det.bbox.x1))
+        y1 = max(0.0, min(h, det.bbox.y1))
+        x2 = max(0.0, min(w, det.bbox.x2))
+        y2 = max(0.0, min(h, det.bbox.y2))
+        bw, bh = x2 - x1, y2 - y1
+        if bw < 2 or bh < 2:
+            continue
+
+        retained = bool(det.retained)
+        is_sel = selected_track_id is not None and det.track_id == selected_track_id
+        b_state = det.behavior_state or "unreliable"
+        b_col = BEHAVIOR_COLORS.get(b_state, "#94a3b8")
+        dash = ' stroke-dasharray="5 3"' if retained else ""
+        stroke_w = "2.6" if is_sel else "1.8"
+        op_val = "0.65" if retained else "1"
+
+        parts.append(
+            f'<rect x="{x1:.1f}" y="{y1:.1f}" width="{bw:.1f}" height="{bh:.1f}" '
+            f'fill="none" stroke="{box_col}" stroke-width="{stroke_w}" opacity="{op_val}"{dash} '
+            f'data-track-id="{det.track_id}" style="pointer-events:all;cursor:pointer;"/>'
+        )
+
+        # TM02.01-R2: motion vector from geometric centre (constant thickness, clipped to viewport)
+        cx = (x1 + x2) * 0.5
+        cy = (y1 + y2) * 0.5
+        if b_state == "unreliable":
+            parts.append(
+                f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="3.2" fill="none" stroke="#94a3b8" stroke-width="1.5" opacity="{op_val}"/>'
+            )
+        else:
+            parts.append(
+                f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="3.0" fill="{b_col}" opacity="{op_val}"/>'
+            )
+            if (
+                b_state not in ("stationary", "waiting")
+                and det.vx_norm is not None
+                and det.vy_norm is not None
+            ):
+                scale = defaults.motion_vector_scale * (w / 480.0)
+                ex = max(2.0, min(w - 2.0, cx + det.vx_norm * scale))
+                ey = max(2.0, min(h - 2.0, cy + det.vy_norm * scale))
+                if math.hypot(ex - cx, ey - cy) >= 4.0:
+                    ang = math.atan2(ey - cy, ex - cx)
+                    ah = 6.0
+                    p1x, p1y = ex - ah * math.cos(ang - 0.5), ey - ah * math.sin(ang - 0.5)
+                    p2x, p2y = ex - ah * math.cos(ang + 0.5), ey - ah * math.sin(ang + 0.5)
+                    parts.append(
+                        f'<line x1="{cx:.1f}" y1="{cy:.1f}" x2="{ex:.1f}" y2="{ey:.1f}" '
+                        f'stroke="{b_col}" stroke-width="1.8" opacity="{op_val}"{dash}/>'
+                        f'<polygon points="{ex:.1f},{ey:.1f} {p1x:.1f},{p1y:.1f} {p2x:.1f},{p2y:.1f}" '
+                        f'fill="{b_col}" opacity="{op_val}"/>'
+                    )
+
+        # TM02.02-R2: label = ID + class (+ orange waiting time ONLY when waiting; no speed/accel)
+        base_lbl = f"{det.class_name} #{det.track_id:03d}" + (" LOST" if retained else "")
+        wait_lbl = f" {det.waiting_s:.1f}s" if b_state == "waiting" else ""
+        tag_h = max(13, int(h * 0.046))
+        tag_y = y1 - tag_h if y1 >= tag_h else y1
+        est_w = min(w - x1, (len(base_lbl) + len(wait_lbl)) * 6.4 + 8.0)
+        parts.append(
+            f'<rect x="{x1:.1f}" y="{tag_y:.1f}" width="{est_w:.1f}" height="{tag_h}" '
+            f'fill="{box_col}" opacity="{"0.72" if retained else "0.95"}"/>'
+        )
+        wait_tspan = f'<tspan fill="#fdba74" font-weight="700">{wait_lbl}</tspan>' if wait_lbl else ""
+        parts.append(
+            f'<text x="{x1 + 3.5:.1f}" y="{tag_y + tag_h * 0.72:.1f}" fill="{txt_col}" '
+            f'font-size="{max(9, int(tag_h * 0.66))}" font-weight="600" font-family="system-ui,sans-serif">'
+            f'{base_lbl}{wait_tspan}</text>'
+        )
+
+    parts.append("</svg>")
+    return "".join(parts)
