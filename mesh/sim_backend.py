@@ -7,6 +7,7 @@ import threading
 from urllib.error import URLError
 from urllib.request import urlopen
 
+from core.geometry import DEFAULT_GEOMETRY as _DEFAULT_GEOMETRY, MINIATURE_GEOMETRY as _MINIATURE_GEOMETRY, RoadGeometry
 from core.world import World
 from mesh.contracts import (
     ControlLease,
@@ -78,9 +79,9 @@ def fetch_simulator_snapshot(endpoint: EndpointConfig) -> ObservationSnapshot | 
 class SimulationService:
     """Thread-safe headless simulation service reusing core.world.World."""
 
-    def __init__(self, seed: int = 1) -> None:
+    def __init__(self, seed: int = 1, geometry: RoadGeometry = _DEFAULT_GEOMETRY) -> None:
         self._seed = seed
-        self._world = World(seed=seed)
+        self._world = World(seed=seed, geometry=geometry)
         self._lock = threading.Lock()
         self._stop_event = threading.Event()
         self._worker: threading.Thread | None = None
@@ -191,7 +192,7 @@ class SimulationService:
                     pass
 
 
-_DEFAULT_SIM_SERVICE = SimulationService(seed=1)
+_DEFAULT_SIM_SERVICE = SimulationService(seed=1, geometry=_MINIATURE_GEOMETRY)
 _SIM_SERVICES: dict[str, SimulationService] = {
     "J01": _DEFAULT_SIM_SERVICE,
     "J02": SimulationService(seed=2),

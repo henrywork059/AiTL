@@ -32,10 +32,11 @@ class RoadGeometry:
     ped_width: float = 0.5
     ped_height: float = 1.7
     ped_gap: float = 0.6
+    one_way: bool = False
 
     @property
     def carriageway_width(self) -> float:
-        return self.lane_width * 2.0
+        return self.lane_width if self.one_way else self.lane_width * 2.0
 
     @property
     def carriageway_half(self) -> float:
@@ -69,9 +70,12 @@ class RoadGeometry:
 
     def pose_for(self, lane: int, progress: float) -> tuple[float, float, float]:
         """Return world (x, y, heading_rad) for a lane and progress distance."""
-        if lane == 0:  # eastbound (+x), left-hand side (+y)
-            return (-self.road_half + progress, self.lane_width / 2.0, 0.0)
+        if lane == 0:  # eastbound (+x); centered in one-way mode, left-hand (+y) otherwise
+            y = 0.0 if self.one_way else self.lane_width / 2.0
+            return (-self.road_half + progress, y, 0.0)
         if lane == 1:  # westbound (-x), left-hand side (-y)
+            if self.one_way:
+                raise ValueError("Lane 1 disabled in one_way geometry")
             return (self.road_half - progress, -self.lane_width / 2.0, math.pi)
         if lane == 2:  # northbound pedestrian (+y)
             return (-0.8, -(self.carriageway_half + 2.0) + progress, math.pi / 2.0)
@@ -99,7 +103,7 @@ class RoadGeometry:
             and (y - half_y < self.carriageway_half)
         )
 
-    def to_dict(self) -> dict[str, float]:
+    def to_dict(self) -> dict[str, float | bool]:
         return {
             "road_length": self.road_length,
             "lane_width": self.lane_width,
@@ -108,7 +112,9 @@ class RoadGeometry:
             "total_width": self.total_width,
             "crossing_width": self.crossing_width,
             "stop_line_setback": self.stop_line_setback,
+            "one_way": self.one_way,
         }
 
 
 DEFAULT_GEOMETRY = RoadGeometry()
+MINIATURE_GEOMETRY = RoadGeometry(one_way=True)

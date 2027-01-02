@@ -24,21 +24,22 @@ def reset_scene_camera(scene: ui.scene) -> None:
     scene.move_camera(x=x, y=y, z=z, look_at_x=0, look_at_y=0, look_at_z=0)
 
 
-def _build_static_road(scene: ui.scene) -> None:
+def _build_static_road(scene: ui.scene, geometry: Any = DEFAULT_GEOMETRY) -> None:
     """Render road surface, centre line, crossing, stop lines, pavements, kerbs, and tactile paving."""
-    g = DEFAULT_GEOMETRY
+    g = geometry
     ch = g.carriageway_half
     xh = g.crossing_half
 
-    # Ground / road surface (80 m x 7 m)
+    # Ground / road surface (80 m x carriageway_width)
     scene.box(width=g.road_length, height=g.carriageway_width, depth=0.1).move(0, 0, -0.05).material("#334155")
 
-    # Dashed centre line along y = 0 (skipping crossing box)
-    x = -g.road_half + 2.0
-    while x < g.road_half - 1.0:
-        if abs(x) > xh + 1.0:
-            scene.box(width=2.0, height=0.12, depth=0.02).move(x, 0, 0.01).material("#f8fafc")
-        x += 4.0
+    # Dashed centre line only for two-way roads (skipping crossing box)
+    if not g.one_way:
+        x = -g.road_half + 2.0
+        while x < g.road_half - 1.0:
+            if abs(x) > xh + 1.0:
+                scene.box(width=2.0, height=0.12, depth=0.02).move(x, 0, 0.01).material("#f8fafc")
+            x += 4.0
 
     # Zebra crossing stripes across carriageway
     stripe_y = -ch + 0.5
@@ -46,10 +47,13 @@ def _build_static_road(scene: ui.scene) -> None:
         scene.box(width=g.crossing_width, height=0.45, depth=0.02).move(0, stripe_y, 0.015).material("#e2e8f0")
         stripe_y += 0.9
 
-    # Direction-specific stop lines (left-hand traffic: eastbound +y at -4 m, westbound -y at +4 m)
+    # Direction-specific stop lines
     stop_offset = xh + g.stop_line_setback
-    scene.box(width=0.35, height=g.lane_width - 0.2, depth=0.02).move(-stop_offset, g.lane_width / 2.0, 0.015).material("#f8fafc")
-    scene.box(width=0.35, height=g.lane_width - 0.2, depth=0.02).move(stop_offset, -g.lane_width / 2.0, 0.015).material("#f8fafc")
+    if g.one_way:
+        scene.box(width=0.35, height=g.lane_width - 0.2, depth=0.02).move(-stop_offset, 0.0, 0.015).material("#f8fafc")
+    else:
+        scene.box(width=0.35, height=g.lane_width - 0.2, depth=0.02).move(-stop_offset, g.lane_width / 2.0, 0.015).material("#f8fafc")
+        scene.box(width=0.35, height=g.lane_width - 0.2, depth=0.02).move(stop_offset, -g.lane_width / 2.0, 0.015).material("#f8fafc")
 
     # Pavements (north +y, south -y)
     pav_y = ch + g.pavement_width / 2.0
@@ -65,7 +69,7 @@ def _build_static_road(scene: ui.scene) -> None:
         scene.box(width=seg_len, height=0.18, depth=0.18).move(seg_cx, ky, 0.04).material("#94a3b8")
         # Dropped kerb ramp inside crossing width
         scene.box(width=g.crossing_width, height=0.22, depth=0.04).move(0, ky, 0.0).material("#94a3b8")
-        # Tactile paving strip behind dropped kerb
+        # Tactile paving strip behind dropped kerb (two pedestrian waiting areas)
         scene.box(width=g.crossing_width, height=0.6, depth=0.02).move(0, side * (ch + 0.55), 0.12).material("#eab308")
 
 
@@ -82,9 +86,9 @@ MD01_PREVIEW_DEFAULTS = {
 }
 
 
-def md01_placements() -> tuple[tuple[str, float, float, float], ...]:
+def md01_placements(geometry: Any = DEFAULT_GEOMETRY) -> tuple[tuple[str, float, float, float], ...]:
     """Return Position B (label, x, y, yaw) for MD-01 A/B using shared geometry."""
-    g = DEFAULT_GEOMETRY
+    g = geometry
     ch = g.carriageway_half
     out: list[tuple[str, float, float, float]] = []
     for label, side in (("MD-01 A", -1), ("MD-01 B", 1)):
@@ -97,6 +101,7 @@ def md01_placements() -> tuple[tuple[str, float, float, float], ...]:
 
 def md01_camera_specs(
     *,
+    geometry: Any = DEFAULT_GEOMETRY,
     width: int = MD01_PREVIEW_DEFAULTS["width"],
     height: int = MD01_PREVIEW_DEFAULTS["height"],
     max_fps: int = MD01_PREVIEW_DEFAULTS["maxFps"],
@@ -108,7 +113,7 @@ def md01_camera_specs(
     lx, ly, lz = MD01_APERTURE_LOCAL
     cos_p, sin_p = math.cos(MD01_PITCH_RAD), math.sin(MD01_PITCH_RAD)
     specs: list[dict[str, Any]] = []
-    for label, x, y, yaw in md01_placements():
+    for label, x, y, yaw in md01_placements(geometry):
         cos_y, sin_y = math.cos(yaw), math.sin(yaw)
         # Transform local glTF (Y-up, +Z forward) through Rx(+pi/2) then Rz(yaw) + (x, y, 0.11).
         dx = cos_p * sin_y
@@ -129,23 +134,25 @@ def md01_camera_specs(
     return specs
 
 
-def _build_signals(scene: ui.scene) -> tuple[list[tuple[Any, Any, Any]], list[tuple[Any, Any]]]:
+def _build_signals(
+    scene: ui.scene,
+    geometry: Any = DEFAULT_GEOMETRY,
+) -> tuple[list[tuple[Any, Any, Any]], list[tuple[Any, Any]]]:
     """Place approved signal models facing their respective approaches."""
-    g = DEFAULT_GEOMETRY
+    g = geometry
     ch = g.carriageway_half
     stop = g.crossing_half + g.stop_line_setback + .5
-    veh_lamps = [
-        build_signal(scene, "vehicle", -stop, ch + .4, -math.pi / 2),
-        build_signal(scene, "vehicle", stop, -ch - .4, math.pi / 2),
-    ]
+    veh_lamps = [build_signal(scene, "vehicle", -stop, ch + .4, -math.pi / 2)]
+    if not g.one_way:
+        veh_lamps.append(build_signal(scene, "vehicle", stop, -ch - .4, math.pi / 2))
     ped_lamps = [
         build_signal(scene, "pedestrian", g.crossing_half + .35, ch + .45, 0),
         build_signal(scene, "pedestrian", -g.crossing_half - .35, -ch - .45, math.pi),
     ]
-    # Static presentation devices: one beside each vehicle signal, facing the crossing.
+    # Static presentation devices: beside signal approaches, facing the crossing.
     url = model_url("MD-01-pole")
     if url:
-        for _, x, y, yaw in md01_placements():
+        for _, x, y, yaw in md01_placements(g):
             with scene.group().move(x, y, .11).rotate(0, 0, yaw):
                 with scene.group().rotate(math.pi / 2, 0, 0):
                     scene.gltf(url)

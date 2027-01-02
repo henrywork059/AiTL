@@ -6,10 +6,16 @@ Multi-intersection Ecosystem for Smart Harmony (路有靈犀): focused student c
 - **R02.10**: connect standalone simulator and M.E.S.H. through observations, decisions and virtual signals.
 - Legacy FE00–FE11 retired; reuse only approved compatible assets, not legacy engines or architecture.
 
-## Active requirements (candidate 0_0_4 — pending owner PC validation)
+## Active requirements (candidate 0_0_5 — pending owner PC validation)
 
-### 0_0_1 / 0_0_2 / 0_0_3 acceptance (carried forward)
+### 0_0_1–0_0_4 acceptance (carried forward)
 Continuous virtual movement independent of viewer; on-demand 3D scene; direct simulated observations; safe fixed-time cycle; independently validated simulator commands and safe disconnection fallback; focused behavioral tests in validation stage. `AGENTS.md` governs safety, evidence and release acceptance.
+
+### DU01-R2–DU03 — Compact Overview Cards, J01 Miniature Geometry & Expandable Previews (implemented in source; PC validation pending)
+- **DU01-R2**: Consolidated right-hand overview cards into a crisp 2-row layout (`jid` + synchronized V01/P01 signal indicator + health badge + alloc/remaining; inline decision + proportional 7-stage dual-track timing bar with moving cursor + source/`PEND`/stale tag). Keeps all 7 junctions visible without scrolling on desktop while preserving focused 3D dashboard.
+- **DU02**: Added `one_way: bool = False` to `RoadGeometry` and `MINIATURE_GEOMETRY = RoadGeometry(one_way=True)` in `core/geometry.py`. Only `J01` uses the single eastbound one-way vehicle lane with bidirectional pedestrian crossing and two pedestrian waiting areas (consistent across `World`, `SimulationService`, 3D road/stop-line/signal head, and MD-01 camera poses). `J02–J07` remain unchanged. Preserves 7-stage fixed-time controller and all safety interlocks.
+- **DU03**: Single-click any physical or simulated camera preview to toggle a full-viewport overlay (`mesh-cam-expanded` on the same DOM node — zero duplicate streams, reconnections, or resets). Close via explicit `Close` button, `Esc`, junction switch, or 3D disposal. Preserves aspect ratio, tracking boxes, zone overlays, and status badge.
+- **Acceptance**: 7 overview rows readable without scrolling on desktop with accurate R/A/G/R+A/2 Hz flashing and moving cursor; J01 renders 1-lane one-way eastbound road + 1 stop line + 1 veh signal + 2 ped waiting areas while J02–J07 remain 2-lane; single-click expands/closes camera preview cleanly without stream reconnect or sim reset.
 
 ### CH01–CH11 — Camera Intelligence (`CH-I01–CH-I08`; implemented in source, PC/hardware validation pending)
 - **CH01 (Zones):** Normalized `[0, 1]` polygon zones drawn directly on live camera images (`vehicle_inbound`/queue, `vehicle_outbound`, `ped_waiting`, `ped_crossing`) with drag/vertex edit, right-click vertex removal, and expected direction unit vector. No manual calibration or top-down editor. Persisted in `config/mesh_settings.json`.

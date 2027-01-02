@@ -99,7 +99,8 @@ class World:
         if self.tick % 40 != 0 or len(self.entities) >= 60:
             return
         g = self.geometry
-        lane = self.random.randrange(4)
+        active_lanes = (0, 2, 3) if g.one_way else (0, 1, 2, 3)
+        lane = self.random.choice(active_lanes)
         is_ped = lane >= 2
         length = g.ped_length if is_ped else g.vehicle_length
         width = g.ped_width if is_ped else g.vehicle_width
@@ -133,7 +134,8 @@ class World:
         drive, walk = permissions(self.phase)
         self._spawn()
 
-        for lane in range(4):
+        active_lanes = (0, 2, 3) if g.one_way else (0, 1, 2, 3)
+        for lane in active_lanes:
             is_ped = lane >= 2
             path_len = g.ped_path_length if is_ped else g.road_length
             max_speed = g.pedestrian_speed_mps if is_ped else g.vehicle_speed_mps

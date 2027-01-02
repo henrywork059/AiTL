@@ -260,7 +260,7 @@ def render_home_page() -> None:
             mode_badge = status_badge("", tone="info")
             mode_badge.set_visibility(False)
 
-        # Left floating card: MD-01 A/B simulated optical camera previews (HP18, focused 3D only)
+        # Left floating card: MD-01 A/B optical camera previews (HP18, DU03 expandable)
         cam_specs = md01_camera_specs()
         cam_card = ui.card().classes(
             "mesh-cam-card absolute z-20 p-2.5 bg-white/95 backdrop-blur border border-slate-200 shadow-md rounded-xl gap-2 overflow-y-auto"
@@ -271,9 +271,22 @@ def render_home_page() -> None:
         cam_phys_views: list[Any] = []
         cam_phys_overlays: list[Any] = []
         cam_phys_badges: list[Any] = []
+        cam_slots: list[Any] = []
         cam_footer = None
+
+        def _collapse_cameras() -> None:
+            for s in cam_slots:
+                s.classes(remove="mesh-cam-expanded")
+
+        def _expand_camera(slot_idx: int) -> None:
+            for i, s in enumerate(cam_slots):
+                if i == slot_idx:
+                    s.classes(add="mesh-cam-expanded")
+                else:
+                    s.classes(remove="mesh-cam-expanded")
+
         with cam_card:
-            ui.label("Cameras").classes("text-xs font-semibold uppercase tracking-wide text-slate-600")
+            ui.label("Cameras · click to expand").classes("text-[10px] font-semibold uppercase tracking-wide text-slate-600")
             for idx, spec in enumerate(cam_specs):
                 with ui.column().classes("w-full gap-1"):
                     with ui.row().classes("w-full items-center justify-between gap-1"):
@@ -284,29 +297,45 @@ def render_home_page() -> None:
                             'background:#475569;padding:1px 6px;border-radius:999px;">Waiting</span>'
                         )
                         cam_phys_badges.append(p_badge)
-                    with ui.element("div").classes("relative w-full"):
-                        sim_c = ui.html(
-                            f'<canvas data-md01-canvas="{idx}" class="mesh-cam-canvas" aria-label="{spec["label"]} preview"></canvas>'
-                        ).classes("w-full")
-                        cam_sim_canvases.append(sim_c)
-                        phys_img = ui.element("img").classes(
-                            "mesh-cam-canvas object-contain bg-slate-950"
-                        ).props(f'alt="{spec["label"]} physical feed" data-phys-cam="{idx}"')
-                        phys_img.set_visibility(False)
-                        cam_phys_views.append(phys_img)
-                        phys_ov = ui.html("").classes("absolute inset-0 pointer-events-none")
-                        phys_ov.set_visibility(False)
-                        cam_phys_overlays.append(phys_ov)
+                    slot = ui.element("div").classes("mesh-cam-slot relative w-full").props(f'data-cam-slot="{idx}"')
+                    cam_slots.append(slot)
+                    with slot:
+                        close_btn = ui.button(icon="close", on_click=_collapse_cameras).props(
+                            'round dense color="white" text-color="dark" aria-label="Close enlarged camera preview"'
+                        ).classes("mesh-cam-close shadow-md")
+                        close_btn.on("click.stop", _collapse_cameras)
+                        with ui.element("div").classes("mesh-cam-inner relative w-full"):
+                            sim_c = ui.html(
+                                f'<canvas data-md01-canvas="{idx}" class="mesh-cam-canvas" aria-label="{spec["label"]} preview"></canvas>'
+                            ).classes("w-full h-full")
+                            cam_sim_canvases.append(sim_c)
+                            phys_img = ui.element("img").classes(
+                                "mesh-cam-canvas object-contain bg-slate-950"
+                            ).props(f'alt="{spec["label"]} physical feed" data-phys-cam="{idx}"')
+                            phys_img.set_visibility(False)
+                            cam_phys_views.append(phys_img)
+                            phys_ov = ui.html("").classes("absolute inset-0 pointer-events-none")
+                            phys_ov.set_visibility(False)
+                            cam_phys_overlays.append(phys_ov)
+                    slot.on("click", lambda e, i=idx: _expand_camera(i))
             cam_footer = ui.label("SIM TRACKING · simulated imagery, not AI inference").classes("text-[10px] text-slate-500")
 
-        # Floating junction dashboard (right stack: JM01–JM04-R1)
+        ui.add_body_html(
+            "<script>"
+            "if(!window._meshCamEscBound){window._meshCamEscBound=1;"
+            "document.addEventListener('keydown',function(e){"
+            "if(e.key==='Escape'){document.querySelectorAll('.mesh-cam-expanded').forEach(el=>el.classList.remove('mesh-cam-expanded'));}"
+            "});}</script>"
+        )
+
+        # Floating junction dashboard (right stack: DU01-R2 / JM01–JM04-R1)
         card_refs: dict[str, dict[str, Any]] = {}
         with ui.column().classes("mesh-cards absolute z-20 p-0 touch-pan-y") as cards_stack:
             for jid, jspec in junctions.items():
                 with ui.card().classes(
                     "mesh-row-card w-full bg-white/95 backdrop-blur border border-zinc-200 shadow-sm rounded-lg cursor-pointer overflow-hidden"
                 ) as card:
-                    # Compact overview header row (always visible)
+                    # Row 1: ID + synchronized V01/P01 signal indicator + health badge + alloc/remaining
                     with ui.row().classes("w-full items-center justify-between gap-1.5 no-wrap"):
                         with ui.row().classes("items-center gap-1.5 min-w-0 no-wrap"):
                             ui.button(jid, on_click=lambda j=jid: _focus_junction(j)).props(
@@ -318,19 +347,17 @@ def render_home_page() -> None:
                             "text-[11px] font-semibold text-zinc-800 tabular-nums whitespace-nowrap shrink-0"
                         ).tooltip("Allocated / Remaining")
 
-                    # Compact decision & status line (overview mode)
-                    with ui.row().classes("w-full items-center justify-between gap-1 no-wrap") as compact_meta:
+                    # Row 2 (consolidated): decision + tag inline with proportional 7-stage timing bar
+                    with ui.row().classes("w-full items-center gap-1.5 no-wrap") as compact_meta:
                         compact_decision = ui.label("—").classes(
-                            "text-[11px] font-medium text-zinc-700 truncate min-w-0"
+                            "text-[10px] font-medium text-zinc-700 truncate shrink-0 max-w-[4.75rem]"
                         )
+                        compact_bar = ui.html(
+                            compact_timeline_svg(DEFAULT_TIMING, live=False, scope=jid.lower())
+                        ).classes("flex-1 min-w-0")
                         compact_tag = ui.label("").classes(
                             "text-[10px] font-medium text-zinc-500 whitespace-nowrap shrink-0"
                         )
-
-                    # Full proportional 7-stage dual-track timing bar (overview mode)
-                    compact_bar = ui.html(
-                        compact_timeline_svg(DEFAULT_TIMING, live=False, scope=jid.lower())
-                    ).classes("w-full")
 
                     # Focused JM04-R1 expanded dashboard (hidden in overview mode)
                     details_box = ui.column().classes("w-full gap-2 pt-2 border-t border-zinc-200 text-xs text-zinc-600")
@@ -660,13 +687,18 @@ def render_home_page() -> None:
         if state["scene"] is not None:
             _dispose_3d()
         _show_scene(True)
-        for lbl, spec in zip(cam_labels, cam_specs):
+        from mesh.sim_backend import get_simulation_service
+
+        _collapse_cameras()
+        j_geom = get_simulation_service(jid).geometry
+        j_cam_specs = md01_camera_specs(geometry=j_geom)
+        for lbl, spec in zip(cam_labels, j_cam_specs):
             lbl.set_text(f"{jid} · {spec['label']}")
         with scene_container:
             with ui.scene(width=920, height=540).classes("w-full h-full") as scene:
                 reset_scene_camera(scene)
-                _build_static_road(scene)
-                veh_lamps, ped_lamps = _build_signals(scene)
+                _build_static_road(scene, geometry=j_geom)
+                veh_lamps, ped_lamps = _build_signals(scene, geometry=j_geom)
         scene_layer.props(f'data-scene-id="{scene.id}"')
         state["scene"] = scene
         state["veh_lamps"] = veh_lamps
@@ -684,7 +716,7 @@ def render_home_page() -> None:
             + json.dumps({
                 "sceneId": scene.id,
                 "live": bool(state.get("preview_live")),
-                "specs": cam_specs,
+                "specs": j_cam_specs,
                 "detectionSource": "sim_tracking",
                 "detections": build_detection_items(init_frame) if init_frame is not None else [],
             })
