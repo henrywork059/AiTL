@@ -89,14 +89,21 @@ MD01_PREVIEW_DEFAULTS = {
 def md01_placements(geometry: Any = DEFAULT_GEOMETRY) -> tuple[tuple[str, float, float, float], ...]:
     """Return Position B (label, x, y, yaw) for MD-01 devices using shared geometry.
 
-    J01 miniature (`one_way=True`) mounts a single MD-01 A device observing the
-    one-way eastbound approach and pedestrian crossing (DU-F04).
+    J01 miniature (`one_way=True`) mounts a single MD-01 A device downstream of the
+    crossing on the south pavement, facing upstream (-x) across the pedestrian
+    crossing, stop line, and incoming eastbound traffic/queue (DU-F04-R1).
     """
     g = geometry
     ch = g.carriageway_half
+    if g.one_way:
+        x = g.crossing_half + 1.0
+        y = -(ch + 1.0)
+        target_x = -g.crossing_half
+        target_y = 0.0
+        yaw = math.atan2(target_x - x, -(target_y - y))
+        return (("MD-01 A", x, y, yaw),)
     out: list[tuple[str, float, float, float]] = []
-    entries = (("MD-01 A", -1),) if g.one_way else (("MD-01 A", -1), ("MD-01 B", 1))
-    for label, side in entries:
+    for label, side in (("MD-01 A", -1), ("MD-01 B", 1)):
         x, y = side * (g.crossing_half + 1.0), -side * (ch + 1.0)
         target_y = -side * (ch - 1.0)
         yaw = math.atan2(-x, y - target_y)
