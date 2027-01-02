@@ -218,12 +218,14 @@ def render_home_page() -> None:
         ui.add_css("""
             [data-mesh-svg-wrapper] {padding-right: 22.75rem;}
             .mesh-cards {top: .75rem; right: .75rem; width: 21.5rem; max-height: calc(100% - 1.5rem);
-                         display: flex; flex-direction: column; gap: .32rem; overflow-y: auto;}
-            .mesh-row-card {flex: 0 0 auto; padding: .42rem .58rem; gap: .22rem; justify-content: flex-start;}
-            .mesh-row-card.mesh-card-focused {padding: .75rem; gap: .45rem;}
-            .mesh-cam-card {top: 3.75rem; left: .75rem; width: 16rem; max-height: calc(100% - 4.75rem);}
-            .mesh-cam-slot {cursor: pointer; border-radius: .375rem; overflow: hidden;}
-            .mesh-cam-canvas {width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: .375rem; background: #0f172a;}
+                         display: flex; flex-direction: column; gap: .25rem; overflow-y: auto;}
+            .mesh-row-card {flex: 0 0 auto; padding: .36rem .52rem; gap: .18rem; justify-content: flex-start;
+                            border-radius: .375rem !important; box-shadow: none !important;}
+            .mesh-row-card.mesh-card-focused {padding: .6rem .7rem; gap: .38rem;}
+            .mesh-cam-card {top: 3.75rem; left: .75rem; width: 16rem; max-height: calc(100% - 4.75rem);
+                            border-radius: .375rem !important; box-shadow: none !important;}
+            .mesh-cam-slot {cursor: pointer; border-radius: .25rem; overflow: hidden;}
+            .mesh-cam-canvas {width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: .25rem; background: #0f172a;}
             .mesh-cam-close {display: none;}
             .mesh-cam-card.mesh-cam-card-expanded {
                 position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important;
@@ -359,20 +361,20 @@ def render_home_page() -> None:
                 zone_filter_sel.on_value_change(lambda e: zone_ui.__setitem__("filter", str(e.value or "all")))
                 zone_op_slider.on_value_change(lambda e: zone_ui.__setitem__("opacity", float(e.value or 0.18)))
 
-            # TM02.04-R1: Minimal collapsible Object Debug inspector (collapsed by default)
+            # TM02.04-R1: Minimal collapsible Object Debug inspector (collapsed by default, flat V07–V09)
             dbg_state: dict[str, Any] = {"selected": None, "tracks": {}}
-            with ui.expansion("Object Debug", value=False).classes(
-                "mesh-cam-footer w-full text-[11px] bg-zinc-50 rounded border border-zinc-200"
+            with ui.expansion("Object Debug", value=False).props("dense header-class='px-0 text-[11px] font-medium text-zinc-600'").classes(
+                "mesh-cam-footer w-full border-t border-zinc-200 bg-transparent"
             ):
-                dbg_select = ui.select({"none": "— None —"}, value="none", label="Track").props("dense").classes("w-full")
+                dbg_select = ui.select({"none": "— None —"}, value="none", label="Track").props("dense borderless").classes("w-full text-[11px]")
                 dbg_select.on_value_change(lambda e: dbg_state.__setitem__("selected", None if e.value in (None, "none") else int(e.value)))
-                dbg_id_lbl = ui.label("ID / Class: —").classes("text-[10px] text-zinc-700")
-                dbg_mot_lbl = ui.label("Motion: —").classes("text-[10px] text-zinc-700")
-                dbg_spd_lbl = ui.label("Rel. speed: —").classes("text-[10px] text-zinc-700 tabular-nums")
-                dbg_acc_lbl = ui.label("Rel. accel: —").classes("text-[10px] text-zinc-700")
-                dbg_wait_lbl = ui.label("Waiting: —").classes("text-[10px] text-zinc-700 tabular-nums")
-                dbg_zone_lbl = ui.label("Zone: —").classes("text-[10px] text-zinc-700")
-                dbg_trk_lbl = ui.label("Track state: —").classes("text-[10px] text-zinc-700")
+                dbg_id_lbl = ui.label("ID / Class: —").classes("text-[10.5px] font-normal text-zinc-700 tabular-nums")
+                dbg_mot_lbl = ui.label("Motion: —").classes("text-[10.5px] font-normal text-zinc-700")
+                dbg_spd_lbl = ui.label("Rel. speed: —").classes("text-[10.5px] font-normal text-zinc-700 tabular-nums")
+                dbg_acc_lbl = ui.label("Rel. accel: —").classes("text-[10.5px] font-normal text-zinc-700")
+                dbg_wait_lbl = ui.label("Waiting: —").classes("text-[10.5px] font-normal text-zinc-700 tabular-nums")
+                dbg_zone_lbl = ui.label("Zone: —").classes("text-[10.5px] font-normal text-zinc-700")
+                dbg_trk_lbl = ui.label("Track state: —").classes("text-[10.5px] font-normal text-zinc-700")
 
         ui.add_body_html(
             "<script>"
@@ -463,24 +465,24 @@ def render_home_page() -> None:
                                 ui.label("—").classes("text-[11px] text-zinc-700 tabular-nums")
                                 for _ in range(3)
                             ]
-                        with ui.row().classes("w-full items-center justify-between gap-2 pt-1 border-t border-zinc-100 text-sm font-semibold text-zinc-900 tabular-nums"):
+                        with ui.row().classes("w-full items-center justify-between gap-2 pt-1 border-t border-zinc-100 text-sm font-medium text-zinc-900 tabular-nums"):
                             with ui.row().classes("items-center gap-3"):
                                 with ui.row().classes("items-center gap-1"):
-                                    ui.icon("directions_car").classes("text-sky-700 text-base").tooltip("Vehicles")
+                                    ui.icon("directions_car").classes("text-zinc-500 text-base").tooltip("Vehicles")
                                     v_label = ui.label("—").props('aria-label="Vehicles"')
                                 with ui.row().classes("items-center gap-1"):
-                                    ui.icon("directions_walk").classes("text-teal-700 text-base").tooltip("Pedestrians")
+                                    ui.icon("directions_walk").classes("text-zinc-500 text-base").tooltip("Pedestrians")
                                     p_label = ui.label("—").props('aria-label="Pedestrians"')
-                            crossing_label = ui.label("—").classes("text-[11px] font-normal text-zinc-600")
-                        fresh_label = ui.label("Freshness: -").classes("text-[11px] text-zinc-500")
-                        c_label = ui.label("Controller: -").classes("text-[11px]")
-                        d_label = ui.label("Decision: -").classes("text-[11px]")
-                        l_label = ui.label("Lease: -").classes("text-[11px]")
-                        with ui.row().classes("w-full gap-3 pt-1 flex-wrap"):
-                            ui.link("Observation", f"/observation?junction={jid}").classes("text-xs text-sky-800 underline")
+                            crossing_label = ui.label("—").classes("text-[11px] font-normal text-zinc-500")
+                        fresh_label = ui.label("Freshness: -").classes("text-[11px] font-normal text-zinc-500")
+                        c_label = ui.label("Controller: -").classes("text-[11px] font-normal text-zinc-600")
+                        d_label = ui.label("Decision: -").classes("text-[11px] font-normal text-zinc-600")
+                        l_label = ui.label("Lease: -").classes("text-[11px] font-normal text-zinc-600")
+                        with ui.row().classes("w-full gap-3 pt-1 border-t border-zinc-100 flex-wrap"):
+                            ui.link("Observation", f"/observation?junction={jid}").classes("text-[11px] text-zinc-700 hover:text-orange-700 underline")
                             if jid == "J01":
-                                ui.link("Control", "/control").classes("text-xs text-sky-800 underline")
-                            ui.link("Settings", "/settings").classes("text-xs text-sky-800 underline")
+                                ui.link("Control", "/control").classes("text-[11px] text-zinc-700 hover:text-orange-700 underline")
+                            ui.link("Settings", "/settings").classes("text-[11px] text-zinc-700 hover:text-orange-700 underline")
 
                 card.on("click", lambda j=jid: _select_junction(j))
                 card_refs[jid] = {
