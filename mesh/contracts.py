@@ -167,7 +167,7 @@ class ImageBox:
 
 @dataclass(frozen=True)
 class CameraDetection:
-    """Single camera-local AI detection/track with actual model confidence and CH04–CH10 motion metadata."""
+    """Single camera-local AI detection/track with actual model confidence and CH04–CH10/TM02 motion metadata."""
 
     track_id: int
     class_name: str
@@ -180,6 +180,10 @@ class CameraDetection:
     stationary_s: float = 0.0
     speed_confidence: float | None = None
     zone_ids: tuple[str, ...] = ()
+    vx_norm: float | None = None
+    vy_norm: float | None = None
+    behavior_state: str = "unreliable"
+    waiting_s: float = 0.0
 
 
 @dataclass(frozen=True)

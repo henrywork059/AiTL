@@ -44,10 +44,18 @@ ZONE_TYPE_LABELS: dict[ZoneType, str] = {
 }
 
 ZONE_TYPE_COLORS: dict[ZoneType, str] = {
-    "vehicle_inbound": "#ea580c",
-    "vehicle_outbound": "#0284c7",
-    "ped_waiting": "#eab308",
-    "ped_crossing": "#16a34a",
+    "vehicle_inbound": "#ea580c",   # orange
+    "vehicle_outbound": "#16a34a",  # green
+    "ped_waiting": "#2563eb",       # blue
+    "ped_crossing": "#7c3aed",      # purple
+}
+
+BEHAVIOR_COLORS: dict[str, str] = {
+    "moving": "#22c55e",      # green
+    "slow_ped": "#eab308",    # yellow
+    "waiting": "#f97316",     # orange
+    "stationary": "#94a3b8",  # grey
+    "unreliable": "#94a3b8",  # grey outlined dot
 }
 
 VEHICLE_CLASSES: frozenset[str] = frozenset({"Car", "Bus", "Truck", "Motorcycle", "Bicycle"})
@@ -69,7 +77,7 @@ MODEL_PROFILES: dict[ModelProfileId, dict[str, str]] = {
 
 @dataclass(frozen=True)
 class CameraIntelligenceDefaults:
-    """Centralized provisional defaults for CH03–CH11 (unvalidated starting values)."""
+    """Centralized provisional defaults for CH03–CH11 / TM02 (unvalidated starting values)."""
 
     position_history_s: float = 0.5
     ref_min_samples: int = 5
@@ -82,9 +90,12 @@ class CameraIntelligenceDefaults:
     min_box_norm_size: float = 0.012
     min_box_confidence: float = 0.35
     stationary_speed_eps: float = 0.03
+    slow_ped_speed_max: float = 0.08
     direction_min_speed: float = 0.02
     accel_trend_eps: float = 0.04
     recovery_min_samples: int = 3
+    motion_vector_scale: float = 160.0
+    max_demand_icons: int = 8
     max_tracks: int = 128
     max_history_len: int = 40
 
@@ -349,6 +360,10 @@ class CameraByteTracker:
                     stationary_s=round(tr.stationary_s, 2),
                     speed_confidence=round(tr.speed_confidence, 3) if tr.speed_confidence is not None else None,
                     zone_ids=tr.zone_ids,
+                    vx_norm=round(tr.vx_norm, 5) if tr.vx_norm is not None else None,
+                    vy_norm=round(tr.vy_norm, 5) if tr.vy_norm is not None else None,
+                    behavior_state=tr.behavior_state,
+                    waiting_s=round(tr.waiting_s, 1),
                 )
             )
         return tuple(results)
@@ -421,15 +436,46 @@ class CameraByteTracker:
         else:
             tr.smoothed_speed = 0.65 * tr.smoothed_speed + 0.35 * rel_speed
 
-        # CH04: movement direction relative to configured zone direction.
-        if tr.smoothed_speed < self._cfg.stationary_speed_eps:
+        # CH04 / TM02.01-R2: smoothed image-plane velocity & behavioural classification.
+        if img_speed > 1e-6:
+            scale = tr.smoothed_speed / img_speed
+            tr.vx_norm = vx * scale
+            tr.vy_norm = vy * scale
+        else:
+            tr.vx_norm = 0.0
+            tr.vy_norm = 0.0
+
+        in_wait_zone = (
+            any(z.zone_type == "vehicle_inbound" for z in matched_zones)
+            if tr.class_name in VEHICLE_CLASSES
+            else any(z.zone_type == "ped_waiting" for z in matched_zones)
+        )
+        stop_eps = self._cfg.stationary_speed_eps
+        # Hysteresis: slightly higher exit threshold prevents chatter around zero.
+        exit_eps = stop_eps * 1.35 if tr.movement_dir == "stationary" else stop_eps
+        if tr.smoothed_speed < exit_eps:
             tr.movement_dir = "stationary"
             if tr.stationary_since_s is None:
                 tr.stationary_since_s = t
             tr.stationary_s = max(0.0, t - tr.stationary_since_s)
+            if in_wait_zone and tr.stationary_s >= self._cfg.stationary_confirm_s:
+                tr.behavior_state = "waiting"
+                if tr.waiting_since_s is None:
+                    tr.waiting_since_s = tr.stationary_since_s
+                tr.waiting_s = max(0.0, t - tr.waiting_since_s)
+            else:
+                tr.behavior_state = "stationary"
+                tr.waiting_since_s = None
+                tr.waiting_s = 0.0
         else:
             tr.stationary_since_s = None
             tr.stationary_s = 0.0
+            tr.waiting_since_s = None
+            tr.waiting_s = 0.0
+            if tr.class_name in PEDESTRIAN_CLASSES and tr.smoothed_speed < self._cfg.slow_ped_speed_max:
+                tr.behavior_state = "slow_ped"
+            else:
+                tr.behavior_state = "moving"
             exp_dir = next((z.expected_direction for z in matched_zones if z.expected_direction is not None), None)
             if exp_dir is None or img_speed < self._cfg.direction_min_speed:
                 tr.movement_dir = "unknown"

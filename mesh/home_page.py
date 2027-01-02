@@ -349,6 +349,30 @@ def render_home_page() -> None:
             cam_footer = ui.label("SIM TRACKING · simulated imagery, not AI inference").classes(
                 "mesh-cam-footer text-[10px] text-slate-500"
             )
+            # TM02.05-B: Zone overlay controls (hidden by default)
+            zone_ui: dict[str, Any] = {"show": False, "filter": "all", "opacity": 0.18}
+            with ui.row().classes("mesh-cam-footer w-full items-center gap-1.5 flex-wrap pt-1 border-t border-zinc-200"):
+                zone_toggle = ui.switch("Zones", value=False).props("dense size=sm").classes("text-[10px]")
+                zone_filter_sel = ui.select({"all": "All"}, value="all").props("dense borderless").classes("text-[10px] w-20")
+                zone_op_slider = ui.slider(min=0.0, max=0.5, step=0.05, value=0.18).props("dense").classes("w-16")
+                zone_toggle.on_value_change(lambda e: zone_ui.__setitem__("show", bool(e.value)))
+                zone_filter_sel.on_value_change(lambda e: zone_ui.__setitem__("filter", str(e.value or "all")))
+                zone_op_slider.on_value_change(lambda e: zone_ui.__setitem__("opacity", float(e.value or 0.18)))
+
+            # TM02.04-R1: Minimal collapsible Object Debug inspector (collapsed by default)
+            dbg_state: dict[str, Any] = {"selected": None, "tracks": {}}
+            with ui.expansion("Object Debug", value=False).classes(
+                "mesh-cam-footer w-full text-[11px] bg-zinc-50 rounded border border-zinc-200"
+            ):
+                dbg_select = ui.select({"none": "— None —"}, value="none", label="Track").props("dense").classes("w-full")
+                dbg_select.on_value_change(lambda e: dbg_state.__setitem__("selected", None if e.value in (None, "none") else int(e.value)))
+                dbg_id_lbl = ui.label("ID / Class: —").classes("text-[10px] text-zinc-700")
+                dbg_mot_lbl = ui.label("Motion: —").classes("text-[10px] text-zinc-700")
+                dbg_spd_lbl = ui.label("Rel. speed: —").classes("text-[10px] text-zinc-700 tabular-nums")
+                dbg_acc_lbl = ui.label("Rel. accel: —").classes("text-[10px] text-zinc-700")
+                dbg_wait_lbl = ui.label("Waiting: —").classes("text-[10px] text-zinc-700 tabular-nums")
+                dbg_zone_lbl = ui.label("Zone: —").classes("text-[10px] text-zinc-700")
+                dbg_trk_lbl = ui.label("Track state: —").classes("text-[10px] text-zinc-700")
 
         ui.add_body_html(
             "<script>"
@@ -543,70 +567,23 @@ def render_home_page() -> None:
     def _physical_overlay_svg(obs: Any, zones: tuple[Any, ...] = ()) -> str:
         if obs is None or not obs.image_width or not obs.image_height:
             return ""
-        if not obs.detections and not zones:
+        if not obs.detections and not (zone_ui["show"] and zones):
             return ""
-        from mesh.camera_intelligence import ZONE_TYPE_COLORS
+        from mesh.camera_intelligence import render_camera_overlay_svg
         from mesh.physical_camera import DETECTION_CLASS_COLORS
 
-        w, h = obs.image_width, obs.image_height
-        parts = [
-            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" '
-            'style="width:100%;height:100%;display:block;">'
-        ]
-        # Draw CH01 normalized zones with observed vs unobserved distinction.
-        z_status = {str(z.get("zone_id")): z for z in (getattr(obs, "zone_states", ()) or ())}
-        for z in zones:
-            col = ZONE_TYPE_COLORS.get(z.zone_type, "#ea580c")
-            zs = z_status.get(z.zone_id, {})
-            observed = bool(zs.get("observed", False))
-            pts_str = " ".join(f"{px * w:.1f},{py * h:.1f}" for px, py in z.points)
-            dash = "" if observed else ' stroke-dasharray="6 4"'
-            parts.append(
-                f'<polygon points="{pts_str}" fill="{col}" fill-opacity="{"0.14" if observed else "0.06"}" '
-                f'stroke="{col}" stroke-width="1.5"{dash}/>'
-            )
-            if z.points:
-                cx = sum(p[0] for p in z.points) / len(z.points) * w
-                cy = sum(p[1] for p in z.points) / len(z.points) * h
-                lbl_txt = str(zs.get("status", z.name if observed else "unobserved"))
-                parts.append(
-                    f'<text x="{cx:.1f}" y="{cy:.1f}" text-anchor="middle" fill="#fff" '
-                    f'font-size="{max(10, int(h * 0.032))}" font-weight="600" '
-                    f'paint-order="stroke" stroke="#18181b" stroke-width="2.5">{lbl_txt}</text>'
-                )
-
-        for det in obs.detections:
-            color, txt_color = DETECTION_CLASS_COLORS.get(det.class_name, ("#16a34a", "#ffffff"))
-            x1 = max(0.0, min(float(w), det.bbox.x1))
-            y1 = max(0.0, min(float(h), det.bbox.y1))
-            x2 = max(0.0, min(float(w), det.bbox.x2))
-            y2 = max(0.0, min(float(h), det.bbox.y2))
-            bw, bh = x2 - x1, y2 - y1
-            if bw < 2 or bh < 2:
-                continue
-            conf_txt = f" {det.confidence * 100:.0f}%" if det.confidence is not None else ""
-            retained = bool(getattr(det, "retained", False))
-            mv = str(getattr(det, "movement_dir", "unknown"))
-            mv_txt = f" · {mv}" if mv not in ("unknown", "") and not retained else ""
-            lost_txt = " · LOST" if retained else ""
-            label = f"{det.class_name} #{det.track_id:03d}{conf_txt}{mv_txt}{lost_txt}"
-            tag_h = max(14, int(h * 0.045))
-            tag_y = y1 - tag_h if y1 >= tag_h else y1
-            dash = ' stroke-dasharray="5 3"' if retained else ""
-            parts.append(
-                f'<rect x="{x1:.1f}" y="{y1:.1f}" width="{bw:.1f}" height="{bh:.1f}" '
-                f'fill="none" stroke="{color}" stroke-width="2"{dash}/>'
-            )
-            parts.append(
-                f'<rect x="{x1:.1f}" y="{tag_y:.1f}" width="{min(w - x1, len(label) * 6.8 + 8):.1f}" '
-                f'height="{tag_h}" fill="{color}" opacity="{"0.75" if retained else "1"}"/>'
-            )
-            parts.append(
-                f'<text x="{x1 + 4:.1f}" y="{tag_y + tag_h * 0.72:.1f}" fill="{txt_color}" '
-                f'font-size="{max(10, int(tag_h * 0.65))}" font-weight="600" font-family="system-ui,sans-serif">{label}</text>'
-            )
-        parts.append("</svg>")
-        return "".join(parts)
+        return render_camera_overlay_svg(
+            obs.detections,
+            zones,
+            int(obs.image_width),
+            int(obs.image_height),
+            class_colors=DETECTION_CLASS_COLORS,
+            zone_states=tuple(getattr(obs, "zone_states", ()) or ()),
+            show_zones=bool(zone_ui["show"]),
+            zone_filter=str(zone_ui["filter"]),
+            zone_opacity=float(zone_ui["opacity"]),
+            selected_track_id=dbg_state["selected"],
+        )
 
     phys_slot_keys: dict[int, tuple[Any, ...]] = {}
     phys_slot_owned: dict[int, bool] = {}
@@ -1068,10 +1045,80 @@ def render_home_page() -> None:
         elif isinstance(args.get("jid"), str):
             _focus_junction(args["jid"])
 
-    from mesh.camera_intelligence import CameraByteTracker, evaluate_zones
-    from mesh.physical_camera import RawDetection, get_physical_camera_manager
+    from mesh.camera_intelligence import (
+        CameraByteTracker,
+        DEFAULTS as CAM_DEFAULTS,
+        aggregate_demand,
+        evaluate_zones,
+        render_camera_overlay_svg,
+    )
+    from mesh.physical_camera import DETECTION_CLASS_COLORS, RawDetection, get_physical_camera_manager
 
     alg_tracker = CameraByteTracker()
+
+    def _render_demand_html(demand: dict[str, Any]) -> str:
+        if not demand.get("observed"):
+            return '<div style="font-size:11px;color:#71717a;">Traffic demand: unavailable / not observed</div>'
+        cap = CAM_DEFAULTS.max_demand_icons
+
+        def _icons(count: int, color: str, glyph: str) -> str:
+            shown = min(count, cap)
+            extra = f' <span style="color:#52525b;">+{count - cap}</span>' if count > cap else ""
+            return f'<span style="color:{color};letter-spacing:1px;">{glyph * shown}</span>{extra}'
+
+        vw = int(demand["veh_waiting"] or 0)
+        vm = int(demand["veh_moving"] or 0)
+        pw = int(demand["ped_waiting"] or 0)
+        pm = int(demand["ped_moving"] or 0)
+        v_mean = f"{demand['veh_wait_mean_s']:.1f}s" if demand["veh_wait_mean_s"] is not None else "—"
+        v_max = f"{demand['veh_wait_max_s']:.1f}s" if demand["veh_wait_max_s"] is not None else "—"
+        p_mean = f"{demand['ped_wait_mean_s']:.1f}s" if demand["ped_wait_mean_s"] is not None else "—"
+        p_max = f"{demand['ped_wait_max_s']:.1f}s" if demand["ped_wait_max_s"] is not None else "—"
+        if not demand.get("crossing_observed"):
+            xing = "Crossing: unobserved"
+        else:
+            xing = "Crossing: Occupied" if demand.get("crossing_occupied") else "Crossing: Clear (observed)"
+        ret = int(demand.get("retained_count") or 0)
+        ret_note = f' · <span style="color:#b45309;">{ret} retained</span>' if ret else ""
+        return (
+            '<div style="display:flex;flex-direction:column;gap:2px;font-size:10.5px;color:#27272a;">'
+            f'<div><b>Veh</b> W:{vw} {_icons(vw, "#f97316", "▪")} M:{vm} {_icons(vm, "#22c55e", "▪")} '
+            f'<span style="color:#71717a;">(mean {v_mean} / max {v_max})</span></div>'
+            f'<div><b>Ped</b> W:{pw} {_icons(pw, "#f97316", "●")} M:{pm} {_icons(pm, "#22c55e", "●")} '
+            f'<span style="color:#71717a;">(mean {p_mean} / max {p_max})</span></div>'
+            f'<div style="color:#52525b;">{xing}{ret_note}</div>'
+            '</div>'
+        )
+
+    def _update_inspector(tracks: tuple[Any, ...]) -> None:
+        by_id = {t.track_id: t for t in tracks}
+        opts = {"none": "— None —"}
+        for t in tracks:
+            opts[str(t.track_id)] = f"#{t.track_id:03d} {t.class_name}"
+        if dbg_select.options != opts:
+            dbg_select.options = opts
+            dbg_select.update()
+        sel = dbg_state["selected"]
+        if sel is None or sel not in by_id:
+            if sel is not None:
+                dbg_state["selected"] = None
+                dbg_select.set_value("none")
+            dbg_id_lbl.set_text("ID / Class: —")
+            dbg_mot_lbl.set_text("Motion: —")
+            dbg_spd_lbl.set_text("Rel. speed: —")
+            dbg_acc_lbl.set_text("Rel. accel: —")
+            dbg_wait_lbl.set_text("Waiting: —")
+            dbg_zone_lbl.set_text("Zone: —")
+            dbg_trk_lbl.set_text("Track state: —")
+            return
+        t = by_id[sel]
+        dbg_id_lbl.set_text(f"ID / Class: #{t.track_id:03d} {t.class_name}")
+        dbg_mot_lbl.set_text(f"Motion: {t.behavior_state} ({t.movement_dir})")
+        dbg_spd_lbl.set_text(f"Rel. speed: {t.rel_speed:.3f} (uncal.)" if t.rel_speed is not None else "Rel. speed: —")
+        dbg_acc_lbl.set_text(f"Rel. accel: {t.accel_state}")
+        dbg_wait_lbl.set_text(f"Waiting: {t.waiting_s:.1f} s" if t.behavior_state == "waiting" else "Waiting: —")
+        dbg_zone_lbl.set_text(f"Zone: {', '.join(t.zone_ids)}" if t.zone_ids else "Zone: —")
+        dbg_trk_lbl.set_text(f"Track state: {'retained (lost)' if t.retained else 'fresh'}")
 
     def _on_alg_boxes(e: Any) -> None:
         if state.get("active_3d_id") != "J01" or not state.get("alg_test_active"):
@@ -1082,7 +1129,7 @@ def render_home_page() -> None:
         h = int(args.get("h") or 0)
         if not isinstance(raw_list, list) or w <= 0 or h <= 0:
             return
-        # Construct strictly anonymous RawDetection items (no privileged IDs/speeds/positions).
+        # Strictly anonymous RawDetection items (no privileged IDs/speeds/positions).
         raw_dets = [
             RawDetection(
                 class_name=str(b.get("cls", "Car")),
@@ -1097,8 +1144,31 @@ def render_home_page() -> None:
         ]
         cam_w = get_physical_camera_manager().get_for_slot("J01", "MD-01 A")
         zones = cam_w.config.zones if cam_w is not None else ()
+        z_opts = {"all": "All"}
+        for z in zones:
+            z_opts[z.zone_id] = z.name
+        if zone_filter_sel.options != z_opts:
+            zone_filter_sel.options = z_opts
+            zone_filter_sel.update()
         tracks = alg_tracker.update(raw_dets, timestamp_s=monotonic_now(), img_w=w, img_h=h, zones=zones)
         z_states = evaluate_zones(zones, tracks, observed=True) if zones else ()
+        demand = aggregate_demand(tracks, zones, observed=True)
+        j01_demand_html.set_content(_render_demand_html(demand))
+        _update_inspector(tracks)
+        svg_markup = render_camera_overlay_svg(
+            tracks,
+            zones,
+            w,
+            h,
+            class_colors=DETECTION_CLASS_COLORS,
+            zone_states=z_states,
+            show_zones=bool(zone_ui["show"]),
+            zone_filter=str(zone_ui["filter"]),
+            zone_opacity=float(zone_ui["opacity"]),
+            selected_track_id=dbg_state["selected"],
+        )
+        cam_phys_overlays[0].set_content(svg_markup)
+        cam_phys_overlays[0].set_visibility(bool(svg_markup))
         z_summary = " · ".join(str(z.get("status", "")) for z in z_states) if z_states else "no zones configured"
         display.text(
             cam_footer,
