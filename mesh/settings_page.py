@@ -53,7 +53,12 @@ def render_settings_page() -> None:
         "Local operator configuration. Operational changes require Apply and auto-save; display toggles apply immediately.",
     )
 
-    with ui.tabs().classes("w-full") as tabs:
+    ui.add_css("""
+        .mesh-settings-tabs .q-tabs__arrow--faded {display: none !important;}
+        .mesh-settings-tabs .q-tabs__arrow {position: relative !important; flex: 0 0 28px; min-width: 28px; background: transparent;}
+        .mesh-settings-tabs .q-tabs__content {min-width: 0;}
+    """)
+    with ui.tabs().classes("w-full mesh-settings-tabs").props("outside-arrows mobile-arrows align=left") as tabs:
         t_general = ui.tab("General")
         t_intersections = ui.tab("Intersections")
         t_cameras = ui.tab("Cameras")
@@ -368,6 +373,39 @@ def render_settings_page() -> None:
 
         # --- Simulation ---
         with ui.tab_panel(t_sim).classes("p-0 pt-2"):
+            with section_card("J01 Simulation Mode (TM01-R1 · J02–J07 unchanged)"):
+                with ui.row().classes("w-full items-center gap-3 flex-wrap"):
+                    j01_mode_sel = ui.select(
+                        options={
+                            "standard": "Standard Simulation",
+                            "algorithm_testing": "Algorithm Testing (Simulated Camera Boxes)",
+                        },
+                        value=svc.j01_sim_mode,
+                        label="J01 Mode",
+                    ).classes("w-72")
+                    j01_mode_badge = status_badge(
+                        "Algorithm Testing" if svc.j01_sim_mode == "algorithm_testing" else "Standard",
+                        tone="warning" if svc.j01_sim_mode == "algorithm_testing" else "positive",
+                    )
+
+                def _on_j01_mode(e) -> None:
+                    chosen = svc.update_j01_sim_mode(str(e.value))
+                    is_alg = chosen == "algorithm_testing"
+                    j01_mode_badge.set_text("Algorithm Testing" if is_alg else "Standard")
+                    j01_mode_badge.props(f'color="{"warning" if is_alg else "positive"}"')
+                    notify(
+                        "J01 switched to Algorithm Testing (anonymous camera boxes → shared tracker/zones)"
+                        if is_alg
+                        else "J01 switched to Standard Simulation",
+                        "info",
+                    )
+
+                j01_mode_sel.on_value_change(_on_j01_mode)
+                ui.label(
+                    "Algorithm Testing feeds occlusion-filtered simulated camera bounding boxes (no privileged IDs/positions/speeds) "
+                    "into the shared CH03–CH08 tracker and zone pipeline. Adaptive timing logic is unavailable; fixed-time V1 remains active (virtual only)."
+                ).classes("text-xs text-zinc-500 pt-1")
+
             with section_card("Local Simulations (J01–J07)"):
                 for jid, sim in get_simulation_services().items():
                     _simulation_controls(jid, sim)

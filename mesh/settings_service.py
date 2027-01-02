@@ -26,6 +26,7 @@ class SettingsService:
             "show_overview_cards": True,
             "show_camera_card": True,
         }
+        self.j01_sim_mode: str = "standard"  # "standard" | "algorithm_testing"
 
     def get_endpoint(self) -> EndpointConfig:
         return get_observation_provider().endpoint
@@ -59,6 +60,13 @@ class SettingsService:
             self.display_settings[key] = bool(value)
             self.save_persisted()
 
+    def update_j01_sim_mode(self, mode: str, *, persist: bool = True) -> str:
+        clean = mode if mode in ("standard", "algorithm_testing") else "standard"
+        self.j01_sim_mode = clean
+        if persist:
+            self.save_persisted()
+        return clean
+
     def load_persisted(self) -> bool:
         """Restore validated settings from JSON; ignore missing or invalid data safely."""
         if not self._path.is_file():
@@ -91,6 +99,10 @@ class SettingsService:
             for key in tuple(self.display_settings.keys()):
                 if isinstance(disp.get(key), bool):
                     self.display_settings[key] = disp[key]
+
+        j01_mode = raw.get("j01_sim_mode")
+        if j01_mode in ("standard", "algorithm_testing"):
+            self.j01_sim_mode = j01_mode
 
         cams = raw.get("cameras")
         if isinstance(cams, list):
@@ -159,7 +171,7 @@ class SettingsService:
             svc.set_timing_activated_callback(self.save_persisted)
 
     def save_persisted(self) -> bool:
-        """Persist current validated configuration locally (UI-D04, UI-D05, NT-I05.14, CH01)."""
+        """Persist current validated configuration locally (UI-D04, UI-D05, NT-I05.14, CH01, TM01-R1)."""
         from mesh.sim_backend import get_simulation_services
 
         obs = get_observation_provider()
@@ -176,6 +188,7 @@ class SettingsService:
                 "timeout_s": obs.endpoint.timeout_s,
             },
             "display": dict(self.display_settings),
+            "j01_sim_mode": self.j01_sim_mode,
             "signal_timings": timings,
             "cameras": [
                 {

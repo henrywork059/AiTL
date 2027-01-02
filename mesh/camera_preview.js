@@ -64,6 +64,8 @@
     projectedPool: [],
     detectionSource: 'sim_tracking',
     detections: [],
+    emitBoxes: false,
+    lastEmitMs: 0,
     renderer: null,
     scene: null,
     failed: false,
@@ -283,6 +285,7 @@
       rec.maxX = x2;
       rec.maxY = y2;
       rec.depth = depthSum * 0.125;
+      rec.cls = it.cls || 'Car';
       rec.label = it.label;
       rec.color = it.color;
       rec.textColor = it.textColor || '#ffffff';
@@ -318,6 +321,25 @@
         }
       }
       if (!occluded) drawList.push(box);
+    }
+
+    // TM01-R1: emit strictly anonymous occlusion-filtered 2D boxes (no IDs/positions/speeds).
+    if (active.emitBoxes && i === 0) {
+      const nowMs = performance.now();
+      if (nowMs - active.lastEmitMs >= 200) {
+        active.lastEmitMs = nowMs;
+        const vp = document.querySelector('[data-mesh-city-viewport]');
+        if (vp) {
+          const anon = drawList.map((b) => ({
+            cls: b.cls,
+            x1: Number(b.minX.toFixed(1)),
+            y1: Number(b.minY.toFixed(1)),
+            x2: Number(b.maxX.toFixed(1)),
+            y2: Number(b.maxY.toFixed(1)),
+          }));
+          vp.dispatchEvent(new CustomEvent('mesh-alg-boxes', { detail: { w, h, boxes: anon } }));
+        }
+      }
     }
 
     // Draw farthest-to-nearest so closer labels sit cleanly on top.
@@ -582,6 +604,12 @@
     active.detections = Array.isArray(items) ? items : [];
   }
 
+  function setEmitBoxes(sceneId, enabled) {
+    if (String(active.sceneId) !== String(sceneId)) return;
+    active.emitBoxes = Boolean(enabled);
+    active.lastEmitMs = 0;
+  }
+
   function setSlotEnabled(sceneId, index, enabled) {
     if (String(active.sceneId) !== String(sceneId)) return;
     if (index < 0 || index >= active.specs.length) return;
@@ -609,5 +637,5 @@
     }
   }
 
-  window.meshCameraPreviews = { start, setDetections, setSlotEnabled, setLive, stop };
+  window.meshCameraPreviews = { start, setDetections, setEmitBoxes, setSlotEnabled, setLive, stop };
 })();

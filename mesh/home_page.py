@@ -766,7 +766,12 @@ def render_home_page() -> None:
         init_snap = _read_frame(jid, layout.selected_interval_s)
         card_warnings[jid] = _refresh_card(jid, summarize_observation(init_snap), init_snap.signal_state if init_snap else None)
         _sync_3d()
+        from mesh.settings_service import get_settings_service
+
         init_frame = state["scene_frame"]
+        is_alg_test = (jid == "J01" and get_settings_service().j01_sim_mode == "algorithm_testing")
+        state["alg_test_active"] = is_alg_test
+        display.text(mode_badge, f"{jid} · ALGORITHM TESTING" if is_alg_test else f"{jid} · 3D")
         ui.run_javascript(
             "window.meshCameraPreviews?.start("
             + json.dumps({
@@ -778,6 +783,8 @@ def render_home_page() -> None:
             })
             + ")"
         )
+        if is_alg_test:
+            ui.run_javascript(f"window.meshCameraPreviews?.setEmitBoxes({json.dumps(scene.id)}, true)")
         state["render_timer"] = ui.timer(layout.scene_interval_s, _sync_3d, active=state["page_visible"])
 
     def _focus_junction(jid: str) -> None:
@@ -1061,7 +1068,45 @@ def render_home_page() -> None:
         elif isinstance(args.get("jid"), str):
             _focus_junction(args["jid"])
 
+    from mesh.camera_intelligence import CameraByteTracker, evaluate_zones
+    from mesh.physical_camera import RawDetection, get_physical_camera_manager
+
+    alg_tracker = CameraByteTracker()
+
+    def _on_alg_boxes(e: Any) -> None:
+        if state.get("active_3d_id") != "J01" or not state.get("alg_test_active"):
+            return
+        args = e.args if isinstance(e.args, dict) else {}
+        raw_list = args.get("boxes")
+        w = int(args.get("w") or 0)
+        h = int(args.get("h") or 0)
+        if not isinstance(raw_list, list) or w <= 0 or h <= 0:
+            return
+        # Construct strictly anonymous RawDetection items (no privileged IDs/speeds/positions).
+        raw_dets = [
+            RawDetection(
+                class_name=str(b.get("cls", "Car")),
+                x1=float(b["x1"]),
+                y1=float(b["y1"]),
+                x2=float(b["x2"]),
+                y2=float(b["y2"]),
+                confidence=1.0,
+            )
+            for b in raw_list
+            if isinstance(b, dict) and {"x1", "y1", "x2", "y2"}.issubset(b.keys())
+        ]
+        cam_w = get_physical_camera_manager().get_for_slot("J01", "MD-01 A")
+        zones = cam_w.config.zones if cam_w is not None else ()
+        tracks = alg_tracker.update(raw_dets, timestamp_s=monotonic_now(), img_w=w, img_h=h, zones=zones)
+        z_states = evaluate_zones(zones, tracks, observed=True) if zones else ()
+        z_summary = " · ".join(str(z.get("status", "")) for z in z_states) if z_states else "no zones configured"
+        display.text(
+            cam_footer,
+            f"ALGORITHM TESTING · {len(tracks)} tracked · {z_summary} · adaptive control unavailable (fixed-time V1)",
+        )
+
     viewport.on("mesh-view", _on_view_event, js_handler="(event) => emit(event.detail)")
+    viewport.on("mesh-alg-boxes", _on_alg_boxes, js_handler="(event) => emit(event.detail)")
     exit_distance = math.hypot(*DEFAULT_CAMERA_POSITION) * layout.zoom_in_threshold / layout.zoom_out_threshold
     card_timer = ui.timer(layout.selected_interval_s, lambda: _refresh_all())
     ui.run_javascript(_CAMERA_PREVIEW_JS)
