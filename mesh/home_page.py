@@ -217,17 +217,51 @@ def render_home_page() -> None:
         ).props('data-mesh-svg-wrapper="1"')
         ui.add_css("""
             [data-mesh-svg-wrapper] {padding-right: 22.75rem;}
-            .mesh-cards {top: .75rem; right: .75rem; bottom: .75rem; width: 21.5rem; display: flex; flex-direction: column; gap: .35rem;}
-            .mesh-cards.mesh-cards-focused {overflow-y: auto; bottom: auto; max-height: calc(100% - 1.5rem);}
-            .mesh-row-card {flex: 1 1 0; min-height: 0; padding: .35rem .55rem; gap: .2rem; justify-content: space-between;}
-            .mesh-row-card.mesh-card-focused {flex: 0 0 auto; padding: .75rem; gap: .45rem;}
+            .mesh-cards {top: .75rem; right: .75rem; width: 21.5rem; max-height: calc(100% - 1.5rem);
+                         display: flex; flex-direction: column; gap: .32rem; overflow-y: auto;}
+            .mesh-row-card {flex: 0 0 auto; padding: .42rem .58rem; gap: .22rem; justify-content: flex-start;}
+            .mesh-row-card.mesh-card-focused {padding: .75rem; gap: .45rem;}
             .mesh-cam-card {top: 3.75rem; left: .75rem; width: 16rem; max-height: calc(100% - 4.75rem);}
+            .mesh-cam-slot {cursor: pointer; border-radius: .375rem; overflow: hidden;}
             .mesh-cam-canvas {width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: .375rem; background: #0f172a;}
+            .mesh-cam-close {display: none;}
+            .mesh-cam-card.mesh-cam-card-expanded {
+                position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important;
+                max-height: none !important; z-index: 9500 !important; border-radius: 0 !important;
+                border: none !important; background: rgba(9, 9, 11, 0.90) !important;
+                backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+                display: flex !important; align-items: center; justify-content: center; padding: 2.5rem 2rem;
+                overflow: hidden !important;
+            }
+            .mesh-cam-card.mesh-cam-card-expanded .mesh-cam-header,
+            .mesh-cam-card.mesh-cam-card-expanded .mesh-cam-footer,
+            .mesh-cam-card.mesh-cam-card-expanded .mesh-cam-slot-col:not(.mesh-cam-slot-active) {
+                display: none !important;
+            }
+            .mesh-cam-card.mesh-cam-card-expanded .mesh-cam-slot-active {
+                width: min(92vw, 1120px) !important; max-width: 1120px; gap: .5rem;
+            }
+            .mesh-cam-card.mesh-cam-card-expanded .mesh-cam-slot-active .mesh-cam-label,
+            .mesh-cam-card.mesh-cam-card-expanded .mesh-cam-slot-active .mesh-cam-header-row {
+                color: #f4f4f5 !important;
+            }
+            .mesh-cam-card.mesh-cam-card-expanded .mesh-cam-slot-active .mesh-cam-slot {
+                cursor: default; box-shadow: 0 24px 60px rgba(0, 0, 0, .65); border-radius: .5rem;
+            }
+            .mesh-cam-card.mesh-cam-card-expanded .mesh-cam-slot-active .mesh-cam-inner {
+                width: 100%; aspect-ratio: 16 / 9; max-height: 82vh; background: #0f172a;
+            }
+            .mesh-cam-card.mesh-cam-card-expanded .mesh-cam-slot-active .mesh-cam-canvas {
+                width: 100%; height: 100%; object-fit: contain;
+            }
+            .mesh-cam-card.mesh-cam-card-expanded .mesh-cam-slot-active .mesh-cam-close {
+                display: inline-flex !important;
+            }
             @media (max-width: 850px) {
                 [data-mesh-svg-wrapper] {padding: 2rem 0 13rem;}
                 .mesh-cards {top: auto; bottom: .5rem; right: .5rem; left: .5rem;
                              width: auto; max-height: 14rem; overflow-y: auto; flex-wrap: nowrap;}
-                .mesh-row-card {flex: 0 0 auto; padding: .4rem .55rem;}
+                .mesh-row-card {flex: 0 0 auto; padding: .35rem .5rem;}
                 .mesh-cam-card {top: 3.5rem; left: .5rem; width: 11.5rem; max-height: calc(100% - 18.5rem);}
             }
         """)
@@ -271,39 +305,34 @@ def render_home_page() -> None:
         cam_phys_views: list[Any] = []
         cam_phys_overlays: list[Any] = []
         cam_phys_badges: list[Any] = []
-        cam_slots: list[Any] = []
+        cam_slot_cols: list[Any] = []
         cam_footer = None
 
         def _collapse_cameras() -> None:
-            for s in cam_slots:
-                s.classes(remove="mesh-cam-expanded")
-
-        def _expand_camera(slot_idx: int) -> None:
-            for i, s in enumerate(cam_slots):
-                if i == slot_idx:
-                    s.classes(add="mesh-cam-expanded")
-                else:
-                    s.classes(remove="mesh-cam-expanded")
+            ui.run_javascript("window.meshCamExpand?.close()")
 
         with cam_card:
-            ui.label("Cameras · click to expand").classes("text-[10px] font-semibold uppercase tracking-wide text-slate-600")
+            ui.label("Cameras · click to expand").classes(
+                "mesh-cam-header text-[10px] font-semibold uppercase tracking-wide text-slate-600"
+            )
             for idx, spec in enumerate(cam_specs):
-                with ui.column().classes("w-full gap-1"):
-                    with ui.row().classes("w-full items-center justify-between gap-1"):
-                        lbl = ui.label(spec["label"]).classes("text-xs font-semibold text-slate-800")
+                slot_col = ui.column().classes("mesh-cam-slot-col w-full gap-1").props(f'data-cam-col="{idx}"')
+                cam_slot_cols.append(slot_col)
+                with slot_col:
+                    with ui.row().classes("mesh-cam-header-row w-full items-center justify-between gap-1"):
+                        lbl = ui.label(spec["label"]).classes("mesh-cam-label text-xs font-semibold text-slate-800")
                         cam_labels.append(lbl)
-                        p_badge = ui.html(
-                            f'<span data-md01-status="{idx}" style="font-size:10px;font-weight:600;color:#fff;'
-                            'background:#475569;padding:1px 6px;border-radius:999px;">Waiting</span>'
-                        )
-                        cam_phys_badges.append(p_badge)
+                        with ui.row().classes("items-center gap-1.5"):
+                            p_badge = ui.html(
+                                f'<span data-md01-status="{idx}" style="font-size:10px;font-weight:600;color:#fff;'
+                                'background:#475569;padding:1px 6px;border-radius:999px;">Waiting</span>'
+                            )
+                            cam_phys_badges.append(p_badge)
+                            ui.button(icon="close").props(
+                                f'round dense flat size=sm color="white" aria-label="Close enlarged preview" data-cam-close="{idx}"'
+                            ).classes("mesh-cam-close bg-zinc-700/80 hover:bg-zinc-600")
                     slot = ui.element("div").classes("mesh-cam-slot relative w-full").props(f'data-cam-slot="{idx}"')
-                    cam_slots.append(slot)
                     with slot:
-                        close_btn = ui.button(icon="close", on_click=_collapse_cameras).props(
-                            'round dense color="white" text-color="dark" aria-label="Close enlarged camera preview"'
-                        ).classes("mesh-cam-close shadow-md")
-                        close_btn.on("click.stop", _collapse_cameras)
                         with ui.element("div").classes("mesh-cam-inner relative w-full"):
                             sim_c = ui.html(
                                 f'<canvas data-md01-canvas="{idx}" class="mesh-cam-canvas" aria-label="{spec["label"]} preview"></canvas>'
@@ -317,15 +346,40 @@ def render_home_page() -> None:
                             phys_ov = ui.html("").classes("absolute inset-0 pointer-events-none")
                             phys_ov.set_visibility(False)
                             cam_phys_overlays.append(phys_ov)
-                    slot.on("click", lambda e, i=idx: _expand_camera(i))
-            cam_footer = ui.label("SIM TRACKING · simulated imagery, not AI inference").classes("text-[10px] text-slate-500")
+            cam_footer = ui.label("SIM TRACKING · simulated imagery, not AI inference").classes(
+                "mesh-cam-footer text-[10px] text-slate-500"
+            )
 
         ui.add_body_html(
             "<script>"
-            "if(!window._meshCamEscBound){window._meshCamEscBound=1;"
+            "window.meshCamExpand={"
+            "open(idx){"
+            "const card=document.querySelector('[data-mesh-cam-card]');if(!card)return;"
+            "card.querySelectorAll('.mesh-cam-slot-col').forEach((c,i)=>c.classList.toggle('mesh-cam-slot-active',i===idx));"
+            "card.classList.add('mesh-cam-card-expanded');"
+            "},"
+            "close(){"
+            "const card=document.querySelector('[data-mesh-cam-card]');if(!card)return;"
+            "card.classList.remove('mesh-cam-card-expanded');"
+            "card.querySelectorAll('.mesh-cam-slot-col').forEach(c=>c.classList.remove('mesh-cam-slot-active'));"
+            "}"
+            "};"
+            "if(!window._meshCamExpandBound){window._meshCamExpandBound=1;"
+            "document.addEventListener('click',function(e){"
+            "const closeBtn=e.target.closest('[data-cam-close]');"
+            "if(closeBtn){e.stopPropagation();e.preventDefault();window.meshCamExpand.close();return;}"
+            "const card=document.querySelector('[data-mesh-cam-card]');"
+            "if(card&&card.classList.contains('mesh-cam-card-expanded')){"
+            "if(e.target===card){window.meshCamExpand.close();}"
+            "return;"
+            "}"
+            "const slot=e.target.closest('[data-cam-slot]');"
+            "if(slot){const idx=Number(slot.getAttribute('data-cam-slot'));if(!Number.isNaN(idx))window.meshCamExpand.open(idx);}"
+            "});"
             "document.addEventListener('keydown',function(e){"
-            "if(e.key==='Escape'){document.querySelectorAll('.mesh-cam-expanded').forEach(el=>el.classList.remove('mesh-cam-expanded'));}"
-            "});}</script>"
+            "if(e.key==='Escape')window.meshCamExpand.close();"
+            "});}"
+            "</script>"
         )
 
         # Floating junction dashboard (right stack: DU01-R2 / JM01–JM04-R1)
@@ -692,6 +746,8 @@ def render_home_page() -> None:
         _collapse_cameras()
         j_geom = get_simulation_service(jid).geometry
         j_cam_specs = md01_camera_specs(geometry=j_geom)
+        for i, col in enumerate(cam_slot_cols):
+            col.set_visibility(i < len(j_cam_specs))
         for lbl, spec in zip(cam_labels, j_cam_specs):
             lbl.set_text(f"{jid} · {spec['label']}")
         with scene_container:
