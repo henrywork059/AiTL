@@ -6,10 +6,21 @@ Multi-intersection Ecosystem for Smart Harmony (路有靈犀): focused student c
 - **R02.10**: connect standalone simulator and M.E.S.H. through observations, decisions and virtual signals.
 - Legacy FE00–FE11 retired; reuse only approved compatible assets, not legacy engines or architecture.
 
-## Active requirements (candidate 0_0_3 — pending owner PC validation)
+## Active requirements (candidate 0_0_4 — pending owner PC validation)
 
-### 0_0_1 / 0_0_2 acceptance (carried forward)
+### 0_0_1 / 0_0_2 / 0_0_3 acceptance (carried forward)
 Continuous virtual movement independent of viewer; on-demand 3D scene; direct simulated observations; safe fixed-time cycle; independently validated simulator commands and safe disconnection fallback; focused behavioral tests in validation stage. `AGENTS.md` governs safety, evidence and release acceptance.
+
+### CH01–CH11 — Camera Intelligence (`CH-I01–CH-I08`; implemented in source, PC/hardware validation pending)
+- **CH01 (Zones):** Normalized `[0, 1]` polygon zones drawn directly on live camera images (`vehicle_inbound`/queue, `vehicle_outbound`, `ped_waiting`, `ped_crossing`) with drag/vertex edit, right-click vertex removal, and expected direction unit vector. No manual calibration or top-down editor. Persisted in `config/mesh_settings.json`.
+- **CH02-R3 (Models):** Per-camera selectable `M01` (custom miniature YOLO weights) / `M02` (pretrained full-size COCO), replaceable local weights cached by path, explicit temporary-weights indicator. Simulation never uses AI inference.
+- **CH03 / CH10-B (Tracking & Occlusion):** Per-camera tracking session (`CameraByteTracker`) with two-stage high/low-confidence ByteTrack-style association and **timestamp-based** lost-track retention (`1.0 s` provisional). Retained tracks suspend speed/accel/bbox updates, display dashed `LOST` outline, and expire/reset after retention; never confirm safe crossing clearance.
+- **CH04 / CH05.02-R2 / CH06-B (Motion):** Bottom-centre smoothed position (`0.5 s`), zone-relative direction (`stationary`/`forward`/`lateral`/`reverse`), SC01–SC06 size-ratio relative speed (`sqrt(w×h)` median over 5 reliable samples, aspect-agreement confidence, edge-clip/confidence exclusion; **no physical km/h**), and trend acceleration (`1.0 s`: `accelerating`/`steady`/`decelerating`/`stopped`).
+- **CH07-A / CH08-R1 / CH09-R3 (Demand):** Unique stationary vehicle queue counts in `vehicle_inbound` (`>=1.0 s`); stationary waiting pedestrians in `ped_waiting`; `ped_crossing` occupancy covers moving + stationary pedestrians. Explicitly distinguishes `unobserved` from observed zero demand; fixed-time scheduled pedestrian service retained; multi-camera/multi-junction architecture preserved without hardcoding miniature limits.
+- **CH11 (Reliability):** Latest-frame discarding, timestamp-based motion, independent `camera_health`/`ai_health`, `DELAYED` (`>1.0 s`) / `STALE` (`>2.0 s`) gating, auto-reconnect backoff, tracking reset on disconnect, adaptive-compatible `fallback_active`/`recovery_ready` flags (`>=3` consecutive fresh samples). Receipt timestamps explicitly noted as not true end-to-end latency.
+- **Material engineering deviations:** Replaced `IoUTracker` frame-count `max_missed` with pure-Python timestamp-based `CameraByteTracker` (consistent retention across variable ESP32-CAM frame rates and works without requiring `ultralytics` ByteTrack runtime). Reused shared `OptionalYoloDetector` instances keyed by weights path to avoid duplicate RAM usage.
+- **Limitations / approval needed:** Optional AI deps (`ultralytics` AGPL-3.0, `opencv-python` Apache-2.0), trained `M01` weights, and ESP32-CAM board pinout remain pending owner approval/supply; no adaptive timing or physical actuation implemented.
+- **Acceptance:** Draw/drag/edit/save/reload normalized zones; per-camera `M01`/`M02` + temporary flag; ByteTrack IDs & dashed `LOST` retention; relative speed/direction/accel without km/h; queue/waiting/crossing-occupancy vs `unobserved`; `DELAYED`/`STALE`/`DISCONNECTED` gating & disconnect reset; zero impact on simulation, 3D, or fixed-time controller.
 
 ### JM01–JM04-R1 — Context-sensitive Junction Timing Dashboard (implemented in source; PC validation pending)
 - **JM01–JM02**: Context-sensitive right-side dashboard preserving existing city selection, zoom/pan, focused 3D, and HP18/HP19 camera card lifecycle.

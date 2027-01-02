@@ -94,6 +94,8 @@ class SettingsService:
 
         cams = raw.get("cameras")
         if isinstance(cams, list):
+            from mesh.camera_intelligence import CameraZone
+
             mgr = get_physical_camera_manager()
             for item in cams:
                 if not isinstance(item, dict):
@@ -102,6 +104,17 @@ class SettingsService:
                     pos = item.get("position", "MD-01 A")
                     if pos not in ("MD-01 A", "MD-01 B"):
                         continue
+                    profile = str(item.get("model_profile", "M02"))
+                    if profile not in ("M01", "M02"):
+                        profile = "M02"
+                    parsed_zones = []
+                    raw_zones = item.get("zones")
+                    if isinstance(raw_zones, list):
+                        for zraw in raw_zones:
+                            if isinstance(zraw, dict):
+                                zobj = CameraZone.from_dict(zraw)
+                                if zobj is not None:
+                                    parsed_zones.append(zobj)
                     mgr.configure(
                         PhysicalCameraConfig(
                             camera_id=str(item["camera_id"]),
@@ -109,6 +122,10 @@ class SettingsService:
                             position=pos,
                             stream_url=str(item["stream_url"]),
                             enabled=bool(item.get("enabled", True)),
+                            model_profile=profile,
+                            model_weights_path=str(item.get("model_weights_path", "")),
+                            model_is_temporary=bool(item.get("model_is_temporary", False)),
+                            zones=tuple(parsed_zones),
                         )
                     )
                 except (KeyError, TypeError, ValueError) as exc:
@@ -142,7 +159,7 @@ class SettingsService:
             svc.set_timing_activated_callback(self.save_persisted)
 
     def save_persisted(self) -> bool:
-        """Persist current validated configuration locally (UI-D04, UI-D05, NT-I05.14)."""
+        """Persist current validated configuration locally (UI-D04, UI-D05, NT-I05.14, CH01)."""
         from mesh.sim_backend import get_simulation_services
 
         obs = get_observation_provider()
@@ -167,6 +184,10 @@ class SettingsService:
                     "position": w.config.position,
                     "stream_url": w.config.stream_url,
                     "enabled": w.config.enabled,
+                    "model_profile": w.config.model_profile,
+                    "model_weights_path": w.config.model_weights_path,
+                    "model_is_temporary": w.config.model_is_temporary,
+                    "zones": [z.to_dict() for z in w.config.zones],
                 }
                 for w in mgr.list_cameras()
             ],

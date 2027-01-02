@@ -121,13 +121,40 @@ def render_settings_page() -> None:
 
         # --- Cameras ---
         with ui.tab_panel(t_cameras).classes("p-0 pt-2"):
-            with section_card("Physical Cameras (Observation-Only · Auto-saved)"):
+            from pathlib import Path
+            import json as _json
+            from mesh.camera_intelligence import (
+                CameraZone,
+                MODEL_PROFILES,
+                ZONE_TYPE_COLORS,
+                ZONE_TYPE_LABELS,
+            )
+
+            _zone_js = Path(__file__).with_name("camera_zone_editor.js").read_text(encoding="utf-8")
+            ui.run_javascript(_zone_js)
+
+            _dir_presets: dict[str, tuple[float, float] | None] = {
+                "none": None,
+                "east": (1.0, 0.0),
+                "west": (-1.0, 0.0),
+                "south": (0.0, 1.0),
+                "north": (0.0, -1.0),
+            }
+
+            with section_card("Physical Cameras (Observation-Only · CH01/CH02-R3 · Auto-saved)"):
                 j_options = list(get_simulation_services().keys())
                 with ui.row().classes("w-full items-end flex-wrap gap-2"):
-                    cam_id_in = ui.input("Camera ID", placeholder="cam-j01-a").classes("w-32")
+                    cam_id_in = ui.input("Camera ID", placeholder="cam-j01-a").classes("w-28")
                     cam_jid_in = ui.select(j_options, value=j_options[0], label="Junction").classes("w-24")
                     cam_pos_in = ui.select(["MD-01 A", "MD-01 B"], value="MD-01 A", label="Position").classes("w-28")
-                    cam_url_in = ui.input("IP or Stream URL", placeholder="192.168.1.50").classes("w-52")
+                    cam_url_in = ui.input("IP or Stream URL", placeholder="192.168.1.50").classes("w-44")
+                    cam_prof_in = ui.select(
+                        {k: v["label"] for k, v in MODEL_PROFILES.items()},
+                        value="M02",
+                        label="Model Profile",
+                    ).classes("w-48")
+                    cam_wt_in = ui.input("Local Weights (optional)", placeholder="models/m01.pt").classes("w-48")
+                    cam_tmp_in = ui.checkbox("Temporary weights", value=False)
                     cam_en_in = ui.checkbox("Enabled", value=True)
 
                     def _save_cam() -> None:
@@ -136,6 +163,8 @@ def render_settings_page() -> None:
                         if not cid or not url:
                             notify("Camera ID and IP/Stream URL are required", "warning")
                             return
+                        existing = cam_mgr.get_camera(cid)
+                        kept_zones = existing.config.zones if existing is not None else ()
                         cam_mgr.configure(
                             PhysicalCameraConfig(
                                 camera_id=cid,
@@ -143,6 +172,10 @@ def render_settings_page() -> None:
                                 position=cam_pos_in.value,
                                 stream_url=url,
                                 enabled=bool(cam_en_in.value),
+                                model_profile=str(cam_prof_in.value or "M02"),
+                                model_weights_path=str(cam_wt_in.value or "").strip(),
+                                model_is_temporary=bool(cam_tmp_in.value),
+                                zones=kept_zones,
                             )
                         )
                         svc.save_persisted()
@@ -150,6 +183,105 @@ def render_settings_page() -> None:
                         _refresh_cams()
 
                     action_button("Apply", on_click=_save_cam, icon="add_a_photo", color="primary")
+
+                zone_dialog = ui.dialog()
+                zone_state: dict[str, object] = {"cid": "", "zones": [], "active": -1}
+
+                with zone_dialog, ui.card().classes("w-full max-w-3xl p-4 gap-3"):
+                    z_title = ui.label("Camera Zones").classes("text-base font-semibold text-zinc-900")
+                    ui.label("Click empty image area to add vertices, drag polygon or vertices to adjust, right-click vertex to remove.").classes("text-xs text-zinc-500")
+                    z_stage = ui.element("div").classes("relative w-full bg-zinc-950 rounded-lg overflow-hidden").style("aspect-ratio:16/9;")
+                    with z_stage:
+                        z_img = ui.element("img").classes("w-full h-full object-contain pointer-events-none").props('alt="Camera zone editor"')
+                        z_svg = ui.html(
+                            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 562.5" data-zone-svg="1" '
+                            'style="position:absolute;inset:0;width:100%;height:100%;"></svg>'
+                        ).classes("absolute inset-0")
+
+                    with ui.row().classes("w-full items-end gap-2 flex-wrap"):
+                        z_name_in = ui.input("Zone name", value="Inbound 1").classes("w-36")
+                        z_type_in = ui.select(ZONE_TYPE_LABELS, value="vehicle_inbound", label="Type").classes("w-48")
+                        z_dir_in = ui.select(
+                            {"none": "No direction", "east": "→ East (+X)", "west": "← West (-X)", "south": "↓ South (+Y)", "north": "↑ North (-Y)"},
+                            value="east",
+                            label="Expected dir",
+                        ).classes("w-36")
+
+                        def _add_zone() -> None:
+                            zlist = list(zone_state["zones"])  # type: ignore[arg-type]
+                            zid = f"z{len(zlist) + 1}"
+                            zt = str(z_type_in.value or "vehicle_inbound")
+                            nm = str(z_name_in.value or zid).strip() or zid
+                            ed = _dir_presets.get(str(z_dir_in.value or "none"))
+                            zlist.append({
+                                "zone_id": zid,
+                                "name": nm,
+                                "zone_type": zt,
+                                "points": [[0.2, 0.3], [0.45, 0.3], [0.45, 0.65], [0.2, 0.65]],
+                                "expected_direction": list(ed) if ed else None,
+                            })
+                            zone_state["zones"] = zlist
+                            zone_state["active"] = len(zlist) - 1
+                            ui.run_javascript(f"window.meshZoneEditor?.sync({_json.dumps(zlist)}, {zone_state['active']})")
+
+                        def _del_zone() -> None:
+                            zlist = list(zone_state["zones"])  # type: ignore[arg-type]
+                            idx = int(zone_state["active"])  # type: ignore[arg-type]
+                            if 0 <= idx < len(zlist):
+                                zlist.pop(idx)
+                                zone_state["zones"] = zlist
+                                zone_state["active"] = len(zlist) - 1
+                                ui.run_javascript(f"window.meshZoneEditor?.sync({_json.dumps(zlist)}, {zone_state['active']})")
+
+                        def _save_zones() -> None:
+                            cid = str(zone_state["cid"])
+                            parsed = []
+                            for raw_z in list(zone_state["zones"]):  # type: ignore[arg-type]
+                                obj = CameraZone.from_dict(raw_z)
+                                if obj is not None:
+                                    parsed.append(obj)
+                            cam_mgr.update_zones(cid, tuple(parsed))
+                            svc.save_persisted()
+                            zone_dialog.close()
+                            notify(f"Saved {len(parsed)} zones for {cid}", "positive")
+                            _refresh_cams()
+
+                        action_button("Add Zone", on_click=_add_zone, icon="add", color="primary").props("dense size=sm")
+                        action_button("Delete Selected", on_click=_del_zone, icon="delete", color="negative").props("dense size=sm")
+                        action_button("Save Zones", on_click=_save_zones, icon="save", color="positive").props("dense size=sm")
+                        ui.button("Close", on_click=zone_dialog.close).props("flat dense size=sm")
+
+                def _on_zones_change(e: object) -> None:
+                    args = getattr(e, "args", None)
+                    if isinstance(args, dict) and isinstance(args.get("zones"), list):
+                        zone_state["zones"] = args["zones"]
+
+                def _on_zone_select(e: object) -> None:
+                    args = getattr(e, "args", None)
+                    if isinstance(args, dict) and isinstance(args.get("index"), int):
+                        zone_state["active"] = args["index"]
+
+                z_stage.on("zones-change", _on_zones_change, js_handler="(e) => emit(e.detail)")
+                z_stage.on("zone-select", _on_zone_select, js_handler="(e) => emit(e.detail)")
+
+                def _open_zone_editor(cid: str) -> None:
+                    worker = cam_mgr.get_camera(cid)
+                    if worker is None:
+                        return
+                    zlist = [z.to_dict() for z in worker.config.zones]
+                    zone_state["cid"] = cid
+                    zone_state["zones"] = zlist
+                    zone_state["active"] = 0 if zlist else -1
+                    z_title.set_text(f"Camera Zones — {cid} ({worker.config.junction_id} {worker.config.position})")
+                    z_stage.props(f'data-zone-editor="{cid}"')
+                    pkt = worker.latest_frame()
+                    z_img.props(f'src="/mesh-camera/{cid}.jpg?seq={pkt.seq}"' if pkt is not None else 'src=""')
+                    zone_dialog.open()
+                    ui.run_javascript(
+                        "setTimeout(() => window.meshZoneEditor?.init("
+                        + _json.dumps({"cameraId": cid, "zones": zlist, "colors": ZONE_TYPE_COLORS})
+                        + "), 60)"
+                    )
 
                 cam_list = ui.column().classes("w-full gap-2 pt-2")
 
@@ -162,22 +294,33 @@ def render_settings_page() -> None:
                             return
                         for w in workers:
                             st, detail = w.feed_state()
+                            cam_h, ai_h = w.health_summary()
                             tone = (
                                 "positive"
                                 if st in ("AI LIVE", "CAMERA LIVE")
-                                else ("warning" if st == "STALE" else "negative")
+                                else ("warning" if st in ("DELAYED", "STALE") else "negative")
                             )
                             cid = w.config.camera_id
+                            tmp_txt = " · TEMP WEIGHTS" if w.config.model_is_temporary else ""
                             with ui.row().classes(
                                 "w-full items-center justify-between flex-wrap gap-2 border-b border-slate-100 pb-2"
                             ):
                                 with ui.column().classes("gap-0"):
-                                    ui.label(f"{cid} · {w.config.junction_id} {w.config.position}").classes(
-                                        "text-sm font-medium text-slate-800"
-                                    )
-                                    ui.label(f"{w.config.stream_url} · {detail}").classes("text-xs text-slate-500")
+                                    ui.label(
+                                        f"{cid} · {w.config.junction_id} {w.config.position} · "
+                                        f"{w.config.model_profile}{tmp_txt} · {len(w.config.zones)} zones"
+                                    ).classes("text-sm font-medium text-slate-800")
+                                    ui.label(
+                                        f"{w.config.stream_url} · Cam: {cam_h} · AI: {ai_h} · {detail}"
+                                    ).classes("text-xs text-slate-500")
                                 with ui.row().classes("items-center gap-1"):
                                     status_badge(st, tone=tone)
+                                    action_button(
+                                        "Zones",
+                                        on_click=lambda c=cid: _open_zone_editor(c),
+                                        icon="polyline",
+                                        color="info",
+                                    ).props("dense size=sm")
                                     action_button(
                                         "Connect",
                                         on_click=lambda c=cid: (cam_mgr.connect(c), _refresh_cams()),

@@ -152,7 +152,7 @@ class ControlLease:
 # --- U07.06 / U07.07: Physical camera observation and calibration contracts ---
 
 CameraPosition = Literal["MD-01 A", "MD-01 B"]
-CameraFeedState = Literal["SIM TRACKING", "AI LIVE", "CAMERA LIVE", "STALE", "DISCONNECTED"]
+CameraFeedState = Literal["SIM TRACKING", "AI LIVE", "CAMERA LIVE", "DELAYED", "STALE", "DISCONNECTED"]
 
 
 @dataclass(frozen=True)
@@ -167,12 +167,19 @@ class ImageBox:
 
 @dataclass(frozen=True)
 class CameraDetection:
-    """Single camera-local AI detection/track with actual model confidence."""
+    """Single camera-local AI detection/track with actual model confidence and CH04–CH10 motion metadata."""
 
     track_id: int
     class_name: str
     bbox: ImageBox
     confidence: float | None = None
+    movement_dir: str = "unknown"
+    rel_speed: float | None = None
+    accel_state: str = "unknown"
+    retained: bool = False
+    stationary_s: float = 0.0
+    speed_confidence: float | None = None
+    zone_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -204,3 +211,11 @@ class PhysicalCameraObservation:
     calibration: CameraCalibration = field(default_factory=CameraCalibration)
     metric_positions_available: bool = False
     model_name: str | None = None
+    model_profile: str | None = None
+    model_is_temporary: bool = False
+    camera_health: str = "unknown"
+    ai_health: str = "unknown"
+    zone_states: tuple[dict[str, object], ...] = ()
+    fallback_active: bool = True
+    recovery_ready: bool = False
+    receipt_note: str = "PC receipt timestamp (not true end-to-end latency)"

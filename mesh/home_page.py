@@ -459,9 +459,12 @@ def render_home_page() -> None:
         _show_scene(False)
         _apply_card_mode()
 
-    def _physical_overlay_svg(obs: Any) -> str:
-        if obs is None or not obs.detections or not obs.image_width or not obs.image_height:
+    def _physical_overlay_svg(obs: Any, zones: tuple[Any, ...] = ()) -> str:
+        if obs is None or not obs.image_width or not obs.image_height:
             return ""
+        if not obs.detections and not zones:
+            return ""
+        from mesh.camera_intelligence import ZONE_TYPE_COLORS
         from mesh.physical_camera import DETECTION_CLASS_COLORS
 
         w, h = obs.image_width, obs.image_height
@@ -469,6 +472,28 @@ def render_home_page() -> None:
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" '
             'style="width:100%;height:100%;display:block;">'
         ]
+        # Draw CH01 normalized zones with observed vs unobserved distinction.
+        z_status = {str(z.get("zone_id")): z for z in (getattr(obs, "zone_states", ()) or ())}
+        for z in zones:
+            col = ZONE_TYPE_COLORS.get(z.zone_type, "#ea580c")
+            zs = z_status.get(z.zone_id, {})
+            observed = bool(zs.get("observed", False))
+            pts_str = " ".join(f"{px * w:.1f},{py * h:.1f}" for px, py in z.points)
+            dash = "" if observed else ' stroke-dasharray="6 4"'
+            parts.append(
+                f'<polygon points="{pts_str}" fill="{col}" fill-opacity="{"0.14" if observed else "0.06"}" '
+                f'stroke="{col}" stroke-width="1.5"{dash}/>'
+            )
+            if z.points:
+                cx = sum(p[0] for p in z.points) / len(z.points) * w
+                cy = sum(p[1] for p in z.points) / len(z.points) * h
+                lbl_txt = str(zs.get("status", z.name if observed else "unobserved"))
+                parts.append(
+                    f'<text x="{cx:.1f}" y="{cy:.1f}" text-anchor="middle" fill="#fff" '
+                    f'font-size="{max(10, int(h * 0.032))}" font-weight="600" '
+                    f'paint-order="stroke" stroke="#18181b" stroke-width="2.5">{lbl_txt}</text>'
+                )
+
         for det in obs.detections:
             color, txt_color = DETECTION_CLASS_COLORS.get(det.class_name, ("#16a34a", "#ffffff"))
             x1 = max(0.0, min(float(w), det.bbox.x1))
@@ -479,20 +504,25 @@ def render_home_page() -> None:
             if bw < 2 or bh < 2:
                 continue
             conf_txt = f" {det.confidence * 100:.0f}%" if det.confidence is not None else ""
-            label = f"{det.class_name} · ID {det.track_id:03d}{conf_txt}"
+            retained = bool(getattr(det, "retained", False))
+            mv = str(getattr(det, "movement_dir", "unknown"))
+            mv_txt = f" · {mv}" if mv not in ("unknown", "") and not retained else ""
+            lost_txt = " · LOST" if retained else ""
+            label = f"{det.class_name} #{det.track_id:03d}{conf_txt}{mv_txt}{lost_txt}"
             tag_h = max(14, int(h * 0.045))
             tag_y = y1 - tag_h if y1 >= tag_h else y1
+            dash = ' stroke-dasharray="5 3"' if retained else ""
             parts.append(
                 f'<rect x="{x1:.1f}" y="{y1:.1f}" width="{bw:.1f}" height="{bh:.1f}" '
-                f'fill="none" stroke="{color}" stroke-width="2"/>'
+                f'fill="none" stroke="{color}" stroke-width="2"{dash}/>'
             )
             parts.append(
-                f'<rect x="{x1:.1f}" y="{tag_y:.1f}" width="{min(w - x1, len(label) * 7.2 + 8):.1f}" '
-                f'height="{tag_h}" fill="{color}"/>'
+                f'<rect x="{x1:.1f}" y="{tag_y:.1f}" width="{min(w - x1, len(label) * 6.8 + 8):.1f}" '
+                f'height="{tag_h}" fill="{color}" opacity="{"0.75" if retained else "1"}"/>'
             )
             parts.append(
                 f'<text x="{x1 + 4:.1f}" y="{tag_y + tag_h * 0.72:.1f}" fill="{txt_color}" '
-                f'font-size="{max(10, int(tag_h * 0.68))}" font-weight="600" font-family="system-ui,sans-serif">{label}</text>'
+                f'font-size="{max(10, int(tag_h * 0.65))}" font-weight="600" font-family="system-ui,sans-serif">{label}</text>'
             )
         parts.append("</svg>")
         return "".join(parts)
@@ -558,21 +588,22 @@ def render_home_page() -> None:
                 obs.frame_seq,
                 obs.validity,
                 len(obs.detections),
+                len(worker.config.zones),
             )
             if phys_slot_keys.get(idx) == slot_key:
                 continue
             phys_slot_keys[idx] = slot_key
 
-            bg = "#15803d" if feed_state in ("AI LIVE", "CAMERA LIVE") else ("#b45309" if feed_state == "STALE" else "#b91c1c")
+            bg = "#15803d" if feed_state in ("AI LIVE", "CAMERA LIVE") else ("#b45309" if feed_state in ("DELAYED", "STALE") else "#b91c1c")
             cam_phys_badges[idx].set_content(
                 f'<span data-md01-status="{idx}" data-phys-owner="1" style="font-size:10px;font-weight:600;color:#fff;'
                 f'background:{bg};padding:1px 6px;border-radius:999px;">{feed_state}</span>'
             )
-            if pkt is not None and feed_state in ("AI LIVE", "CAMERA LIVE"):
+            if pkt is not None and feed_state in ("AI LIVE", "CAMERA LIVE", "DELAYED"):
                 cam_phys_views[idx].set_visibility(True)
                 cam_phys_views[idx].props(f'src="/mesh-camera/{worker.config.camera_id}.jpg?seq={pkt.seq}"')
-                if feed_state == "AI LIVE" and obs.frame_seq == pkt.seq and obs.detections:
-                    cam_phys_overlays[idx].set_content(_physical_overlay_svg(obs))
+                if feed_state == "AI LIVE" and (obs.detections or worker.config.zones):
+                    cam_phys_overlays[idx].set_content(_physical_overlay_svg(obs, worker.config.zones))
                     cam_phys_overlays[idx].set_visibility(True)
                 else:
                     cam_phys_overlays[idx].set_visibility(False)
@@ -580,7 +611,7 @@ def render_home_page() -> None:
                 cam_phys_views[idx].set_visibility(False)
                 cam_phys_overlays[idx].set_visibility(False)
         if any_phys:
-            display.text(cam_footer, "Physical ESP32-CAM · observation-only (uncalibrated)")
+            display.text(cam_footer, "Physical ESP32-CAM · observation-only (relative speed, no km/h)")
         else:
             display.text(cam_footer, "SIM TRACKING · simulated imagery, not AI inference")
 

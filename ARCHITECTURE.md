@@ -21,15 +21,17 @@ Separate world state, rendering and control. Simulator independently validates c
 - mesh/home_page.py: competition view for J01 (configured source) and J02–J07 (independent local simulations). Control targets J01. Owns JM01–JM04-R1 right dashboard (7 non-scrolling compact rows with timing bars + focused detailed timeline/basis/safety/next-3), HP18–HP19 left camera card/overlay lifecycle, UI-only frame reuse and card scheduling.
 - mesh/city_config.py: static expanded city layout (`J01–J07`), projection and per-object SVG footprints.
 - mesh/city_gestures.js: Home pan/zoom, scene transitions, visibility events, incremental SVG reconciliation and depth ordering.
-- mesh/contracts.py: shared data contracts (incl. `signal_state` on `ObservationSnapshot`), freshness primitives, and U07 `PhysicalCameraObservation`/`CameraCalibration`.
-- mesh/physical_camera.py: observation-only ESP32-CAM MJPEG acquisition, bounded latest-frame buffer, optional lazy YOLO detector, camera-local `IoUTracker`, `PhysicalCameraManager`, and local `/mesh-camera/{id}.jpg` route.
+- mesh/contracts.py: shared data contracts (incl. `signal_state` on `ObservationSnapshot`), freshness primitives, `CameraFeedState` (incl. `DELAYED`), and CH01–CH11/U07 `CameraDetection`/`PhysicalCameraObservation`/`CameraCalibration`.
+- mesh/camera_intelligence.py: pure-Python CH01–CH11 pipeline (normalized `CameraZone`, `MODEL_PROFILES`, timestamp-based `CameraByteTracker`, SC01–SC06 relative speed, direction, acceleration, and zone demand analysis).
+- mesh/camera_zone_editor.js: lightweight SVG normalized polygon zone editor on live camera images (drag polygon/vertices, add/remove vertices).
+- mesh/physical_camera.py: observation-only ESP32-CAM MJPEG acquisition, bounded latest-frame buffer, per-weights cached optional YOLO detector, `CameraByteTracker` + zone evaluation, independent camera/AI health, `DELAYED`/`STALE` gating, fallback/recovery flags, and `/mesh-camera/{id}.jpg` route.
 - firmware/esp32_cam_mesh/esp32_cam_mesh.ino: standalone Arduino OV2640 MJPEG `/stream` + `/status` firmware (placeholder Wi-Fi credentials; verify board variant before flashing).
 - mesh/sim_backend.py: headless services (`J01–J07`), timing queue/persistence callback, startup/fault guards, manual reset, HTTP adapter and virtual command validation.
 - mesh/obs_provider.py: source selection, summaries, labels (incl. red+amber, flashing green, startup/fault) and background presentation HTTP polling; only J01 follows HTTP/local mode.
 - mesh/controller.py, mesh/control_page.py: virtual controller decisions (reading authoritative `signal_state`/`phase`), leases and control UI.
 - mesh/obs_page.py: per-junction summaries and entities (`J01–J07`) with links back to Home.
-- mesh/settings_service.py: authoritative runtime config, local JSON persistence (`config/mesh_settings.json`, incl. activated `signal_timings`), display toggles, health monitoring and J01 safe recovery.
-- mesh/settings_page.py: independent `/settings` operator window (`UI02`, `UI04`, `UI06`) organized into 9 tabs (`J01–J07` simulation, `U07.01` physical cameras, health/recovery, **Signal Timing**). Legacy `/simulation` redirects to Home.
+- mesh/settings_service.py: authoritative runtime config, local JSON persistence (`config/mesh_settings.json`, incl. activated `signal_timings`, camera model profiles & CH01 `zones`), display toggles, health monitoring and J01 safe recovery.
+- mesh/settings_page.py: independent `/settings` operator window (`UI02`, `UI04`, `UI06`) organized into 9 tabs (`J01–J07` simulation, `U07.01`/`CH01–CH02-R3` physical cameras & zone editor, health/recovery, **Signal Timing**). Legacy `/simulation` redirects to Home.
 - mesh/signal_timing_page.py: 9th Settings tab (`NT-I05-R1`) with isolated SVG crossing preview, shared `timeline_svg()`/`compact_timeline_svg()` helpers (scoped pattern IDs, moving cursor, durations), Live mode, Active/Draft/Pending editor and cycle-boundary Apply.
 - tests/test_core.py: focused core tests.
 These are partial source implementations, not complete safety/control contracts.

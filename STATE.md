@@ -1,12 +1,13 @@
 # Core state
-Branch: mesh-core | Candidate: 0_0_3 | Previous: 0_0_2 | Accepted baseline: none
-Status (source-implemented, not owner-validated): `C01–C08`, `RM01–RM07`, `HP01–HP19` (`HP13/14` superseded by `JM01–JM04-R1`), `E01–E07`, `U01–U03`, `U07` (obs-only), `U07-F01–F04`, `UI01–UI07`, `V01–V06`, `NT-I01–NT-I06` (`NT-I05-R1`), `JM01–JM04-R1`.
-Inspected: `core/signals.py`, `mesh/signal_timing_page.py`, `mesh/home_page.py`, `mesh/obs_provider.py`, `mesh/settings_page.py` (`J01–J07`, 9 tabs); `MD-01-pole.gltf` `camera_optic` `(-0.068, 2.7337, 0.2222)`, tilt `6.29°`; NiceGUI scene `esm={'nicegui-scene': 'dist'}`, `three ^0.187.0`.
-Next: Owner PC & ESP32-CAM validation of `0_0_3`; approval needed for optional AI deps (`ultralytics` AGPL-3.0, `opencv-python` Apache-2.0) and ESP32-CAM pinout. `JM05`, `U04–U06`, `U08–U09` deferred. No PASS.
-Scope: 7 headless worlds (`J01–J07`) with independent fixed-time controllers & timings; Home/Observation share sources; Settings `J01–J07` + cameras + Signal Timing; Control/HTTP/recovery `J01` only. No physical/public-road actuation.
+Branch: mesh-core | Candidate: 0_0_4 | Previous: 0_0_3 | Accepted baseline: none
+Status (source-implemented, not owner-validated): `C01–C08`, `RM01–RM07`, `HP01–HP19` (`HP13/14` superseded by `JM01–JM04-R1`), `E01–E07`, `U01–U03`, `U07` (obs-only), `U07-F01–F04`, `UI01–UI07`, `V01–V06`, `NT-I01–NT-I06` (`NT-I05-R1`), `JM01–JM04-R1`, `CH01–CH11` (`CH-I01–CH-I08`).
+Inspected: `mesh/physical_camera.py`, `mesh/contracts.py`, `mesh/settings_service.py`, `mesh/settings_page.py`, `mesh/home_page.py`, `core/signals.py`.
+Next: Owner PC & ESP32-CAM validation of `0_0_4`; approval/supply needed for optional AI deps (`ultralytics` AGPL-3.0, `opencv-python` Apache-2.0), trained `M01` weights, and ESP32-CAM pinout. `JM05`, `U04–U06`, `U08–U09` deferred. No PASS.
+Scope: 7 headless worlds (`J01–J07`) with independent fixed-time controllers & timings; Home/Observation share sources; Settings `J01–J07` + cameras/zones/models + Signal Timing; Control/HTTP/recovery `J01` only. No physical/public-road actuation.
 Workflow `T01–T40` consolidated in `AGENTS.md`. Details: `PROJECT.md` and Git history.
 
 ## Pending PC acceptance
+- `CH01–CH11` (`CH-I01–CH-I08`): draw/drag/edit/save/reload normalized camera zones; per-camera `M01`/`M02` + temporary-weights badge; timestamp-based `CameraByteTracker` IDs & dashed `LOST` retention; SC01–SC06 relative speed (no km/h), direction & accel; queue/waiting/crossing-occupancy vs `unobserved`; independent cam/AI health, `DELAYED`/`STALE`/`DISCONNECTED` gating & disconnect reset; fallback/recovery interface; zero impact on simulation/3D/fixed-time controller.
 - `JM01–JM04-R1`: all 7 junctions visible simultaneously without scrolling on desktop; V01/P01 signal aspect pills, allocated/remaining countdowns, current decision, proportional 7-stage dual-track timing bars with moving cursor; focused 3D view with detailed durations, moving cursor, decision basis, actual safety badge (`Normal`/`Startup hold`/`Occupancy hold`/`Lockout`/`Unavailable`), pending config ETA, next 3 transitions (incl. pending swap at cycle boundary), and preserved city/3D/camera lifecycle.
 - `NT-I01–NT-I06` (`NT01–NT12`, `NT-I05.01–15`): 7-stage fixed-time sequence (30 s default), red+amber (no entry), 2 Hz ped flashing green (no new entry), 3 s startup clearance, fault lockout/manual reset, `J01–J07` independence, 3D/Home/card sync, Signal Timing tab (Preview `1×`/`2×`/`4×`, Live countdown, Active/Draft/Pending, validation, cycle-boundary Apply & JSON persistence of activated configs only, Cancel/Restore defaults, timer cleanup).
 - `V01–V06`: Carbon & Orange, Lato fallback, header/gear, orange selection, `tabular-nums`, status colors.
